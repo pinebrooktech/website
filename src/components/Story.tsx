@@ -97,7 +97,7 @@ export function Story() {
               How We Close the Gap
             </h2>
             <p className="text-brand-text-muted text-sm sm:text-base leading-relaxed">
-              We find what&apos;s slowing your operations down, then build and run the fix with you.
+              We&apos;re not an IT vendor. We find what&apos;s slowing your operations down, then build and run the fix with you.
             </p>
           </div>
 
@@ -144,6 +144,13 @@ export function Story() {
                 </motion.div>
               );
             })}
+          </div>
+
+          {/* Impact Message */}
+          <div className="mt-12 text-center">
+            <p className="text-sm sm:text-base font-medium text-brand-secondary/90 tracking-wide">
+              Every team we build stays in the mountains — local careers, no brain drain.
+            </p>
           </div>
 
         {/* 3. Leadership Section */}
