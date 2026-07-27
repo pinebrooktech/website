@@ -36,7 +36,10 @@ export function Navbar() {
               <img 
                 src="/logo.webp" 
                 alt="PineBrook Logo Icon" 
-                loading="lazy"
+                width="44"
+                height="44"
+                loading="eager"
+                decoding="async"
                 className="h-full w-auto object-contain object-left absolute left-0 top-0" 
               />
             </div>
@@ -44,7 +47,10 @@ export function Navbar() {
               <img
                 src="/pinebrook_logo.webp"
                 alt="PineBrook Text"
-                loading="lazy"
+                width="88"
+                height="44"
+                loading="eager"
+                decoding="async"
                 className="h-full w-auto object-contain object-left absolute left-0 top-0 filter drop-shadow-[0_0_10px_rgba(59,130,246,0.25)]"
               />            
             </div>
