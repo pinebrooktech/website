@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
+import dynamic from "next/dynamic";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
 import { InquiryModalProvider } from "../contexts/InquiryModalContext";
-import { InquiryModal } from "../components/InquiryModal";
-import { Toast } from "../components/Toast";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import "../index.css";
+
+const InquiryModal = dynamic(() => import("../components/InquiryModal").then((mod) => mod.InquiryModal));
+const Toast = dynamic(() => import("../components/Toast").then((mod) => mod.Toast));
 
 export const metadata: Metadata = {
   title: "PineBrook | Scalable GCC, AI Automation & Digital Advisory",
