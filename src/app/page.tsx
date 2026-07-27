@@ -1,11 +1,13 @@
+import dynamic from "next/dynamic";
 import { Hero } from "../components/Hero";
-import { Statistics } from "../components/Statistics";
-import { ExecutionGap } from "../components/ExecutionGap";
-import { CorePillars } from "../components/CorePillars";
-import { Comparison } from "../components/Comparison";
-import { AIProductivity } from "../components/AIProductivity";
-import { LeadOffer } from "../components/LeadOffer";
-import { CaseStudies } from "../components/CaseStudies";
+
+const Statistics = dynamic(() => import("../components/Statistics").then((mod) => mod.Statistics));
+const ExecutionGap = dynamic(() => import("../components/ExecutionGap").then((mod) => mod.ExecutionGap));
+const CorePillars = dynamic(() => import("../components/CorePillars").then((mod) => mod.CorePillars));
+const Comparison = dynamic(() => import("../components/Comparison").then((mod) => mod.Comparison));
+const AIProductivity = dynamic(() => import("../components/AIProductivity").then((mod) => mod.AIProductivity));
+const LeadOffer = dynamic(() => import("../components/LeadOffer").then((mod) => mod.LeadOffer));
+const CaseStudies = dynamic(() => import("../components/CaseStudies").then((mod) => mod.CaseStudies));
 
 export default function Page() {
   return (

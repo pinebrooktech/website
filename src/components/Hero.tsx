@@ -15,6 +15,7 @@ export function Hero() {
           loop
           muted
           playsInline
+          preload="none"
           className="absolute inset-0 w-full h-full object-cover opacity-[100] mix-blend-screen"
         >
           <source 
@@ -22,19 +23,7 @@ export function Hero() {
             type="video/mp4" 
           />
         </video>
-        {/* Fine-line Tech Blueprint Grid */}
-        <svg 
-          className="absolute inset-0 w-full h-full stroke-white/[0.025] [mask-image:radial-gradient(ellipse_60%_50%_at_50%_50%,white_40%,transparent_100%)]" 
-          aria-hidden="true"
-        >
-          <defs>
-            <pattern id="hero-grid" width="48" height="48" patternUnits="userSpaceOnUse" x="50%" y="-1">
-              <path d="M.5 48V.5H48" fill="none" />
-            </pattern>
-          </defs>
-          <rect width="100%" height="100%" fill="url(#hero-grid)" strokeWidth="0" />
-        </svg>
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(2,6,15,0.2)_0%,var(--color-brand-surface-lowest)_95%)]"></div>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom,rgba(2,6,15,0.2)_50%,var(--color-brand-surface-lowest)_100%)]"></div>
       </div>
       
       {/* Decorative Orbs */}
