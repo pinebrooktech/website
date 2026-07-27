@@ -22,7 +22,7 @@ export function AIProductivity() {
   ];
 
   return (
-    <section className="py-32 bg-brand-surface relative overflow-hidden" id="industries">
+    <section className="py-32 bg-brand-surface relative overflow-hidden" id="automation">
       <div className="container mx-auto px-6 max-w-7xl">
         <div className="grid lg:grid-cols-2 gap-16 items-center">
           
