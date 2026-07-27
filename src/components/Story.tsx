@@ -92,13 +92,9 @@ export function Story() {
         
         <div className="container mx-auto px-6 max-w-7xl py-24 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-20">
-            <span className="eyebrow text-xs text-brand-secondary block mb-3">HOW WE WORK</span>
             <h2 className="text-3xl md:text-4xl font-display font-semibold text-white mb-6">
               How We Close the Gap
             </h2>
-            <p className="text-brand-text-muted text-sm sm:text-base leading-relaxed">
-              We&apos;re not an IT vendor. We find what&apos;s slowing your operations down, then build and run the fix with you.
-            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -149,7 +145,7 @@ export function Story() {
           {/* Impact Message */}
           <div className="mt-12 text-center">
             <p className="text-sm sm:text-base font-medium text-brand-secondary/90 tracking-wide">
-              Every team we build stays in the mountains — local careers, no brain drain.
+            We're more than an IT vendor. We find what's slowing your operations down, then build and run the solution with you.
             </p>
           </div>
 
