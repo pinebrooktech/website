@@ -84,7 +84,7 @@ export function CorePillars() {
   ];
 
   return (
-    <section className="py-24 bg-brand-surface relative border-y border-brand-border/50" id="capabilities">
+    <section className="py-24 bg-brand-surface relative border-y border-brand-border/50" id="solutions">
       <div className="container mx-auto px-6 max-w-7xl">
         <div className="text-center max-w-3xl mx-auto mb-12">
           <motion.h2 
