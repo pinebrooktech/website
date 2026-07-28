@@ -28,9 +28,9 @@ export default function NotFound() {
             <div className="absolute inset-0 bg-brand-primary/10 rounded-full border border-brand-primary/30 animate-ping opacity-75" />
             
             {/* Custom Avatar Container */}
-            <div className="relative w-24 h-24 rounded-full bg-brand-surface-container border border-white/15 flex items-center justify-center overflow-hidden shadow-inner">
-              <span className="text-6xl" role="img" aria-label="Otter Mascot"><img src="/logo.webp" /></span>
-            </div>
+              <span className="text-6xl flex items-center justify-center w-full h-full" role="img" aria-label="PineBrook Logo Icon">
+                <img src="/logo.webp" alt="PineBrook Logo" width="64" height="64" loading="lazy" />
+              </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-display font-semibold text-white mb-3">
             Looks like you're off-grid.
