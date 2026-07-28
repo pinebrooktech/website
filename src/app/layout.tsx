@@ -11,8 +11,8 @@ const InquiryModal = dynamic(() => import("../components/InquiryModal").then((mo
 const Toast = dynamic(() => import("../components/Toast").then((mod) => mod.Toast));
 
 export const metadata: Metadata = {
-  title: "PineBrook | Scalable GCC, AI Automation & Digital Advisory",
-  description: "PineBrook streamlines precision AI engineering, builds scalable Global Capability Centres (GCC), and provides strategic digital advisory to eliminate operational bottlenecks.",
+  title: "AI Engineering, Global Operations & Advisory | PineBrook",
+  description: "PineBrook builds offshore Global Capability Centers (GCC) and custom AI solutions. We deliver strategic digital advisory to remove bottlenecks.",
   keywords: ["PineBrook", "GCC setup", "AI automation", "digital advisory", "digital acceleration", "technology roadmaps", "precision engineering", "Uttarakhand tech ecosystem"],
   robots: "index, follow",
   alternates: {
@@ -21,18 +21,21 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "https://pinebrooktechnologies.com/",
-    title: "PineBrook | Scalable GCC, AI Automation & Digital Advisory",
-    description: "Eliminate bottlenecks, scale workflows, and optimize operations. Explore our Global Capability Centre (GCC), Automation, and Digital Advisory pillars.",
+    title: "AI Engineering, Global Operations & Advisory | PineBrook",
+    description: "PineBrook builds offshore Global Capability Centers (GCC) and custom AI solutions. We deliver strategic digital advisory to remove bottlenecks.",
     images: [
       {
         url: "https://pinebrooktechnologies.com/logo.webp",
+        width: 800,
+        height: 800,
+        alt: "PineBrook Technologies",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "PineBrook | Scalable GCC, AI Automation & Digital Advisory",
-    description: "Eliminate bottlenecks, scale workflows, and optimize operations with veteran technology leadership.",
+    title: "AI Engineering, Global Operations & Advisory | PineBrook",
+    description: "PineBrook builds offshore Global Capability Centers (GCC) and custom AI solutions. We deliver strategic digital advisory to remove bottlenecks.",
     images: ["https://pinebrooktechnologies.com/logo.webp"],
   },
   icons: {
@@ -49,18 +52,47 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const jsonLd = {
-    "@context": "https://schema.org",
-    "@type": "Organization",
-    "name": "PineBrook",
-    "url": "https://pinebrooktechnologies.com/",
-    "logo": "https://pinebrooktechnologies.com/logo.webp",
-    "description": "PineBrook streamlines precision AI engineering, builds scalable Global Capability Centres (GCC), and provides strategic digital advisory to eliminate operational bottlenecks.",
-    "sameAs": [
-      "https://github.com/PineBrook",
-      "https://www.linkedin.com/company/pinebrook"
-    ]
-  };
+  const jsonLd = [
+    {
+      "@context": "https://schema.org",
+      "@type": "Organization",
+      "name": "PineBrook Technologies",
+      "legalName": "PINEBROOK TECHNOLOGIES PVT LTD",
+      "url": "https://pinebrooktechnologies.com/",
+      "logo": "https://pinebrooktechnologies.com/logo.webp",
+      "description": "PineBrook builds offshore Global Capability Centers (GCC) and custom AI solutions. We deliver strategic digital advisory to remove bottlenecks.",
+      "address": {
+        "@type": "PostalAddress",
+        "streetAddress": "518, 519 CPL-1 Tower, 43-A, IT Park",
+        "addressLocality": "Dehradun",
+        "addressRegion": "Uttarakhand",
+        "postalCode": "248001",
+        "addressCountry": "IN"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "email": "info@pinebrooktechnologies.com",
+        "contactType": "customer service"
+      },
+      "sameAs": [
+        "https://github.com/PineBrook",
+        "https://www.linkedin.com/company/pinebrook"
+      ]
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "PineBrook Technologies",
+      "url": "https://pinebrooktechnologies.com/"
+    },
+    {
+      "@context": "https://schema.org",
+      "@type": "WebPage",
+      "name": "AI Engineering, Global Operations & Advisory | PineBrook",
+      "url": "https://pinebrooktechnologies.com/",
+      "description": "PineBrook builds offshore Global Capability Centers (GCC) and custom AI solutions. We deliver strategic digital advisory to remove bottlenecks."
+    }
+  ];
 
   return (
     <html lang="en">

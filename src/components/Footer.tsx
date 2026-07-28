@@ -19,6 +19,8 @@ export function Footer() {
                   <img 
                     src="/logo.webp" 
                     alt="PineBrook Logo Icon" 
+                    width="44"
+                    height="44"
                     loading="lazy"
                     className="h-full w-auto object-contain object-left absolute left-0 top-0" 
                   />
@@ -27,6 +29,8 @@ export function Footer() {
                   <img
                     src="/pinebrook_logo.webp"
                     alt="PineBrook Text"
+                    width="88"
+                    height="44"
                     loading="lazy"
                     className="h-full w-auto object-contain object-left absolute left-0 top-0 filter drop-shadow-[0_0_10px_rgba(59,130,246,0.25)]"
                   />            
@@ -59,9 +63,14 @@ export function Footer() {
           <div>
             <div className="eyebrow text-xs text-white mb-6 font-semibold">SOLUTIONS</div>
             <ul className="space-y-4">
-              {["Managed Operations", "AI & Automation", "Digital Advisory", "Global Delivery"].map((item) => (
-                <li key={item}>
-                  <a href="#" className="text-sm text-brand-text-muted hover:text-white transition-colors">{item}</a>
+              {[
+                { label: "Managed Operations", href: "/#solutions" },
+                { label: "AI & Automation", href: "/#solutions" },
+                { label: "Digital Advisory", href: "/#solutions" },
+                { label: "Global Delivery", href: "/mission" }
+              ].map((item) => (
+                <li key={item.label}>
+                  <Link href={item.href} className="text-sm text-brand-text-muted hover:text-white transition-colors">{item.label}</Link>
                 </li>
               ))}
             </ul>
@@ -71,9 +80,13 @@ export function Footer() {
           <div>
             <div className="eyebrow text-xs text-white mb-6 font-semibold">COMPANY</div>
             <ul className="space-y-4">
-              {["About Us", "Case Studies", "Careers", "Contact"].map((item) => (
-                <li key={item}>
-                  <a href="#" className="text-sm text-brand-text-muted hover:text-white transition-colors">{item}</a>
+              {[
+                { label: "Mission", href: "/mission" },
+                { label: "Industries", href: "/industries" },
+                { label: "Solutions", href: "/#solutions" }
+              ].map((item) => (
+                <li key={item.label}>
+                  <Link href={item.href} className="text-sm text-brand-text-muted hover:text-white transition-colors">{item.label}</Link>
                 </li>
               ))}
             </ul>

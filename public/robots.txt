@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://pinebrook.tech/sitemap.xml
+Sitemap: https://pinebrooktechnologies.com/sitemap.xml
