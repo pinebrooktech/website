@@ -19,55 +19,55 @@ const cards: ChallengeCard[] = [
   {
     icon: CreditCard,
     title: "High IT Costs",
-    description: "Bloated vendor contracts and shadow IT draining budgets without clear ROI or accountability.",
+    description: "Lower IT costs. Higher operational efficiency. Predictable IT spending",
     solution: "Vendor consolidation, cloud optimization audits, and direct regional capability center placement to reduce operational overhead by up to 40%."
   },
   {
     icon: RefreshCw,
     title: "Manual Processes",
-    description: "Knowledge workers tied up in repetitive data entry instead of strategic work and innovation.",
+    description: "Turn manual effort into business value through intelligent automation.",
     solution: "Custom operational scripts, secure local LLM processing pipelines, and structured workflow automations that return hours of productivity to your core team."
   },
   {
     icon: Scale,
     title: "Poor Governance",
-    description: "Lack of accountability and transparency in multi-vendor delivery environments across regions.",
+    description: "Greater visibility across vendors, projects, and operations—without the complexity",
     solution: "Establishing unified ITIL governance frameworks, hourly dashboard check-ins, and dedicated project managers to secure strict SLA compliance."
   },
   {
     icon: Network,
     title: "Disconnected Systems",
-    description: "Siloed platforms requiring manual reconciliation and creating dangerous data blind spots.",
+    description: "Real-time information. Faster decisions. Better business outcomes.",
     solution: "API middleware integration, secure data bridging, and real-time database synchronization to automate information flow across your tools."
   },
   {
     icon: Shield,
     title: "Technology Debt",
-    description: "Legacy platforms slowing down innovation and increasing maintenance overhead exponentially.",
+    description: "Modern technology. Faster innovation. Lower maintenance",
     solution: "Strategic codebase refactoring, modular containerization (Docker/Kubernetes), and systematic technology upgrades with zero-downtime cutovers."
   },
   {
     icon: Settings,
     title: "Lack of Automation",
-    description: "Scaling requires proportional headcount increases—destroying margin growth and efficiency.",
+    description: "Automate processes. Accelerate growth.",
     solution: "Implementing automated testing, automated CI/CD code deployments, and programmatic cloud resource scaling to support business growth without staff bloat."
   },
   {
     icon: EyeOff,
     title: "Limited Visibility",
-    description: "No real-time operational insights to make data-driven leadership decisions.",
+    description: "Real-time insights. Smarter decisions. Greater control.",
     solution: "Building real-time dashboard telemetry, unified log indexing, and customized automated executive reporting systems."
   },
   {
     icon: Users,
     title: "Talent Constraints",
-    description: "Inability to attract or retain specialized engineering and operational talent.",
+    description: "Skilled talent. Faster delivery. Greater continuity.",
     solution: "Sourcing dedicated developers from our Uttarakhand university pipeline, providing local stability and preventing high city-center turnover rates."
   },
   {
     icon: GitMerge,
     title: "Execution Bottlenecks",
-    description: "Great strategies that fail at the critical point of practical implementation.",
+    description: "Move from planning to measurable business outcomes",
     solution: "Embedded technical architects, agile delivery leads, and structured daily checkpoints to turn strategy into operating reality."
   }
 ];
@@ -217,15 +217,14 @@ export function ExecutionGap() {
   return (
     <section className="py-32 bg-brand-surface relative overflow-hidden" id="solutions">
       <div className="container mx-auto px-6 max-w-7xl relative z-10">
-        <div className="text-center max-w-3xl mx-auto mb-20">
+        <div className="text-center max-w-5xl mx-auto mb-20">
           <motion.h2
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             className="text-3xl md:text-4xl lg:text-5xl font-display font-semibold mb-6 leading-tight text-white"
           >
-            Great Strategies Fail From the <br />
-            <span className="text-brand-accent">Friction of Execution.</span>
+            <span className="text-brand-accent">Great Strategies Need Great Execution.</span>
           </motion.h2>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
@@ -234,7 +233,9 @@ export function ExecutionGap() {
             transition={{ delay: 0.1 }}
             className="text-brand-text-muted text-lg"
           >
-            Most organizations possess the strategic vision to scale, but falter at operational reality. We diagnose and eliminate the friction holding your business back.
+            Most organizations possess the strategic vision to scale, but falter at operational reality.
+            <br />
+            PineBrook turns strategy into results through technology, modernization, and operational excellence.
           </motion.p>
         </div>
 
@@ -333,7 +334,7 @@ export function ExecutionGap() {
                   setSelectedChallenge(null);
                   setStatus("idle");
                 }}
-                className="absolute top-4 right-4 text-white/50 hover:text-white transition-colors p-2 z-20"
+                className="absolute top-4 right-4 text-white/80 hover:text-white transition-colors p-2 z-20"
                 aria-label="Close modal"
               >
                 <X className="w-5 h-5" />
@@ -370,14 +371,14 @@ export function ExecutionGap() {
                   
                   <div className="pt-4 border-t border-white/10 flex items-center gap-3">
                     <CheckCircle2 className="w-5 h-5 text-brand-secondary shrink-0" />
-                    <span className="text-xs text-brand-text-muted">Enterprise-grade SLAs, redundant infrastructure, and locally embedded management.</span>
+                    <span className="text-xs text-white font-medium">{selectedChallenge.description}</span>
                   </div>
                 </div>
               </div>
 
               {/* Right Side: Integrated Inquiry Component (Connected to Google Sheets Webhook) */}
               <div className="w-full md:w-[350px] p-8 sm:p-10 bg-[#080b11]/60 flex flex-col justify-center overflow-y-auto shrink-0">
-                <h4 className="text-lg font-display font-semibold text-white mb-2">Solve This Challenge</h4>
+                <h4 className="text-lg font-display font-semibold text-white mb-2">Submit to Take This Forward</h4>
 
                 {status === "success" ? (
                   <motion.div
@@ -416,7 +417,7 @@ export function ExecutionGap() {
                           onChange={(e) => setFirstname(e.target.value)}
                           onKeyDown={(e) => handleInputKeyDown(e, lastNameRef)}
                           placeholder="First Name"
-                          className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-brand-primary outline-none transition-colors"
+                          className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/50 focus:border-brand-primary outline-none transition-colors"
                         />
                       </div>
                       <div>
@@ -431,7 +432,7 @@ export function ExecutionGap() {
                           onChange={(e) => setLastname(e.target.value)}
                           onKeyDown={(e) => handleInputKeyDown(e, companyNameRef)}
                           placeholder="Last Name"
-                          className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-brand-primary outline-none transition-colors"
+                          className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/50 focus:border-brand-primary outline-none transition-colors"
                         />
                       </div>
                     </div>
@@ -449,7 +450,7 @@ export function ExecutionGap() {
                         onChange={(e) => setCompanyName(e.target.value)}
                         onKeyDown={(e) => handleInputKeyDown(e, phoneRef)}
                         placeholder="Company Name"
-                        className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-brand-primary outline-none transition-colors"
+                        className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/50 focus:border-brand-primary outline-none transition-colors"
                       />
                     </div>
 
@@ -485,7 +486,7 @@ export function ExecutionGap() {
                           onChange={(e) => setPhoneNumber(e.target.value.replace(/[^0-9\s\-()]/g, ""))}
                           onKeyDown={(e) => handleInputKeyDown(e, emailRef)}
                           placeholder="Phone Number"
-                          className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-brand-primary outline-none transition-colors"
+                          className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/50 focus:border-brand-primary outline-none transition-colors"
                         />
                       </div>
                     </div>
@@ -502,7 +503,7 @@ export function ExecutionGap() {
                         onChange={(e) => setEmail(e.target.value)}
                         onKeyDown={(e) => handleInputKeyDown(e, locationRef)}
                         placeholder="you@company.com"
-                        className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-brand-primary outline-none transition-colors"
+                        className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/50 focus:border-brand-primary outline-none transition-colors"
                       />
                     </div>
 
@@ -518,7 +519,7 @@ export function ExecutionGap() {
                         onChange={(e) => setLocation(e.target.value)}
                         onKeyDown={(e) => handleInputKeyDown(e, submitButtonRef)}
                         placeholder="e.g. London, UK"
-                        className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/30 focus:border-brand-primary outline-none transition-colors"
+                        className="w-full bg-[#121625]/60 border border-white/10 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-white/50 focus:border-brand-primary outline-none transition-colors"
                       />
                     </div>
 
@@ -540,7 +541,7 @@ export function ExecutionGap() {
                           <span>Submitting...</span>
                         </>
                       ) : (
-                        <span>Get Started</span>
+                        <span>Submit</span>
                       )}
                     </button>
                   </form>
