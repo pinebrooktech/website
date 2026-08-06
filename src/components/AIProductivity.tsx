@@ -41,8 +41,7 @@ export function AIProductivity() {
             <div className="hidden sm:flex relative z-10 w-[500px] h-[500px] items-center justify-center overflow-visible scale-[0.75] md:scale-[0.85] lg:scale-100 transition-transform duration-300">
               {/* Central Core Node */}
               <div className="absolute z-20 w-32 h-32 rounded-full bg-brand-surface border-2 border-brand-primary flex flex-col items-center justify-center text-center p-3 shadow-[0_0_35px_rgba(0,122,255,0.4)] backdrop-blur-md">
-                <span className="text-[11px] font-mono text-brand-secondary tracking-widest leading-none mb-1">PRECISION</span>
-                <span className="text-base font-display font-bold text-white leading-tight">ENGINE</span>
+                <span className="text-base font-display font-bold text-white leading-tight">AI AUTOMATION</span>
               </div>
 
               {/* Clockwise Orbit (Inner: 3 items) */}
@@ -78,11 +77,9 @@ export function AIProductivity() {
 
             {/* Mobile View: Vertical Engine Flow Timeline */}
             <div className="sm:hidden flex flex-col items-stretch w-full py-4 z-10">
-              {/* Header node: Precision Engine */}
               <div className="flex items-center gap-4 mb-8">
                 <div className="relative flex-shrink-0 w-24 h-12 rounded-full bg-brand-surface border border-brand-primary flex flex-col items-center justify-center text-center shadow-[0_0_20px_rgba(0,122,255,0.3)]">
-                  <span className="text-[8px] font-mono text-brand-secondary tracking-widest leading-none mb-0.5">PRECISION</span>
-                  <span className="text-xs font-display font-bold text-white leading-tight">ENGINE</span>
+                  <span className="text-xs font-display font-bold text-white leading-tight">AI AUTOMATION</span>
                 </div>
                 <div className="flex-1">
                   <div className="h-[1px] bg-gradient-to-r from-brand-primary/50 to-transparent w-full"></div>
