@@ -61,6 +61,7 @@ export function Navbar() {
         <nav className="hidden md:flex items-center justify-center gap-12">
           {[
             { label: "Solutions", href: "/#solutions" },
+            { label: "Capabilities", href: "/capabilities" },
             { label: "Industries", href: "/industries" },
             { label: "Mission", href: "/mission" },
           ].map((item) => (
@@ -91,7 +92,7 @@ export function Navbar() {
       </div>
       </header>
  
-      {/* 2. Floating Dock Navbar (slides down when scrolled, showing ONLY the 3 menu links, desktop only) */}
+      {/* 2. Floating Dock Navbar (slides down when scrolled, desktop only) */}
       <AnimatePresence>
         {isScrolled && (
           <motion.div
@@ -117,6 +118,7 @@ export function Navbar() {
             <div className="w-px h-5 bg-brand-border/30"></div>
             {[
               { label: "Solutions", href: "/#solutions" },
+              { label: "Capabilities", href: "/capabilities" },
               { label: "Industries", href: "/industries" },
               { label: "Mission", href: "/mission" },
             ].map((item) => (
@@ -189,6 +191,7 @@ export function Navbar() {
             <nav className="flex flex-col items-center justify-center gap-8 flex-1 my-8">
               {[
                 { label: "Solutions", href: "/#solutions" },
+                { label: "Capabilities", href: "/capabilities" },
                 { label: "Industries", href: "/industries" },
                 { label: "Mission", href: "/mission" },
               ].map((item) => (
