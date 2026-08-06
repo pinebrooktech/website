@@ -15,12 +15,12 @@
   --color-brand-surface-high: #222a3d;
   --color-brand-surface-highest: #2d3449;
   
-  --color-brand-primary: #007AFF; /* Electric Blue as per text */
+  --color-brand-primary: #0066D6;
   --color-brand-secondary: #5AC8FA; /* Cerulean as per text */
-  --color-brand-accent: #adc6ff;
+  --color-brand-accent: #c4d4ff;
   
   --color-brand-text: #dae2fd;
-  --color-brand-text-muted: #b8c0d6;
+  --color-brand-text-muted: #c8d2e3;
 
   --color-brand-border: rgba(255, 255, 255, 0.08);
 
@@ -178,4 +178,3 @@ h1, h2, h3, h4, h5, h6 {
   .card-split-bg-3 { background-size: 500% 100%; background-position: 75% center; }
   .card-split-bg-4 { background-size: 500% 100%; background-position: 100% center; }
 }
-
