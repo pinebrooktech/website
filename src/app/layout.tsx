@@ -76,7 +76,7 @@ export default function RootLayout({
       },
       "sameAs": [
         "https://github.com/PineBrook",
-        "https://www.linkedin.com/company/pinebrook"
+        "https://www.linkedin.com/company/pinebrook-technologies"
       ]
     },
     {
