@@ -83,7 +83,8 @@ export function Footer() {
               {[
                 { label: "Mission", href: "/mission" },
                 { label: "Industries", href: "/industries" },
-                { label: "Solutions", href: "/#solutions" }
+                { label: "Solutions", href: "/#solutions" },
+                { label: "Capabilities", href: "/capabilities" }
               ].map((item) => (
                 <li key={item.label}>
                   <Link href={item.href} className="text-sm text-brand-text-muted hover:text-white transition-colors">{item.label}</Link>
