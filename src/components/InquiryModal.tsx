@@ -52,7 +52,7 @@ function FormField({ label, type, name, value, error, onChange, onBlur, onKeyDow
             ${(isFocused || value) 
               ? "top-[-10px] text-xs text-brand-primary bg-[#0c0f17] px-1.5 font-medium" 
               : "top-3.5 text-brand-text-muted"
-            } ${error && !(isFocused || value) ? "text-red-400/70" : ""}`}
+            } ${error && !(isFocused || value) ? "text-red-400" : ""}`}
         >
           {label}
         </label>
@@ -303,7 +303,7 @@ export function InquiryModal() {
   return (
     <AnimatePresence>
       {isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:items-center">
           {/* Backdrop */}
           <motion.div
             initial={{ opacity: 0 }}
@@ -324,7 +324,7 @@ export function InquiryModal() {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
             transition={{ type: "spring", duration: 0.5, bounce: 0.15 }}
-            className="relative w-full max-w-md bg-[#0c0f17] border border-white/10 rounded-2xl p-8 shadow-[0_0_50px_rgba(0,122,255,0.15)] overflow-visible z-10"
+            className="relative my-4 w-full max-w-md bg-[#0c0f17] border border-white/10 rounded-2xl p-8 shadow-[0_0_50px_rgba(0,122,255,0.15)] overflow-visible z-10 sm:my-0"
           >
             {/* Ambient Background Glow */}
             <div className="absolute -top-40 -right-40 w-80 h-80 bg-brand-primary/10 rounded-full blur-[100px] pointer-events-none" />
@@ -516,7 +516,7 @@ export function InquiryModal() {
                             ${formData.phone 
                               ? "top-[-10px] text-xs text-brand-primary bg-[#0c0f17] px-1.5 font-medium" 
                               : "top-3.5 text-brand-text-muted"
-                            } ${errors.phone ? "text-red-400/70" : ""}`}
+                            } ${errors.phone ? "text-red-400" : ""}`}
                         >
                           {`Phone Number * (${selectedCountry.placeholder})`}
                         </label>

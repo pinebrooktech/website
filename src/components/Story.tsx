@@ -22,7 +22,7 @@ export function Story() {
   const blueprintSteps = [
     {
       step: "01",
-      tag: "DIAGNOSE",
+      tag: "ASSESS",
       title: "We Start With Your Gaps",
       icon: Search,
       desc: "Before any code, we map where your operations lose time, money and control. You get a clear picture of what's blocking growth, not a generic proposal."
@@ -69,19 +69,17 @@ export function Story() {
             transition={{ delay: 0.1 }}
             className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-white tracking-tight mb-6 max-w-4xl mx-auto leading-tight"
           >
-            HIGH ALTITUDE TALENT
-            <br />
             <span className="bg-gradient-to-r from-white via-brand-accent to-brand-secondary bg-clip-text text-transparent">
-              GLOBAL SCALE DELIVERY
+              REDEFINING GLOBAL DELIVERY
             </span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="text-lg md:text-xl text-brand-text-muted max-w-2xl mx-auto leading-relaxed"
+            className="text-lg md:text-xl text-brand-text-muted max-w-3xl mx-auto leading-relaxed"
           >
-            PineBrook fuses high-altitude determination with cutting-edge technical execution to deliver stable, sustainable, and scalable capabilities for global enterprises.
+            We transform regional talent into enterprise-ready delivery teams that operate with the reliability, security, and discipline expected by global organizations.
           </motion.p>
         </div>
       </div>

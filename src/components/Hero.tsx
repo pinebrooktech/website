@@ -37,9 +37,7 @@ export function Hero() {
           transition={{ duration: 0.5, delay: 0.1 }}
           className="font-display font-bold tracking-tight mb-8 max-w-5xl flex flex-col items-center justify-center w-full"
         >
-          <span className="text-3xl sm:text-4xl md:text-5xl text-white/90 mb-3 md:mb-4">YOUR BUSINESS IS</span>
-          <span className="text-[3.5rem] sm:text-6xl md:text-[4.5rem] lg:text-[6rem] leading-[1.1] sm:leading-none bg-gradient-to-r from-white via-brand-accent to-brand-secondary bg-clip-text text-transparent mb-4 md:mb-4 drop-shadow-[0_0_15px_rgba(0,122,255,0.3)] text-center pb-2">GROWING FASTER</span>
-          <span className="text-3xl sm:text-4xl md:text-5xl text-white/90 text-center">THAN OPERATIONS.</span>
+          <span className="text-[3.5rem] sm:text-6xl md:text-[4.5rem] lg:text-[6rem] leading-[1.1] sm:leading-none bg-gradient-to-r from-white via-brand-accent to-brand-secondary bg-clip-text text-transparent mb-4 md:mb-4 drop-shadow-[0_0_15px_rgba(0,122,255,0.3)] text-center pb-2">YOUR TECHNOLOGY <br/> PARTNER FOR <br/> BUSINESS GROWTH</span>
         </motion.h1>
 
         <motion.p
@@ -48,7 +46,7 @@ export function Hero() {
           transition={{ duration: 0.5, delay: 0.2 }}
           className="text-lg md:text-xl text-brand-text-muted mb-10 max-w-2xl"
         >
-          PineBrook streamlines precision AI engineering to eliminate bottlenecks, stabilize systems, and unlock enterprise-wide scalability.
+          Enterprise-grade consulting, transformation, and <br/> managed services tailored to your business goals.
         </motion.p>
 
         <motion.div

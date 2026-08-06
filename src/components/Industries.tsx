@@ -52,21 +52,19 @@ export function Industries() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-white tracking-tight mb-6 max-w-4xl mx-auto leading-tight"
+            className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-white tracking-tight mb-6 max-w-none mx-auto leading-tight"
           >
-            BUILT FOR INDUSTRIES
-            <br />
             <span className="bg-gradient-to-r from-white via-brand-accent to-brand-secondary bg-clip-text text-transparent">
-              THAT CANNOT SLOW DOWN
+            BUILT FOR MISSION-CRITICAL BUSINESSES
             </span>
           </motion.h1>
           <motion.p
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="text-lg md:text-xl text-brand-text-muted max-w-2xl mx-auto leading-relaxed"
+            className="text-lg md:text-xl text-brand-text-muted max-w-4xl mx-auto leading-relaxed"
           >
-            We embed managed operations, AI automation, and technology leadership into the sectors where reliability, compliance, and cost control matter most.
+            We deliver managed operations, AI automation, and strategic technology leadership that improve resilience, strengthen security, optimize costs, and keep your business running with confidence
           </motion.p>
         </div>
       </div>
