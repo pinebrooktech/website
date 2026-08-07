@@ -18,3 +18,4 @@ PRODUCT.md
 out/
 next-env.d.ts
 *.txt
+!public/5687d2c0033e4efebd1531cf64cb3a10.txt
