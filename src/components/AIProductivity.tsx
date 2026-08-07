@@ -6,7 +6,7 @@ import { OrbitingCircles } from "./OrbitingCircles";
 
 export function AIProductivity() {
   const chips = [
-    { icon: Bot, label: "AI Automation" },
+    { icon: Bot, label: "Agentic AI" },
     { icon: Activity, label: "Observability Platforms" },
     { icon: ShieldCheck, label: "Auto-Healing Systems" },
     { icon: TrendingUp, label: "Predictive Analytics" },
@@ -47,7 +47,7 @@ export function AIProductivity() {
               {/* Clockwise Orbit (Inner: 3 items) */}
               <OrbitingCircles radius={135} duration={30} path={true}>
                 {[
-                  "AI Automation",
+                  "Agentic AI",
                   "Observability Platforms",
                   "Auto-Healing Systems"
                 ].map((label, i) => (
@@ -94,7 +94,7 @@ export function AIProductivity() {
                 <div className="absolute top-0 left-[-1px] w-[1px] bg-gradient-to-b from-brand-secondary via-brand-primary to-transparent animate-scan-down h-full [animation-delay:3s]"></div>
 
                 {[
-                  "AI Automation",
+                  "Agentic AI",
                   "Observability Platforms",
                   "Auto-Healing Systems",
                   "Predictive Analytics",
