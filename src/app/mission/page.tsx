@@ -4,7 +4,10 @@ import { Story } from "../../components/Story";
 export const metadata: Metadata = {
   title: "Mission | PineBrook Technologies",
   description: "Discover PineBrook's mission to combine regional tech talent with global scale delivery, driving operational excellence and AI productivity.",
-  robots: "index, follow",
+  robots: {
+    index: true,
+    follow: true,
+  },
   alternates: {
     canonical: "https://pinebrooktechnologies.com/mission",
   },
