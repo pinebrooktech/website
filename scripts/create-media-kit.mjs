@@ -33,6 +33,14 @@ await mkdir(join(kit, "source"), { recursive: true });
 
 const icon = sharp(originalIcon).trim({ background: "#00000000", threshold: 8 });
 const wordmark = sharp(wordmarkSource).trim({ background: "#00000000", threshold: 8 });
+const paddedMark = async (size) => {
+  const inset = Math.max(4, Math.round(size * 0.06));
+  return sharp({ create: { width: size, height: size, channels: 4, background: "#00000000" } }).composite([{
+    input: await icon.clone().resize(size - inset * 2, size - inset * 2).png().toBuffer(),
+    left: inset,
+    top: inset,
+  }]);
+};
 const lockupCanvas = async () => sharp({
   create: { width: 826, height: 302, channels: 4, background: "#00000000" },
 }).composite([
@@ -42,7 +50,7 @@ const lockupCanvas = async () => sharp({
 const lockup = await lockupCanvas();
 
 for (const size of [128, 256, 512, 1024]) {
-  await save(icon.clone().resize(size, size), join(kit, "logos", "infinity-mark", `pinebrook-infinity-${size}.png`));
+  await save(await paddedMark(size), join(kit, "logos", "infinity-mark", `pinebrook-infinity-${size}.png`));
 }
 for (const width of [600, 1200, 2400]) {
   await save(lockup.clone().resize({ width }), join(kit, "logos", "full-lockup", `pinebrook-technologies-${width}w.png`));
