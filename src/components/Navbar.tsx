@@ -5,9 +5,15 @@ import Link from "next/link";
 import { Button } from "./Button";
 import { motion, AnimatePresence } from "motion/react";
 import { Menu, X, Home } from "lucide-react";
-import { openCal } from "../hooks/useCal";
 import { useInquiryModal } from "../contexts/InquiryModalContext";
  
+const navItems = [
+  { label: "Capabilities", href: "/capabilities" },
+  { label: "Industries", href: "/industries" },
+  { label: "Mission", href: "/mission" },
+  { label: "Contact", href: "/contact" },
+];
+
 export function Navbar() {
   const [isScrolled, setIsScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -58,13 +64,8 @@ export function Navbar() {
         </div>
  
         {/* Desktop Nav */}
-        <nav className="hidden md:flex items-center justify-center gap-12">
-          {[
-            { label: "Solutions", href: "/#solutions" },
-            { label: "Capabilities", href: "/capabilities" },
-            { label: "Industries", href: "/industries" },
-            { label: "Mission", href: "/mission" },
-          ].map((item) => (
+        <nav className="hidden md:flex items-center justify-center gap-10">
+          {navItems.map((item) => (
             <Link
               key={item.label}
               href={item.href}
@@ -116,12 +117,7 @@ export function Navbar() {
               <span className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-0 h-0.5 bg-brand-primary transition-all duration-300 ease-out group-hover:w-1/2"></span>
             </Link>
             <div className="w-px h-5 bg-brand-border/30"></div>
-            {[
-              { label: "Solutions", href: "/#solutions" },
-              { label: "Capabilities", href: "/capabilities" },
-              { label: "Industries", href: "/industries" },
-              { label: "Mission", href: "/mission" },
-            ].map((item) => (
+            {navItems.map((item) => (
               <Link
                 key={item.label}
                 href={item.href}
@@ -189,12 +185,7 @@ export function Navbar() {
             </div>
             
             <nav className="flex flex-col items-center justify-center gap-8 flex-1 my-8">
-              {[
-                { label: "Solutions", href: "/#solutions" },
-                { label: "Capabilities", href: "/capabilities" },
-                { label: "Industries", href: "/industries" },
-                { label: "Mission", href: "/mission" },
-              ].map((item) => (
+              {navItems.map((item) => (
                 <Link
                   key={item.label}
                   href={item.href}

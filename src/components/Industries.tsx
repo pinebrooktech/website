@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Building2, HeartPulse, Landmark, Truck, ArrowUpRight } from "lucide-react";
+import { Building2, HeartPulse, Landmark, Truck, ArrowUpRight, ArrowRight } from "lucide-react";
+import Link from "next/link";
 import { Button } from "./Button";
 import { useInquiryModal } from "../contexts/InquiryModalContext";
 
@@ -48,6 +49,13 @@ export function Industries() {
         <div className="absolute bottom-[5%] right-[10%] w-[600px] h-[600px] bg-brand-secondary/20 rounded-full blur-[140px] pointer-events-none" />
 
         <div className="container mx-auto px-6 max-w-7xl relative z-10 text-center pt-32 pb-20">
+          {/* Breadcrumb Navigation */}
+          <nav aria-label="Breadcrumb" className="mb-8 flex items-center justify-center gap-2 text-xs font-mono text-brand-text-muted">
+            <Link href="/" className="hover:text-brand-primary transition-colors">Home</Link>
+            <span>/</span>
+            <span className="text-white">Industries</span>
+          </nav>
+
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -55,7 +63,7 @@ export function Industries() {
             className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-white tracking-tight mb-6 max-w-none mx-auto leading-tight"
           >
             <span className="bg-gradient-to-r from-white via-brand-accent to-brand-secondary bg-clip-text text-transparent">
-            BUILT FOR MISSION-CRITICAL BUSINESSES
+              Industries
             </span>
           </motion.h1>
           <motion.p
@@ -64,7 +72,7 @@ export function Industries() {
             transition={{ delay: 0.2 }}
             className="text-lg md:text-xl text-brand-text-muted max-w-4xl mx-auto leading-relaxed"
           >
-            We deliver managed operations, AI automation, and strategic technology leadership that improve resilience, strengthen security, optimize costs, and keep your business running with confidence
+            We deliver managed operations, AI automation, and strategic technology leadership that improve resilience, strengthen security, optimize costs, and keep your business running with confidence.
           </motion.p>
         </div>
       </div>
@@ -130,6 +138,69 @@ export function Industries() {
               Get in Touch
               <ArrowUpRight className="w-4 h-4 ml-2 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform" />
             </Button>
+          </div>
+
+          {/* Cross-Navigation Section */}
+          <div className="mt-24 pt-16 border-t border-brand-border">
+            <div className="text-center mb-10">
+              <span className="eyebrow text-xs text-brand-secondary block mb-2">EXPLORE NEXT</span>
+              <h2 className="text-2xl sm:text-3xl font-display font-semibold text-white">
+                Discover Our Capabilities &amp; Philosophy
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+              <Link
+                href="/capabilities"
+                className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
+              >
+                <div>
+                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">01 / CAPABILITIES</span>
+                  <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
+                    Capabilities
+                    <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </h3>
+                  <p className="text-xs text-brand-text-muted leading-relaxed">
+                    Digital Advisory, Global Capability Centre (GCC), and Business Productivity Engineering.
+                  </p>
+                </div>
+                <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Explore Capabilities →</span>
+              </Link>
+
+              <Link
+                href="/mission"
+                className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
+              >
+                <div>
+                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">02 / MISSION</span>
+                  <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
+                    Our Mission
+                    <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </h3>
+                  <p className="text-xs text-brand-text-muted leading-relaxed">
+                    High altitude talent. Global scale delivery. Learn how we assemble teams with zero friction.
+                  </p>
+                </div>
+                <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Explore Our Mission →</span>
+              </Link>
+
+              <Link
+                href="/contact"
+                className="p-6 rounded-2xl bg-brand-surface-container border border-brand-primary/30 hover:border-brand-primary transition-all duration-300 group flex flex-col justify-between bg-gradient-to-b from-brand-primary/5 to-transparent"
+              >
+                <div>
+                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">03 / CONTACT</span>
+                  <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
+                    Contact PineBrook
+                    <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </h3>
+                  <p className="text-xs text-brand-text-muted leading-relaxed">
+                    Speak directly with our leadership team to evaluate your company's operational needs.
+                  </p>
+                </div>
+                <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Get in Touch →</span>
+              </Link>
+            </div>
           </div>
         </div>
       </div>

@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "motion/react";
-import { CheckCircle2, Cpu, Layers, Zap } from "lucide-react";
+import { CheckCircle2, Cpu, Layers, Zap, ArrowRight, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 
 const pillars = [
   {
@@ -49,14 +50,33 @@ export function CorePillars() {
       <div className="absolute top-24 left-1/2 -translate-x-1/2 w-[900px] h-[400px] rounded-full bg-brand-primary/10 blur-[140px] pointer-events-none" />
 
       <div className="container relative z-10 mx-auto max-w-7xl px-6">
-        <motion.h1
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-          className="mb-20 text-center font-display text-4xl font-semibold text-white md:text-6xl"
-        >
-          Our Core Capabilities
-        </motion.h1>
+        {/* Breadcrumb Navigation */}
+        <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-xs font-mono text-brand-text-muted">
+          <Link href="/" className="hover:text-brand-primary transition-colors">Home</Link>
+          <span>/</span>
+          <span className="text-white">Capabilities</span>
+        </nav>
+
+        <div className="text-center max-w-3xl mx-auto mb-16">
+          <motion.h1
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+            className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-white tracking-tight mb-6"
+          >
+            <span className="bg-gradient-to-r from-white via-brand-accent to-brand-secondary bg-clip-text text-transparent">
+              Capabilities
+            </span>
+          </motion.h1>
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, delay: 0.1 }}
+            className="text-lg md:text-xl text-brand-text-muted leading-relaxed"
+          >
+            Comprehensive technology advisory, dedicated Global Capability Centres, and AI-driven business productivity engineering.
+          </motion.p>
+        </div>
 
         <div className="space-y-8">
           {pillars.map((pillar, index) => {
@@ -137,6 +157,69 @@ export function CorePillars() {
               </motion.article>
             );
           })}
+        </div>
+
+        {/* Cross-Navigation Section */}
+        <div className="mt-20 pt-16 border-t border-brand-border">
+          <div className="text-center mb-10">
+            <span className="eyebrow text-xs text-brand-secondary block mb-2">EXPLORE NEXT</span>
+            <h2 className="text-2xl sm:text-3xl font-display font-semibold text-white">
+              Discover How We Execute &amp; Deliver
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            <Link
+              href="/industries"
+              className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
+            >
+              <div>
+                <span className="eyebrow text-[10px] text-brand-primary block mb-2">SECTORS</span>
+                <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
+                  Industries
+                  <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </h3>
+                <p className="text-xs text-brand-text-muted leading-relaxed">
+                  Tailored operations &amp; AI automation for Healthcare, Financial Services, Manufacturing, and Logistics.
+                </p>
+              </div>
+              <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Explore Industries →</span>
+            </Link>
+
+            <Link
+              href="/mission"
+              className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
+            >
+              <div>
+                <span className="eyebrow text-[10px] text-brand-primary block mb-2">ABOUT</span>
+                <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
+                  Our Mission
+                  <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </h3>
+                <p className="text-xs text-brand-text-muted leading-relaxed">
+                  High altitude talent. Global scale delivery. Learn why we deliberately build in regional hubs.
+                </p>
+              </div>
+              <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Explore Our Mission →</span>
+            </Link>
+
+            <Link
+              href="/contact"
+              className="p-6 rounded-2xl bg-brand-surface-container border border-brand-primary/30 hover:border-brand-primary transition-all duration-300 group flex flex-col justify-between bg-gradient-to-b from-brand-primary/5 to-transparent"
+            >
+              <div>
+                <span className="eyebrow text-[10px] text-brand-primary block mb-2">CONNECT</span>
+                <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
+                  Contact PineBrook
+                  <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                </h3>
+                <p className="text-xs text-brand-text-muted leading-relaxed">
+                  Get in touch with senior partners or schedule a 30-min executive discovery discussion.
+                </p>
+              </div>
+              <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Get in Touch →</span>
+            </Link>
+          </div>
         </div>
       </div>
     </section>
