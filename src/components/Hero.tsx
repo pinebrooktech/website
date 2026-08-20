@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import Link from "next/link";
 import { Button } from "./Button";
 import { openCal } from "../hooks/useCal";
 
@@ -56,7 +57,7 @@ export function Hero() {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.3 }}
-          className="flex flex-col sm:flex-row gap-4 mt-8"
+          className="flex flex-col sm:flex-row items-center justify-center gap-4 mt-8"
         >
           <Button
             size="lg"
@@ -68,6 +69,12 @@ export function Hero() {
           >
             Schedule Discovery Call
           </Button>
+          <Link
+            href="/capabilities"
+            className="inline-flex items-center justify-center font-medium transition-all duration-300 rounded-lg px-6 py-3.5 text-sm bg-white/[0.04] text-white hover:bg-white/10 border border-white/15 hover:border-brand-primary/50 cursor-pointer"
+          >
+            Explore Capabilities
+          </Link>
         </motion.div>
       </div>
     </section>

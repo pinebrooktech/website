@@ -81,10 +81,10 @@ export function Footer() {
             <div className="eyebrow text-xs text-white mb-6 font-semibold">COMPANY</div>
             <ul className="space-y-4">
               {[
-                { label: "Mission", href: "/mission" },
+                { label: "Capabilities", href: "/capabilities" },
                 { label: "Industries", href: "/industries" },
-                { label: "Solutions", href: "/#solutions" },
-                { label: "Capabilities", href: "/capabilities" }
+                { label: "Mission", href: "/mission" },
+                { label: "Contact", href: "/contact" }
               ].map((item) => (
                 <li key={item.label}>
                   <Link href={item.href} className="text-sm text-brand-text-muted hover:text-white transition-colors">{item.label}</Link>

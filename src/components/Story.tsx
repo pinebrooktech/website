@@ -1,7 +1,8 @@
 "use client";
 
 import { motion } from "motion/react";
-import { Mail, Search, Users, Settings, TrendingUp } from "lucide-react";
+import { Mail, Search, Users, Settings, TrendingUp, ArrowUpRight } from "lucide-react";
+import Link from "next/link";
 
 export function Story() {
   const leaders = [
@@ -63,6 +64,13 @@ export function Story() {
         <div className="absolute bottom-[5%] right-[10%] w-[600px] h-[600px] bg-brand-secondary/20 rounded-full blur-[140px] pointer-events-none" />
 
         <div className="container mx-auto px-6 max-w-7xl relative z-10 text-center pt-32 pb-20">
+          {/* Breadcrumb Navigation */}
+          <nav aria-label="Breadcrumb" className="mb-8 flex items-center justify-center gap-2 text-xs font-mono text-brand-text-muted">
+            <Link href="/" className="hover:text-brand-primary transition-colors">Home</Link>
+            <span>/</span>
+            <span className="text-white">Mission</span>
+          </nav>
+
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -70,7 +78,7 @@ export function Story() {
             className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-white tracking-tight mb-6 max-w-4xl mx-auto leading-tight"
           >
             <span className="bg-gradient-to-r from-white via-brand-accent to-brand-secondary bg-clip-text text-transparent">
-              REDEFINING GLOBAL DELIVERY
+              Our Mission
             </span>
           </motion.h1>
           <motion.p
@@ -193,6 +201,69 @@ export function Story() {
                 </p>
               </motion.div>
             ))}
+          </div>
+
+          {/* Cross-Navigation Section */}
+          <div className="mt-24 pt-16 border-t border-brand-border">
+            <div className="text-center mb-10">
+              <span className="eyebrow text-xs text-brand-secondary block mb-2">EXPLORE NEXT</span>
+              <h2 className="text-2xl sm:text-3xl font-display font-semibold text-white">
+                Discover Our Capabilities &amp; Industry Impact
+              </h2>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
+              <Link
+                href="/capabilities"
+                className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
+              >
+                <div>
+                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">01 / CAPABILITIES</span>
+                  <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
+                    Capabilities
+                    <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </h3>
+                  <p className="text-xs text-brand-text-muted leading-relaxed">
+                    Digital Advisory, Global Capability Centre (GCC), and Business Productivity Engineering.
+                  </p>
+                </div>
+                <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Explore Capabilities →</span>
+              </Link>
+
+              <Link
+                href="/industries"
+                className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
+              >
+                <div>
+                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">02 / VERTICALS</span>
+                  <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
+                    Industries
+                    <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </h3>
+                  <p className="text-xs text-brand-text-muted leading-relaxed">
+                    Dedicated solutions for financial services, healthcare analytics, manufacturing, and pharma logistics.
+                  </p>
+                </div>
+                <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Explore Industries →</span>
+              </Link>
+
+              <Link
+                href="/contact"
+                className="p-6 rounded-2xl bg-brand-surface-container border border-brand-primary/30 hover:border-brand-primary transition-all duration-300 group flex flex-col justify-between bg-gradient-to-b from-brand-primary/5 to-transparent"
+              >
+                <div>
+                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">03 / CONTACT</span>
+                  <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
+                    Contact PineBrook
+                    <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
+                  </h3>
+                  <p className="text-xs text-brand-text-muted leading-relaxed">
+                    Get in touch to explore team placement, advisory, and custom AI delivery roadmaps.
+                  </p>
+                </div>
+                <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Get in Touch →</span>
+              </Link>
+            </div>
           </div>
         </div>
         </div>

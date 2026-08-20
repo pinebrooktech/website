@@ -11,7 +11,7 @@ const InquiryModal = dynamic(() => import("../components/InquiryModal").then((mo
 const Toast = dynamic(() => import("../components/Toast").then((mod) => mod.Toast));
 
 export const metadata: Metadata = {
-  title: "AI Engineering, Global Operations & Advisory | PineBrook",
+  title: "PineBrook Technologies | AI Engineering, GCC & Advisory",
   description: "PineBrook builds offshore Global Capability Centers (GCC) and custom AI solutions. We deliver strategic digital advisory to remove bottlenecks.",
   keywords: ["PineBrook", "GCC setup", "AI automation", "digital advisory", "digital acceleration", "technology roadmaps", "precision engineering", "Uttarakhand tech ecosystem"],
   robots: "index, follow",
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "https://pinebrooktechnologies.com/",
-    title: "AI Engineering, Global Operations & Advisory | PineBrook",
+    title: "PineBrook Technologies | AI Engineering, GCC & Advisory",
     description: "PineBrook builds offshore Global Capability Centers (GCC) and custom AI solutions. We deliver strategic digital advisory to remove bottlenecks.",
     images: [
       {
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "AI Engineering, Global Operations & Advisory | PineBrook",
+    title: "PineBrook Technologies | AI Engineering, GCC & Advisory",
     description: "PineBrook builds offshore Global Capability Centers (GCC) and custom AI solutions. We deliver strategic digital advisory to remove bottlenecks.",
     images: ["https://pinebrooktechnologies.com/logo.webp"],
   },
@@ -88,7 +88,7 @@ export default function RootLayout({
     {
       "@context": "https://schema.org",
       "@type": "WebPage",
-      "name": "AI Engineering, Global Operations & Advisory | PineBrook",
+      "name": "PineBrook Technologies | AI Engineering, GCC & Advisory",
       "url": "https://pinebrooktechnologies.com/",
       "description": "PineBrook builds offshore Global Capability Centers (GCC) and custom AI solutions. We deliver strategic digital advisory to remove bottlenecks."
     }
