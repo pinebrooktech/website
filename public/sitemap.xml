@@ -3,30 +3,32 @@
 
   <url>
     <loc>https://pinebrooktechnologies.com/</loc>
-    <lastmod>2026-08-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>1.0</priority>
+    <lastmod>2026-08-20</lastmod>
+    <changefreq>daily</changefreq>
   </url>
 
   <url>
     <loc>https://pinebrooktechnologies.com/capabilities</loc>
-    <lastmod>2026-08-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-08-20</lastmod>
+    <changefreq>daily</changefreq>
   </url>
 
   <url>
     <loc>https://pinebrooktechnologies.com/industries</loc>
-    <lastmod>2026-08-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-08-20</lastmod>
+    <changefreq>daily</changefreq>
   </url>
 
   <url>
     <loc>https://pinebrooktechnologies.com/mission</loc>
-    <lastmod>2026-08-07</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <lastmod>2026-08-20</lastmod>
+    <changefreq>daily</changefreq>
+  </url>
+
+  <url>
+    <loc>https://pinebrooktechnologies.com/contact</loc>
+    <lastmod>2026-08-20</lastmod>
+    <changefreq>daily</changefreq>
   </url>
 
 </urlset>
