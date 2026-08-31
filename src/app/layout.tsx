@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import dynamic from "next/dynamic";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
@@ -6,6 +7,10 @@ import { InquiryModalProvider } from "../contexts/InquiryModalContext";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import "../index.css";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
+const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk", display: "swap" });
+const jetBrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", display: "swap" });
 
 const InquiryModal = dynamic(() => import("../components/InquiryModal").then((mod) => mod.InquiryModal));
 const Toast = dynamic(() => import("../components/Toast").then((mod) => mod.Toast));
@@ -97,35 +102,14 @@ export default function RootLayout({
   return (
     <html lang="en">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link
-          rel="stylesheet"
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap"
-        />
         <link rel="preload" href="/logo.webp" as="image" type="image/webp" />
         <link rel="preload" href="/pinebrook_logo.webp" as="image" type="image/webp" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
-        {/* Developer tools blocker script */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              if (typeof window !== "undefined") {
-                window.addEventListener("contextmenu", (e) => e.preventDefault());
-                window.addEventListener("keydown", (e) => {
-                  if (e.key === "F12") e.preventDefault();
-                  if (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "i" || e.key === "J" || e.key === "j" || e.key === "C" || e.key === "c")) e.preventDefault();
-                  if (e.ctrlKey && (e.key === "U" || e.key === "u")) e.preventDefault();
-                });
-              }
-            `,
-          }}
-        />
       </head>
-      <body className="min-h-screen bg-brand-surface selection:bg-brand-primary/30 selection:text-white">
+      <body className={`${inter.variable} ${spaceGrotesk.variable} ${jetBrainsMono.variable} min-h-screen bg-brand-surface selection:bg-brand-primary/30 selection:text-white`}>
         <InquiryModalProvider>
           <div className="flex flex-col min-h-screen">
             <Navbar />
