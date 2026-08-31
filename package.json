@@ -4,9 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev -p 5000",
     "build": "next build",
-    "start": "npx serve@latest out",
+    "start": "npx serve@latest out -l 5000",
     "clean": "rm -rf dist .next out",
     "lint": "next lint"
   },
