@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
-import dynamic from "next/dynamic";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
+import { InquiryModal } from "../components/InquiryModal";
+import { Toast } from "../components/Toast";
 import { InquiryModalProvider } from "../contexts/InquiryModalContext";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
@@ -11,9 +12,6 @@ import "../index.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk", display: "swap" });
 const jetBrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", display: "swap" });
-
-const InquiryModal = dynamic(() => import("../components/InquiryModal").then((mod) => mod.InquiryModal));
-const Toast = dynamic(() => import("../components/Toast").then((mod) => mod.Toast));
 
 export const metadata: Metadata = {
   title: "PineBrook Technologies | AI Engineering, GCC & Advisory",

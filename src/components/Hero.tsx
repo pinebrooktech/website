@@ -13,7 +13,7 @@ export function Hero() {
           loop
           muted
           playsInline
-          preload="none"
+          preload="auto"
           className="hero-video absolute inset-0 w-full h-full object-cover mix-blend-screen"
         >
           <source 
