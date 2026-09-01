@@ -37,24 +37,24 @@ export function Navbar() {
       >
       <div className="w-full max-w-7xl mx-auto flex items-center justify-between md:grid md:grid-cols-3">
         <div className="flex items-center justify-start">
-          <Link href="/" className="premium-wordmark-container bg-white/95 backdrop-blur-sm p-2 rounded-xl border border-white/20 shadow-[0_4px_20px_rgba(255,255,255,0.15)] transition-all duration-300 hover:bg-white flex items-center gap-2">
+          <Link href="/" className="premium-wordmark-container bg-white/95 backdrop-blur-sm p-1.5 rounded-xl border border-white/20 shadow-[0_4px_20px_rgba(255,255,255,0.15)] transition-all duration-300 hover:bg-white flex items-center gap-1.5">
             <img 
               src="/logo.webp" 
               alt="PineBrook Logo Icon" 
-              width="36"
-              height="36"
+              width="44"
+              height="44"
               loading="eager"
               decoding="async"
-              className="h-9 w-auto object-contain flex-shrink-0" 
+              className="h-11 w-auto object-contain flex-shrink-0" 
             />
             <img
               src="/pinebrook_logo.webp"
               alt="PineBrook Technologies"
-              width="72"
-              height="36"
+              width="88"
+              height="44"
               loading="eager"
               decoding="async"
-              className="h-9 w-auto object-contain flex-shrink-0 filter drop-shadow-[0_0_10px_rgba(59,130,246,0.25)]"
+              className="h-11 w-auto object-contain flex-shrink-0 filter drop-shadow-[0_0_10px_rgba(59,130,246,0.25)]"
             />            
           </Link>
         </div>
@@ -153,22 +153,22 @@ export function Navbar() {
             className="fixed inset-0 z-50 bg-brand-surface p-6 flex flex-col"
           >
             <div className="flex items-center justify-between mb-8">
-              <Link href="/" onClick={() => setMobileMenuOpen(false)} className="premium-wordmark-container bg-white/95 backdrop-blur-sm p-2 rounded-xl border border-white/20 shadow-[0_4px_20px_rgba(255,255,255,0.15)] transition-all duration-300 hover:bg-white flex items-center gap-2">
+              <Link href="/" onClick={() => setMobileMenuOpen(false)} className="premium-wordmark-container bg-white/95 backdrop-blur-sm p-1.5 rounded-xl border border-white/20 shadow-[0_4px_20px_rgba(255,255,255,0.15)] transition-all duration-300 hover:bg-white flex items-center gap-1.5">
                 <img 
                   src="/logo.webp" 
                   alt="PineBrook Logo Icon" 
-                  width="36"
-                  height="36"
+                  width="44"
+                  height="44"
                   loading="lazy"
-                  className="h-9 w-auto object-contain flex-shrink-0" 
+                  className="h-11 w-auto object-contain flex-shrink-0" 
                 />
                 <img
                   src="/pinebrook_logo.webp"
                   alt="PineBrook Technologies"
-                  width="72"
-                  height="36"
+                  width="88"
+                  height="44"
                   loading="lazy"
-                  className="h-9 w-auto object-contain flex-shrink-0 filter drop-shadow-[0_0_10px_rgba(59,130,246,0.25)]"
+                  className="h-11 w-auto object-contain flex-shrink-0 filter drop-shadow-[0_0_10px_rgba(59,130,246,0.25)]"
                 />            
               </Link>
               <button className="text-white" onClick={() => setMobileMenuOpen(false)}>
