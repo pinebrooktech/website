@@ -37,7 +37,7 @@ export function Navbar() {
       >
       <div className="w-full max-w-7xl mx-auto flex items-center justify-between md:grid md:grid-cols-3">
         <div className="flex items-center justify-start">
-          <Link href="/" className="premium-wordmark-container bg-white/95 backdrop-blur-sm p-1.5 rounded-xl border border-white/20 shadow-[0_4px_20px_rgba(255,255,255,0.15)] transition-all duration-300 hover:bg-white flex items-center gap-1.5">
+          <Link href="/" className="premium-wordmark-container bg-white/95 backdrop-blur-sm p-1 rounded-xl border border-white/20 shadow-[0_4px_20px_rgba(255,255,255,0.15)] transition-all duration-300 hover:bg-white flex items-center gap-1">
             <img 
               src="/logo.webp" 
               alt="PineBrook Logo Icon" 
@@ -153,7 +153,7 @@ export function Navbar() {
             className="fixed inset-0 z-50 bg-brand-surface p-6 flex flex-col"
           >
             <div className="flex items-center justify-between mb-8">
-              <Link href="/" onClick={() => setMobileMenuOpen(false)} className="premium-wordmark-container bg-white/95 backdrop-blur-sm p-1.5 rounded-xl border border-white/20 shadow-[0_4px_20px_rgba(255,255,255,0.15)] transition-all duration-300 hover:bg-white flex items-center gap-1.5">
+              <Link href="/" onClick={() => setMobileMenuOpen(false)} className="premium-wordmark-container bg-white/95 backdrop-blur-sm p-1 rounded-xl border border-white/20 shadow-[0_4px_20px_rgba(255,255,255,0.15)] transition-all duration-300 hover:bg-white flex items-center gap-1">
                 <img 
                   src="/logo.webp" 
                   alt="PineBrook Logo Icon" 

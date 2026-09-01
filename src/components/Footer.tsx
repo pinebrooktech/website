@@ -14,7 +14,7 @@ export function Footer() {
           {/* Brand Col */}
           <div className="lg:col-span-2 flex flex-col items-start">
             <div className="flex items-center mb-6">
-              <Link href="/" className="premium-wordmark-container bg-white/95 backdrop-blur-sm p-1.5 rounded-xl border border-white/20 shadow-[0_4px_20px_rgba(255,255,255,0.15)] transition-all duration-300 hover:bg-white flex items-center gap-1.5">
+              <Link href="/" className="premium-wordmark-container bg-white/95 backdrop-blur-sm p-1 rounded-xl border border-white/20 shadow-[0_4px_20px_rgba(255,255,255,0.15)] transition-all duration-300 hover:bg-white flex items-center gap-1">
                 <img 
                   src="/logo.webp" 
                   alt="PineBrook Logo Icon" 
