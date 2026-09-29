@@ -18,7 +18,5 @@
         }
       ]
     }
-  ],
-  "cleanUrls": true,
-  "outputDirectory": "out"
+  ]
 }
