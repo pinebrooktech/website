@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
+import { Inter, JetBrains_Mono, Newsreader, Space_Grotesk } from "next/font/google";
 import { Navbar } from "../components/Navbar";
 import { Footer } from "../components/Footer";
+import { SmoothScroll } from "../components/SmoothScroll";
 import { InquiryModal } from "../components/InquiryModal";
+import { ScaleOperationsBot } from "../components/ScaleOperationsBot";
 import { Toast } from "../components/Toast";
 import { InquiryModalProvider } from "../contexts/InquiryModalContext";
 import { Analytics } from "@vercel/analytics/next";
@@ -12,6 +14,7 @@ import "../index.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk", display: "swap" });
 const jetBrainsMono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-jetbrains-mono", display: "swap" });
+const newsreader = Newsreader({ subsets: ["latin"], weight: ["500"], style: ["italic"], variable: "--font-newsreader", display: "swap" });
 
 export const metadata: Metadata = {
   title: "PineBrook Technologies | AI Engineering, GCC & Advisory",
@@ -107,15 +110,20 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className={`${inter.variable} ${spaceGrotesk.variable} ${jetBrainsMono.variable} min-h-screen bg-brand-surface selection:bg-brand-primary/30 selection:text-white`}>
+      <body className={`${inter.variable} ${spaceGrotesk.variable} ${jetBrainsMono.variable} ${newsreader.variable} min-h-screen bg-brand-surface selection:bg-brand-primary/30 selection:text-white`}>
         <InquiryModalProvider>
-          <div className="flex flex-col min-h-screen">
-            <Navbar />
-            <main className="flex-grow">
-              {children}
-            </main>
-            <Footer />
+          <Navbar />
+          <SmoothScroll>
+            <div className="flex flex-col min-h-screen">
+              <main className="flex-grow">
+                {children}
+              </main>
+              <Footer />
+            </div>
+          </SmoothScroll>
+          <div>
             <InquiryModal />
+            <ScaleOperationsBot />
             <Toast />
             <Analytics />
             <SpeedInsights />
