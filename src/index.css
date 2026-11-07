@@ -74,6 +74,26 @@
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
     }
   }
+
+  @keyframes card-glow-light {
+    0%, 30%, 95%, 100% {
+      border-color: #c3d0ea;
+      box-shadow: none;
+    }
+    15% {
+      border-color: #0066D6;
+      box-shadow: 0 8px 24px rgba(0, 83, 176, 0.10);
+    }
+  }
+}
+
+/* Reduced motion: pause looping animations (orbits, scan lines, card pulses).
+   Paused rather than removed, so orbit chips keep their resting positions. */
+@media (prefers-reduced-motion: reduce) {
+  [class*="animate-"],
+  [style*="animation"] {
+    animation-play-state: paused !important;
+  }
 }
 
 body {
