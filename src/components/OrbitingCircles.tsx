@@ -9,6 +9,7 @@ export interface OrbitingCirclesProps extends React.HTMLAttributes<HTMLDivElemen
   delay?: number;
   radius?: number;
   path?: boolean;
+  pathClassName?: string;
 }
 
 export function OrbitingCircles({
@@ -19,6 +20,7 @@ export function OrbitingCircles({
   delay = 0,
   radius = 50,
   path = true,
+  pathClassName = "stroke-white/5",
   ...props
 }: OrbitingCirclesProps) {
   // Convert children to array to compute spacing angles
@@ -33,7 +35,7 @@ export function OrbitingCircles({
           className="pointer-events-none absolute inset-0 size-full"
         >
           <circle
-            className="stroke-white/5 stroke-1"
+            className={cn(pathClassName, "stroke-1")}
             cx="50%"
             cy="50%"
             r={radius}
