@@ -83,7 +83,6 @@ export function Industries() {
 
         <div className="container mx-auto px-6 max-w-7xl py-24 relative z-10">
           <div className="text-center max-w-3xl mx-auto mb-16">
-            <span className="eyebrow text-xs text-brand-secondary block mb-3">SECTOR EXPERTISE</span>
             <h2 className="text-3xl md:text-4xl font-display font-semibold text-white mb-6">
               Where We Deliver Impact
             </h2>
@@ -108,12 +107,12 @@ export function Industries() {
                       <div className="w-12 h-12 rounded-xl bg-white/[0.02] border border-white/5 flex items-center justify-center shrink-0">
                         <Icon className="w-5 h-5 text-brand-secondary" />
                       </div>
-                      <span className="eyebrow text-xs text-brand-secondary tracking-widest">{vertical.name}</span>
+                      <h3 className="text-xl md:text-2xl font-display font-semibold text-white leading-tight">{vertical.name}</h3>
                     </div>
 
-                    <h3 className="text-xl md:text-2xl font-display font-semibold text-white mb-6 leading-relaxed font-normal">
+                    <p className="text-base md:text-lg text-brand-text-muted mb-6 leading-relaxed">
                       {vertical.headline}
-                    </h3>
+                    </p>
 
                     <ul className="space-y-2">
                       {vertical.outcomes.map((outcome) => (
@@ -143,7 +142,6 @@ export function Industries() {
           {/* Cross-Navigation Section */}
           <div className="mt-24 pt-16 border-t border-brand-border">
             <div className="text-center mb-10">
-              <span className="eyebrow text-xs text-brand-secondary block mb-2">EXPLORE NEXT</span>
               <h2 className="text-2xl sm:text-3xl font-display font-semibold text-white">
                 Discover Our Capabilities &amp; Philosophy
               </h2>
@@ -155,7 +153,6 @@ export function Industries() {
                 className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
               >
                 <div>
-                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">01 / CAPABILITIES</span>
                   <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                     Capabilities
                     <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -172,7 +169,6 @@ export function Industries() {
                 className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
               >
                 <div>
-                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">02 / MISSION</span>
                   <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                     Our Mission
                     <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -189,7 +185,6 @@ export function Industries() {
                 className="p-6 rounded-2xl bg-brand-surface-container border border-brand-primary/30 hover:border-brand-primary transition-all duration-300 group flex flex-col justify-between bg-gradient-to-b from-brand-primary/5 to-transparent"
               >
                 <div>
-                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">03 / CONTACT</span>
                   <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                     Contact PineBrook
                     <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
