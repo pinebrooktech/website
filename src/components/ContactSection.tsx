@@ -1,4 +1,5 @@
 "use client";
+import { ConsentNotice } from "./ConsentNotice";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
@@ -17,6 +18,8 @@ export function ContactSection() {
   const [errors, setErrors] = useState({ firstName: "", lastName: "", company: "", location: "", email: "", phone: "" });
   const [touched, setTouched] = useState({ firstName: false, lastName: false, company: false, location: false, email: false, phone: false });
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [consent, setConsent] = useState(false);
+  const [consentError, setConsentError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   const defaultCountry = useMemo(() => COUNTRIES.find((c) => c.code === "IN") || COUNTRIES[0], []);
@@ -108,6 +111,7 @@ export function ContactSection() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!consent) { setConsentError(true); return; }
 
     const fNameError = validateField("firstName", formData.firstName);
     const companyError = validateField("company", formData.company);
@@ -224,7 +228,7 @@ export function ContactSection() {
                 data-cal-config='{"layout":"month_view"}'
                 className="w-full py-3.5 px-6 rounded-xl bg-brand-primary text-white font-semibold text-sm hover:bg-brand-primary/90 transition-all flex items-center justify-center gap-2 shadow-[0_0_20px_rgba(0,122,255,0.3)] hover:shadow-[0_0_30px_rgba(0,122,255,0.5)] cursor-pointer"
               >
-                <span>Schedule Discovery Call</span>
+                <span>Book a Discovery Call</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -476,6 +480,8 @@ export function ContactSection() {
                   />
                 </div>
 
+                <ConsentNotice id="contact-consent" checked={consent} onChange={(v) => { setConsent(v); if (v) setConsentError(false); }} error={consentError} />
+
                 {status === "error" && (
                   <p className="text-xs text-red-400 bg-red-950/20 border border-red-500/20 p-3 rounded-lg">
                     {errorMessage}
@@ -504,7 +510,6 @@ export function ContactSection() {
         {/* Hierarchy Section: Direct Links to Other Main Pages */}
         <div className="pt-16 border-t border-brand-border">
           <div className="text-center mb-10">
-            <span className="eyebrow text-xs text-brand-secondary block mb-2">EXPLORE PINEBROOK</span>
             <h2 className="text-2xl sm:text-3xl font-display font-semibold text-white">
               Discover Our Capabilities &amp; Vision
             </h2>
@@ -516,7 +521,6 @@ export function ContactSection() {
               className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
             >
               <div>
-                <span className="eyebrow text-[10px] text-brand-primary block mb-2">01 / PILLARS</span>
                 <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                   Capabilities
                   <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -533,7 +537,6 @@ export function ContactSection() {
               className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
             >
               <div>
-                <span className="eyebrow text-[10px] text-brand-primary block mb-2">02 / VERTICALS</span>
                 <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                   Industries
                   <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -550,7 +553,6 @@ export function ContactSection() {
               className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
             >
               <div>
-                <span className="eyebrow text-[10px] text-brand-primary block mb-2">03 / STORY</span>
                 <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                   Our Mission
                   <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
