@@ -1,4 +1,5 @@
 "use client";
+import { ConsentNotice } from "./ConsentNotice";
 
 import React, { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
@@ -76,6 +77,8 @@ export function InquiryModal() {
   const [errors, setErrors] = useState({ firstName: "", lastName: "", company: "", location: "", email: "", phone: "", global: "" });
   const [touched, setTouched] = useState({ firstName: false, lastName: false, company: false, location: false, email: false, phone: false });
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [consent, setConsent] = useState(false);
+  const [consentError, setConsentError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
   
   // Default to India
@@ -241,6 +244,7 @@ export function InquiryModal() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!consent) { setConsentError(true); return; }
 
     // Revalidate all fields
     const fNameError = validateField("firstName", formData.firstName);
@@ -545,6 +549,10 @@ export function InquiryModal() {
                     onBlur={() => handleBlur("email")}
                     onKeyDown={(e) => handleInputKeyDown(e, submitButtonRef)}
                   />
+
+                  <div className="mb-5">
+                    <ConsentNotice id="inq-consent" checked={consent} onChange={(v) => { setConsent(v); if (v) setConsentError(false); }} error={consentError} />
+                  </div>
 
                   {status === "error" && (
                     <p className="text-xs text-red-400 mb-5 bg-red-950/20 border border-red-500/10 p-3 rounded-lg">
