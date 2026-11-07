@@ -1,6 +1,8 @@
 "use client";
+import { ConsentNotice } from "./ConsentNotice";
 
 import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { CreditCard, RefreshCw, Scale, Network, Shield, Settings, EyeOff, Users, GitMerge, X, Loader2, CheckCircle2 } from "lucide-react";
 import { cn } from "../lib/utils";
@@ -87,6 +89,8 @@ export function ExecutionGap() {
   const [location, setLocation] = useState("");
 
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
+  const [consent, setConsent] = useState(false);
+  const [consentError, setConsentError] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
   // Input Refs for focus traversal
@@ -145,6 +149,7 @@ export function ExecutionGap() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!consent) { setConsentError(true); return; }
     if (!firstname.trim() || !companyName.trim() || !phoneExtension || !phoneNumber.trim()) {
       setErrorMessage("First Name, Company, and Phone Number are required.");
       setStatus("error");
@@ -304,7 +309,9 @@ export function ExecutionGap() {
         </div>
       </div>
 
-      {/* Challenge & Solution Detail Modal with Inquire Component */}
+      {/* Challenge & Solution Detail Modal with Inquire Component.
+          Portalled to <body> so position:fixed isn't trapped by ScrollSmoother's transformed content. */}
+      {typeof document !== "undefined" && createPortal(
       <AnimatePresence>
         {selectedChallenge && (
           <div className="fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 md:p-10">
@@ -356,14 +363,14 @@ export function ExecutionGap() {
 
                 <div className="space-y-6 pr-2">
                   <div>
-                    <span className="text-[10px] eyebrow font-semibold text-brand-primary tracking-widest block mb-2">THE CHALLENGE</span>
+                    <h4 className="font-display text-base font-semibold text-white mb-2">The challenge</h4>
                     <p className="text-sm text-brand-text-muted leading-relaxed bg-white/5 p-4 rounded-xl border border-white/5">
                       {selectedChallenge.description}
                     </p>
                   </div>
 
                   <div>
-                    <span className="text-[10px] eyebrow font-semibold text-brand-secondary tracking-widest block mb-2">HOW WE SOLVE IT</span>
+                    <h4 className="font-display text-base font-semibold text-white mb-2">How we solve it</h4>
                     <p className="text-sm text-white leading-relaxed font-medium">
                       {selectedChallenge.solution}
                     </p>
@@ -523,6 +530,8 @@ export function ExecutionGap() {
                       />
                     </div>
 
+                    <ConsentNotice id="gap-consent" checked={consent} onChange={(v) => { setConsent(v); if (v) setConsentError(false); }} error={consentError} />
+
                     {status === "error" && (
                       <p className="text-[11px] text-red-400 font-medium">
                         {errorMessage}
@@ -550,7 +559,9 @@ export function ExecutionGap() {
             </motion.div>
           </div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body
+      )}
     </section>
   );
 }
