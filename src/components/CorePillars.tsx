@@ -98,7 +98,6 @@ export function CorePillars() {
                     <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-brand-border bg-brand-surface-highest">
                       <Icon className="h-7 w-7 text-brand-secondary" />
                     </div>
-                    <span className="eyebrow text-xs font-semibold text-brand-secondary">{pillar.label}</span>
                     <h2 className="mt-3 font-display text-2xl font-bold leading-tight text-white md:text-3xl">{pillar.title}</h2>
                     <p className="mt-2 text-sm font-medium text-brand-accent">{pillar.subtitle}</p>
                   </header>
@@ -106,18 +105,18 @@ export function CorePillars() {
                   <div className="lg:col-span-8">
                     <div className="grid gap-5 md:grid-cols-3">
                       <div className="rounded-2xl border border-brand-border/50 bg-brand-surface-container/30 p-5 md:col-span-2">
-                        <span className="eyebrow block text-[10px] font-semibold text-brand-secondary">WHAT IT IS</span>
+                        <h3 className="block font-display text-[15px] font-semibold text-white">What it is</h3>
                         <p className="mt-3 text-sm leading-relaxed text-brand-text-muted">{pillar.whatItIs}</p>
                       </div>
                       <div className="rounded-2xl border border-brand-border/60 bg-brand-surface-container/60 p-5">
-                        <span className="eyebrow block text-[10px] font-semibold text-brand-secondary">IDEAL FOR</span>
+                        <h3 className="block font-display text-[15px] font-semibold text-white">Ideal for</h3>
                         <p className="mt-3 text-sm leading-relaxed text-white/90">{pillar.idealFor}</p>
                       </div>
                     </div>
 
                     <div className="mt-5 grid gap-5 md:grid-cols-3">
                       <div className="rounded-2xl border border-brand-border/30 bg-brand-surface-container/20 p-5">
-                        <span className="eyebrow block text-[10px] font-semibold text-brand-secondary">KEY OUTCOMES</span>
+                        <h3 className="block font-display text-[15px] font-semibold text-white">Key outcomes</h3>
                         <ul className="mt-4 space-y-2.5">
                           {pillar.outcomes.map((outcome) => (
                             <li key={outcome} className="flex items-center gap-2 text-sm font-medium text-white/90">
@@ -129,7 +128,7 @@ export function CorePillars() {
                       </div>
 
                       <div className="rounded-2xl border border-brand-border/30 bg-brand-surface-container/20 p-5">
-                        <span className="eyebrow block text-[10px] font-semibold text-brand-secondary">CORE CAPABILITIES</span>
+                        <h3 className="block font-display text-[15px] font-semibold text-white">Core capabilities</h3>
                         <ul className="mt-4 space-y-2.5">
                           {pillar.capabilities.map((capability) => (
                             <li key={capability} className="flex items-center gap-2 text-sm font-medium text-white/90">
@@ -141,7 +140,7 @@ export function CorePillars() {
                       </div>
 
                       <div className="rounded-2xl border border-brand-border bg-brand-surface-container/80 p-5">
-                        <span className="eyebrow block text-[10px] font-semibold text-brand-secondary">HOW WE DELIVER</span>
+                        <h3 className="block font-display text-[15px] font-semibold text-white">How we deliver</h3>
                         <ol className="mt-4 space-y-2">
                           {pillar.process.map((step, stepIndex) => (
                             <li key={step} className="flex items-center gap-3 rounded-lg border border-brand-border/80 bg-brand-surface-low px-3 py-2">
@@ -162,7 +161,6 @@ export function CorePillars() {
         {/* Cross-Navigation Section */}
         <div className="mt-20 pt-16 border-t border-brand-border">
           <div className="text-center mb-10">
-            <span className="eyebrow text-xs text-brand-secondary block mb-2">EXPLORE NEXT</span>
             <h2 className="text-2xl sm:text-3xl font-display font-semibold text-white">
               Discover How We Execute &amp; Deliver
             </h2>
@@ -174,7 +172,6 @@ export function CorePillars() {
               className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
             >
               <div>
-                <span className="eyebrow text-[10px] text-brand-primary block mb-2">SECTORS</span>
                 <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                   Industries
                   <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -191,7 +188,6 @@ export function CorePillars() {
               className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
             >
               <div>
-                <span className="eyebrow text-[10px] text-brand-primary block mb-2">ABOUT</span>
                 <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                   Our Mission
                   <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -208,7 +204,6 @@ export function CorePillars() {
               className="p-6 rounded-2xl bg-brand-surface-container border border-brand-primary/30 hover:border-brand-primary transition-all duration-300 group flex flex-col justify-between bg-gradient-to-b from-brand-primary/5 to-transparent"
             >
               <div>
-                <span className="eyebrow text-[10px] text-brand-primary block mb-2">CONNECT</span>
                 <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                   Contact PineBrook
                   <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />

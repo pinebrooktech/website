@@ -127,12 +127,10 @@ export function Story() {
                   </div>
 
                   <div className="relative z-10 flex flex-col gap-2 flex-grow">
-                    {step.tag ? (
-                      <span className="eyebrow text-[10px] sm:text-xs text-brand-secondary tracking-widest">
-                        {step.tag}
-                      </span>
-                    ) : null}
                     <h3 className="text-base md:text-lg font-display font-semibold text-white leading-tight">
+                      {step.tag ? (
+                        <span className="text-brand-secondary">{step.tag.charAt(0) + step.tag.slice(1).toLowerCase()}. </span>
+                      ) : null}
                       {step.title}
                     </h3>
                     <p className="text-sm text-brand-text-muted leading-relaxed">
@@ -206,7 +204,6 @@ export function Story() {
           {/* Cross-Navigation Section */}
           <div className="mt-24 pt-16 border-t border-brand-border">
             <div className="text-center mb-10">
-              <span className="eyebrow text-xs text-brand-secondary block mb-2">EXPLORE NEXT</span>
               <h2 className="text-2xl sm:text-3xl font-display font-semibold text-white">
                 Discover Our Capabilities &amp; Industry Impact
               </h2>
@@ -218,7 +215,6 @@ export function Story() {
                 className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
               >
                 <div>
-                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">01 / CAPABILITIES</span>
                   <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                     Capabilities
                     <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -235,7 +231,6 @@ export function Story() {
                 className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
               >
                 <div>
-                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">02 / VERTICALS</span>
                   <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                     Industries
                     <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -252,7 +247,6 @@ export function Story() {
                 className="p-6 rounded-2xl bg-brand-surface-container border border-brand-primary/30 hover:border-brand-primary transition-all duration-300 group flex flex-col justify-between bg-gradient-to-b from-brand-primary/5 to-transparent"
               >
                 <div>
-                  <span className="eyebrow text-[10px] text-brand-primary block mb-2">03 / CONTACT</span>
                   <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
                     Contact PineBrook
                     <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />

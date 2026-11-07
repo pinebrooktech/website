@@ -6,7 +6,7 @@ import { motion, useInView } from "motion/react";
 const stats = [
   { value: "25+", label: "YEARS EXPERIENCE" },
   { value: "40%", label: "COST REDUCTION" },
-  { value: "50%", label: "PRODUCTIVITY IMP." },
+  { value: "50%", label: "PRODUCTIVITY GAIN" },
   { value: "98%", label: "SLA COMPLIANCE" },
   { value: "500+", label: "TARGET ORGS" },
   { value: "12+", label: "GLOBAL PROJECTS" },
@@ -60,7 +60,7 @@ function Counter({ value }: { value: string }) {
 
 export function Statistics() {
   return (
-    <section className="py-20 border-y border-brand-border bg-brand-surface-low">
+    <section className="py-[72px] border-y border-[#dde4f0] bg-white">
       <div className="container mx-auto px-6 max-w-7xl">
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 text-center">
           {stats.map((stat, index) => (
@@ -72,10 +72,10 @@ export function Statistics() {
               transition={{ duration: 0.5, delay: index * 0.1 }}
               className="flex flex-col items-center justify-center"
             >
-              <div className="text-4xl md:text-5xl font-display font-bold text-white mb-2">
+              <div className="text-4xl md:text-5xl font-display font-bold leading-[1.1] text-[#0b1326] tabular-nums">
                 <Counter value={stat.value} />
               </div>
-              <div className="eyebrow text-sm font-normal text-white/80 tracking-wide">
+              <div className="eyebrow text-[13px] font-normal tracking-[0.08em] text-[#3a4660]">
                 {stat.label}
               </div>
             </motion.div>
