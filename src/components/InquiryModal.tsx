@@ -72,7 +72,7 @@ function FormField({ label, type, name, value, error, onChange, onBlur, onKeyDow
 }
 
 export function InquiryModal() {
-  const { isOpen, closeModal, hasSubmitted, setSubmitted, showToast } = useInquiryModal();
+  const { isOpen, closeModal, hasSubmitted, setSubmitted, showToast, topic } = useInquiryModal();
   const [formData, setFormData] = useState({ firstName: "", lastName: "", company: "", location: "", email: "", phone: "" });
   const [errors, setErrors] = useState({ firstName: "", lastName: "", company: "", location: "", email: "", phone: "", global: "" });
   const [touched, setTouched] = useState({ firstName: false, lastName: false, company: false, location: false, email: false, phone: false });
@@ -278,6 +278,7 @@ export function InquiryModal() {
         email: formData.email.trim(),
         phoneExtension: selectedCountry.dialCode,
         phoneNumber: formData.phone.trim(),
+        topic,
       };
 
       const response = await fetch("/api/inquire", {
