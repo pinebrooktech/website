@@ -1,19 +1,43 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "./Button";
 import { motion, AnimatePresence } from "motion/react";
-import { Menu, X, Home } from "lucide-react";
+import { Menu, X, Home, ChevronDown } from "lucide-react";
 import { useInquiryModal } from "../contexts/InquiryModalContext";
 
 // Pages whose top section is light, so the transparent header needs dark links there.
 const LIGHT_TOP_ROUTES = ["/dpdpa", "/privacy"];
 
-const navItems = [
+type MenuLink = { label: string; href: string; note: string };
+type NavEntry = { label: string; href: string; menu?: { heading: string; links: MenuLink[] }[] };
+
+// Hover menu under DPDPA. Order follows the approved page designs.
+const dpdpaMenu = [
+  {
+    heading: "Services",
+    links: [
+      { label: "Consulting", href: "/dpdpa/services/consulting", note: "Know where you stand" },
+      { label: "Implementation", href: "/dpdpa/services/implementation", note: "Fix it, safely" },
+      { label: "Governance", href: "/dpdpa/services/governance", note: "Keep it working" },
+    ],
+  },
+  {
+    heading: "Explore",
+    links: [
+      { label: "Industries", href: "/dpdpa/industries", note: "Sector by sector" },
+      { label: "For organisations", href: "/dpdpa/organisations", note: "By size" },
+      { label: "For professionals", href: "/dpdpa/professionals", note: "By role" },
+      { label: "FAQ and glossary", href: "/dpdpa/resources", note: "Your questions, answered" },
+    ],
+  },
+];
+
+const navItems: NavEntry[] = [
   { label: "Capabilities", href: "/capabilities" },
-  { label: "DPDPA", href: "/dpdpa" },
+  { label: "DPDPA", href: "/dpdpa", menu: dpdpaMenu },
   { label: "Industries", href: "/industries" },
   { label: "Mission", href: "/mission" },
   { label: "Contact", href: "/contact" },
@@ -21,6 +45,81 @@ const navItems = [
 
 const ctaClass =
   "bg-[#0066D6] hover:bg-[#0053b0] text-white shadow-none hover:shadow-none font-semibold text-base rounded-[10px] h-auto px-[22px] py-3 focus-visible:ring-2 focus-visible:ring-[#0066D6] focus-visible:ring-offset-2";
+
+/** Desktop nav item with a dropdown. Opens on hover or keyboard focus, closes on Escape or when focus leaves. */
+function MenuItem({
+  item,
+  active,
+  linkClass,
+  underlineClass,
+  pathname,
+}: {
+  item: NavEntry;
+  active: boolean;
+  linkClass: string;
+  underlineClass: string;
+  pathname: string | null;
+}) {
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+
+  useEffect(() => setOpen(false), [pathname]);
+
+  return (
+    <div
+      ref={ref}
+      className="relative"
+      onMouseEnter={() => setOpen(true)}
+      onMouseLeave={() => setOpen(false)}
+      onBlur={(e) => {
+        if (!ref.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
+      }}
+      onKeyDown={(e) => {
+        if (e.key === "Escape") setOpen(false);
+      }}
+    >
+      <Link
+        href={item.href}
+        aria-current={active ? "page" : undefined}
+        aria-haspopup="true"
+        aria-expanded={open}
+        aria-controls={panelId}
+        onFocus={() => setOpen(true)}
+        className={`${linkClass} inline-flex items-center gap-1`}
+      >
+        {item.label}
+        <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
+        <span className={`${underlineClass} ${active || open ? "w-full" : "w-0 group-hover:w-full"}`}></span>
+      </Link>
+      {open && (
+        <div id={panelId} className="absolute left-1/2 -translate-x-1/2 top-full pt-4 z-50">
+          <div className="w-[340px] rounded-2xl bg-white border border-[#dde4f0] shadow-[0_16px_48px_rgba(11,19,38,0.14)] p-3 text-left">
+            {item.menu?.map((group) => (
+              <div key={group.heading} className="py-1.5">
+                <div className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[#566485]">{group.heading}</div>
+                <ul className="list-none m-0 p-0">
+                  {group.links.map((l) => (
+                    <li key={l.href}>
+                      <Link
+                        href={l.href}
+                        onClick={() => setOpen(false)}
+                        className="flex flex-col px-3 py-2.5 rounded-xl text-[#0b1326] hover:bg-[#eef3fb] focus-visible:bg-[#eef3fb] focus-visible:outline-none transition-colors"
+                      >
+                        <span className="text-base font-semibold leading-tight">{l.label}</span>
+                        <span className="text-sm text-[#566485]">{l.note}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function Logo({ eager = false }: { eager?: boolean }) {
   return (
@@ -87,6 +186,18 @@ export function Navbar() {
           <nav aria-label="Main" className="hidden md:flex items-center justify-center gap-10">
             {navItems.map((item) => {
               const active = isActive(item.href);
+              if (item.menu) {
+                return (
+                  <MenuItem
+                    key={item.label}
+                    item={item}
+                    active={active}
+                    pathname={pathname}
+                    linkClass={`text-m font-medium ${topLink} transition-colors relative group`}
+                    underlineClass="absolute -bottom-1 left-1/2 -translate-x-1/2 h-0.5 bg-brand-primary transition-all duration-300 ease-out"
+                  />
+                );
+              }
               return (
                 <Link
                   key={item.label}
@@ -148,6 +259,18 @@ export function Navbar() {
             <div className="w-px h-5 bg-[#c3d0ea]"></div>
             {navItems.map((item) => {
               const active = isActive(item.href);
+              if (item.menu) {
+                return (
+                  <MenuItem
+                    key={item.label}
+                    item={item}
+                    active={active}
+                    pathname={pathname}
+                    linkClass="text-base font-medium text-[#0b1326] hover:text-[#0053b0] transition-colors relative group px-2"
+                    underlineClass="absolute -bottom-1 left-1/2 -translate-x-1/2 h-0.5 bg-[#0066D6] transition-all duration-300 ease-out"
+                  />
+                );
+              }
               return (
                 <Link
                   key={item.label}
@@ -208,17 +331,34 @@ export function Navbar() {
 
             <nav aria-label="Mobile" className="flex flex-col items-center justify-center gap-8 flex-1 my-8">
               {navItems.map((item) => (
-                <Link
-                  key={item.label}
-                  href={item.href}
-                  aria-current={isActive(item.href) ? "page" : undefined}
-                  className={`text-3xl font-display font-medium transition-colors text-center ${
-                    isActive(item.href) ? "text-[#0066D6]" : "text-[#0b1326] hover:text-[#0066D6]"
-                  }`}
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  {item.label}
-                </Link>
+                <div key={item.label} className="flex flex-col items-center gap-4">
+                  <Link
+                    href={item.href}
+                    aria-current={isActive(item.href) ? "page" : undefined}
+                    className={`text-3xl font-display font-medium transition-colors text-center ${
+                      isActive(item.href) ? "text-[#0066D6]" : "text-[#0b1326] hover:text-[#0066D6]"
+                    }`}
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {item.label}
+                  </Link>
+                  {item.menu && (
+                    <ul className="list-none m-0 p-0 flex flex-col items-center gap-3">
+                      {item.menu.flatMap((g) => g.links).map((l) => (
+                        <li key={l.href}>
+                          <Link
+                            href={l.href}
+                            aria-current={pathname === l.href ? "page" : undefined}
+                            className={`text-lg font-medium transition-colors ${pathname === l.href ? "text-[#0066D6]" : "text-[#374662] hover:text-[#0066D6]"}`}
+                            onClick={() => setMobileMenuOpen(false)}
+                          >
+                            {l.label}
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               ))}
             </nav>
             <div className="flex flex-col gap-4 w-full max-w-sm mx-auto">
