@@ -18,9 +18,7 @@ export const metadata: Metadata = {
     description: "High altitude talent. Global scale delivery.",
     images: [
       {
-        url: "https://pinebrooktechnologies.com/logo.webp",
-        width: 800,
-        height: 800,
+        url: "https://pinebrooktechnologies.com/og-image.jpg", width: 1200, height: 630,
         alt: "PineBrook Mission",
       },
     ],
@@ -29,7 +27,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Mission | PineBrook Technologies",
     description: "Discover PineBrook's mission to combine regional tech talent with global scale delivery.",
-    images: ["https://pinebrooktechnologies.com/logo.webp"],
+    images: ["https://pinebrooktechnologies.com/og-image.jpg"],
   },
 };
 
@@ -63,12 +61,12 @@ export default function Page() {
   ];
 
   return (
-    <main>
+    <div>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <Story />
-    </main>
+    </div>
   );
 }
