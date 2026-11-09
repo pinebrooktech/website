@@ -12,7 +12,8 @@ interface ToastMessage {
 
 interface InquiryModalContextType {
   isOpen: boolean;
-  openModal: () => void;
+  openModal: (topic?: unknown) => void;
+  topic: string;
   closeModal: () => void;
   toast: ToastMessage | null;
   showToast: (message: string) => void;
@@ -26,6 +27,7 @@ export function InquiryModalProvider({ children }: { children: React.ReactNode }
   const [isOpen, setIsOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [hasSubmitted, setHasSubmitted] = useState(false);
+  const [topic, setTopic] = useState("");
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -43,7 +45,11 @@ export function InquiryModalProvider({ children }: { children: React.ReactNode }
     }
   }, []);
 
-  const openModal = () => setIsOpen(true);
+  // Callers sometimes pass openModal straight to onClick, so ignore anything that is not a string.
+  const openModal = (t?: unknown) => {
+    setTopic(typeof t === "string" ? t : "");
+    setIsOpen(true);
+  };
   const closeModal = () => setIsOpen(false);
 
   const showToast = (message: string) => {
@@ -66,6 +72,7 @@ export function InquiryModalProvider({ children }: { children: React.ReactNode }
       value={{
         isOpen,
         openModal,
+        topic,
         closeModal,
         toast,
         showToast,
