@@ -65,10 +65,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(451).json({ message: "Method Not Allowed" });
   }
 
-  const { firstname, lastname, companyName, location, email, phoneExtension, phoneNumber } = req.body;
+  const body = req.body || {};
+  const { firstname, lastname, companyName, location, email, phoneExtension, phoneNumber } = body;
+  const topic = typeof body.topic === "string" ? body.topic.slice(0, 80) : "";
+  const sector = typeof body.sector === "string" ? body.sector.slice(0, 80) : "";
+  const isLead = body.kind === "lead";
 
-  // Validate request body
-  if (!firstname || !companyName || !phoneExtension || !phoneNumber) {
+  // Validate request body. A "lead" is a checklist or guide request from a DPDPA page:
+  // a work email is required, and name, organisation and sector are optional. No phone number.
+  if (isLead) {
+    if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ message: "A valid work email is required." });
+    }
+  } else if (!firstname || !companyName || !phoneExtension || !phoneNumber) {
     return res.status(400).json({ message: "First name, Company, and Phone number are required." });
   }
 
@@ -84,7 +93,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       headers: {
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ firstname, lastname, companyName, location, email, phoneExtension, phoneNumber }),
+      body: JSON.stringify({ firstname, lastname, companyName, location, email, phoneExtension, phoneNumber, topic, sector, kind: isLead ? "lead" : "inquiry" }),
     });
 
     if (!response.ok) {
