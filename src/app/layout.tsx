@@ -103,7 +103,6 @@ export default function RootLayout({
         "contactType": "customer service"
       },
       "sameAs": [
-        "https://github.com/PineBrook",
         "https://www.linkedin.com/company/pinebrook-technologies"
       ]
     },
