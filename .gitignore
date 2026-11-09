@@ -25,3 +25,4 @@ logs
 *.tsbuildinfo
 new/*
 docs/*
+!public/llms.txt
