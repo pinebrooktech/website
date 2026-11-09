@@ -17,13 +17,13 @@ export const metadata: Metadata = {
     url,
     title,
     description,
-    images: [{ url: "https://pinebrooktechnologies.com/logo.webp", width: 800, height: 800, alt: "PineBrook Privacy Policy" }],
+    images: [{ url: "https://pinebrooktechnologies.com/og-image.jpg", width: 1200, height: 630, alt: "PineBrook Privacy Policy" }],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["https://pinebrooktechnologies.com/logo.webp"],
+    images: ["https://pinebrooktechnologies.com/og-image.jpg"],
   },
 };
 
@@ -63,7 +63,7 @@ export default function PrivacyPage() {
         </section>
 
         {/* Content Body */}
-        <main className="px-6 md:px-12 py-12 md:py-16">
+        <div className="px-6 md:px-12 py-12 md:py-16">
           <div className="max-w-[1000px] mx-auto space-y-12">
             
             {/* Prominent Consent Notice Box (Moved from forms) */}
@@ -237,7 +237,7 @@ export default function PrivacyPage() {
             </section>
 
           </div>
-        </main>
+        </div>
       </div>
     </>
   );
