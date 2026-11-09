@@ -15,11 +15,14 @@ export function ConsentNotice({
   checked,
   onChange,
   error,
+  purpose,
 }: {
   id: string;
   checked: boolean;
   onChange: (v: boolean) => void;
   error?: boolean;
+  /** Narrows the consent text, for example "send this checklist". */
+  purpose?: string;
 }) {
   return (
     <div className="space-y-1.5 text-left">
@@ -34,7 +37,7 @@ export function ConsentNotice({
           className="mt-0.5 h-4 w-4 shrink-0 accent-[#0066D6] cursor-pointer"
         />
         <span className="leading-relaxed">
-          I agree to PineBrook using these details as per{" "}
+          {purpose ? `I agree to PineBrook using these details only to ${purpose}. Deleted after ${RETENTION}. ` : "I agree to PineBrook using these details as per "}
           <Link
             href="/privacy"
             target="_blank"
