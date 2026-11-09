@@ -37,9 +37,8 @@ export default function Industries() {
             <li className="rounded-[20px] border border-dashed border-[#8697be] p-8 flex flex-col justify-between gap-6 min-h-[220px]">
               <div className="flex flex-col gap-3">
                 <h2 className={h3}>Telecom, manufacturing, hospitality</h2>
-                <p className="m-0 text-base text-[#374662]">Coming next, on the same template.</p>
               </div>
-              <AskLink label="Ask about your sector" topic="dpdpa-other-sector" />
+              <AskLink label="Enquire about your sector" topic="dpdpa-other-sector" />
             </li>
           </ul>
         </section>
