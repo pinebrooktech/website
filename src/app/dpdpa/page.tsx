@@ -3,7 +3,7 @@ import { DpdpaHub } from "../../components/dpdpa/DpdpaHub";
 
 const title = "DPDPA Compliance | PineBrook Technologies";
 const description =
-  "DPDPA compliance for every sector and size of organisation: data mapping, consent and rights-request implementation, and ongoing governance. Take the 5-minute readiness check.";
+  "DPDPA compliance for every sector and size: data mapping, consent and rights-request implementation, and ongoing governance. Take the 5-minute readiness check.";
 const url = "https://pinebrooktechnologies.com/dpdpa";
 
 export const metadata: Metadata = {
@@ -16,13 +16,13 @@ export const metadata: Metadata = {
     url,
     title,
     description,
-    images: [{ url: "https://pinebrooktechnologies.com/logo.webp", width: 800, height: 800, alt: "PineBrook DPDPA" }],
+    images: [{ url: "https://pinebrooktechnologies.com/og-image.jpg", width: 1200, height: 630, alt: "PineBrook DPDPA" }],
   },
   twitter: {
     card: "summary_large_image",
     title,
     description,
-    images: ["https://pinebrooktechnologies.com/logo.webp"],
+    images: ["https://pinebrooktechnologies.com/og-image.jpg"],
   },
 };
 
