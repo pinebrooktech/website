@@ -1,0 +1,26 @@
+# PineBrook Technologies
+
+> PineBrook Technologies Pvt. Ltd. is an IT services company in Dehradun, Uttarakhand, India. It builds Global Capability Centres (GCC), delivers AI automation and business productivity engineering, and provides strategic digital advisory. It also offers DPDPA (Digital Personal Data Protection Act, 2023) compliance services in India.
+
+Founders: Anoop Singh (Founder and CEO) and Shobhit Tiwari (Founder and COO).
+Address: 518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, Uttarakhand, India, 248001.
+Contact: info@pinebrooktechnologies.com
+
+## Services
+
+- [Capabilities](https://pinebrooktechnologies.com/capabilities): Strategic Digital Advisory, Global Capability Centre (GCC) operations, and Business Productivity Engineering, with a FAQ.
+- [Industries](https://pinebrooktechnologies.com/industries): Healthcare analytics, global manufacturing, pharma distribution and global mid-market organisations.
+- [Mission](https://pinebrooktechnologies.com/mission): How PineBrook assesses, builds, operates and scales delivery teams, and who leads the company.
+
+## DPDPA compliance
+
+- [DPDPA overview and readiness check](https://pinebrooktechnologies.com/dpdpa): What the Digital Personal Data Protection Act means for Indian organisations and a short readiness check.
+- [DPDPA consulting](https://pinebrooktechnologies.com/dpdpa/services/consulting): Gap assessment of where an organisation stands.
+- [DPDPA implementation](https://pinebrooktechnologies.com/dpdpa/services/implementation): Notices, consent, rights requests and vendor changes.
+- [DPDPA governance](https://pinebrooktechnologies.com/dpdpa/services/governance): Ongoing monitoring and reporting.
+- [DPDPA for BFSI](https://pinebrooktechnologies.com/dpdpa/industries/bfsi): Banking, financial services and insurance.
+
+## Company
+
+- [Contact](https://pinebrooktechnologies.com/contact): Book a discovery call or send an enquiry.
+- [Privacy policy](https://pinebrooktechnologies.com/privacy): How PineBrook collects, uses, keeps and protects personal data.

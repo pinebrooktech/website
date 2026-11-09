@@ -23,3 +23,6 @@ logs
 /docs/*
 .playwright-mcp/
 *.tsbuildinfo
+new/*
+docs/*
+!public/llms.txt
