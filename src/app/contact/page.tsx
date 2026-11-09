@@ -15,9 +15,7 @@ export const metadata: Metadata = {
     description: "Get in touch with PineBrook Technologies. Connect with our engineering and advisory leadership.",
     images: [
       {
-        url: "https://pinebrooktechnologies.com/logo.webp",
-        width: 800,
-        height: 800,
+        url: "https://pinebrooktechnologies.com/og-image.jpg", width: 1200, height: 630,
         alt: "Contact PineBrook Technologies",
       },
     ],
@@ -26,7 +24,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Contact | PineBrook Technologies",
     description: "Connect with our engineering and advisory leadership to scale your business.",
-    images: ["https://pinebrooktechnologies.com/logo.webp"],
+    images: ["https://pinebrooktechnologies.com/og-image.jpg"],
   },
 };
 
@@ -79,12 +77,12 @@ export default function Page() {
   ];
 
   return (
-    <main>
+    <div>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <ContactSection />
-    </main>
+    </div>
   );
 }
