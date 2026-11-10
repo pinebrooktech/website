@@ -20,3 +20,9 @@ next-env.d.ts
 *.txt
 !public/674ba5dfe2cd4eea8176b7aba2458d6e.txt
 logs
+/docs/*
+.playwright-mcp/
+*.tsbuildinfo
+new/*
+docs/*
+!public/llms.txt
