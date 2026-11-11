@@ -1,17 +1,16 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { dpdpaMetadata, breadcrumbLd, faqLd, type FaqItem } from "../../../lib/dpdpa";
+import { MoreDetail } from "../../../components/dpdpa/MoreDetail";
 import { Band, Hero, JsonLd, Page, card, ctaBtn, h2, serif, wrap } from "../../../components/dpdpa/ui";
 
 const path = "/dpdpa/resources";
 const title = "DPDPA questions answered";
-const description = "Ten plain answers about the Digital Personal Data Protection Act, the terms you will hear, and how it sits alongside CERT-In rules.";
+const description = "Six plain answers about the Digital Personal Data Protection Act, the terms you will hear, and how it sits alongside CERT-In rules.";
 
-// noindex until compliance signs off the pending answers and the sources below (#25, #32).
+// noindex until compliance signs off the remaining backlog and sources in TODO.md (#25, #32).
 export const metadata = dpdpaMetadata({ title, description, path, index: false });
 
-// Answers 6 to 9 are placeholders in the approved design. They stay marked pending, show no
-// detail, and are left out of the FAQPage markup until compliance supplies the text.
 const faqs: FaqItem[] = [
   {
     q: "What is the DPDPA?",
@@ -38,10 +37,6 @@ const faqs: FaqItem[] = [
     a: "People can ask for a summary of their data, correct or erase it, raise a grievance, and nominate someone to act for them.",
     more: "You need a route for people to make these requests and a way to track each one until it is closed. Erasure may be limited where another law requires you to keep the data.",
   },
-  { q: "What are the penalties?", a: "[Answer pending compliance review. State the statutory maximums from the Act's Schedule, without fear-based framing.]", pending: true },
-  { q: "Can personal data be transferred outside India?", a: "[Answer pending compliance review]", pending: true },
-  { q: "What happens in a data breach?", a: "[Answer pending compliance review: notice to the Data Protection Board and affected people, and how this sits alongside CERT-In reporting.]", pending: true },
-  { q: "When do the duties apply?", a: "[Answer pending compliance review: the phased timeline under the DPDP Rules.]", pending: true },
   {
     q: "Where should an organisation start?",
     a: "Start by mapping what personal data you hold and why. Then fix notices and consent, set up rights requests, and review your vendors.",
@@ -49,18 +44,7 @@ const faqs: FaqItem[] = [
   },
 ];
 
-const nav = [
-  "What is the DPDPA?",
-  "Does it apply to my business?",
-  "Fiduciary or processor?",
-  "How do notice and consent work?",
-  "What rights do people have?",
-  "What are the penalties?",
-  "Can data go abroad?",
-  "What happens in a breach?",
-  "When do the duties apply?",
-  "Where should we start?",
-];
+const nav = faqs.map((f) => f.q);
 
 const terms = [
   { t: "Data Fiduciary", d: "Decides why and how personal data is used." },
@@ -87,7 +71,7 @@ export default function Resources() {
         <section className="px-6 md:px-12 pb-16 md:pb-24">
           <div className={`${wrap} flex flex-wrap gap-12 lg:gap-16 items-start`}>
             <nav aria-label="Questions" className="flex-[0_0_240px] max-w-full lg:sticky lg:top-28">
-              <h2 className="m-0 mb-3 font-display text-xl font-medium">10 questions</h2>
+              <h2 className="m-0 mb-3 font-display text-xl font-medium">{faqs.length} questions</h2>
               <ol className="list-none m-0 p-0 flex flex-col border-l border-[#bfcee9]">
                 {nav.map((n, i) => (
                   <li key={n}>
@@ -103,13 +87,8 @@ export default function Resources() {
               {faqs.map((f, i) => (
                 <article key={f.q} id={`q${i + 1}`} className="scroll-mt-28 py-9 border-b border-[#d9e2f1] flex flex-col gap-4">
                   <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.12]">{f.q}</h2>
-                  <p className={`m-0 rounded-xl bg-[#eaf0f9] px-5 py-4 text-base ${f.pending ? "text-[#566485]" : "text-[#374662]"}`}>{f.a}</p>
-                  {f.more && (
-                    <details className="text-base text-[#374662]">
-                      <summary className="cursor-pointer w-fit text-sm font-semibold text-[#0a55ad] marker:text-[#0a55ad]">More detail</summary>
-                      <p className="m-0 mt-3 max-w-[640px]">{f.more}</p>
-                    </details>
-                  )}
+                  <p className="m-0 rounded-xl bg-[#eaf0f9] px-5 py-4 text-base text-[#374662]">{f.a}</p>
+                  {f.more && <MoreDetail>{f.more}</MoreDetail>}
                 </article>
               ))}
             </div>
@@ -143,7 +122,6 @@ export default function Resources() {
                 {[
                   ["What triggers it", "A personal data breach", "A cyber security incident"],
                   ["Who is told", "Data Protection Board and affected people", "CERT-In"],
-                  ["Deadline", "[Pending compliance review]", "[Pending compliance review]"],
                 ].map(([k, a, b]) => (
                   <tr key={k} className="border-t border-[#d9e2f1]">
                     <th scope="row" className="py-5 pr-6 text-left font-semibold">{k}</th>

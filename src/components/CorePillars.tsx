@@ -1,13 +1,10 @@
-"use client";
-
-import { motion } from "motion/react";
-import { CheckCircle2, Cpu, Layers, Zap, ArrowRight, ArrowUpRight } from "lucide-react";
-import Link from "next/link";
+import { Cpu, Layers, Zap } from "lucide-react";
+import { CrossNav } from "./CrossNav";
+import { Reveal } from "./Reveal";
 
 const pillars = [
   {
     id: "advisory",
-    label: "Advisory",
     icon: Cpu,
     title: "Strategic Digital Advisory",
     subtitle: "Technology Leadership Without CIO Overhead.",
@@ -19,19 +16,17 @@ const pillars = [
   },
   {
     id: "gcc",
-    label: "GCC",
     icon: Layers,
     title: "Global Capability Centre (GCC)",
     subtitle: "Operate Better. Spend Less.",
     whatItIs: "An extension of your technology team with skilled professionals, optimized costs, and enterprise-level governance.",
     idealFor: "Organizations with rising IT costs, fragmented vendors, or operational capacity limits.",
     outcomes: ["30-40% Cost Reduction", "98% SLA Compliance", "Improved Reliability", "Vendor Consolidation", "Skilled Talent Access"],
-    capabilities: ["Managed IT & Cloud Ops", "Service Desk & Infra", "Application Support", "Vendor Management", "Governance & Reporting"],
+    capabilities: ["Managed IT and Cloud Ops", "Service Desk and Infra", "Application Support", "Vendor Management", "Governance and Reporting"],
     process: ["Assess", "Transition", "Stabilize", "Optimize", "Automate"],
   },
   {
     id: "productivity",
-    label: "Productivity",
     icon: Zap,
     title: "Business Productivity Engineering",
     subtitle: "Transform Work. Accelerate Productivity.",
@@ -43,180 +38,100 @@ const pillars = [
   },
 ];
 
+const h3 = "m-0 font-display text-[15px] font-semibold text-lt-ink";
+
 export function CorePillars() {
   return (
-    <section className="relative overflow-hidden bg-brand-surface py-32 md:py-40" id="capabilities">
-      <div className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-brand-primary/60 to-transparent" />
-      <div className="absolute top-24 left-1/2 -translate-x-1/2 w-[900px] h-[400px] rounded-full bg-brand-primary/10 blur-[140px] pointer-events-none" />
+    <>
+      <section className="bg-lt-surface px-6 pb-24 pt-36 md:pt-44" id="capabilities">
+        <div className="mx-auto max-w-7xl">
+          <header className="mx-auto mb-16 max-w-3xl text-center">
+            <h1 className="m-0 mb-6 font-display text-4xl font-bold tracking-tight text-lt-ink sm:text-5xl md:text-6xl">Capabilities</h1>
+            <p className="m-0 text-lg leading-relaxed text-lt-muted md:text-xl">
+              Comprehensive technology advisory, dedicated Global Capability Centres, and AI-driven business productivity engineering.
+            </p>
+          </header>
 
-      <div className="container relative z-10 mx-auto max-w-7xl px-6">
-        {/* Breadcrumb Navigation */}
-        <nav aria-label="Breadcrumb" className="mb-8 flex items-center gap-2 text-xs font-mono text-brand-text-muted">
-          <Link href="/" className="hover:text-brand-primary transition-colors">Home</Link>
-          <span>/</span>
-          <span className="text-white">Capabilities</span>
-        </nav>
-
-        <div className="text-center max-w-3xl mx-auto mb-16">
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
-            className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-white tracking-tight mb-6"
-          >
-            <span className="bg-gradient-to-r from-white via-brand-accent to-brand-secondary bg-clip-text text-transparent">
-              Capabilities
-            </span>
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-            className="text-lg md:text-xl text-brand-text-muted leading-relaxed"
-          >
-            Comprehensive technology advisory, dedicated Global Capability Centres, and AI-driven business productivity engineering.
-          </motion.p>
-        </div>
-
-        <div className="space-y-8">
-          {pillars.map((pillar, index) => {
-            const Icon = pillar.icon;
-
-            return (
-              <motion.article
-                key={pillar.id}
-                initial={{ opacity: 0, y: 24 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true, margin: "-80px" }}
-                transition={{ duration: 0.5 }}
-                className="relative overflow-hidden rounded-3xl border border-brand-border bg-brand-surface-low p-6 shadow-xl md:p-10"
-              >
-                <div className={`absolute -right-24 top-0 h-72 w-72 rounded-full blur-[100px] ${index % 2 ? "bg-brand-secondary/10" : "bg-brand-primary/15"}`} />
-
-                <div className="relative grid gap-8 lg:grid-cols-12 lg:gap-12">
-                  <header className="lg:col-span-4">
-                    <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-brand-border bg-brand-surface-highest">
-                      <Icon className="h-7 w-7 text-brand-secondary" />
-                    </div>
-                    <h2 className="mt-3 font-display text-2xl font-bold leading-tight text-white md:text-3xl">{pillar.title}</h2>
-                    <p className="mt-2 text-sm font-medium text-brand-accent">{pillar.subtitle}</p>
-                  </header>
-
-                  <div className="lg:col-span-8">
-                    <div className="grid gap-5 md:grid-cols-3">
-                      <div className="rounded-2xl border border-brand-border/50 bg-brand-surface-container/30 p-5 md:col-span-2">
-                        <h3 className="block font-display text-[15px] font-semibold text-white">What it is</h3>
-                        <p className="mt-3 text-sm leading-relaxed text-brand-text-muted">{pillar.whatItIs}</p>
+          <div className="flex flex-col gap-8">
+            {pillars.map((p) => {
+              const Icon = p.icon;
+              return (
+                <Reveal as="article" key={p.id} id={p.id} className="scroll-mt-28 rounded-3xl border border-lt-rule bg-white p-6 md:p-10">
+                  <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
+                    <header className="lg:col-span-4">
+                      <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-lt-rule bg-lt-alt">
+                        <Icon className="h-7 w-7 text-brand-primary" aria-hidden="true" />
                       </div>
-                      <div className="rounded-2xl border border-brand-border/60 bg-brand-surface-container/60 p-5">
-                        <h3 className="block font-display text-[15px] font-semibold text-white">Ideal for</h3>
-                        <p className="mt-3 text-sm leading-relaxed text-white/90">{pillar.idealFor}</p>
-                      </div>
-                    </div>
+                      <h2 className="m-0 font-display text-2xl font-bold leading-tight text-lt-ink md:text-3xl">{p.title}</h2>
+                      <p className="m-0 mt-2 font-[family-name:var(--font-newsreader)] text-lg font-medium italic text-lt-link">{p.subtitle}</p>
+                    </header>
 
-                    <div className="mt-5 grid gap-5 md:grid-cols-3">
-                      <div className="rounded-2xl border border-brand-border/30 bg-brand-surface-container/20 p-5">
-                        <h3 className="block font-display text-[15px] font-semibold text-white">Key outcomes</h3>
-                        <ul className="mt-4 space-y-2.5">
-                          {pillar.outcomes.map((outcome) => (
-                            <li key={outcome} className="flex items-center gap-2 text-sm font-medium text-white/90">
-                              <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-brand-primary" />
-                              <span>{outcome}</span>
-                            </li>
-                          ))}
-                        </ul>
+                    <div className="lg:col-span-8">
+                      <div className="grid gap-5 md:grid-cols-3">
+                        <div className="rounded-2xl border border-lt-rule bg-lt-surface p-5 md:col-span-2">
+                          <h3 className={h3}>What it is</h3>
+                          <p className="m-0 mt-3 text-sm leading-relaxed text-lt-muted">{p.whatItIs}</p>
+                        </div>
+                        <div className="rounded-2xl border border-lt-rule bg-lt-alt p-5">
+                          <h3 className={h3}>Ideal for</h3>
+                          <p className="m-0 mt-3 text-sm leading-relaxed text-lt-ink">{p.idealFor}</p>
+                        </div>
                       </div>
 
-                      <div className="rounded-2xl border border-brand-border/30 bg-brand-surface-container/20 p-5">
-                        <h3 className="block font-display text-[15px] font-semibold text-white">Core capabilities</h3>
-                        <ul className="mt-4 space-y-2.5">
-                          {pillar.capabilities.map((capability) => (
-                            <li key={capability} className="flex items-center gap-2 text-sm font-medium text-white/90">
-                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-secondary" />
-                              <span>{capability}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
+                      <div className="mt-5 grid gap-5 md:grid-cols-3">
+                        <div className="rounded-2xl border border-lt-rule bg-lt-surface p-5">
+                          <h3 className={h3}>Key outcomes</h3>
+                          <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
+                            {p.outcomes.map((o) => (
+                              <li key={o} className="flex items-center gap-2 text-sm font-medium text-lt-ink">
+                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-primary" aria-hidden="true" />
+                                {o}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
 
-                      <div className="rounded-2xl border border-brand-border bg-brand-surface-container/80 p-5">
-                        <h3 className="block font-display text-[15px] font-semibold text-white">How we deliver</h3>
-                        <ol className="mt-4 space-y-2">
-                          {pillar.process.map((step, stepIndex) => (
-                            <li key={step} className="flex items-center gap-3 rounded-lg border border-brand-border/80 bg-brand-surface-low px-3 py-2">
-                              <span className="font-mono text-[10px] text-brand-accent">0{stepIndex + 1}</span>
-                              <span className="text-sm font-semibold text-white">{step}</span>
-                            </li>
-                          ))}
-                        </ol>
+                        <div className="rounded-2xl border border-lt-rule bg-lt-surface p-5">
+                          <h3 className={h3}>Core capabilities</h3>
+                          <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
+                            {p.capabilities.map((c) => (
+                              <li key={c} className="flex items-center gap-2 text-sm font-medium text-lt-ink">
+                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-primary" aria-hidden="true" />
+                                {c}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="rounded-2xl border border-lt-rule bg-lt-alt p-5">
+                          <h3 className={h3}>How we deliver</h3>
+                          <ol className="m-0 mt-4 flex list-none flex-col gap-2 p-0">
+                            {p.process.map((s, i) => (
+                              <li key={s} className="flex items-center gap-3 rounded-lg border border-lt-rule bg-white px-3 py-2">
+                                <span className="font-mono text-[10px] text-lt-link">0{i + 1}</span>
+                                <span className="text-sm font-semibold text-lt-ink">{s}</span>
+                              </li>
+                            ))}
+                          </ol>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              </motion.article>
-            );
-          })}
-        </div>
-
-        {/* Cross-Navigation Section */}
-        <div className="mt-20 pt-16 border-t border-brand-border">
-          <div className="text-center mb-10">
-            <h2 className="text-2xl sm:text-3xl font-display font-semibold text-white">
-              Discover How We Execute &amp; Deliver
-            </h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            <Link
-              href="/industries"
-              className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
-            >
-              <div>
-                <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
-                  Industries
-                  <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </h3>
-                <p className="text-xs text-brand-text-muted leading-relaxed">
-                  Tailored operations &amp; AI automation for Healthcare, Financial Services, Manufacturing, and Logistics.
-                </p>
-              </div>
-              <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Explore Industries →</span>
-            </Link>
-
-            <Link
-              href="/mission"
-              className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
-            >
-              <div>
-                <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
-                  Our Mission
-                  <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </h3>
-                <p className="text-xs text-brand-text-muted leading-relaxed">
-                  High altitude talent. Global scale delivery. Learn why we deliberately build in regional hubs.
-                </p>
-              </div>
-              <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Explore Our Mission →</span>
-            </Link>
-
-            <Link
-              href="/contact"
-              className="p-6 rounded-2xl bg-brand-surface-container border border-brand-primary/30 hover:border-brand-primary transition-all duration-300 group flex flex-col justify-between bg-gradient-to-b from-brand-primary/5 to-transparent"
-            >
-              <div>
-                <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
-                  Contact PineBrook
-                  <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
-                </h3>
-                <p className="text-xs text-brand-text-muted leading-relaxed">
-                  Get in touch with senior partners or schedule a 30-min executive discovery discussion.
-                </p>
-              </div>
-              <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Get in Touch →</span>
-            </Link>
+                </Reveal>
+              );
+            })}
           </div>
         </div>
-      </div>
-    </section>
+      </section>
+
+      <CrossNav
+        title="Discover how we execute and deliver"
+        items={[
+          { href: "/industries", title: "Industries", body: "Tailored operations and AI automation for Healthcare, Financial Services, Manufacturing, and Logistics.", cta: "Explore Industries" },
+          { href: "/mission", title: "Our Mission", body: "High altitude talent. Global scale delivery. Learn why we deliberately build in regional hubs.", cta: "Explore Our Mission" },
+          { href: "/contact", title: "Contact PineBrook", body: "Get in touch with senior partners or schedule a 30-min executive discovery discussion.", cta: "Get in Touch", accent: true },
+        ]}
+      />
+    </>
   );
 }

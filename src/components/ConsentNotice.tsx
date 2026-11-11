@@ -16,6 +16,7 @@ export function ConsentNotice({
   onChange,
   error,
   purpose,
+  tone = "dark",
 }: {
   id: string;
   checked: boolean;
@@ -23,10 +24,13 @@ export function ConsentNotice({
   error?: boolean;
   /** Narrows the consent text, for example "send this checklist". */
   purpose?: string;
+  /** "light" for forms on a light background. The default suits dark panels. */
+  tone?: "dark" | "light";
 }) {
+  const light = tone === "light";
   return (
     <div className="space-y-1.5 text-left">
-      <label htmlFor={id} className="flex items-start gap-2.5 cursor-pointer text-xs text-white/90 select-none">
+      <label htmlFor={id} className={`flex items-start gap-2.5 cursor-pointer text-xs select-none ${light ? "text-lt-muted" : "text-white/90"}`}>
         <input
           id={id}
           type="checkbox"
@@ -42,14 +46,14 @@ export function ConsentNotice({
             href="/privacy"
             target="_blank"
             rel="noopener noreferrer"
-            className="text-[#38bdf8] underline underline-offset-2 hover:text-white transition-colors"
+            className={`underline underline-offset-2 transition-colors ${light ? "text-lt-link hover:text-brand-primary" : "text-[#38bdf8] hover:text-white"}`}
           >
             Privacy Policy
           </Link>
           .
         </span>
       </label>
-      {error && <p className="text-xs text-red-400">Please tick the box so we can use your details to reply.</p>}
+      {error && <p className={`text-xs ${light ? "text-red-600" : "text-red-400"}`}>Please tick the box so we can use your details to reply.</p>}
     </div>
   );
 }
