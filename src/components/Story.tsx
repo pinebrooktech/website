@@ -1,269 +1,115 @@
-"use client";
+import { Mail, Search, Users, Settings, TrendingUp } from "lucide-react";
+import { CrossNav } from "./CrossNav";
+import { Reveal } from "./Reveal";
 
-import { motion } from "motion/react";
-import { Mail, Search, Users, Settings, TrendingUp, ArrowUpRight } from "lucide-react";
-import Link from "next/link";
+const leaders = [
+  {
+    name: "Anoop Singh",
+    role: "Founder and CEO",
+    bio: "Veteran GCC architect and operational strategist. Deliberately building scalable delivery teams and AI capability centers in regional ecosystems.",
+    email: "anoop.singh@pinebrooktechnologies.com",
+  },
+  {
+    name: "Shobhit Tiwari",
+    role: "Founder and COO",
+    bio: "Oversees regional delivery centers and campus talent pipelines in Uttarakhand, securing strict SLA compliance and operational excellence.",
+    email: "shobhit.tiwari@pinebrooktechnologies.com",
+  },
+];
+
+const steps = [
+  { tag: "Assess", title: "We Start With Your Gaps", icon: Search, desc: "Before any code, we map where your operations lose time, money and control. You get a clear picture of what's blocking growth, not a generic proposal." },
+  { tag: "Build", title: "We Build the Team", icon: Users, desc: "We assemble a dedicated delivery team trained on your tools, standards and workflows. They work as an extension of your team, not a ticket queue." },
+  { tag: "Operate", title: "We Run It and Automate It", icon: Settings, desc: "We take over the day-to-day with clear SLAs, then automate the repetitive work. Fewer manual handoffs, fewer surprises, 98% SLA compliance." },
+  { tag: "Scale", title: "You Scale Without Overhead", icon: TrendingUp, desc: "As demand grows, we add capacity from our Uttarakhand delivery centres. You scale output at 30-40% lower cost without rebuilding the team each time." },
+];
 
 export function Story() {
-  const leaders = [
-    {
-      name: "Anoop Singh",
-      role: "Founder & CEO",
-      bio: "Veteran GCC architect and operational strategist. Deliberately building scalable delivery teams and AI capability centers in regional ecosystems.",
-      email: "anoop.singh@pinebrooktechnologies.com"
-    },
-    {
-      name: "Shobhit Tiwari",
-      role: "Founder & COO",
-      bio: "Oversees regional delivery centers and campus talent pipelines in Uttarakhand, securing strict SLA compliance and operational excellence.",
-      email: "shobhit.tiwari@pinebrooktechnologies.com"
-    }
-  ];
-
-  const blueprintSteps = [
-    {
-      step: "01",
-      tag: "ASSESS",
-      title: "We Start With Your Gaps",
-      icon: Search,
-      desc: "Before any code, we map where your operations lose time, money and control. You get a clear picture of what's blocking growth, not a generic proposal."
-    },
-    {
-      step: "02",
-      tag: "BUILD",
-      title: "We Build the Team Around It",
-      icon: Users,
-      desc: "We assemble a dedicated delivery team trained on your tools, standards and workflows. They work as an extension of your team, not a ticket queue."
-    },
-    {
-      step: "03",
-      tag: "OPERATE",
-      title: "We Run It and Automate It",
-      icon: Settings,
-      desc: "We take over the day-to-day with clear SLAs, then automate the repetitive work. Fewer manual handoffs, fewer surprises, 98% SLA compliance."
-    },
-    {
-      step: "04",
-      tag: "SCALE",
-      title: "You Scale Without the Overhead",
-      icon: TrendingUp,
-      desc: "As demand grows, we add capacity from our Uttarakhand delivery centres. You scale output at 30-40% lower cost without rebuilding the team each time."
-    }
-  ];
-
   return (
-    <section className="bg-brand-surface relative overflow-hidden" id="industries">
-      {/* Hero */}
-      <div className="relative min-h-[70vh] flex items-center justify-center overflow-hidden">
-        <div
-          className="absolute top-0 left-0 right-0 h-[calc(100%+100px)] bg-[url('/images/himalayas.jpg')] bg-cover bg-center"
-          aria-hidden="true"
-        />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#0c0f17]/50 via-brand-surface/40 to-[#121625]" />
-        <div className="absolute top-[20%] left-[10%] w-[600px] h-[600px] bg-brand-primary/25 rounded-full blur-[140px] pointer-events-none" />
-        <div className="absolute bottom-[5%] right-[10%] w-[600px] h-[600px] bg-brand-secondary/20 rounded-full blur-[140px] pointer-events-none" />
-
-        <div className="container mx-auto px-6 max-w-7xl relative z-10 text-center pt-32 pb-20">
-          {/* Breadcrumb Navigation */}
-          <nav aria-label="Breadcrumb" className="mb-8 flex items-center justify-center gap-2 text-xs font-mono text-brand-text-muted">
-            <Link href="/" className="hover:text-brand-primary transition-colors">Home</Link>
-            <span>/</span>
-            <span className="text-white">Mission</span>
-          </nav>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-white tracking-tight mb-6 max-w-4xl mx-auto leading-tight"
-          >
-            <span className="bg-gradient-to-r from-white via-brand-accent to-brand-secondary bg-clip-text text-transparent">
-              Our Mission
-            </span>
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="text-lg md:text-xl text-brand-text-muted max-w-3xl mx-auto leading-relaxed"
-          >
-            We transform regional talent into enterprise-ready delivery teams that operate with the reliability, security, and discipline expected by global organizations.
-          </motion.p>
-        </div>
-      </div>
-      {/* 2. How We Work — 4 compact operating cards */}
-      <div className="relative bg-[#121625] z-10">
-        {/* Central Ambient Blueprint Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] bg-brand-primary/10 rounded-full blur-[150px] pointer-events-none z-0" />
-        
-        <div className="container mx-auto px-6 max-w-7xl py-24 relative z-10">
-          <div className="text-center max-w-3xl mx-auto mb-20">
-            <h2 className="text-3xl md:text-4xl font-display font-semibold text-white mb-6">
-              How We Close the Gap
-            </h2>
+    <>
+      <section id="mission">
+        {/* Hero */}
+        <div className="relative flex min-h-[70vh] items-center justify-center overflow-hidden">
+          <div className="absolute inset-0 bg-[url('/images/himalayas.jpg')] bg-cover bg-center" aria-hidden="true" />
+          <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/10 to-black/30" aria-hidden="true" />
+          <div className="relative z-10 mx-auto max-w-7xl px-6 pb-20 pt-32 text-center">
+            <h1 className="m-0 mx-auto mb-6 max-w-4xl font-display text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl md:text-6xl">Our Mission</h1>
+            <p className="m-0 mx-auto max-w-3xl text-lg leading-relaxed text-white md:text-xl">
+              We transform regional talent into enterprise-ready delivery teams that operate with the reliability, security, and discipline expected by global organizations.
+            </p>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {blueprintSteps.map((step, idx) => {
-              const Icon = step.icon;
-              return (
-                <motion.div
-                  key={idx}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, margin: "-80px" }}
-                  transition={{ type: "spring", duration: 0.6, delay: idx * 0.1 }}
-                  className="relative rounded-2xl bg-brand-surface-container border border-white/10 p-6 flex flex-col gap-4 hover:border-brand-primary/40 transition-colors duration-300 shadow-xl overflow-hidden"
-                >
-                  <span className="font-mono text-4xl font-extrabold text-white/[0.03] tracking-wider absolute top-3 right-4 select-none pointer-events-none">
-                    {step.step}
-                  </span>
+        {/* How we work */}
+        <div id="approach" className="scroll-mt-20 bg-lt-surface px-6 py-24">
+          <div className="mx-auto max-w-7xl">
+            <h2 className="m-0 mb-16 text-center font-display text-3xl font-medium text-lt-ink md:text-5xl">
+              How we close <span className="text-brand-primary">the gap</span>
+            </h2>
 
-                  <div className="flex items-center justify-between gap-3 relative z-10">
-                    <div className="w-12 h-12 rounded-full bg-white/[0.02] border border-white/5 flex items-center justify-center relative shrink-0">
-                      <Icon className="w-5 h-5 text-brand-secondary z-10" />
+            <ol className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+              {steps.map((s, si) => {
+                const Icon = s.icon;
+                return (
+                  <Reveal as="li" key={s.tag} delay={si * 0.08} className="flex flex-col gap-4 rounded-2xl border border-lt-rule bg-white p-6">
+                    <Icon className="h-6 w-6 text-brand-primary" aria-hidden="true" />
+                    <div className="flex flex-col gap-3">
+                      <h3 className="m-0 font-display text-lg font-medium leading-tight text-lt-ink">
+                        <span className="block text-lt-link">{s.tag}.</span>
+                        {s.title}
+                      </h3>
+                      <p className="m-0 text-sm leading-relaxed text-lt-muted">{s.desc}</p>
                     </div>
-                    <span className="font-mono text-xs font-bold text-brand-primary">{step.step}</span>
-                  </div>
+                  </Reveal>
+                );
+              })}
+            </ol>
 
-                  <div className="relative z-10 flex flex-col gap-2 flex-grow">
-                    <h3 className="text-base md:text-lg font-display font-semibold text-white leading-tight">
-                      {step.tag ? (
-                        <span className="text-brand-secondary">{step.tag.charAt(0) + step.tag.slice(1).toLowerCase()}. </span>
-                      ) : null}
-                      {step.title}
-                    </h3>
-                    <p className="text-sm text-brand-text-muted leading-relaxed">
-                      {step.desc}
-                    </p>
-                  </div>
-
-                  <div className="mt-auto pt-1">
-                    <div className="h-0.5 w-10 bg-brand-primary rounded-full" />
-                  </div>
-                </motion.div>
-              );
-            })}
-          </div>
-
-          {/* Impact Message */}
-          <div className="mt-12 text-center">
-            <p className="text-sm sm:text-base font-medium text-brand-secondary/90 tracking-wide">
-            We're more than an IT vendor. We find what's slowing your operations down, then build and run the solution with you.
+            <p className="m-0 mx-auto mt-12 max-w-3xl text-center font-[family-name:var(--font-newsreader)] text-xl font-medium italic leading-relaxed text-lt-link md:text-2xl">
+              We&apos;re more than an IT vendor. We find what&apos;s slowing your operations down, then build and run the solution with you.
             </p>
           </div>
-
-        {/* 3. Leadership Section */}
-        <div className="border-t border-brand-border/50 pt-24 mt-32 relative">
-          {/* Semi-circular glowing light sources from both ends */}
-          <div className="absolute top-1/2 left-0 -translate-y-1/2 w-48 h-[400px] rounded-r-full bg-brand-primary/20 blur-[95px] pointer-events-none z-0" />
-          <div className="absolute top-1/2 right-0 -translate-y-1/2 w-48 h-[400px] rounded-l-full bg-brand-secondary/15 blur-[95px] pointer-events-none z-0" />
-          
-          <div className="relative z-10">
-            <div className="text-center max-w-3xl mx-auto mb-16">
-            <h2 className="text-3xl md:text-4xl font-display font-semibold text-white mb-4">
-              PineBrook Leadership
-            </h2>
-            <p className="text-brand-text-muted text-sm sm:text-base">
-              Veteran technology builders and operators guiding our regional capability centers.
-            </p>
-          </div>
-
-          <div className="grid sm:grid-cols-2 gap-6 max-w-3xl mx-auto">
-            {leaders.map((leader, i) => (
-              <motion.div
-                key={i}
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                transition={{ delay: i * 0.1 }}
-                className="p-6 rounded-[20px] bg-brand-surface-low border border-brand-border flex flex-col h-full hover:scale-[1.01] hover:border-brand-secondary hover:shadow-[0_10px_30px_rgba(90,200,250,0.05)] transition-all duration-300"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <h3 className="text-lg font-bold text-white leading-none">{leader.name}</h3>
-                  <a
-                    href={`mailto:${leader.email}`}
-                    className="text-brand-text-muted hover:text-white transition-colors p-1"
-                    aria-label={`Email ${leader.name}`}
-                  >
-                    <Mail className="w-4 h-4" />
-                  </a>
-                </div>
-                
-                <span className="text-xs font-semibold eyebrow text-brand-secondary block mb-4">
-                  {leader.role}
-                </span>
-                
-                <p className="text-brand-text-muted text-xs leading-relaxed flex-grow">
-                  {leader.bio}
-                </p>
-              </motion.div>
-            ))}
-          </div>
-
-          {/* Cross-Navigation Section */}
-          <div className="mt-24 pt-16 border-t border-brand-border">
-            <div className="text-center mb-10">
-              <h2 className="text-2xl sm:text-3xl font-display font-semibold text-white">
-                Discover Our Capabilities &amp; Industry Impact
-              </h2>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-left">
-              <Link
-                href="/capabilities"
-                className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
-              >
-                <div>
-                  <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
-                    Capabilities
-                    <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </h3>
-                  <p className="text-xs text-brand-text-muted leading-relaxed">
-                    Digital Advisory, Global Capability Centre (GCC), and Business Productivity Engineering.
-                  </p>
-                </div>
-                <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Explore Capabilities →</span>
-              </Link>
-
-              <Link
-                href="/industries"
-                className="p-6 rounded-2xl bg-brand-surface-container border border-white/10 hover:border-brand-primary/50 transition-all duration-300 group flex flex-col justify-between"
-              >
-                <div>
-                  <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
-                    Industries
-                    <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </h3>
-                  <p className="text-xs text-brand-text-muted leading-relaxed">
-                    Dedicated solutions for financial services, healthcare analytics, manufacturing, and pharma logistics.
-                  </p>
-                </div>
-                <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Explore Industries →</span>
-              </Link>
-
-              <Link
-                href="/contact"
-                className="p-6 rounded-2xl bg-brand-surface-container border border-brand-primary/30 hover:border-brand-primary transition-all duration-300 group flex flex-col justify-between bg-gradient-to-b from-brand-primary/5 to-transparent"
-              >
-                <div>
-                  <h3 className="text-lg font-display font-semibold text-white mb-2 group-hover:text-brand-primary transition-colors flex items-center justify-between">
-                    Contact PineBrook
-                    <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity" />
-                  </h3>
-                  <p className="text-xs text-brand-text-muted leading-relaxed">
-                    Get in touch to explore team placement, advisory, and custom AI delivery roadmaps.
-                  </p>
-                </div>
-                <span className="text-xs text-brand-primary font-medium mt-6 inline-block">Get in Touch →</span>
-              </Link>
-            </div>
-          </div>
-        </div>
         </div>
 
-      </div>
-      </div>
-    </section>
+        {/* Leadership */}
+        <div id="leadership" className="scroll-mt-20 bg-lt-ink px-6 py-24">
+          <div className="mx-auto max-w-7xl">
+            <div className="mx-auto mb-14 max-w-3xl text-center">
+              <h2 className="m-0 mb-4 font-display text-3xl font-medium text-white md:text-5xl">PineBrook leadership</h2>
+              <p className="m-0 text-base text-white">Veteran technology builders and operators guiding our regional capability centers.</p>
+            </div>
+
+            <ul className="m-0 mx-auto grid max-w-3xl list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2">
+              {leaders.map((l) => (
+                <li key={l.name} className="flex flex-col rounded-[20px] bg-white p-6">
+                  <div className="mb-2 flex items-center justify-between">
+                    <h3 className="m-0 font-display text-lg font-medium leading-none text-lt-ink">{l.name}</h3>
+                    <a
+                      href={`mailto:${l.email}`}
+                      className="rounded p-1 text-brand-primary transition-colors hover:text-lt-link focus-visible:outline-2 focus-visible:outline-brand-primary"
+                      aria-label={`Email ${l.name}`}
+                    >
+                      <Mail className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  </div>
+                  <span className="mb-4 block text-xs font-semibold uppercase tracking-wider text-lt-link">{l.role}</span>
+                  <p className="m-0 flex-grow text-sm leading-relaxed text-lt-muted">{l.bio}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <CrossNav
+        tone="page"
+        title="Discover our capabilities and industry impact"
+        items={[
+          { href: "/capabilities", title: "Capabilities", body: "Digital Advisory, Global Capability Centre (GCC), and Business Productivity Engineering.", cta: "Explore Capabilities" },
+          { href: "/industries", title: "Industries", body: "Dedicated solutions for financial services, healthcare analytics, manufacturing, and pharma logistics.", cta: "Explore Industries" },
+          { href: "/contact", title: "Contact PineBrook", body: "Get in touch to explore team placement, advisory, and custom AI delivery roadmaps.", cta: "Get in Touch", accent: true },
+        ]}
+      />
+    </>
   );
 }
