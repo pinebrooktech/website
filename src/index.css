@@ -24,6 +24,15 @@
 
   --color-brand-border: rgba(255, 255, 255, 0.08);
 
+  /* Light palette used by the redesigned pages (capabilities, industries, mission, contact). */
+  --color-lt-surface: #fbfcfe;
+  --color-lt-alt: #eef3fb;
+  --color-lt-ink: #0b1326;
+  --color-lt-muted: #3a4660;
+  --color-lt-rule: #dde4f0;
+  --color-lt-edge: #c3d0ea;
+  --color-lt-link: #0053b0;
+
   @keyframes orbit {
     0% {
       transform: rotate(var(--angle-offset, 0deg)) translateY(calc(var(--radius) * 1px)) rotate(calc(-1 * var(--angle-offset, 0deg)));
