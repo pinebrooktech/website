@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { ReadinessCheck } from "./ReadinessCheck";
 
@@ -120,16 +121,22 @@ export function DpdpaHub() {
             <div className="lg:pr-10 lg:border-r border-[#bfcee9] flex flex-col gap-6">
               <h3 className="m-0 font-display text-[40px] font-medium leading-[1.05]">By sector</h3>
               <div className="flex flex-wrap gap-2.5">
-                {["Healthcare", "BFSI", "EdTech", "E-commerce", "SaaS and IT"].map((s) => (
-                  <span key={s} className={chip}>{s}</span>
+                {[
+                  ["Healthcare", "healthcare"],
+                  ["BFSI", "bfsi"],
+                  ["EdTech", "edtech"],
+                  ["E-commerce", "ecommerce"],
+                  ["SaaS and IT", "saas"],
+                ].map(([label, slug]) => (
+                  <Link key={slug} href={`/dpdpa/industries/${slug}`} className={chip}>{label}</Link>
                 ))}
-                <span className="text-base font-medium px-4 py-2.5 rounded-full border border-dashed border-[#8697be] text-[#374662]">More</span>
+                <Link href="/dpdpa/industries" className="text-base font-medium px-4 py-2.5 rounded-full border border-dashed border-[#8697be] text-[#374662]">More</Link>
               </div>
               <p className="m-0 text-[17px] text-[#374662]">The same Act lands differently in a hospital and a bank. See what changes for yours.</p>
             </div>
 
             <div className="lg:px-10 lg:border-r border-[#bfcee9] flex flex-col gap-6">
-              <h3 className="m-0 font-display text-[40px] font-medium leading-[1.05]">By organisation</h3>
+              <h3 className="m-0 font-display text-[40px] font-medium leading-[1.05]"><Link href="/dpdpa/organisations">By organisation</Link></h3>
               <div className="flex items-end gap-3 h-28" aria-hidden="true">
                 <div className="flex-1 h-9 rounded-lg bg-[#bfcee9]"></div>
                 <div className="flex-1 h-[72px] rounded-lg bg-[#7a9bd3]"></div>
@@ -146,8 +153,13 @@ export function DpdpaHub() {
             <div className="lg:pl-10 flex flex-col gap-6">
               <h3 className="m-0 font-display text-[40px] font-medium leading-[1.05]">By role</h3>
               <div className="grid grid-cols-2 gap-2.5">
-                {["DPO and privacy", "Legal", "IT and security", "Product"].map((r) => (
-                  <span key={r} className={roleChip}>{r}</span>
+                {[
+                  ["DPO and privacy", "dpo"],
+                  ["Legal", "legal"],
+                  ["IT and security", "it"],
+                  ["Product", "product"],
+                ].map(([label, key]) => (
+                  <Link key={key} href={`/dpdpa/professionals?role=${key}`} className={roleChip}>{label}</Link>
                 ))}
               </div>
               <p className="m-0 text-[17px] text-[#374662]">Guides for the people who carry the work, with a checklist for day one.</p>
