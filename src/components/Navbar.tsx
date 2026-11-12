@@ -9,7 +9,7 @@ import { Menu, X, Home, ChevronDown } from "lucide-react";
 import { useInquiryModal } from "../contexts/InquiryModalContext";
 
 // Pages whose top section is light, so the transparent header needs dark links there.
-const LIGHT_TOP_ROUTES = ["/dpdpa", "/privacy"];
+const LIGHT_TOP_ROUTES = ["/dpdpa", "/privacy", "/capabilities", "/contact"];
 
 type MenuLink = { label: string; href: string; note: string };
 type NavEntry = { label: string; href: string; menu?: { heading: string; links: MenuLink[] }[] };
