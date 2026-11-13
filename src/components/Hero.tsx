@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { Button } from "./Button";
 import { openCal } from "../hooks/useCal";
 
@@ -38,15 +40,15 @@ export function Hero() {
 
       <div className="container mx-auto px-6 max-w-7xl relative z-10 flex flex-col items-center text-center gap-7">
         <h1 className="m-0 font-display font-bold uppercase tracking-[-0.02em] leading-[1.08] text-white text-[clamp(1.75rem,5.2vw,4.75rem)] max-w-6xl text-balance">
-          <span className="block md:whitespace-nowrap">Your technology partner</span>
-          <span className="block md:whitespace-nowrap">for business growth</span>
+          <span className="block md:whitespace-nowrap">Engineering, AI and</span>
+          <span className="block md:whitespace-nowrap">DPDPA compliance</span>
         </h1>
 
         <p className="m-0 text-base md:text-[19px] font-medium leading-relaxed text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] max-w-[560px]">
-          Enterprise-grade consulting, transformation, and managed services tailored to your business goals.
+          We build capability centres, automate operations with AI, and make your data handling DPDPA-ready.
         </p>
 
-        <div className="flex items-center justify-center mt-4">
+        <div className="flex flex-col items-center justify-center gap-5 mt-4">
           <Button
             id="hero-schedule-btn"
             data-hero-schedule="true"
@@ -57,8 +59,14 @@ export function Hero() {
             data-cal-config='{"layout":"month_view"}'
             className="h-auto bg-[#0066D6] hover:bg-[#0053b0] text-white shadow-[0_4px_20px_rgba(0,102,214,0.4)] hover:shadow-[0_6px_28px_rgba(0,102,214,0.6)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer px-8 py-4 text-base font-semibold rounded-[10px] focus-visible:ring-2 focus-visible:ring-[#0066D6] focus-visible:ring-offset-2 border-0"
           >
-            Find your Delivery bottleneck
+            Find your delivery bottleneck
           </Button>
+          <Link
+            href="/dpdpa/readiness"
+            className="inline-flex items-center gap-2 text-base font-semibold text-white/90 hover:text-white underline-offset-4 hover:underline drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#4fc3f0] rounded"
+          >
+            DPDPA readiness check <ArrowRight className="w-4 h-4" aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </section>
