@@ -47,7 +47,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
             PineBrook Accounts
           </span>
         </div>
-        <a href="mailto:support@pinebrooktechnologies.com" style={{ fontSize: "14px", lineHeight: "20px", padding: "12px 0" }}>
+        <a href="mailto:it@pinebrooktechnologies.com" style={{ fontSize: "14px", lineHeight: "20px", padding: "12px 0" }}>
           Trouble signing in?
         </a>
       </header>

@@ -433,7 +433,7 @@ export default function CustomersPage() {
                   }}
                 >
                   <span style={{ color: "var(--text-muted)" }}>Customer since</span>
-                  <span style={{ color: "var(--ink)", textAlign: "right" }}>14 Jul 2026</span>
+                  <span style={{ color: "var(--ink)", textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>14 Jul 2026</span>
                 </div>
                 <div
                   style={{
@@ -446,7 +446,7 @@ export default function CustomersPage() {
                   }}
                 >
                   <span style={{ color: "var(--text-muted)" }}>Account lead</span>
-                  <span style={{ color: "var(--ink)", textAlign: "right" }}>Mohit Semwal</span>
+                  <span style={{ color: "var(--ink)", textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>Mohit Semwal</span>
                 </div>
                 <div
                   style={{
@@ -459,7 +459,9 @@ export default function CustomersPage() {
                   }}
                 >
                   <span style={{ color: "var(--text-muted)" }}>Projects</span>
-                  <span style={{ color: "var(--ink)", textAlign: "right" }}>Accounts Core, Billing Revamp</span>
+                  <span style={{ color: "var(--ink)", textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>
+                    Accounts Core, Billing Revamp
+                  </span>
                 </div>
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
@@ -474,7 +476,16 @@ export default function CustomersPage() {
                   }}
                 >
                   <span style={{ color: "var(--text-muted)" }}>Portal address</span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "13px", color: "var(--ink)", textAlign: "right" }}>
+                  <span
+                    style={{
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "13px",
+                      color: "var(--ink)",
+                      textAlign: "right",
+                      minWidth: 0,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
                     doonretail.portal.pinebrook.example
                   </span>
                 </div>
@@ -489,7 +500,16 @@ export default function CustomersPage() {
                   }}
                 >
                   <span style={{ color: "var(--text-muted)" }}>Pre-approved domain</span>
-                  <span style={{ fontFamily: "var(--font-mono)", fontSize: "13px", color: "var(--ink)", textAlign: "right" }}>
+                  <span
+                    style={{
+                      fontFamily: "var(--font-mono)",
+                      fontSize: "13px",
+                      color: "var(--ink)",
+                      textAlign: "right",
+                      minWidth: 0,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
                     doonretail.example/it
                   </span>
                 </div>
@@ -504,7 +524,7 @@ export default function CustomersPage() {
                   }}
                 >
                   <span style={{ color: "var(--text-muted)" }}>Approval window</span>
-                  <span style={{ color: "var(--ink)", textAlign: "right" }}>72 hours</span>
+                  <span style={{ color: "var(--ink)", textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>72 hours</span>
                 </div>
               </div>
             </div>
