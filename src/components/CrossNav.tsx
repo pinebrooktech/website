@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Reveal } from "./Reveal";
 
 export type CrossNavItem = {
   href: string;
@@ -24,8 +25,8 @@ export function CrossNav({
       <div className="mx-auto max-w-7xl">
         <h2 className="m-0 mb-10 text-center font-display text-2xl font-medium text-lt-ink sm:text-3xl md:text-4xl">{title}</h2>
         <ul className="m-0 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-3">
-          {items.map((it) => (
-            <li key={it.href} className="flex">
+          {items.map((it, i) => (
+            <Reveal as="li" key={it.href} delay={i * 0.08} className="flex">
               <Link
                 href={it.href}
                 className={`group flex w-full flex-col justify-between rounded-2xl border bg-white p-7 transition-colors duration-200 hover:border-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${
@@ -38,7 +39,7 @@ export function CrossNav({
                 </div>
                 <span className="mt-6 inline-block text-sm font-semibold text-lt-link group-hover:underline">{it.cta} →</span>
               </Link>
-            </li>
+            </Reveal>
           ))}
         </ul>
       </div>

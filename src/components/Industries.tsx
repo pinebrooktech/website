@@ -3,6 +3,7 @@
 import { Building2, HeartPulse, Landmark, Truck, ArrowUpRight } from "lucide-react";
 import { Button } from "./Button";
 import { CrossNav } from "./CrossNav";
+import { Reveal } from "./Reveal";
 import { useInquiryModal } from "../contexts/InquiryModalContext";
 
 const verticals = [
@@ -62,10 +63,10 @@ export function Industries() {
             </h2>
 
             <ul className="m-0 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-2">
-              {verticals.map((v) => {
+              {verticals.map((v, vi) => {
                 const Icon = v.icon;
                 return (
-                  <li key={v.name} id={v.id} className="scroll-mt-28 rounded-2xl border border-lt-rule bg-white p-8 transition-colors duration-200 hover:border-brand-primary">
+                  <Reveal as="li" key={v.name} id={v.id} delay={(vi % 2) * 0.1} className="scroll-mt-28 rounded-2xl border border-lt-rule bg-white p-8 hover:border-brand-primary">
                     <div className="mb-6 flex items-center gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-lt-rule bg-lt-alt">
                         <Icon className="h-5 w-5 text-brand-primary" aria-hidden="true" />
@@ -81,7 +82,7 @@ export function Industries() {
                         </li>
                       ))}
                     </ul>
-                  </li>
+                  </Reveal>
                 );
               })}
             </ul>

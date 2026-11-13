@@ -1,5 +1,6 @@
 import { Mail, Search, Users, Settings, TrendingUp } from "lucide-react";
 import { CrossNav } from "./CrossNav";
+import { Reveal } from "./Reveal";
 
 const leaders = [
   {
@@ -47,10 +48,10 @@ export function Story() {
             </h2>
 
             <ol className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
-              {steps.map((s) => {
+              {steps.map((s, si) => {
                 const Icon = s.icon;
                 return (
-                  <li key={s.tag} className="flex flex-col gap-4 rounded-2xl border border-lt-rule bg-white p-6">
+                  <Reveal as="li" key={s.tag} delay={si * 0.08} className="flex flex-col gap-4 rounded-2xl border border-lt-rule bg-white p-6">
                     <Icon className="h-6 w-6 text-brand-primary" aria-hidden="true" />
                     <div className="flex flex-col gap-3">
                       <h3 className="m-0 font-display text-lg font-medium leading-tight text-lt-ink">
@@ -59,7 +60,7 @@ export function Story() {
                       </h3>
                       <p className="m-0 text-sm leading-relaxed text-lt-muted">{s.desc}</p>
                     </div>
-                  </li>
+                  </Reveal>
                 );
               })}
             </ol>
