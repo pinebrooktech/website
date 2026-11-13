@@ -9,6 +9,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   pages: { signIn: "/signin" },
   trustHost: true,
   callbacks: {
+    // Access is decided by email domain, so the address must be one Google has verified.
+    signIn({ account, profile }) {
+      if (account?.provider === "google") return profile?.email_verified === true;
+      return true;
+    },
     authorized({ auth: session, request }) {
       const { pathname } = request.nextUrl;
       const to = (path: string) => Response.redirect(new URL(path, request.nextUrl));

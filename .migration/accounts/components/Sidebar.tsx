@@ -4,13 +4,14 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 
-type Item = { href: string; label: string; icon: string; badge?: string };
+type Item = { href: string; label: string; icon: string; badge?: string; staffOnly?: boolean };
 
 const GROUPS: { label: string; items: Item[] }[] = [
   {
     label: "Workspace",
     items: [
       { href: "/home", label: "Home", icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
+      { href: "/workflow", label: "Workflow", icon: "M4 4h4v16H4z M10 4h4v10h-4z M16 4h4v13h-4z", staffOnly: true },
       { href: "/projects", label: "Projects", icon: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" },
       { href: "/board", label: "Board", icon: "M4 4h6v16H4z M14 4h6v10h-6z" },
       { href: "/issues", label: "Issues", icon: "M4 6h16 M4 12h16 M4 18h10" },
@@ -84,7 +85,7 @@ function Icon({ d, size }: { d: string; size: number }) {
   );
 }
 
-export function Sidebar({ name, email, initials }: { name: string; email: string; initials: string }) {
+export function Sidebar({ name, email, initials, staff }: { name: string; email: string; initials: string; staff: boolean }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -139,27 +140,29 @@ export function Sidebar({ name, email, initials }: { name: string; email: string
         {GROUPS.map((group) => (
           <div key={group.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <span style={{ ...label, padding: "0 12px" }}>{group.label}</span>
-            {group.items.map((item) => (
-              <Link key={item.href} href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined} className="shell__link">
-                <Icon d={item.icon} size={18} />
-                <span style={{ flexGrow: 1 }}>{item.label}</span>
-                {item.badge ? (
-                  <span
-                    style={{
-                      minWidth: 22,
-                      padding: "2px 6px",
-                      borderRadius: "var(--radius-full)",
-                      background: "var(--white)",
-                      color: "var(--lt-ink)",
-                      font: "600 12px/16px var(--font-mono)",
-                      textAlign: "center",
-                    }}
-                  >
-                    {item.badge}
-                  </span>
-                ) : null}
-              </Link>
-            ))}
+            {group.items
+              .filter((item) => staff || !item.staffOnly)
+              .map((item) => (
+                <Link key={item.href} href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined} className="shell__link">
+                  <Icon d={item.icon} size={18} />
+                  <span style={{ flexGrow: 1 }}>{item.label}</span>
+                  {item.badge ? (
+                    <span
+                      style={{
+                        minWidth: 22,
+                        padding: "2px 6px",
+                        borderRadius: "var(--radius-full)",
+                        background: "var(--white)",
+                        color: "var(--lt-ink)",
+                        font: "600 12px/16px var(--font-mono)",
+                        textAlign: "center",
+                      }}
+                    >
+                      {item.badge}
+                    </span>
+                  ) : null}
+                </Link>
+              ))}
           </div>
         ))}
 
