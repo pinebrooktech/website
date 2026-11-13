@@ -6,7 +6,7 @@ const PUBLIC = ["/status"];
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [Google],
-  pages: { signIn: "/signin" },
+  pages: { signIn: "/signin", error: "/signin" },
   trustHost: true,
   callbacks: {
     // Access is decided by email domain, so the address must be one Google has verified.

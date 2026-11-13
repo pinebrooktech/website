@@ -1,481 +1,304 @@
-import { Fragment } from "react";
 import Link from "next/link";
-import { Button } from "@/components/Button";
+import type { CSSProperties } from "react";
+import { auth } from "@/auth";
+import { StatePill, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
+import { isStaff } from "@/lib/access";
+import { configured } from "@/lib/db";
+import { readSnapshot } from "@/lib/uptime/engine";
+import { incidentTitle, startedLabel, stateOf } from "@/lib/uptime/view";
+import { listCards, recentCards } from "@/lib/workflow/cards";
+import { COLUMNS, type Card, type Column } from "@/lib/workflow/types";
 
 export const metadata = { title: "Home" };
+export const dynamic = "force-dynamic";
 
-const work = [
-  {
-    key: "ACC-142",
-    title: "Approval window expiry job and reminder email",
-    project: "Accounts Core",
-    state: {
-      text: "In progress",
-      bg: "var(--surface-alt)",
-      fg: "var(--ink)",
-      bd: "var(--primary)",
-    },
-  },
-  {
-    key: "ACC-136",
-    title: "Google sign-in: domain allow list check",
-    project: "Accounts Core",
-    state: {
-      text: "In review",
-      bg: "var(--white)",
-      fg: "var(--link)",
-      bd: "var(--edge)",
-    },
-  },
-  {
-    key: "BIL-58",
-    title: "Invoice PDF shows wrong GST state code",
-    project: "Billing Revamp",
-    state: {
-      text: "In review",
-      bg: "var(--white)",
-      fg: "var(--link)",
-      bd: "var(--edge)",
-    },
-  },
-  {
-    key: "ACC-151",
-    title: "Export ledger to CSV with GST columns",
-    project: "Accounts Core",
-    state: {
-      text: "Backlog",
-      bg: "transparent",
-      fg: "var(--text-muted)",
-      bd: "var(--edge)",
-    },
-  },
-  {
-    key: "WHS-22",
-    title: "Retry stock webhook after timeout",
-    project: "Warehouse Sync",
-    state: {
-      text: "Backlog",
-      bg: "transparent",
-      fg: "var(--text-muted)",
-      bd: "var(--edge)",
-    },
-  },
-];
+const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const COLUMN_NAME = Object.fromEntries(COLUMNS.map((column) => [column.key, column.name])) as Record<Column, string>;
 
-const feed = [
-  {
-    when: "11:44",
-    text: "Rahul Bhatt pushed to ACC-142 on GitHub.",
-  },
-  {
-    when: "10:52",
-    text: "Monitor Customer portal changed to Degraded.",
-  },
-  {
-    when: "10:20",
-    text: "Ananya Rawat requested access to Doon Valley Retail.",
-  },
-  {
-    when: "09:10",
-    text: "ACC-142 moved to In progress by GitHub sync.",
-  },
-  {
-    when: "09:02",
-    text: "Mohit Semwal added Sprint demo to the team calendar.",
-  },
-];
+const statCard: CSSProperties = { ...card, flex: "1 1 200px", minWidth: 0, gap: 4, textDecoration: "none" };
+const statValue: CSSProperties = { font: "var(--text-stat)", color: "var(--ink)" };
+const link: CSSProperties = { font: "var(--text-button)" };
 
-const alerts = [
-  {
-    title: "Customer portal is degraded",
-    sub: "Incident open since 10:52",
-    cta: "Open incident",
-    href: "/uptime",
-  },
-  {
-    title: "Karan Joshi is waiting for approval",
-    sub: "Request expires in 9 h",
-    cta: "Review",
-    href: "/members",
-  },
-  {
-    title: "ACC-133 has a sync conflict",
-    sub: "Edited on GitHub and on the board",
-    cta: "Resolve",
-    href: "/connectors/github",
-  },
-];
+function greeting() {
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, hour: "numeric", hourCycle: "h23" }).format(Date.now()));
+  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+}
 
-const agenda = [
-  {
-    time: "10:00",
-    title: "Stand-up",
-    sub: "Accounts Core team",
-  },
-  {
-    time: "12:00",
-    title: "Busy",
-    sub: "From your Google calendar",
-  },
-  {
-    time: "15:30",
-    title: "Incident review: portal latency",
-    sub: "Rahul Bhatt, Mohit Semwal",
-  },
-];
+function ago(t: number) {
+  const minutes = Math.round((Date.now() - t) / 60000);
+  if (minutes < 1) return "now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  return new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short" }).format(t);
+}
 
-export default function HomePage() {
+/** Assignees are typed names, so match the signed-in person by full name, first name or email name. */
+function isMine(card: Card, name: string, email: string) {
+  const handles = new Set([name.toLowerCase(), name.split(/\s+/)[0]?.toLowerCase(), email.split("@")[0].toLowerCase()].filter(Boolean));
+  return card.assignees.some((person) => handles.has(person.toLowerCase()));
+}
+
+function Stat({ href, title, value, note }: { href: string; title: string; value: string; note: string }) {
   return (
+    <Link href={href} style={statCard}>
+      <span style={label}>{title}</span>
+      <span style={statValue}>{value}</span>
+      <span style={muted}>{note}</span>
+    </Link>
+  );
+}
+
+export default async function HomePage() {
+  const user = (await auth())?.user;
+  const name = user?.name || user?.email?.split("@")[0] || "there";
+  const email = user?.email ?? "";
+  const staff = isStaff(email);
+  const first = name.split(/\s+/)[0];
+
+  const header = (
+    <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+        <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>PineBrook Technologies</span>
+        <h1 style={{ margin: 0, font: "var(--text-h3)", color: "var(--ink)" }}>
+          {greeting()}, <span style={{ color: "var(--accent-text)" }}>{first}.</span>
+        </h1>
+      </div>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+        <Link href="/uptime" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+          Uptime
+        </Link>
+        {staff ? (
+          <Link href="/workflow" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+            Open Workflow
+          </Link>
+        ) : null}
+      </div>
+    </header>
+  );
+
+  const shell = (children: React.ReactNode) => (
     <main
       data-theme="light"
       style={{
         flex: "999 1 560px",
-        minWidth: "0",
-        boxSizing: "border-box",
-        padding: "32px",
+        minWidth: 0,
+        padding: 32,
         background: "var(--surface)",
         color: "var(--text)",
         display: "flex",
         flexDirection: "column",
-        gap: "24px",
+        gap: 24,
       }}
     >
-      <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "16px" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: "0" }}>
-          <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>PineBrook Technologies</span>
-          <h1 style={{ margin: "0", font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>
-            Good morning, <span style={{ color: "var(--accent-text)" }}>Priya.</span>
-          </h1>
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
-          <Button variant="outline">New Event</Button>
-          <Button variant="primary">New Issue</Button>
-        </div>
-      </header>
-      <section style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
-        <Link
-          href="/members"
-          style={{
-            flex: "1 1 200px",
-            minWidth: "0",
-            display: "flex",
-            flexDirection: "column",
-            gap: "4px",
-            padding: "24px",
-            background: "var(--surface-raised)",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-2xl)",
-            textDecoration: "none",
-          }}
-        >
-          <span
-            style={{
-              font: "500 12px/16px var(--font-sans)",
-              letterSpacing: "0.05em",
-              textTransform: "uppercase",
-              color: "var(--text-muted)",
-            }}
-          >
-            Access requests
-          </span>
-          <span style={{ font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>3</span>
-          <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text-muted)" }}>1 expires in 9 h</span>
-        </Link>
-        <Link
-          href="/issues"
-          style={{
-            flex: "1 1 200px",
-            minWidth: "0",
-            display: "flex",
-            flexDirection: "column",
-            gap: "4px",
-            padding: "24px",
-            background: "var(--surface-raised)",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-2xl)",
-            textDecoration: "none",
-          }}
-        >
-          <span
-            style={{
-              font: "500 12px/16px var(--font-sans)",
-              letterSpacing: "0.05em",
-              textTransform: "uppercase",
-              color: "var(--text-muted)",
-            }}
-          >
-            Assigned to you
-          </span>
-          <span style={{ font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>5</span>
-          <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text-muted)" }}>2 in review</span>
-        </Link>
-        <Link
+      {header}
+      {children}
+    </main>
+  );
+
+  if (!configured) {
+    return shell(
+      <p style={{ ...cardSelected, margin: 0, ...muted, color: "var(--ink)" }}>
+        No database is connected. Set DATABASE_URL to show live data here.
+      </p>,
+    );
+  }
+
+  const [uptime, board, activity] = await Promise.all([
+    readSnapshot(),
+    staff ? listCards() : Promise.resolve(null),
+    staff ? recentCards() : Promise.resolve([]),
+  ]);
+
+  const active = uptime.monitors.filter(({ config }) => !config.paused);
+  const upCount = active.filter(({ data }) => data.status === "up").length;
+  const failing = active.filter(({ data }) => data.status === "down" || data.status === "degraded");
+  const open = uptime.incidents.filter((incident) => incident.resolvedAt === null);
+
+  const cards = board?.cards ?? [];
+  const mine = cards.filter((entry) => entry.col !== "done" && isMine(entry, name, email));
+  const inProgress = cards.filter((entry) => entry.col === "progress");
+  const unowned = inProgress.filter((entry) => entry.assignees.length === 0);
+  const doneCount = cards.filter((entry) => entry.col === "done").length;
+
+  const attention = [
+    ...open.map((incident) => ({
+      key: incident.id,
+      title: incidentTitle(incident),
+      note: `Incident open since ${startedLabel(incident.startedAt).toLowerCase()}`,
+      href: "/uptime#incidents",
+      action: "Open incident",
+    })),
+    ...unowned.map((entry) => ({
+      key: entry.id,
+      title: `${entry.id} has nobody assigned`,
+      note: `${entry.title}, in progress`,
+      href: "/workflow",
+      action: "Assign",
+    })),
+  ];
+
+  return shell(
+    <>
+      <section style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+        {staff ? (
+          <>
+            <Stat
+              href="/workflow"
+              title="Your cards"
+              value={String(mine.length)}
+              note={mine.length ? `${mine.filter((entry) => entry.col === "progress").length} in progress` : "Nothing assigned to you"}
+            />
+            <Stat
+              href="/workflow"
+              title="In progress"
+              value={String(inProgress.length)}
+              note={`${cards.filter((entry) => entry.col === "todo").length} waiting in To Do`}
+            />
+          </>
+        ) : null}
+        <Stat
           href="/uptime"
-          style={{
-            flex: "1 1 200px",
-            minWidth: "0",
-            display: "flex",
-            flexDirection: "column",
-            gap: "4px",
-            padding: "24px",
-            background: "var(--surface-raised)",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-2xl)",
-            textDecoration: "none",
-          }}
-        >
-          <span
-            style={{
-              font: "500 12px/16px var(--font-sans)",
-              letterSpacing: "0.05em",
-              textTransform: "uppercase",
-              color: "var(--text-muted)",
-            }}
-          >
-            Services up
-          </span>
-          <span style={{ font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>6 of 7</span>
-          <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text-muted)" }}>Customer portal degraded</span>
-        </Link>
-        <Link
-          href="/connectors"
-          style={{
-            flex: "1 1 200px",
-            minWidth: "0",
-            display: "flex",
-            flexDirection: "column",
-            gap: "4px",
-            padding: "24px",
-            background: "var(--surface-raised)",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-2xl)",
-            textDecoration: "none",
-          }}
-        >
-          <span
-            style={{
-              font: "500 12px/16px var(--font-sans)",
-              letterSpacing: "0.05em",
-              textTransform: "uppercase",
-              color: "var(--text-muted)",
-            }}
-          >
-            Connectors
-          </span>
-          <span style={{ font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>5 healthy</span>
-          <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text-muted)" }}>1 sync conflict</span>
-        </Link>
+          title="Services up"
+          value={active.length ? `${upCount} of ${active.length}` : "n/a"}
+          note={
+            failing.length
+              ? failing.map(({ config, data }) => `${config.name} ${stateOf(config, data).text.toLowerCase()}`).join(", ")
+              : active.length
+                ? "Nothing failing"
+                : "No monitors yet"
+          }
+        />
+        {staff ? (
+          <Stat href="/workflow" title="Done, 30 days" value={String(doneCount)} note="Cards finished" />
+        ) : (
+          <Stat
+            href="/uptime#incidents"
+            title="Open incidents"
+            value={String(open.length)}
+            note={open.length ? "See Uptime" : "None open"}
+          />
+        )}
       </section>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "24px" }}>
-        <div style={{ flex: "999 1 520px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
-          <section
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-              padding: "24px",
-              background: "var(--surface-raised)",
-              border: "1px solid var(--edge)",
-              borderRadius: "var(--radius-2xl)",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-              <h2 style={{ margin: "0", font: "600 20px/27.5px var(--font-display)", color: "var(--ink)" }}>My work</h2>
-              <Link href="/issues" style={{ font: "500 14px/20px var(--font-sans)" }}>
-                All issues
-              </Link>
-            </div>
-            <div style={{ overflowX: "auto" }}>
-              <div style={{ minWidth: "620px", display: "flex", flexDirection: "column" }}>
-                <div style={{ display: "grid", gridTemplateColumns: "84px minmax(0, 1fr) 150px 120px", gap: "16px", padding: "8px 0" }}>
-                  <span
-                    style={{
-                      font: "500 12px/16px var(--font-sans)",
-                      letterSpacing: "0.05em",
-                      textTransform: "uppercase",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    Key
-                  </span>
-                  <span
-                    style={{
-                      font: "500 12px/16px var(--font-sans)",
-                      letterSpacing: "0.05em",
-                      textTransform: "uppercase",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    Issue
-                  </span>
-                  <span
-                    style={{
-                      font: "500 12px/16px var(--font-sans)",
-                      letterSpacing: "0.05em",
-                      textTransform: "uppercase",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    Project
-                  </span>
-                  <span
-                    style={{
-                      font: "500 12px/16px var(--font-sans)",
-                      letterSpacing: "0.05em",
-                      textTransform: "uppercase",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    Status
-                  </span>
-                </div>
-                {work.map((w, index) => (
-                  <Fragment key={index}>
-                    <div
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 24 }}>
+        <div style={{ flex: "999 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
+          {staff ? (
+            <section style={card} aria-labelledby="your-work">
+              <div style={cardHead}>
+                <h2 id="your-work" style={h2}>
+                  Your work
+                </h2>
+                <Link href="/workflow" style={link}>
+                  Workflow
+                </Link>
+              </div>
+              {mine.length === 0 ? (
+                <p style={{ margin: 0, ...row, ...muted }}>No open cards are assigned to {first}. Cards list assignees by name.</p>
+              ) : (
+                mine.map((entry) => (
+                  <div key={entry.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 16px", ...row }}>
+                    <span style={{ width: 72, font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{entry.id}</span>
+                    <span
                       style={{
-                        display: "grid",
-                        gridTemplateColumns: "84px minmax(0, 1fr) 150px 120px",
-                        gap: "16px",
-                        alignItems: "center",
-                        padding: "12px 0",
-                        borderTop: "1px solid var(--rule)",
+                        flex: "1 1 220px",
+                        minWidth: 0,
+                        font: "600 14px/20px var(--font-sans)",
+                        color: "var(--ink)",
+                        overflowWrap: "anywhere",
                       }}
                     >
-                      <div style={{ minWidth: "0" }}>
-                        <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{w.key}</span>
-                      </div>
-                      <div style={{ minWidth: "0" }}>
-                        <Link
-                          href="/issues/acc-142"
-                          style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)", textDecoration: "none" }}
-                        >
-                          {w.title}
-                        </Link>
-                      </div>
-                      <div style={{ minWidth: "0" }}>
-                        <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text)" }}>{w.project}</span>
-                      </div>
-                      <div style={{ minWidth: "0" }}>
-                        <span
-                          style={{
-                            display: "inline-block",
-                            padding: "4px 12px",
-                            borderRadius: "var(--radius-full)",
-                            border: `1px solid ${w.state.bd}`,
-                            background: w.state.bg,
-                            font: "600 13px/20px var(--font-sans)",
-                            color: w.state.fg,
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {w.state.text}
-                        </span>
-                      </div>
-                    </div>
-                  </Fragment>
-                ))}
-              </div>
-            </div>
-          </section>
-          <section
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-              padding: "24px",
-              background: "var(--surface-raised)",
-              border: "1px solid var(--edge)",
-              borderRadius: "var(--radius-2xl)",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-              <h2 style={{ margin: "0", font: "600 20px/27.5px var(--font-display)", color: "var(--ink)" }}>Recent activity</h2>
-              <Link href="/audit" style={{ font: "500 14px/20px var(--font-sans)" }}>
-                Audit log
-              </Link>
-            </div>
-            {feed.map((f, index) => (
-              <Fragment key={index}>
-                <div style={{ display: "flex", gap: "12px", paddingTop: "12px", borderTop: "1px solid var(--rule)" }}>
-                  <span style={{ flexShrink: 0, width: "56px", font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>
-                    {f.when}
-                  </span>
-                  <span style={{ minWidth: "0", font: "400 14px/20px var(--font-sans)", color: "var(--text)" }}>{f.text}</span>
-                </div>
-              </Fragment>
-            ))}
-          </section>
+                      {entry.title}
+                    </span>
+                    <StatePill tone={entry.col === "progress" ? "warn" : "off"}>{COLUMN_NAME[entry.col]}</StatePill>
+                  </div>
+                ))
+              )}
+            </section>
+          ) : null}
+
+          {staff ? (
+            <section style={card} aria-labelledby="activity">
+              <h2 id="activity" style={h2}>
+                Board activity
+              </h2>
+              {activity.length === 0 ? (
+                <p style={{ margin: 0, ...row, ...muted }}>No cards yet. Add or import work on the workflow board.</p>
+              ) : (
+                activity.map((entry) => (
+                  <div key={entry.id} style={{ display: "flex", gap: 12, ...row }}>
+                    <span style={{ flexShrink: 0, width: 72, font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>
+                      {ago(entry.updatedAt)}
+                    </span>
+                    <span style={{ minWidth: 0, font: "var(--text-body-sm)", color: "var(--text)", overflowWrap: "anywhere" }}>
+                      {entry.id} {entry.title} <span style={{ color: "var(--text-muted)" }}>· {COLUMN_NAME[entry.col]}</span>
+                    </span>
+                  </div>
+                ))
+              )}
+            </section>
+          ) : null}
         </div>
-        <div style={{ flex: "1 1 320px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
-          <section
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-              padding: "24px",
-              background: "var(--surface-raised)",
-              border: "1.5px solid var(--primary)",
-              borderRadius: "var(--radius-2xl)",
-            }}
-          >
-            <h2 style={{ margin: "0", font: "600 20px/27.5px var(--font-display)", color: "var(--ink)" }}>Needs attention</h2>
-            {alerts.map((a, index) => (
-              <Fragment key={index}>
+
+        <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
+          <section style={attention.length ? cardSelected : card} aria-labelledby="attention">
+            <h2 id="attention" style={h2}>
+              Needs attention
+            </h2>
+            {attention.length === 0 ? (
+              <p style={{ margin: 0, ...row, ...muted }}>Nothing needs you right now.</p>
+            ) : (
+              attention.map((item) => (
                 <div
+                  key={item.key}
                   style={{
                     display: "flex",
                     flexWrap: "wrap",
                     alignItems: "center",
                     justifyContent: "space-between",
                     gap: "8px 16px",
-                    paddingTop: "12px",
-                    borderTop: "1px solid var(--rule)",
+                    ...row,
                   }}
                 >
-                  <span style={{ flex: "1 1 180px", minWidth: "0", display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{a.title}</span>
-                    <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>{a.sub}</span>
+                  <span style={{ flex: "1 1 180px", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                    <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{item.title}</span>
+                    <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>{item.note}</span>
                   </span>
-                  <Link href={a.href} style={{ font: "500 14px/20px var(--font-sans)", padding: "12px 0" }}>
-                    {a.cta}
+                  <Link href={item.href} style={link}>
+                    {item.action}
                   </Link>
                 </div>
-              </Fragment>
-            ))}
+              ))
+            )}
           </section>
-          <section
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-              padding: "24px",
-              background: "var(--surface-raised)",
-              border: "1px solid var(--edge)",
-              borderRadius: "var(--radius-2xl)",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-              <h2 style={{ margin: "0", font: "600 20px/27.5px var(--font-display)", color: "var(--ink)" }}>Today, Thu 12 Nov</h2>
-              <Link href="/calendar" style={{ font: "500 14px/20px var(--font-sans)" }}>
-                Calendar
+
+          <section style={card} aria-labelledby="services">
+            <div style={cardHead}>
+              <h2 id="services" style={h2}>
+                Services
+              </h2>
+              <Link href="/status" style={link}>
+                Status page
               </Link>
             </div>
-            {agenda.map((e, index) => (
-              <Fragment key={index}>
-                <div style={{ display: "flex", gap: "12px", paddingTop: "12px", borderTop: "1px solid var(--rule)" }}>
-                  <span style={{ flexShrink: 0, width: "48px", font: "500 13px/20px var(--font-mono)", color: "var(--ink)" }}>
-                    {e.time}
-                  </span>
-                  <span style={{ minWidth: "0", display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{e.title}</span>
-                    <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>{e.sub}</span>
-                  </span>
-                </div>
-              </Fragment>
-            ))}
+            {active.length === 0 ? (
+              <p style={{ margin: 0, ...row, ...muted }}>No monitors yet. Add one on Uptime.</p>
+            ) : (
+              active.map(({ config, data }) => {
+                const state = stateOf(config, data);
+                return (
+                  <div key={config.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, ...row }}>
+                    <span style={{ minWidth: 0, font: "600 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
+                      {config.name}
+                    </span>
+                    <StatePill tone={state.tone}>{state.text}</StatePill>
+                  </div>
+                );
+              })
+            )}
           </section>
         </div>
       </div>
-    </main>
+    </>,
   );
 }

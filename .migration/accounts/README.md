@@ -81,21 +81,78 @@ timeout and a slow threshold.
 - **Targets:** private, loopback and link-local addresses are refused, including
   after redirects. `UPTIME_ALLOW_PRIVATE=1` lifts that for local development.
 
-## Deploy (Vercel)
+## Deploy (Vercel and Neon)
 
-1. Import the repository in Vercel. The Next.js preset needs no extra settings.
-2. Add the Neon integration (or set `DATABASE_URL` by hand) and the other
-   environment variables above to Production and Preview.
-3. Add the domain `accounts.pinebrooktechnologies.com` and point a CNAME record
-   for `accounts` at the target Vercel shows.
+`scripts/provision.mjs` sets up production in one go: a Neon database (or the
+`DATABASE_URL` you give it), the Vercel project linked to this repository, its
+environment variables, and the `accounts.pinebrooktechnologies.com` domain. It is
+safe to run again: it reuses what exists and never rotates `AUTH_SECRET` or
+`CRON_SECRET`, which would sign everyone out.
+
+1. Create a Google OAuth client (Google Cloud > APIs & Services > Credentials, type
+   "Web application") with the redirect URI
+   `https://accounts.pinebrooktechnologies.com/api/auth/callback/google`.
+2. Check the plan without changing anything:
+
+   ```bash
+   VERCEL_TOKEN=… NEON_API_KEY=… node scripts/provision.mjs --dry-run
+   ```
+
+3. Run it and deploy:
+
+   ```bash
+   VERCEL_TOKEN=… NEON_API_KEY=… AUTH_GOOGLE_ID=… AUTH_GOOGLE_SECRET=… node scripts/provision.mjs --deploy
+   ```
+
+4. Add the CNAME record the script prints at your DNS provider. Vercel issues the
+   certificate once it resolves.
+
+Optional inputs: `VERCEL_TEAM_ID` for a team account, `NEON_ORG_ID` if your Neon
+account belongs to an organisation, `DATABASE_URL` instead of `NEON_API_KEY`, and
+`ALERT_WEBHOOK_URL`, `UPTIME_TIMEZONE`, `ACCESS_ALLOWED_EMAILS` to pass through.
+
+Functions run in Singapore (`sin1` in `vercel.json`) and the Neon database is
+created in `aws-ap-southeast-1` next to them. Set `NEON_REGION` and change
+`vercel.json` together if you move them.
+
+The 5-minute uptime schedule in `vercel.json` needs a Vercel Pro plan. On Hobby,
+change it to a daily schedule or call `/api/cron/ping` from another scheduler.
+
+## Tests
+
+`npm run e2e` runs the built app end to end against a real Postgres: Google sign-in
+through a stand-in OpenID provider (`e2e/fake-google.mjs`, pointed at with
+`AUTH_GOOGLE_ISSUER`), the access rules, the dashboard, the workflow board, the
+uptime cron and incidents, the status page, phone widths and sign-out.
+
+```bash
+npm run build
+```
+
+```bash
+E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/accounts_e2e npm run e2e
+```
+
+The run drops the app's tables in that database first, so it refuses any host other
+than localhost unless `E2E_ALLOW_REMOTE_DB=1`. GitHub Actions runs type checks, the
+build and this suite on every push (`.github/workflows/ci.yml`).
+
+## Claude Code
+
+- `.claude/skills/unslop`: the [unslop](https://github.com/heydamir/unslop) skill by
+  Damir Sokolovsky (CC BY 4.0). Run `/unslop` on a screen.
+- `.claude/settings.json` registers the [impeccable](https://github.com/pbakaus/impeccable)
+  marketplace and enables its plugin. Claude Code offers to install it when you trust
+  this folder. Its hooks run a launcher at session start, after each edit and at the
+  end of each turn; the first run downloads its engine binary from GitHub.
 
 ## Layout
 
 - `app/tokens.css`: PineBrook design tokens. `data-theme="light"` or `"dark"` on a
   container picks the theme.
-- `components/`: `Button`, `SectionHeading`, `Stat` from the design system, and the workspace `Sidebar`.
+- `components/`: `Button`, `SectionHeading`, `Stat` from the design system, shared panel styles in `parts.tsx`, and the workspace `Sidebar`.
 - `app/(workspace)/`: screens inside the sidebar shell.
 - `app/(standalone)/`: sign-in, access check, public status page, customer portal.
 
-Apart from Workflow, Uptime and the status page, screen content is the sample data
-from the design.
+Home, Workflow, Uptime and the status page show live data. The other screens still
+show the design's sample data.

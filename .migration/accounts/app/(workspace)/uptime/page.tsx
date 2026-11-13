@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Button } from "@/components/Button";
 import { ConfirmButton } from "@/components/uptime/ConfirmButton";
-import { StatePill, Timeline, UptimeBars, card, cardHead, cardSelected, h2, label, mono, muted, row } from "@/components/uptime/parts";
+import { StatePill, Timeline, UptimeBars, card, cardHead, cardSelected, h2, label, mono, muted, row } from "@/components/parts";
 import { CONFIRM_AFTER, readSnapshot } from "@/lib/uptime/engine";
 import { configured } from "@/lib/uptime/db";
 import { bars, incidentTitle, medianResponse, ms, percent, startedLabel, stateOf, timeline, uptimeRatio } from "@/lib/uptime/view";

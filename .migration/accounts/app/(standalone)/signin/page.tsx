@@ -10,7 +10,14 @@ async function continueWithGoogle() {
   await signIn("google", { redirectTo: "/home" });
 }
 
-export default function SignInPage() {
+const ERRORS: Record<string, string> = {
+  AccessDenied: "Google has not verified that account's email address, so it cannot be used here.",
+  Configuration: "Sign-in is not set up correctly yet. Ask an admin to check the Google settings.",
+};
+
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  const { error } = await searchParams;
+  const problem = error ? (ERRORS[error] ?? "Sign-in did not finish. Try again.") : null;
   return (
     <div
       data-theme="dark"
@@ -80,6 +87,21 @@ export default function SignInPage() {
             <h2 style={{ margin: "0", font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>Sign in.</h2>
             <p style={{ margin: "0", fontSize: "14px", lineHeight: "20px", color: "var(--text-muted)" }}>Use your work Google account.</p>
           </div>
+          {problem ? (
+            <p
+              role="alert"
+              style={{
+                margin: 0,
+                padding: "12px 16px",
+                borderRadius: "var(--radius-xl)",
+                background: "var(--danger)",
+                color: "var(--white)",
+                font: "var(--text-body-sm)",
+              }}
+            >
+              {problem}
+            </p>
+          ) : null}
           <form action={continueWithGoogle} style={{ display: "flex", flexDirection: "column" }}>
             <Button type="submit" variant="primary" size="lg" iconRight>
               Continue with Google
