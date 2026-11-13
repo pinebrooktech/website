@@ -5,42 +5,85 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Button } from "./Button";
 import { motion, AnimatePresence } from "motion/react";
-import { Menu, X, Home, ChevronDown } from "lucide-react";
+import {
+  Menu, X, Home, ChevronDown, Compass, Layers, Zap, ClipboardCheck, Wrench, ShieldCheck, Building2, Users,
+  UserRound, HelpCircle, HeartPulse, Landmark, Truck, Route, MessageSquare, type LucideIcon,
+} from "lucide-react";
 import { useInquiryModal } from "../contexts/InquiryModalContext";
 
 // Pages whose top section is light, so the transparent header needs dark links there.
 const LIGHT_TOP_ROUTES = ["/dpdpa", "/privacy", "/capabilities", "/contact"];
 
-type MenuLink = { label: string; href: string; note: string };
-type NavEntry = { label: string; href: string; menu?: { heading: string; links: MenuLink[] }[] };
+type MenuLink = { label: string; href: string; note: string; icon: LucideIcon };
+type MenuGroup = { heading?: string; links: MenuLink[] };
+type NavEntry = { label: string; href: string; menu: MenuGroup[] };
 
-// Hover menu under DPDPA. Order follows the approved page designs.
-const dpdpaMenu = [
+// Hover menus. DPDPA order follows the approved page designs; the anchors match section ids on each page.
+const capabilitiesMenu: MenuGroup[] = [
+  {
+    links: [
+      { label: "Digital Advisory", href: "/capabilities#advisory", note: "Technology leadership", icon: Compass },
+      { label: "Global Capability Centre", href: "/capabilities#gcc", note: "Operate better, spend less", icon: Layers },
+      { label: "Productivity Engineering", href: "/capabilities#productivity", note: "Automate and accelerate", icon: Zap },
+    ],
+  },
+];
+
+const dpdpaMenu: MenuGroup[] = [
   {
     heading: "Services",
     links: [
-      { label: "Consulting", href: "/dpdpa/services/consulting", note: "Know where you stand" },
-      { label: "Implementation", href: "/dpdpa/services/implementation", note: "Fix it, safely" },
-      { label: "Governance", href: "/dpdpa/services/governance", note: "Keep it working" },
+      { label: "Consulting", href: "/dpdpa/services/consulting", note: "Know where you stand", icon: ClipboardCheck },
+      { label: "Implementation", href: "/dpdpa/services/implementation", note: "Fix it, safely", icon: Wrench },
+      { label: "Governance", href: "/dpdpa/services/governance", note: "Keep it working", icon: ShieldCheck },
     ],
   },
   {
     heading: "Explore",
     links: [
-      { label: "Industries", href: "/dpdpa/industries", note: "Sector by sector" },
-      { label: "For organisations", href: "/dpdpa/organisations", note: "By size" },
-      { label: "For professionals", href: "/dpdpa/professionals", note: "By role" },
-      { label: "FAQ and glossary", href: "/dpdpa/resources", note: "Your questions, answered" },
+      { label: "Industries", href: "/dpdpa/industries", note: "Sector by sector", icon: Building2 },
+      { label: "For organisations", href: "/dpdpa/organisations", note: "By size", icon: Users },
+      { label: "For professionals", href: "/dpdpa/professionals", note: "By role", icon: UserRound },
+      { label: "FAQ and glossary", href: "/dpdpa/resources", note: "Your questions, answered", icon: HelpCircle },
+    ],
+  },
+];
+
+const industriesMenu: MenuGroup[] = [
+  {
+    links: [
+      { label: "Healthcare Analytics", href: "/industries#healthcare", note: "Data pipelines, HIPAA-ready", icon: HeartPulse },
+      { label: "Global Manufacturing", href: "/industries#manufacturing", note: "Unified GCC delivery", icon: Landmark },
+      { label: "Pharma Distribution", href: "/industries#pharma", note: "AI order processing", icon: Truck },
+      { label: "Global Mid-market", href: "/industries#midmarket", note: "Scale without headcount", icon: Building2 },
+    ],
+  },
+];
+
+const missionMenu: MenuGroup[] = [
+  {
+    links: [
+      { label: "How we close the gap", href: "/mission#approach", note: "Assess, build, operate, scale", icon: Route },
+      { label: "Leadership", href: "/mission#leadership", note: "The people behind PineBrook", icon: Users },
+    ],
+  },
+];
+
+const contactMenu: MenuGroup[] = [
+  {
+    links: [
+      { label: "Contact us", href: "/contact", note: "Talk to our leadership team", icon: MessageSquare },
+      { label: "Privacy", href: "/privacy", note: "How we handle your data", icon: ShieldCheck },
     ],
   },
 ];
 
 const navItems: NavEntry[] = [
-  { label: "Capabilities", href: "/capabilities" },
+  { label: "Capabilities", href: "/capabilities", menu: capabilitiesMenu },
   { label: "DPDPA", href: "/dpdpa", menu: dpdpaMenu },
-  { label: "Industries", href: "/industries" },
-  { label: "Mission", href: "/mission" },
-  { label: "Contact", href: "/contact" },
+  { label: "Industries", href: "/industries", menu: industriesMenu },
+  { label: "Mission", href: "/mission", menu: missionMenu },
+  { label: "Contact", href: "/contact", menu: contactMenu },
 ];
 
 const ctaClass =
@@ -94,23 +137,36 @@ function MenuItem({
       </Link>
       {open && (
         <div id={panelId} className="absolute left-1/2 -translate-x-1/2 top-full pt-4 z-50">
-          <div className="w-[340px] rounded-2xl bg-white border border-[#dde4f0] shadow-[0_16px_48px_rgba(11,19,38,0.14)] p-3 text-left">
-            {item.menu?.map((group) => (
-              <div key={group.heading} className="py-1.5">
-                <div className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[#566485]">{group.heading}</div>
+          <div
+            className="grid gap-x-2 rounded-2xl bg-white border border-[#dde4f0] shadow-[0_16px_48px_rgba(11,19,38,0.14)] p-3 text-left"
+            style={{ gridTemplateColumns: `repeat(${item.menu.length}, minmax(260px, 1fr))` }}
+          >
+            {item.menu.map((group, gi) => (
+              <div key={group.heading ?? gi} className="py-1">
+                {group.heading && (
+                  <div className="px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-[#566485]">{group.heading}</div>
+                )}
                 <ul className="list-none m-0 p-0">
-                  {group.links.map((l) => (
-                    <li key={l.href}>
-                      <Link
-                        href={l.href}
-                        onClick={() => setOpen(false)}
-                        className="flex flex-col px-3 py-2.5 rounded-xl text-[#0b1326] hover:bg-[#eef3fb] focus-visible:bg-[#eef3fb] focus-visible:outline-none transition-colors"
-                      >
-                        <span className="text-base font-semibold leading-tight">{l.label}</span>
-                        <span className="text-sm text-[#566485]">{l.note}</span>
-                      </Link>
-                    </li>
-                  ))}
+                  {group.links.map((l) => {
+                    const Icon = l.icon;
+                    return (
+                      <li key={l.href}>
+                        <Link
+                          href={l.href}
+                          onClick={() => setOpen(false)}
+                          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-[#0b1326] hover:bg-[#eef3fb] focus-visible:bg-[#eef3fb] focus-visible:outline-none transition-colors"
+                        >
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#dde4f0] bg-white">
+                            <Icon className="h-5 w-5 text-[#0066D6]" aria-hidden="true" />
+                          </span>
+                          <span className="flex flex-col">
+                            <span className="text-base font-semibold leading-tight">{l.label}</span>
+                            <span className="text-sm text-[#566485]">{l.note}</span>
+                          </span>
+                        </Link>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ))}
@@ -186,32 +242,15 @@ export function Navbar() {
           <nav aria-label="Main" className="hidden md:flex items-center justify-center gap-10">
             {navItems.map((item) => {
               const active = isActive(item.href);
-              if (item.menu) {
-                return (
-                  <MenuItem
-                    key={item.label}
-                    item={item}
-                    active={active}
-                    pathname={pathname}
-                    linkClass={`text-m font-medium ${topLink} transition-colors relative group`}
-                    underlineClass="absolute -bottom-1 left-1/2 -translate-x-1/2 h-0.5 bg-brand-primary transition-all duration-300 ease-out"
-                  />
-                );
-              }
               return (
-                <Link
+                <MenuItem
                   key={item.label}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className={`text-m font-medium ${topLink} transition-colors relative group`}
-                >
-                  {item.label}
-                  <span
-                    className={`absolute -bottom-1 left-1/2 -translate-x-1/2 h-0.5 bg-brand-primary transition-all duration-300 ease-out ${
-                      active ? "w-full" : "w-0 group-hover:w-full"
-                    }`}
-                  ></span>
-                </Link>
+                  item={item}
+                  active={active}
+                  pathname={pathname}
+                  linkClass={`text-m font-medium ${topLink} transition-colors relative group`}
+                  underlineClass="absolute -bottom-1 left-1/2 -translate-x-1/2 h-0.5 bg-brand-primary transition-all duration-300 ease-out"
+                />
               );
             })}
           </nav>
@@ -259,32 +298,15 @@ export function Navbar() {
             <div className="w-px h-5 bg-[#c3d0ea]"></div>
             {navItems.map((item) => {
               const active = isActive(item.href);
-              if (item.menu) {
-                return (
-                  <MenuItem
-                    key={item.label}
-                    item={item}
-                    active={active}
-                    pathname={pathname}
-                    linkClass="text-base font-medium text-[#0b1326] hover:text-[#0053b0] transition-colors relative group px-2"
-                    underlineClass="absolute -bottom-1 left-1/2 -translate-x-1/2 h-0.5 bg-[#0066D6] transition-all duration-300 ease-out"
-                  />
-                );
-              }
               return (
-                <Link
+                <MenuItem
                   key={item.label}
-                  href={item.href}
-                  aria-current={active ? "page" : undefined}
-                  className="text-base font-medium text-[#0b1326] hover:text-[#0053b0] transition-colors relative group px-2"
-                >
-                  {item.label}
-                  <span
-                    className={`absolute -bottom-1 left-1/2 -translate-x-1/2 h-0.5 bg-[#0066D6] transition-all duration-300 ease-out ${
-                      active ? "w-full" : "w-0 group-hover:w-full"
-                    }`}
-                  ></span>
-                </Link>
+                  item={item}
+                  active={active}
+                  pathname={pathname}
+                  linkClass="text-base font-medium text-[#0b1326] hover:text-[#0053b0] transition-colors relative group px-2"
+                  underlineClass="absolute -bottom-1 left-1/2 -translate-x-1/2 h-0.5 bg-[#0066D6] transition-all duration-300 ease-out"
+                />
               );
             })}
           </motion.div>
@@ -342,7 +364,7 @@ export function Navbar() {
                   >
                     {item.label}
                   </Link>
-                  {item.menu && (
+                  {item.menu.length > 0 && (
                     <ul className="list-none m-0 p-0 flex flex-col items-center gap-3">
                       {item.menu.flatMap((g) => g.links).map((l) => (
                         <li key={l.href}>
