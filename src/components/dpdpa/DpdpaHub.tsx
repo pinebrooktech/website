@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { ReadinessCheck } from "./ReadinessCheck";
 
 /*
   DPDPA palette: the site's cool blue-slate family, with every neutral nudged a few
@@ -57,9 +56,9 @@ export function DpdpaHub() {
             <p className="m-0 flex-[1_1_480px] max-w-[620px] text-xl md:text-[22px] leading-normal text-[#374662]">
               We map your data, build the controls, and keep them working, for every sector and every size of organisation.
             </p>
-            <a href="#readiness" className={ctaBtn}>
+            <Link href="/dpdpa/readiness" className={ctaBtn}>
               Start quick readiness check <ArrowRight className="w-5 h-5" aria-hidden="true" />
-            </a>
+            </Link>
           </div>
         </div>
       </section>
@@ -193,13 +192,16 @@ export function DpdpaHub() {
       </section>
 
       <section id="readiness" className="px-6 md:px-12 py-20 md:py-28 bg-[#eaf0f9] scroll-mt-24">
-        <div className={`${wrap} flex flex-col gap-12`}>
-          <div className="flex flex-col gap-6 max-w-[760px]">
+        <div className={`${wrap} flex flex-wrap items-end justify-between gap-10`}>
+          <div className="flex-[1_1_480px] flex flex-col gap-6 max-w-[760px]">
             <h2 className={h2}>Check your readiness.</h2>
-            <p className={lede}>Questions across five areas. You get a tier and a short list of gaps.</p>
+            <p className={lede}>
+              About 20 questions across ten areas of the Act. You get a score, a Red, Amber, Green view by area, your top gaps and a 90-day roadmap.
+            </p>
           </div>
-          <ReadinessCheck />
-          <p className="m-0 text-sm text-[#566485]">Your answers stay in this browser and are not sent to us. Booking a walkthrough asks for your consent first.</p>
+          <Link href="/dpdpa/readiness" className={ctaBtn}>
+            Start the readiness assessment <ArrowRight className="w-5 h-5" aria-hidden="true" />
+          </Link>
         </div>
       </section>
 
@@ -209,9 +211,9 @@ export function DpdpaHub() {
           <h2 className="m-0 flex-[1_1_480px] font-display font-medium text-[40px] md:text-[60px] leading-[1.04] tracking-[-0.02em] text-white">
             See where you stand in <em className={`${serif} text-[#4fc3f0]`}>a minute</em>
           </h2>
-          <a href="#readiness" className={ctaBtn}>
+          <Link href="/dpdpa/readiness" className={ctaBtn}>
             Start quick readiness check <ArrowRight className="w-5 h-5" aria-hidden="true" />
-          </a>
+          </Link>
         </div>
       </section>
     </div>
