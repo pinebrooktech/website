@@ -40,7 +40,7 @@ const faqs: FaqItem[] = [
   {
     q: "Where should an organisation start?",
     a: "Start by mapping what personal data you hold and why. Then fix notices and consent, set up rights requests, and review your vendors.",
-    more: "A short readiness check on the DPDPA page shows where you stand across five areas. A gap assessment then turns that into a ranked plan.",
+    more: "Our readiness assessment shows where you stand across ten areas. A gap assessment then turns that into a ranked plan.",
   },
 ];
 
@@ -151,7 +151,7 @@ export default function Resources() {
             <h2 className="m-0 flex-[1_1_480px] font-display font-medium text-[36px] md:text-[56px] leading-[1.04] tracking-[-0.02em] text-white">
               Now see where <em className={`${serif} text-[#4fc3f0]`}>you stand</em>
             </h2>
-            <Link href="/dpdpa#readiness" className={ctaBtn}>
+            <Link href="/dpdpa/readiness" className={ctaBtn}>
               Start the readiness check <ArrowRight className="w-5 h-5" aria-hidden="true" />
             </Link>
           </div>

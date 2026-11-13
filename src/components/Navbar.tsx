@@ -6,7 +6,8 @@ import { usePathname } from "next/navigation";
 import { Button } from "./Button";
 import { motion, AnimatePresence } from "motion/react";
 import {
-  Menu, X, Home, ChevronDown, Compass, Layers, Zap, ClipboardCheck, Wrench, ShieldCheck, Building2, Users,
+  Menu, X, Home, ChevronDown, Compass, Layers, Zap, ClipboardCheck,
+  Gauge, Wrench, ShieldCheck, Building2, Users,
   UserRound, HelpCircle, HeartPulse, Landmark, Truck, Route, MessageSquare, type LucideIcon,
 } from "lucide-react";
 import { useInquiryModal } from "../contexts/InquiryModalContext";
@@ -44,6 +45,7 @@ const dpdpaMenu: MenuGroup[] = [
       { label: "Industries", href: "/dpdpa/industries", note: "Sector by sector", icon: Building2 },
       { label: "For organisations", href: "/dpdpa/organisations", note: "By size", icon: Users },
       { label: "For professionals", href: "/dpdpa/professionals", note: "By role", icon: UserRound },
+      { label: "Readiness assessment", href: "/dpdpa/readiness", note: "Score your gaps in minutes", icon: Gauge },
       { label: "FAQ and glossary", href: "/dpdpa/resources", note: "Your questions, answered", icon: HelpCircle },
     ],
   },
