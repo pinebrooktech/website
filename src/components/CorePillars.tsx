@@ -1,5 +1,6 @@
 import { Cpu, Layers, Zap } from "lucide-react";
 import { CrossNav } from "./CrossNav";
+import { Reveal } from "./Reveal";
 
 const pillars = [
   {
@@ -55,7 +56,7 @@ export function CorePillars() {
             {pillars.map((p) => {
               const Icon = p.icon;
               return (
-                <article key={p.id} id={p.id} className="scroll-mt-28 rounded-3xl border border-lt-rule bg-white p-6 md:p-10">
+                <Reveal as="article" key={p.id} id={p.id} className="scroll-mt-28 rounded-3xl border border-lt-rule bg-white p-6 md:p-10">
                   <div className="grid gap-8 lg:grid-cols-12 lg:gap-12">
                     <header className="lg:col-span-4">
                       <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-lt-rule bg-lt-alt">
@@ -116,7 +117,7 @@ export function CorePillars() {
                       </div>
                     </div>
                   </div>
-                </article>
+                </Reveal>
               );
             })}
           </div>
