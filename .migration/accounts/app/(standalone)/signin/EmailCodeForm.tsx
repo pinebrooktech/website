@@ -16,12 +16,12 @@ const input = {
 } as const;
 const fieldLabel = { display: "flex", flexDirection: "column", gap: 8, font: "var(--text-button)", color: "var(--text)" } as const;
 
-export function EmailCodeForm() {
+export function EmailCodeForm({ divider = true }: { divider?: boolean }) {
   const [state, action, pending] = useActionState<CodeState, FormData>(codeStep, { step: "email" });
 
   return (
     <form action={action} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div aria-hidden="true" style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div aria-hidden="true" style={{ display: divider ? "flex" : "none", alignItems: "center", gap: 12 }}>
         <span style={{ flexGrow: 1, height: 1, background: "var(--rule)" }} />
         <span
           style={{
