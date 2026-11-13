@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 
 type Item = { href: string; label: string; icon: string; badge?: string };
 
@@ -85,112 +86,128 @@ function Icon({ d, size }: { d: string; size: number }) {
 
 export function Sidebar({ name, email, initials }: { name: string; email: string; initials: string }) {
   const pathname = usePathname();
+  const [open, setOpen] = useState(false);
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
     <nav aria-label="Workspace" className="shell__nav">
-      <Link href="/home" style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 8px", textDecoration: "none" }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/logo.png" alt="PineBrook" width={36} height={36} />
-        <span style={{ font: "700 16px/20px var(--font-display)", color: "var(--ink)" }}>PineBrook Accounts</span>
-      </Link>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+        <Link href="/home" style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 8px", textDecoration: "none" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/logo.png" alt="PineBrook" width={36} height={36} />
+          <span style={{ font: "700 16px/20px var(--font-display)", color: "var(--ink)" }}>PineBrook Accounts</span>
+        </Link>
+        <button type="button" className="shell__toggle" aria-expanded={open} aria-controls="shell-menu" onClick={() => setOpen(!open)}>
+          Menu
+          <Icon d={open ? "m18 15-6-6-6 6" : "m6 9 6 6 6-6"} size={16} />
+        </button>
+      </div>
 
-      <button
-        type="button"
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 8,
-          minHeight: 52,
-          padding: "8px 12px",
-          background: "var(--surface-raised)",
-          border: "1px solid var(--edge)",
-          borderRadius: "var(--radius-xl)",
-          color: "var(--ink)",
-          fontFamily: "var(--font-sans)",
-          textAlign: "left",
-          cursor: "pointer",
+      <div
+        id="shell-menu"
+        className="shell__body"
+        data-open={open}
+        onClick={(event) => {
+          if ((event.target as HTMLElement).closest("a")) setOpen(false);
         }}
       >
-        <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-          <span style={{ ...label, font: "500 11px/14px var(--font-sans)" }}>Organisation</span>
-          <span style={{ font: "600 14px/20px var(--font-sans)" }}>PineBrook Technologies</span>
-        </span>
-        <Icon d="m6 9 6 6 6-6" size={16} />
-      </button>
-
-      {GROUPS.map((group) => (
-        <div key={group.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <span style={{ ...label, padding: "0 12px" }}>{group.label}</span>
-          {group.items.map((item) => (
-            <Link key={item.href} href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined} className="shell__link">
-              <Icon d={item.icon} size={18} />
-              <span style={{ flexGrow: 1 }}>{item.label}</span>
-              {item.badge ? (
-                <span
-                  style={{
-                    minWidth: 22,
-                    padding: "2px 6px",
-                    borderRadius: "var(--radius-full)",
-                    background: "var(--white)",
-                    color: "var(--lt-ink)",
-                    font: "600 12px/16px var(--font-mono)",
-                    textAlign: "center",
-                  }}
-                >
-                  {item.badge}
-                </span>
-              ) : null}
-            </Link>
-          ))}
-        </div>
-      ))}
-
-      <Link
-        href="/account"
-        style={{
-          marginTop: "auto",
-          display: "flex",
-          alignItems: "center",
-          gap: 12,
-          minHeight: 44,
-          padding: 12,
-          borderTop: "1px solid var(--rule)",
-          textDecoration: "none",
-        }}
-      >
-        <span
+        <button
+          type="button"
           style={{
-            width: 36,
-            height: 36,
-            flexShrink: 0,
-            borderRadius: "var(--radius-full)",
-            background: "var(--surface-contrast)",
-            color: "var(--white)",
             display: "flex",
             alignItems: "center",
-            justifyContent: "center",
-            font: "600 12px/16px var(--font-sans)",
+            justifyContent: "space-between",
+            gap: 8,
+            minHeight: 52,
+            padding: "8px 12px",
+            background: "var(--surface-raised)",
+            border: "1px solid var(--edge)",
+            borderRadius: "var(--radius-xl)",
+            color: "var(--ink)",
+            fontFamily: "var(--font-sans)",
+            textAlign: "left",
+            cursor: "pointer",
           }}
         >
-          {initials}
-        </span>
-        <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-          <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{name}</span>
+          <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <span style={{ ...label, font: "500 11px/14px var(--font-sans)" }}>Organisation</span>
+            <span style={{ font: "600 14px/20px var(--font-sans)" }}>PineBrook Technologies</span>
+          </span>
+          <Icon d="m6 9 6 6 6-6" size={16} />
+        </button>
+
+        {GROUPS.map((group) => (
+          <div key={group.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <span style={{ ...label, padding: "0 12px" }}>{group.label}</span>
+            {group.items.map((item) => (
+              <Link key={item.href} href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined} className="shell__link">
+                <Icon d={item.icon} size={18} />
+                <span style={{ flexGrow: 1 }}>{item.label}</span>
+                {item.badge ? (
+                  <span
+                    style={{
+                      minWidth: 22,
+                      padding: "2px 6px",
+                      borderRadius: "var(--radius-full)",
+                      background: "var(--white)",
+                      color: "var(--lt-ink)",
+                      font: "600 12px/16px var(--font-mono)",
+                      textAlign: "center",
+                    }}
+                  >
+                    {item.badge}
+                  </span>
+                ) : null}
+              </Link>
+            ))}
+          </div>
+        ))}
+
+        <Link
+          href="/account"
+          style={{
+            marginTop: "auto",
+            display: "flex",
+            alignItems: "center",
+            gap: 12,
+            minHeight: 44,
+            padding: 12,
+            borderTop: "1px solid var(--rule)",
+            textDecoration: "none",
+          }}
+        >
           <span
             style={{
-              font: "400 12px/16px var(--font-sans)",
-              color: "var(--text-muted)",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              width: 36,
+              height: 36,
+              flexShrink: 0,
+              borderRadius: "var(--radius-full)",
+              background: "var(--surface-contrast)",
+              color: "var(--white)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              font: "600 12px/16px var(--font-sans)",
             }}
           >
-            {email}
+            {initials}
           </span>
-        </span>
-      </Link>
+          <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+            <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{name}</span>
+            <span
+              style={{
+                font: "400 12px/16px var(--font-sans)",
+                color: "var(--text-muted)",
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              {email}
+            </span>
+          </span>
+        </Link>
+      </div>
     </nav>
   );
 }
