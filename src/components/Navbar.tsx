@@ -34,6 +34,7 @@ const dpdpaMenu: MenuGroup[] = [
   {
     heading: "Services",
     links: [
+      { label: "Readiness assessment", href: "/dpdpa/readiness", note: "Score your gaps in minutes", icon: Gauge },
       { label: "Consulting", href: "/dpdpa/services/consulting", note: "Know where you stand", icon: ClipboardCheck },
       { label: "Implementation", href: "/dpdpa/services/implementation", note: "Fix it, safely", icon: Wrench },
       { label: "Governance", href: "/dpdpa/services/governance", note: "Keep it working", icon: ShieldCheck },
@@ -45,7 +46,6 @@ const dpdpaMenu: MenuGroup[] = [
       { label: "Industries", href: "/dpdpa/industries", note: "Sector by sector", icon: Building2 },
       { label: "For organisations", href: "/dpdpa/organisations", note: "By size", icon: Users },
       { label: "For professionals", href: "/dpdpa/professionals", note: "By role", icon: UserRound },
-      { label: "Readiness assessment", href: "/dpdpa/readiness", note: "Score your gaps in minutes", icon: Gauge },
       { label: "FAQ and glossary", href: "/dpdpa/resources", note: "Your questions, answered", icon: HelpCircle },
     ],
   },

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
 import { useInquiryModal } from "../../contexts/InquiryModalContext";
+import { DPDPA_DEADLINE } from "../../lib/dpdpa";
 
 /*
   DPDPA readiness assessor. Rules as data: each area has a weight, its questions and a fix.
@@ -38,8 +39,6 @@ const SIZES = [
   { v: "M", l: "1 to 10 lakh" },
   { v: "L", l: "Over 10 lakh" },
 ];
-// Core duties under the DPDP Rules, 2025 apply 18 months after notification.
-const DEADLINE = new Date("2027-05-13");
 
 type Rag = "R" | "A" | "G";
 const rag = (p: number): Rag => (p < 40 ? "R" : p < 70 ? "A" : "G");
@@ -245,7 +244,7 @@ function Dashboard({
   const red = count("R");
   const amber = count("A");
   const notSure = r.gaps.filter((g) => g.v === -1).length;
-  const days = Math.max(0, Math.ceil((DEADLINE.getTime() - Date.now()) / 864e5));
+  const days = Math.max(0, Math.ceil((DPDPA_DEADLINE.getTime() - Date.now()) / 864e5));
   const weeks = Math.round(3 + red * 1.5 + amber * 0.7);
   const next = r.total < 40 ? "Assess, then fix and build now" : r.total < 70 ? "Targeted fix and build" : "Run: monitoring and annual re-assessment";
   const n = Math.ceil(r.gaps.length / 3);
