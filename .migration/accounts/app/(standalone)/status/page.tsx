@@ -1,4 +1,4 @@
-import { StatePill, Timeline, UptimeBars, card, cardHead, cardSelected, h2, mono, muted, row } from "@/components/parts";
+import { Status, Timeline, UptimeBars, card, cardHead, cardSelected, h2, mono, muted, row } from "@/components/parts";
 import { readSnapshot } from "@/lib/uptime/engine";
 import { bars, dateOnly, incidentTitle, percent, resolvedSummary, stamp, stateOf, timeline, uptimeRatio } from "@/lib/uptime/view";
 
@@ -23,6 +23,14 @@ export default async function StatusPage() {
   const past = incidents.filter((incident) => incident.resolvedAt !== null).slice(0, 10);
   const lastCheck = Math.max(0, ...services.map(({ data }) => data.last?.t ?? 0));
 
+  const overall = !services.length
+    ? "var(--text-muted)"
+    : services.some(({ data }) => data.status === "down")
+      ? "var(--danger)"
+      : services.some(({ data }) => data.status === "degraded")
+        ? "var(--status-warn)"
+        : "var(--status-ok)";
+
   const [lead, accent] = headline(
     services.length,
     services.filter(({ data }) => data.status === "down").length,
@@ -41,7 +49,11 @@ export default async function StatusPage() {
           <h1 style={{ margin: 0, font: "600 clamp(30px, 6vw, 48px)/1.25 var(--font-display)", color: "var(--ink)" }}>
             {lead} <span style={{ color: "var(--accent-text)" }}>{accent}</span>
           </h1>
-          <p style={{ margin: 0, font: "var(--text-lead)", color: "var(--text-muted)" }}>
+          <p style={{ margin: 0, display: "flex", alignItems: "center", gap: 12, font: "var(--text-lead)", color: "var(--text-muted)" }}>
+            <span
+              aria-hidden="true"
+              style={{ width: 10, height: 10, flexShrink: 0, borderRadius: "var(--radius-full)", background: overall }}
+            />
             {lastCheck ? `Updated ${stamp(lastCheck)}` : "No checks have run yet"}
           </p>
         </section>
@@ -53,9 +65,7 @@ export default async function StatusPage() {
             <section key={incident.id} style={cardSelected}>
               <div style={cardHead}>
                 <h2 style={h2}>{incidentTitle(incident)}</h2>
-                <StatePill tone={incident.severity === "down" ? "bad" : "warn"}>
-                  {incident.severity === "down" ? "Down" : "Degraded"}
-                </StatePill>
+                <Status tone={incident.severity === "down" ? "bad" : "warn"}>{incident.severity === "down" ? "Down" : "Degraded"}</Status>
               </div>
               <Timeline events={timeline(incident)} />
             </section>
@@ -81,7 +91,7 @@ export default async function StatusPage() {
                   </div>
                   <span style={{ ...mono, width: 64 }}>{uptime}</span>
                   <span style={{ width: 110, textAlign: "right" }}>
-                    <StatePill tone={state.tone}>{state.text}</StatePill>
+                    <Status tone={state.tone}>{state.text}</Status>
                   </span>
                 </div>
               );

@@ -184,7 +184,7 @@ test("an account from an unknown domain waits for approval", async () => {
 test("staff sign in with Google and land on the dashboard", async () => {
   const page = await signIn(ACCOUNTS.staff);
   assert.equal(new URL(page.url()).pathname, "/home");
-  assert.match(await text(page.locator("h1")), /, Priya\.$/);
+  assert.match(await text(page.locator("h1")), /^[A-Z][a-z]+day, \d{1,2} [A-Z][a-z]+\.$/);
   assert.match(await text(page.locator("section", { hasText: "Your work" })), /No open cards are assigned to Priya/);
   assert.equal(await page.locator('nav a[href="/workflow"]').count(), 1);
   await page.context().close();

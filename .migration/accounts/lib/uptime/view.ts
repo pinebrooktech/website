@@ -24,6 +24,8 @@ const isToday = (t: number) => localDay.format(t) === localDay.format(Date.now()
 /** "11:20" today, "17 Oct" before that. */
 export const when = (t: number) => (isToday(t) ? clock.format(t) : shortDate.format(t));
 export const startedLabel = (t: number) => (isToday(t) ? `Today ${clock.format(t)}` : `${shortDate.format(t)}, ${clock.format(t)}`);
+/** startedLabel for the middle of a sentence: "since today 10:52". */
+export const inSentence = (label: string) => label.replace(/^Today/, "today");
 export const stamp = (t: number) => fullStamp.format(t).replace(",", "");
 export const dateOnly = (t: number) => shortDate.format(t);
 
@@ -58,7 +60,7 @@ export function bars(data: MonitorData, days = 30): Bar[] {
 }
 
 export function percent(ratio: number) {
-  if (ratio >= 1) return "100%";
+  if (ratio >= 1) return "100.00%";
   return `${(Math.floor(ratio * 10000) / 100).toFixed(2)}%`;
 }
 

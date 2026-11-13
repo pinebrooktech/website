@@ -3,15 +3,9 @@
 import { useEffect, useRef, useState, useTransition, type DragEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
+import { COLUMN_DOT } from "@/components/parts";
 import { COLUMNS, DONE_WINDOW_DAYS, LIMITS, type Card, type Column } from "@/lib/workflow/types";
 import { createCard, importCards, moveCard, removeCard, setAssignees, type Result } from "./actions";
-
-const TONE: Record<Column, { bg: string; fg: string }> = {
-  backlog: { bg: "var(--brand-surface-highest)", fg: "var(--white)" },
-  todo: { bg: "var(--lt-ink)", fg: "var(--white)" },
-  progress: { bg: "var(--primary)", fg: "var(--white)" },
-  done: { bg: "var(--brand-secondary)", fg: "var(--lt-ink)" },
-};
 
 const REFRESH_MS = 15_000;
 const isHttpUrl = (value: string) => /^https?:\/\/\S+$/i.test(value);
@@ -230,9 +224,8 @@ export function Board({ cards: initial, hiddenDone }: { cards: Card[]; hiddenDon
             <section
               key={key}
               aria-label={name}
-              className={`wf-col${key === "progress" ? " wf-col--focus" : ""}`}
+              className="wf-col"
               data-over={over === key}
-              style={{ "--tone": TONE[key].bg } as React.CSSProperties}
               onDragOver={(event) => {
                 if (!dragId.current) return;
                 event.preventDefault();
@@ -244,7 +237,8 @@ export function Board({ cards: initial, hiddenDone }: { cards: Card[]; hiddenDon
               }}
               onDrop={(event) => onDrop(event, key)}
             >
-              <div className="wf-col__head" style={{ background: TONE[key].bg, color: TONE[key].fg }}>
+              <div className="wf-col__head">
+                <span aria-hidden="true" className="wf-col__dot" style={{ background: COLUMN_DOT[key] }} />
                 <h2 className="wf-col__name">{name}</h2>
                 <span className="wf-col__count">
                   {list.length}
@@ -297,12 +291,12 @@ export function Board({ cards: initial, hiddenDone }: { cards: Card[]; hiddenDon
                 ))}
                 {list.length === 0 ? (
                   <p className="wf-empty">
-                    {key === "done" ? `Nothing finished in the last ${DONE_WINDOW_DAYS} days.` : "Drop a card here."}
+                    {key === "done" ? `Nothing finished in the last ${DONE_WINDOW_DAYS} days` : "Drop a card here"}
                   </p>
                 ) : null}
                 {key === "done" && hiddenDone > 0 ? (
                   <p className="wf-empty">
-                    {hiddenDone} older than {DONE_WINDOW_DAYS} days hidden.
+                    {hiddenDone} older than {DONE_WINDOW_DAYS} days hidden
                   </p>
                 ) : null}
               </div>
@@ -398,7 +392,7 @@ export function Board({ cards: initial, hiddenDone }: { cards: Card[]; hiddenDon
       {panel?.kind === "new" ? (
         <aside ref={panelRef} className="wf-panel" role="dialog" aria-labelledby="wf-new-title">
           <h2 id="wf-new-title" tabIndex={-1} className="wf-panel__title">
-            New card.
+            New card
           </h2>
           <p className="wf-body">New cards land in To Do. Only the title is required. You are recorded as the author.</p>
           <form className="wf-form" onSubmit={submitNew} noValidate>
@@ -442,7 +436,7 @@ export function Board({ cards: initial, hiddenDone }: { cards: Card[]; hiddenDon
       {panel?.kind === "import" ? (
         <aside ref={panelRef} className="wf-panel" role="dialog" aria-labelledby="wf-import-title">
           <h2 id="wf-import-title" tabIndex={-1} className="wf-panel__title">
-            Import work.
+            Import work
           </h2>
           <p className="wf-body">
             Paste rows copied from Excel, or GitHub issue and project links, one per line. Columns: Title, Description, Assignees, Link.

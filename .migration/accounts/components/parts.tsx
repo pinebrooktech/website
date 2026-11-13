@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import type { Bar, Tone } from "@/lib/uptime/view";
+import type { Column } from "@/lib/workflow/types";
 
 export const card: CSSProperties = {
   display: "flex",
@@ -29,29 +30,42 @@ export const mono: CSSProperties = { font: "500 13px/20px var(--font-mono)", col
 export const muted: CSSProperties = { font: "var(--text-body-sm)", color: "var(--text-muted)" };
 export const row: CSSProperties = { paddingTop: 12, borderTop: "1px solid var(--rule)" };
 
-const TONES: Record<Tone, CSSProperties> = {
-  ok: { background: "var(--white)", color: "var(--link)", borderColor: "var(--edge)" },
-  warn: { background: "var(--surface-alt)", color: "var(--ink)", borderColor: "var(--primary)" },
-  bad: { background: "var(--danger)", color: "var(--white)", borderColor: "var(--danger)" },
-  off: { background: "transparent", color: "var(--text-muted)", borderColor: "var(--edge)" },
+const DOT: Record<Tone, string> = {
+  ok: "var(--status-ok)",
+  warn: "var(--status-warn)",
+  bad: "var(--danger)",
+  off: "var(--text-muted)",
 };
 
-export function StatePill({ tone, children }: { tone: Tone; children: ReactNode }) {
+/** A workflow column's colour, shown as its dot. */
+export const COLUMN_DOT: Record<Column, string> = {
+  backlog: "var(--text-muted)",
+  todo: "var(--lt-ink)",
+  progress: "var(--primary)",
+  done: "var(--status-ok)",
+};
+
+/** The signature for anything live: a small dot in the state's colour, then the word. */
+export function StatusDot({ color, children }: { color: string; children: ReactNode }) {
   return (
     <span
       style={{
-        display: "inline-block",
-        padding: "4px 12px",
-        borderRadius: "var(--radius-full)",
-        border: "1px solid",
-        font: "600 13px/20px var(--font-sans)",
+        display: "inline-flex",
+        alignItems: "center",
+        gap: 8,
+        font: "500 13px/20px var(--font-sans)",
+        color: "var(--ink)",
         whiteSpace: "nowrap",
-        ...TONES[tone],
       }}
     >
+      <span aria-hidden="true" style={{ width: 8, height: 8, flexShrink: 0, borderRadius: "var(--radius-full)", background: color }} />
       {children}
     </span>
   );
+}
+
+export function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return <StatusDot color={DOT[tone]}>{children}</StatusDot>;
 }
 
 export function UptimeBars({ bars, label: ariaLabel }: { bars: Bar[]; label: string }) {

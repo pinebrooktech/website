@@ -18,6 +18,8 @@
   --lt-link: #0053b0;
   --danger: #b42318;
   --white: #ffffff;
+  --status-ok: #15803d;
+  --status-warn: #b45309;
   --surface: var(--brand-surface);
   --surface-alt: var(--brand-surface-lowest);
   --surface-raised: var(--brand-surface-container);
