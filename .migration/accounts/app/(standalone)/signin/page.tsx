@@ -1,14 +1,19 @@
 import { Button } from "@/components/Button";
 import { SectionHeading } from "@/components/SectionHeading";
 
+import { redirect } from "next/navigation";
 import { signIn } from "@/auth";
 import { mailConfigured } from "@/lib/signin";
 import { EmailCodeForm } from "./EmailCodeForm";
 
 export const metadata = { title: "Sign in" };
 
+// Without a client the button would send people to Google's "OAuth client was not found" page.
+const googleConfigured = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
+
 async function continueWithGoogle() {
   "use server";
+  if (!googleConfigured) redirect("/signin?error=Configuration");
   await signIn("google", { redirectTo: "/home" });
 }
 
@@ -90,7 +95,13 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <h2 style={{ margin: "0", font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>Sign in</h2>
             <p style={{ margin: "0", fontSize: "14px", lineHeight: "20px", color: "var(--text-muted)" }}>
-              {codes ? "Use your work Google account, or a code sent to your work email." : "Use your work Google account."}
+              {googleConfigured && codes
+                ? "Use your work Google account, or a code sent to your work email."
+                : googleConfigured
+                  ? "Use your work Google account."
+                  : codes
+                    ? "Use a code sent to your work email."
+                    : "Sign-in is not set up yet. Email it@pinebrooktechnologies.com for help."}
             </p>
           </div>
           {problem ? (
@@ -108,12 +119,14 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
               {problem}
             </p>
           ) : null}
-          <form action={continueWithGoogle} style={{ display: "flex", flexDirection: "column" }}>
-            <Button type="submit" variant="primary" size="lg" iconRight>
-              Continue with Google
-            </Button>
-          </form>
-          {codes ? <EmailCodeForm /> : null}
+          {googleConfigured ? (
+            <form action={continueWithGoogle} style={{ display: "flex", flexDirection: "column" }}>
+              <Button type="submit" variant="primary" size="lg" iconRight>
+                Continue with Google
+              </Button>
+            </form>
+          ) : null}
+          {codes ? <EmailCodeForm divider={googleConfigured} /> : null}
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <span style={{ flexGrow: 1, height: "1px", background: "var(--rule)" }} />
             <span
