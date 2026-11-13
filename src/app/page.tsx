@@ -7,14 +7,16 @@ const ExecutionGap = dynamic(() => import("../components/ExecutionGap").then((mo
 const Comparison = dynamic(() => import("../components/Comparison").then((mod) => mod.Comparison));
 const AIProductivity = dynamic(() => import("../components/AIProductivity").then((mod) => mod.AIProductivity));
 const LeadOffer = dynamic(() => import("../components/LeadOffer").then((mod) => mod.LeadOffer));
+const DpdpaBand = dynamic(() => import("../components/DpdpaBand").then((mod) => mod.DpdpaBand));
 const CaseStudies = dynamic(() => import("../components/CaseStudies").then((mod) => mod.CaseStudies));
 
 const home = {
   title: "PineBrook Technologies | AI Engineering, GCC & Advisory",
-  description: "PineBrook builds offshore Global Capability Centers (GCC) and custom AI solutions. We deliver strategic digital advisory to remove bottlenecks.",
+  description: "PineBrook builds Global Capability Centers (GCC) and custom AI solutions, and helps organisations become DPDPA compliant with a free readiness assessment.",
 };
 
 export const metadata: Metadata = {
+  description: home.description,
   alternates: { canonical: "https://pinebrooktechnologies.com/" },
   openGraph: {
     type: "website",
@@ -37,6 +39,10 @@ const homeLd = {
   inLanguage: "en-IN",
   isPartOf: { "@id": "https://pinebrooktechnologies.com/#website" },
   about: { "@id": "https://pinebrooktechnologies.com/#organization" },
+  mentions: [
+    { "@type": "Service", name: "DPDPA Compliance", url: "https://pinebrooktechnologies.com/dpdpa" },
+    { "@type": "WebPage", name: "DPDPA readiness assessment", url: "https://pinebrooktechnologies.com/dpdpa/readiness" },
+  ],
 };
 
 export default function Page() {
@@ -49,6 +55,7 @@ export default function Page() {
       <Comparison />
       <AIProductivity />
       <LeadOffer />
+      <DpdpaBand />
       <CaseStudies />
     </>
   );
