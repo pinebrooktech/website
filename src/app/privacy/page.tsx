@@ -4,7 +4,7 @@ import { DATA_CONTACT, RETENTION } from "../../components/ConsentNotice";
 
 const title = "Privacy Policy | PineBrook Technologies";
 const description =
-  "PineBrook Technologies Privacy Policy. Learn how we collect, use, retain, and protect personal data in compliance with the Digital Personal Data Protection Act, 2023.";
+  "How PineBrook Technologies collects, uses, keeps and protects personal data under the Digital Personal Data Protection Act, 2023.";
 const url = "https://pinebrooktechnologies.com/privacy";
 
 export const metadata: Metadata = {
@@ -57,7 +57,7 @@ export default function PrivacyPage() {
               Privacy Policy
             </h1>
             <p className="text-sm md:text-base text-[#374662]">
-             Updated - Novemner, 2026
+             Updated November 2026
             </p>
           </div>
         </section>
@@ -71,7 +71,7 @@ export default function PrivacyPage() {
               <div className="flex items-center gap-3 mb-3">
                 <span className="w-2.5 h-2.5 rounded-full bg-[#0066D6]"></span>
                 <h2 className="text-xl md:text-2xl font-semibold text-[#0b1326] m-0 font-display">
-                  Notice of Personal Data Collection (Form Enquiries)
+                  Notice of personal data collection on enquiry forms
                 </h2>
               </div>
               <p className="text-xs uppercase tracking-wider text-[#374662] font-semibold mb-4">
@@ -82,7 +82,7 @@ export default function PrivacyPage() {
                   When you submit your information through any enquiry form on this website:
                 </p>
                 <p className="text-[#374662]">
-                  We collect your <strong>name</strong>, <strong>company</strong>, <strong>phone</strong>, <strong>email</strong>, and <strong>location</strong> only to reply to this enquiry and arrange a call. We keep them for <strong>{RETENTION}</strong>, do not share them for marketing, and you can withdraw consent at any time. You can ask us to see, correct or erase your data, raise a complaint, or nominate someone to act for you, by writing to{" "}
+                  We collect your name, company, phone, email and location only to reply to this enquiry and arrange a call. We keep them for {RETENTION}, do not share them for marketing, and you can withdraw consent at any time. You can ask us to see, correct or erase your data, raise a complaint, or nominate someone to act for you, by writing to{" "}
                   <a href={`mailto:${DATA_CONTACT}`} className="text-[#0066D6] underline hover:text-[#0053b0] font-medium">
                     {DATA_CONTACT}
                   </a>.
@@ -93,13 +93,13 @@ export default function PrivacyPage() {
             {/* Section: Overview */}
             <section className="space-y-4">
               <h2 className="text-2xl md:text-3xl font-semibold text-[#0b1326] tracking-tight font-display">
-                Overview &amp; Data Fiduciary
+                Overview and Data Fiduciary
               </h2>
               <p className="text-[#374662] leading-relaxed">
-                PineBrook Technologies Pvt. Ltd. (&ldquo;PineBrook&rdquo;, &ldquo;we&rdquo;, &ldquo;us&rdquo;, or &ldquo;our&rdquo;) operates as a Data Fiduciary under the Digital Personal Data Protection Act, 2023. We are committed to processing personal data lawfully, transparently, and strictly for specified, legitimate purposes.
+                PineBrook Technologies Pvt. Ltd. (&quot;PineBrook&quot; or &quot;we&quot;) is a Data Fiduciary under the Digital Personal Data Protection Act, 2023. We process personal data lawfully, openly and only for the purposes stated in this policy.
               </p>
               <p className="text-[#374662] leading-relaxed">
-                Our registered address is: <br />
+                Our registered address: <br />
                 <strong className="text-[#0b1326]">PineBrook Technologies Pvt. Ltd.</strong><br />
                 518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, Uttarakhand, India, 248001<br />
                 Email:{" "}
@@ -112,47 +112,47 @@ export default function PrivacyPage() {
             {/* Section: Data Collected */}
             <section className="space-y-4">
               <h2 className="text-2xl md:text-3xl font-semibold text-[#0b1326] tracking-tight font-display">
-                Data We Collect
+                Data we collect
               </h2>
               <p className="text-[#374662] leading-relaxed">
-                We only collect personal data that you voluntarily provide to us when submitting an inquiry, scheduling a discovery session, or contacting our team:
+                We collect only the personal data you give us when you send an enquiry, book a discovery call or write to our team. This covers:
               </p>
               <ul className="list-disc pl-6 space-y-2 text-[#374662]">
-                <li><strong className="text-[#0b1326]">Contact Information:</strong> Full name, corporate email address, and telephone number.</li>
-                <li><strong className="text-[#0b1326]">Professional Details:</strong> Company or organization name, role or designation, and geographical location / city.</li>
-                <li><strong className="text-[#0b1326]">Inquiry Context:</strong> Project requirements, operational bottlenecks, team sizing needs, or comments provided in message fields.</li>
-                <li><strong className="text-[#0b1326]">Technical Data:</strong> Basic browser metadata, IP address, and anonymized aggregate usage logs used exclusively for performance, security monitoring, and site stability.</li>
+                <li>Contact details: full name, work email address and telephone number.</li>
+                <li>Professional details: company name, role and city or location.</li>
+                <li>Enquiry content: project requirements, operational problems, team size needs and anything you write in a message field.</li>
+                <li>Technical data: browser details, IP address and anonymised aggregate usage logs, used only for performance, security monitoring and site stability.</li>
               </ul>
             </section>
 
             {/* Section: Purpose of Processing */}
             <section className="space-y-4">
               <h2 className="text-2xl md:text-3xl font-semibold text-[#0b1326] tracking-tight font-display">
-                Purpose of Processing
+                Purpose of processing
               </h2>
               <p className="text-[#374662] leading-relaxed">
-                We process your personal data solely for specific, declared purposes:
+                We process your personal data only to:
               </p>
               <ul className="list-disc pl-6 space-y-2 text-[#374662]">
-                <li>Responding directly to your business inquiries and advisory requests.</li>
-                <li>Coordinating and conducting introductory calls or discovery assessments.</li>
-                <li>Evaluating prospective technical, GCC, or engineering partnership scopes.</li>
+                <li>Respond to your business enquiries and advisory requests.</li>
+                <li>Arrange and hold introductory calls and discovery assessments.</li>
+                <li>Assess possible technical, GCC and engineering partnership scopes.</li>
               </ul>
               <p className="text-[#374662] leading-relaxed">
-                We <strong>do not</strong> sell, rent, or trade your personal information. We do not use your contact information for unsolicited third-party marketing campaigns.
+                We do not sell, rent or trade your personal information, and we do not use your contact details for unsolicited third-party marketing.
               </p>
             </section>
 
             {/* Section: Lawful Basis & Consent */}
             <section className="space-y-4">
               <h2 className="text-2xl md:text-3xl font-semibold text-[#0b1326] tracking-tight font-display">
-                Lawful Basis &amp; Consent
+                Lawful basis and consent
               </h2>
               <p className="text-[#374662] leading-relaxed">
-                Our processing of your enquiry data is grounded in clear, affirmative consent given by you when submitting a form on our platform (as provided under Section 6 of the DPDPA, 2023).
+                We process your enquiry data on the basis of your consent, which you give by submitting a form on this website, as Section 6 of the DPDPA, 2023 provides.
               </p>
               <p className="text-[#374662] leading-relaxed">
-                You have the statutory right to withdraw your consent at any time. Withdrawing consent does not affect the lawfulness of processing undertaken prior to the withdrawal. To withdraw consent, simply email us at{" "}
+                You can withdraw your consent at any time. Withdrawal does not affect the lawfulness of processing done before it. To withdraw, email us at{" "}
                 <a href={`mailto:${DATA_CONTACT}`} className="text-[#0066D6] underline hover:text-[#0053b0]">
                   {DATA_CONTACT}
                 </a>.
@@ -162,54 +162,54 @@ export default function PrivacyPage() {
             {/* Section: Data Retention */}
             <section className="space-y-4">
               <h2 className="text-2xl md:text-3xl font-semibold text-[#0b1326] tracking-tight font-display">
-                Data Retention Period
+                Data retention
               </h2>
               <p className="text-[#374662] leading-relaxed">
-                We retain enquiry details for a maximum period of <strong>{RETENTION}</strong> from the date of submission, unless an active business relationship, commercial agreement, or statutory compliance obligation requires longer preservation. Once the retention period lapses or your purpose is served, your data is securely deleted or anonymized.
+                We keep enquiry details for at most {RETENTION} from the date you submit them, unless a business relationship, commercial agreement or legal obligation requires us to keep them longer. When the retention period ends or the purpose is served, we delete or anonymise the data.
               </p>
             </section>
 
             {/* Section: Security Safeguards */}
             <section className="space-y-4">
               <h2 className="text-2xl md:text-3xl font-semibold text-[#0b1326] tracking-tight font-display">
-                Security Safeguards
+                Security safeguards
               </h2>
               <p className="text-[#374662] leading-relaxed">
-                We implement industry-standard technical, operational, and organizational security controls to protect personal data against unauthorized access, alteration, disclosure, or accidental destruction. This includes transport layer encryption (TLS), role-based access restrictions, and secure hosting environments.
+                We protect personal data against unauthorised access, alteration, disclosure and accidental destruction. Our controls include TLS encryption in transit, role-based access limits and secure hosting.
               </p>
             </section>
 
             {/* Section: Data Principal Rights */}
             <section className="space-y-4">
               <h2 className="text-2xl md:text-3xl font-semibold text-[#0b1326] tracking-tight font-display">
-                Your Rights under DPDPA
+                Your rights under the DPDPA
               </h2>
               <p className="text-[#374662] leading-relaxed">
-                As a Data Principal under Indian data protection law, you have the following rights:
+                As a Data Principal under the DPDPA, 2023, you have these rights:
               </p>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
                 <div className="p-5 rounded-xl border border-[#d9e2f1] bg-white">
-                  <h3 className="font-semibold text-[#0b1326] mb-1">Right to Access Information</h3>
+                  <h3 className="font-semibold text-[#0b1326] mb-1">Right to access information</h3>
                   <p className="text-sm text-[#374662]">
-                    Request a summary of personal data held about you and processing activities undertaken.
+                    Ask for a summary of the personal data we hold about you and how we process it.
                   </p>
                 </div>
                 <div className="p-5 rounded-xl border border-[#d9e2f1] bg-white">
-                  <h3 className="font-semibold text-[#0b1326] mb-1">Right to Correction &amp; Erasure</h3>
+                  <h3 className="font-semibold text-[#0b1326] mb-1">Right to correction and erasure</h3>
                   <p className="text-sm text-[#374662]">
-                    Request correction of outdated or inaccurate data, completion of incomplete data, or deletion of data no longer required.
+                    Ask us to correct inaccurate or outdated data, complete incomplete data, or delete data we no longer need.
                   </p>
                 </div>
                 <div className="p-5 rounded-xl border border-[#d9e2f1] bg-white">
-                  <h3 className="font-semibold text-[#0b1326] mb-1">Right of Grievance Redressal</h3>
+                  <h3 className="font-semibold text-[#0b1326] mb-1">Right to grievance redressal</h3>
                   <p className="text-sm text-[#374662]">
-                    Raise inquiries or grievances regarding data handling with our Data Protection / Grievance Officer.
+                    Raise a question or complaint about how we handle your data with our Data Protection and Grievance Officer.
                   </p>
                 </div>
                 <div className="p-5 rounded-xl border border-[#d9e2f1] bg-white">
                   <h3 className="font-semibold text-[#0b1326] mb-1">Right to Nominate</h3>
                   <p className="text-sm text-[#374662]">
-                    Nominate an individual to exercise your data principal rights in the event of incapacity.
+                    Nominate a person to exercise your rights if you are incapacitated.
                   </p>
                 </div>
               </div>
@@ -218,14 +218,14 @@ export default function PrivacyPage() {
             {/* Section: Grievance Officer & Contact */}
             <section className="space-y-4 pt-4 border-t border-[#d9e2f1]">
               <h2 className="text-2xl md:text-3xl font-semibold text-[#0b1326] tracking-tight font-display">
-                Contact &amp; Grievance Redressal
+                Contact and grievance redressal
               </h2>
               <p className="text-[#374662] leading-relaxed">
-                For any questions, requests to exercise your rights, or data protection grievances, please contact our team:
+                For questions, rights requests or data protection grievances, contact our team:
               </p>
               <div className="p-6 bg-white rounded-xl border border-[#bfcee9]">
                 <p className="text-sm md:text-base text-[#0b1326] leading-relaxed">
-                  <strong>Data Protection &amp; Grievance Officer</strong><br />
+                  <strong>Data Protection and Grievance Officer</strong><br />
                   PineBrook Technologies Pvt. Ltd.<br />
                   518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, India, 248001<br />
                   Email:{" "}
