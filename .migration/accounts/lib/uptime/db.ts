@@ -1,9 +1,6 @@
-import { Pool, type PoolClient } from "pg";
+import { database } from "@/lib/db";
 
-// Neon's Vercel integration sets DATABASE_URL to the pooled connection string.
-const connectionString = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
-
-export const configured = Boolean(connectionString);
+export { configured } from "@/lib/db";
 
 const SCHEMA = `
 create table if not exists uptime_monitors (
@@ -66,36 +63,4 @@ create table if not exists uptime_events (
 create index if not exists uptime_events_incident on uptime_events (incident_id, at);
 `;
 
-type Cache = { pool?: Pool; ready?: Promise<unknown> };
-const cache: Cache = ((globalThis as { __uptimeDb?: Cache }).__uptimeDb ??= {});
-
-async function pool() {
-  if (!connectionString) throw new Error("DATABASE_URL is not set");
-  cache.pool ??= new Pool({ connectionString, max: 4, idleTimeoutMillis: 10_000 });
-  // Tables are created on first use, once per server instance.
-  cache.ready ??= cache.pool.query(SCHEMA).catch((error) => {
-    cache.ready = undefined;
-    throw error;
-  });
-  await cache.ready;
-  return cache.pool;
-}
-
-export async function query<Row>(text: string, params: unknown[] = []): Promise<Row[]> {
-  const result = await (await pool()).query(text, params);
-  return result.rows as Row[];
-}
-
-export async function transaction(work: (client: PoolClient) => Promise<void>) {
-  const client = await (await pool()).connect();
-  try {
-    await client.query("begin");
-    await work(client);
-    await client.query("commit");
-  } catch (error) {
-    await client.query("rollback").catch(() => {});
-    throw error;
-  } finally {
-    client.release();
-  }
-}
+export const { query, transaction } = database(SCHEMA);
