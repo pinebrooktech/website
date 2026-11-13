@@ -40,7 +40,7 @@ export function Story() {
         </div>
 
         {/* How we work */}
-        <div className="bg-lt-surface px-6 py-24">
+        <div id="approach" className="scroll-mt-20 bg-lt-surface px-6 py-24">
           <div className="mx-auto max-w-7xl">
             <h2 className="m-0 mb-16 text-center font-display text-3xl font-medium text-lt-ink md:text-5xl">
               How we close <span className="text-brand-primary">the gap</span>
@@ -71,7 +71,7 @@ export function Story() {
         </div>
 
         {/* Leadership */}
-        <div className="bg-lt-ink px-6 py-24">
+        <div id="leadership" className="scroll-mt-20 bg-lt-ink px-6 py-24">
           <div className="mx-auto max-w-7xl">
             <div className="mx-auto mb-14 max-w-3xl text-center">
               <h2 className="m-0 mb-4 font-display text-3xl font-medium text-white md:text-5xl">PineBrook leadership</h2>
