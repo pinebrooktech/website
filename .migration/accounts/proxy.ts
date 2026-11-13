@@ -1,5 +1,5 @@
 export { auth as proxy } from "@/auth";
 
 export const config = {
-  matcher: ["/((?!api/auth|_next/static|_next/image|favicon.ico|logo.png).*)"],
+  matcher: ["/((?!api/auth|api/cron|_next/static|_next/image|favicon.ico|logo.png).*)"],
 };

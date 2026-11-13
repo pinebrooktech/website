@@ -24,7 +24,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
   {
     label: "Operations",
     items: [
-      { href: "/uptime", label: "Uptime", icon: "M22 12h-4l-3 9L9 3l-3 9H2", badge: "1" },
+      { href: "/uptime", label: "Uptime", icon: "M22 12h-4l-3 9L9 3l-3 9H2" },
       { href: "/connectors", label: "Connectors", icon: "M12 22v-5 M9 8V2 M15 8V2 M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8z" },
       { href: "/mcp", label: "MCP servers", icon: "M4 4h16v6H4z M4 14h16v6H4z M8 7h.01 M8 17h.01" },
       { href: "/automations", label: "Automations", icon: "M13 2 3 14h9l-1 8 10-12h-9z" },

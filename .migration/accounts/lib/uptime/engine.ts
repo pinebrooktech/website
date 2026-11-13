@@ -1,0 +1,362 @@
+import { runCheck } from "./check";
+import { configured, query, transaction } from "./db";
+import type { CheckOutcome, Incident, MonitorConfig, MonitorData, Result, Snapshot, Status } from "./types";
+
+/** Checks in a row that must fail before a monitor changes state and an incident opens. */
+export const CONFIRM_AFTER = 2;
+const DAYS_KEPT = 90;
+const PAST_INCIDENTS = 50;
+
+export const dayKey = (t: number) => new Date(t).toISOString().slice(0, 10);
+
+const epoch = (column: string) => `(extract(epoch from ${column}) * 1000)::float8`;
+
+type MonitorRow = {
+  id: string;
+  name: string;
+  url: string;
+  method: "GET" | "HEAD";
+  expect: number | null;
+  keyword: string;
+  timeout_ms: number;
+  slow_ms: number;
+  public: boolean;
+  paused: boolean;
+  created_at: number;
+  status: Status;
+  since: number;
+  streak: number;
+  last_at: number | null;
+  last_result: Result | null;
+  last_ms: number | null;
+  last_detail: string | null;
+};
+type IncidentRow = {
+  id: string;
+  monitor_id: string;
+  name: string;
+  public: boolean;
+  severity: "down" | "degraded";
+  started_at: number;
+  resolved_at: number | null;
+};
+
+const INCIDENT_COLUMNS = `id, monitor_id, name, public, severity, ${epoch("started_at")} as started_at, ${epoch("resolved_at")} as resolved_at`;
+
+export async function readSnapshot(): Promise<Snapshot> {
+  if (!configured) return { monitors: [], incidents: [] };
+
+  const [monitorRows, dayRows, checkRows, incidentRows] = await Promise.all([
+    query<MonitorRow>(
+      `select id, name, url, method, expect, keyword, timeout_ms, slow_ms, public, paused, status, streak, last_result, last_ms, last_detail,
+              ${epoch("created_at")} as created_at, ${epoch("since")} as since, ${epoch("last_at")} as last_at
+         from uptime_monitors order by created_at`,
+    ),
+    query<{ monitor_id: string; day: string; n: number; down: number; slow: number; ms: number }>(
+      `select monitor_id, to_char(day, 'YYYY-MM-DD') as day, n, down, slow, ms::float8 as ms
+         from uptime_days where day > current_date - ${DAYS_KEPT}`,
+    ),
+    query<{ monitor_id: string; t: number; ms: number; result: Result }>(
+      `select monitor_id, ${epoch("at")} as t, ms, result from uptime_checks where at > now() - interval '24 hours' order by at`,
+    ),
+    query<IncidentRow>(
+      `(select ${INCIDENT_COLUMNS} from uptime_incidents where resolved_at is null)
+       union all
+       (select ${INCIDENT_COLUMNS} from uptime_incidents where resolved_at is not null order by started_at desc limit ${PAST_INCIDENTS})
+       order by started_at desc`,
+    ),
+  ]);
+  const eventRows = incidentRows.length
+    ? await query<{ incident_id: string; t: number; text: string }>(
+        `select incident_id, ${epoch("at")} as t, text from uptime_events where incident_id = any($1) order by at, id`,
+        [incidentRows.map((row) => row.id)],
+      )
+    : [];
+
+  const monitors = monitorRows.map((row) => {
+    const config: MonitorConfig = {
+      id: row.id,
+      name: row.name,
+      url: row.url,
+      method: row.method,
+      expect: row.expect,
+      keyword: row.keyword,
+      timeoutMs: row.timeout_ms,
+      slowMs: row.slow_ms,
+      public: row.public,
+      paused: row.paused,
+      createdAt: row.created_at,
+    };
+    const data: MonitorData = {
+      status: row.status,
+      since: row.since,
+      streak: row.streak,
+      last:
+        row.last_at && row.last_result
+          ? { t: row.last_at, result: row.last_result, ms: row.last_ms ?? 0, detail: row.last_detail ?? "" }
+          : null,
+      recent: checkRows
+        .filter((check) => check.monitor_id === row.id)
+        .map((check) => [check.t, check.ms, check.result === "down" ? 0 : check.result === "up" ? 1 : 2]),
+      days: Object.fromEntries(
+        dayRows
+          .filter((day) => day.monitor_id === row.id)
+          .map((day) => [day.day, { n: day.n, down: day.down, slow: day.slow, ms: day.ms }]),
+      ),
+    };
+    return { config, data };
+  });
+
+  const incidents: Incident[] = incidentRows.map((row) => ({
+    id: row.id,
+    monitorId: row.monitor_id,
+    name: row.name,
+    public: row.public,
+    severity: row.severity,
+    startedAt: row.started_at,
+    resolvedAt: row.resolved_at,
+    events: eventRows.filter((event) => event.incident_id === row.id).map(({ t, text }) => ({ t, text })),
+  }));
+
+  return { monitors, incidents };
+}
+
+export async function countMonitors() {
+  const [row] = await query<{ count: number }>("select count(*)::int as count from uptime_monitors");
+  return row.count;
+}
+
+export async function insertMonitor(config: MonitorConfig) {
+  await query(
+    `insert into uptime_monitors (id, name, url, method, expect, keyword, timeout_ms, slow_ms, public)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [config.id, config.name, config.url, config.method, config.expect, config.keyword, config.timeoutMs, config.slowMs, config.public],
+  );
+}
+
+export async function setMonitorPaused(id: string, paused: boolean) {
+  await query("update uptime_monitors set paused = $2 where id = $1", [id, paused]);
+}
+
+export async function removeMonitor(id: string) {
+  await query("delete from uptime_monitors where id = $1", [id]);
+}
+
+export async function addNote(incidentId: string, text: string) {
+  await query(
+    `insert into uptime_events (incident_id, at, text)
+     select id, now(), $2 from uptime_incidents where id = $1 and resolved_at is null`,
+    [incidentId, text],
+  );
+}
+
+function duration(ms: number) {
+  const minutes = Math.max(1, Math.round(ms / 60000));
+  if (minutes < 60) return `${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`;
+}
+
+type Alert = { kind: "opened" | "resolved"; incident: Incident; url: string };
+
+export type Changes = {
+  opened: Incident[];
+  updated: Incident[];
+  events: { incidentId: string; t: number; text: string }[];
+  alerts: Alert[];
+};
+
+export const noChanges = (): Changes => ({ opened: [], updated: [], events: [], alerts: [] });
+
+/** Folds one check into a monitor's state and opens, updates or resolves its incident. */
+export function applyOutcome(config: MonitorConfig, data: MonitorData, outcome: CheckOutcome, incidents: Incident[], changes: Changes) {
+  const { t, result, ms, detail } = outcome;
+  data.last = outcome;
+
+  const open = incidents.find((incident) => incident.monitorId === config.id && incident.resolvedAt === null);
+  const setStatus = (status: Status) => {
+    if (data.status !== status) data.since = t;
+    data.status = status;
+  };
+  const note = (incident: Incident, text: string) => {
+    incident.events.push({ t, text });
+    changes.events.push({ incidentId: incident.id, t, text });
+  };
+
+  if (result === "up") {
+    data.streak = 0;
+    setStatus("up");
+    if (open) {
+      open.resolvedAt = t;
+      note(open, `Recovered after ${duration(t - open.startedAt)}.`);
+      changes.updated.push(open);
+      changes.alerts.push({ kind: "resolved", incident: open, url: config.url });
+    }
+    return;
+  }
+
+  data.streak += 1;
+  const severity = result === "down" ? "down" : "degraded";
+  const reason =
+    result === "down" ? detail : `Responding in ${ms.toLocaleString("en")} ms, over the ${config.slowMs.toLocaleString("en")} ms limit`;
+
+  // The first check of a new monitor has no earlier state to hold on to.
+  if (data.status === "pending") setStatus(severity);
+  if (data.streak < CONFIRM_AFTER) return;
+
+  setStatus(severity);
+  if (!open) {
+    const incident: Incident = {
+      id: `${config.id}-${t.toString(36)}`,
+      monitorId: config.id,
+      name: config.name,
+      public: config.public,
+      severity,
+      startedAt: t,
+      resolvedAt: null,
+      events: [],
+    };
+    note(incident, `${reason}. Failed ${CONFIRM_AFTER} checks in a row.`);
+    incidents.unshift(incident);
+    changes.opened.push(incident);
+    changes.alerts.push({ kind: "opened", incident, url: config.url });
+  } else if (open.severity !== severity) {
+    open.severity = severity;
+    note(open, severity === "down" ? `Now down. ${reason}.` : `Up again, but slow. ${reason}.`);
+    changes.updated.push(open);
+  }
+}
+
+async function sendAlerts(alerts: Alert[]) {
+  const webhook = process.env.ALERT_WEBHOOK_URL;
+  if (!webhook) return;
+  await Promise.allSettled(
+    alerts.map(({ kind, incident, url }) =>
+      fetch(webhook, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(5000),
+        body: JSON.stringify({
+          text:
+            kind === "opened"
+              ? `${incident.name} is ${incident.severity}: ${incident.events[0].text} (${url})`
+              : `${incident.name} recovered: ${incident.events.at(-1)?.text} (${url})`,
+          event: kind,
+          monitor: incident.name,
+          url,
+          severity: incident.severity,
+          startedAt: new Date(incident.startedAt).toISOString(),
+          resolvedAt: incident.resolvedAt ? new Date(incident.resolvedAt).toISOString() : null,
+        }),
+      }),
+    ),
+  );
+}
+
+const ts = (field: string) => `to_timestamp(${field} / 1000.0)`;
+
+export async function runAllChecks() {
+  const { monitors, incidents } = await readSnapshot();
+  const active = monitors.filter(({ config }) => !config.paused);
+  const outcomes = await Promise.all(active.map(({ config }) => runCheck(config)));
+
+  const changes = noChanges();
+  active.forEach(({ config, data }, index) => applyOutcome(config, data, outcomes[index], incidents, changes));
+
+  // An open incident whose monitor was paused or deleted can never recover on its own.
+  const live = new Set(active.map(({ config }) => config.id));
+  const now = Date.now();
+  for (const incident of incidents) {
+    if (incident.resolvedAt === null && !live.has(incident.monitorId)) {
+      incident.resolvedAt = now;
+      incident.events.push({ t: now, text: "Closed because the monitor was paused or removed." });
+      changes.events.push({ incidentId: incident.id, t: now, text: "Closed because the monitor was paused or removed." });
+      changes.updated.push(incident);
+    }
+  }
+
+  const states = JSON.stringify(
+    active.map(({ config, data }) => ({
+      id: config.id,
+      status: data.status,
+      since: data.since,
+      streak: data.streak,
+      t: data.last!.t,
+      result: data.last!.result,
+      ms: data.last!.ms,
+      detail: data.last!.detail,
+    })),
+  );
+  const asIncidentRows = (list: Incident[]) =>
+    JSON.stringify(
+      list.map((incident) => ({
+        id: incident.id,
+        monitor_id: incident.monitorId,
+        name: incident.name,
+        public: incident.public,
+        severity: incident.severity,
+        started: incident.startedAt,
+        resolved: incident.resolvedAt,
+      })),
+    );
+  const STATE_SHAPE = "v(id text, status text, since float8, streak int, t float8, result text, ms int, detail text)";
+  const INCIDENT_SHAPE = "v(id text, monitor_id text, name text, public boolean, severity text, started float8, resolved float8)";
+
+  await transaction(async (client) => {
+    // Every write joins back to uptime_monitors, so a monitor deleted mid-run is skipped rather than failing the batch.
+    await client.query(
+      `update uptime_monitors m
+          set status = v.status, since = ${ts("v.since")}, streak = v.streak,
+              last_at = ${ts("v.t")}, last_result = v.result, last_ms = v.ms, last_detail = v.detail
+         from jsonb_to_recordset($1::jsonb) as ${STATE_SHAPE} where m.id = v.id`,
+      [states],
+    );
+    await client.query(
+      `insert into uptime_checks (monitor_id, at, ms, result)
+       select v.id, ${ts("v.t")}, v.ms, v.result from jsonb_to_recordset($1::jsonb) as ${STATE_SHAPE}
+         join uptime_monitors m on m.id = v.id`,
+      [states],
+    );
+    await client.query(
+      `insert into uptime_days (monitor_id, day, n, down, slow, ms)
+       select v.id, (${ts("v.t")} at time zone 'UTC')::date, 1, (v.result = 'down')::int, (v.result = 'slow')::int,
+              case when v.result = 'down' then 0 else v.ms end
+         from jsonb_to_recordset($1::jsonb) as ${STATE_SHAPE} join uptime_monitors m on m.id = v.id
+       on conflict (monitor_id, day) do update
+          set n = uptime_days.n + 1, down = uptime_days.down + excluded.down, slow = uptime_days.slow + excluded.slow, ms = uptime_days.ms + excluded.ms`,
+      [states],
+    );
+    // If an overlapping run already opened this monitor's incident, the unique index keeps the first one.
+    await client.query(
+      `insert into uptime_incidents (id, monitor_id, name, public, severity, started_at, resolved_at)
+       select v.id, v.monitor_id, v.name, v.public, v.severity, ${ts("v.started")}, ${ts("v.resolved")}
+         from jsonb_to_recordset($1::jsonb) as ${INCIDENT_SHAPE}
+       on conflict do nothing`,
+      [asIncidentRows(changes.opened)],
+    );
+    await client.query(
+      `update uptime_incidents i set severity = v.severity, resolved_at = ${ts("v.resolved")}
+         from jsonb_to_recordset($1::jsonb) as ${INCIDENT_SHAPE} where i.id = v.id`,
+      [asIncidentRows(changes.updated)],
+    );
+    await client.query(
+      `insert into uptime_events (incident_id, at, text)
+       select v.incident_id, ${ts("v.t")}, v.text
+         from jsonb_to_recordset($1::jsonb) as v(incident_id text, t float8, text text)
+         join uptime_incidents i on i.id = v.incident_id`,
+      [JSON.stringify(changes.events.map((event) => ({ incident_id: event.incidentId, t: event.t, text: event.text })))],
+    );
+    await client.query("delete from uptime_checks where at < now() - interval '7 days'");
+    await client.query(`delete from uptime_days where day <= current_date - ${DAYS_KEPT}`);
+  });
+  await sendAlerts(changes.alerts);
+
+  return {
+    checked: active.length,
+    up: outcomes.filter((outcome) => outcome.result === "up").length,
+    slow: outcomes.filter((outcome) => outcome.result === "slow").length,
+    down: outcomes.filter((outcome) => outcome.result === "down").length,
+    opened: changes.alerts.filter((alert) => alert.kind === "opened").length,
+    resolved: changes.alerts.filter((alert) => alert.kind === "resolved").length,
+  };
+}
