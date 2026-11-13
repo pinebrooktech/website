@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { dpdpaMetadata, breadcrumbLd, faqLd, type FaqItem } from "../../../lib/dpdpa";
+import { MoreDetail } from "../../../components/dpdpa/MoreDetail";
 import { Band, Hero, JsonLd, Page, card, ctaBtn, h2, serif, wrap } from "../../../components/dpdpa/ui";
 
 const path = "/dpdpa/resources";
@@ -104,12 +105,7 @@ export default function Resources() {
                 <article key={f.q} id={`q${i + 1}`} className="scroll-mt-28 py-9 border-b border-[#d9e2f1] flex flex-col gap-4">
                   <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.12]">{f.q}</h2>
                   <p className={`m-0 rounded-xl bg-[#eaf0f9] px-5 py-4 text-base ${f.pending ? "text-[#566485]" : "text-[#374662]"}`}>{f.a}</p>
-                  {f.more && (
-                    <details className="text-base text-[#374662]">
-                      <summary className="cursor-pointer w-fit text-sm font-semibold text-[#0a55ad] marker:text-[#0a55ad]">More detail</summary>
-                      <p className="m-0 mt-3 max-w-[640px]">{f.more}</p>
-                    </details>
-                  )}
+                  {f.more && <MoreDetail>{f.more}</MoreDetail>}
                 </article>
               ))}
             </div>
