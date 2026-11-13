@@ -105,7 +105,11 @@ export function Board({ cards: initial, hiddenDone }: { cards: Card[]; hiddenDon
     setFormError("");
     // A card that moved column was redrawn, so find it again by id.
     const card = opener.current?.dataset.card;
-    const target = opener.current?.isConnected ? opener.current : card ? document.querySelector<HTMLElement>(`[data-card="${card}"]`) : null;
+    const target = opener.current?.isConnected
+      ? opener.current
+      : card
+        ? document.querySelector<HTMLElement>(`[data-card="${card}"]`)
+        : null;
     target?.focus();
   }
 

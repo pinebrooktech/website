@@ -68,6 +68,16 @@ export async function listCards(): Promise<{ cards: Card[]; hiddenDone: number }
   return { cards, hiddenDone: hidden };
 }
 
+export type Activity = { id: string; title: string; col: Column; updatedAt: number; author: string };
+
+export async function recentCards(limit = 6): Promise<Activity[]> {
+  return query<Activity>(
+    `select id, title, col, author, (extract(epoch from updated_at) * 1000)::float8 as "updatedAt"
+       from workflow_cards where not coalesce(${HIDDEN}, false) order by updated_at desc limit $1`,
+    [limit],
+  );
+}
+
 export type NewCard = {
   title: string;
   description: string;

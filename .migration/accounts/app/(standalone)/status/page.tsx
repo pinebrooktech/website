@@ -1,4 +1,4 @@
-import { StatePill, Timeline, UptimeBars, card, cardHead, cardSelected, h2, mono, muted, row } from "@/components/uptime/parts";
+import { StatePill, Timeline, UptimeBars, card, cardHead, cardSelected, h2, mono, muted, row } from "@/components/parts";
 import { readSnapshot } from "@/lib/uptime/engine";
 import { bars, dateOnly, incidentTitle, percent, resolvedSummary, stamp, stateOf, timeline, uptimeRatio } from "@/lib/uptime/view";
 
