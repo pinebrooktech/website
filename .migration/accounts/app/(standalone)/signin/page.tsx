@@ -2,8 +2,10 @@ import { Button } from "@/components/Button";
 import { SectionHeading } from "@/components/SectionHeading";
 
 import { signIn } from "@/auth";
+import { mailConfigured } from "@/lib/signin";
+import { EmailCodeForm } from "./EmailCodeForm";
 
-export const metadata = { title: "Sign in with Google" };
+export const metadata = { title: "Sign in" };
 
 async function continueWithGoogle() {
   "use server";
@@ -18,6 +20,8 @@ const ERRORS: Record<string, string> = {
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
   const problem = error ? (ERRORS[error] ?? "Sign-in did not finish. Try again.") : null;
+  // Development prints codes to the server log, so the form works there without a mail service.
+  const codes = mailConfigured || process.env.NODE_ENV !== "production";
   return (
     <div
       data-theme="dark"
@@ -85,7 +89,9 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         >
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <h2 style={{ margin: "0", font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>Sign in</h2>
-            <p style={{ margin: "0", fontSize: "14px", lineHeight: "20px", color: "var(--text-muted)" }}>Use your work Google account.</p>
+            <p style={{ margin: "0", fontSize: "14px", lineHeight: "20px", color: "var(--text-muted)" }}>
+              {codes ? "Use your work Google account, or a code sent to your work email." : "Use your work Google account."}
+            </p>
           </div>
           {problem ? (
             <p
@@ -107,6 +113,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
               Continue with Google
             </Button>
           </form>
+          {codes ? <EmailCodeForm /> : null}
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <span style={{ flexGrow: 1, height: "1px", background: "var(--rule)" }} />
             <span
@@ -136,7 +143,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           >
             <li style={{ display: "flex", gap: "12px" }}>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-text)" }}>01</span>
-              <span>Google confirms your identity.</span>
+              <span>{codes ? "Google or an emailed code confirms who you are." : "Google confirms your identity."}</span>
             </li>
             <li style={{ display: "flex", gap: "12px" }}>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-text)" }}>02</span>
