@@ -1,1303 +1,192 @@
-import { Fragment } from "react";
 import Link from "next/link";
 import { Button } from "@/components/Button";
+import { ConfirmButton } from "@/components/uptime/ConfirmButton";
+import { StatePill, Timeline, UptimeBars, card, cardHead, cardSelected, h2, label, mono, muted, row } from "@/components/uptime/parts";
+import { CONFIRM_AFTER, readSnapshot } from "@/lib/uptime/engine";
+import { configured } from "@/lib/uptime/db";
+import { bars, incidentTitle, medianResponse, ms, percent, startedLabel, stateOf, timeline, uptimeRatio } from "@/lib/uptime/view";
+import { checkNow, createMonitor, deleteMonitor, postUpdate, setPaused } from "./actions";
 
 export const metadata = { title: "Uptime monitor" };
+export const dynamic = "force-dynamic";
 
-const inc = {
-  text: "Degraded",
-  bg: "var(--surface-alt)",
-  fg: "var(--ink)",
-  bd: "var(--primary)",
-};
-
-const monitors = [
-  {
-    name: "Accounts web app",
-    url: "accounts.pinebrook.example",
-    kind: "HTTPS",
-    state: {
-      text: "Up",
-      bg: "var(--white)",
-      fg: "var(--link)",
-      bd: "var(--edge)",
-    },
-    up: "100%",
-    ms: "184 ms",
-    bars: [
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-    ],
-    aria: "Accounts web app, 100% uptime over 30 days",
-  },
-  {
-    name: "Accounts API",
-    url: "api.pinebrook.example/healthz",
-    kind: "HTTPS",
-    state: {
-      text: "Up",
-      bg: "var(--white)",
-      fg: "var(--link)",
-      bd: "var(--edge)",
-    },
-    up: "99.98%",
-    ms: "96 ms",
-    bars: [
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "65%",
-        bg: "var(--text-muted)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-    ],
-    aria: "Accounts API, 99.98% uptime over 30 days",
-  },
-  {
-    name: "Customer portal",
-    url: "portal.pinebrook.example",
-    kind: "HTTPS",
-    state: {
-      text: "Degraded",
-      bg: "var(--surface-alt)",
-      fg: "var(--ink)",
-      bd: "var(--primary)",
-    },
-    up: "99.71%",
-    ms: "1,420 ms",
-    bars: [
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "35%",
-        bg: "var(--danger)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "65%",
-        bg: "var(--text-muted)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "65%",
-        bg: "var(--text-muted)",
-      },
-    ],
-    aria: "Customer portal, 99.71% uptime over 30 days",
-  },
-  {
-    name: "Google sign-in callback",
-    url: "accounts.pinebrook.example/auth/google",
-    kind: "Keyword",
-    state: {
-      text: "Up",
-      bg: "var(--white)",
-      fg: "var(--link)",
-      bd: "var(--edge)",
-    },
-    up: "100%",
-    ms: "240 ms",
-    bars: [
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-    ],
-    aria: "Google sign-in callback, 100% uptime over 30 days",
-  },
-  {
-    name: "GitHub sync service",
-    url: "Heartbeat every 15 min",
-    kind: "Cron",
-    state: {
-      text: "Up",
-      bg: "var(--white)",
-      fg: "var(--link)",
-      bd: "var(--edge)",
-    },
-    up: "99.93%",
-    ms: "n/a",
-    bars: [
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "65%",
-        bg: "var(--text-muted)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-    ],
-    aria: "GitHub sync service, 99.93% uptime over 30 days",
-  },
-  {
-    name: "Database",
-    url: "db.internal:5432",
-    kind: "TCP",
-    state: {
-      text: "Up",
-      bg: "var(--white)",
-      fg: "var(--link)",
-      bd: "var(--edge)",
-    },
-    up: "100%",
-    ms: "4 ms",
-    bars: [
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-    ],
-    aria: "Database, 100% uptime over 30 days",
-  },
-  {
-    name: "TLS certificate",
-    url: "Expires in 41 days",
-    kind: "TLS",
-    state: {
-      text: "Up",
-      bg: "var(--white)",
-      fg: "var(--link)",
-      bd: "var(--edge)",
-    },
-    up: "100%",
-    ms: "n/a",
-    bars: [
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-      {
-        h: "100%",
-        bg: "var(--primary)",
-      },
-    ],
-    aria: "TLS certificate, 100% uptime over 30 days",
-  },
+const COLUMNS = "minmax(0, 1.5fr) 70px 100px minmax(110px, 1fr) 64px 70px 120px";
+const FILTERS = [
+  { key: "all", text: "All" },
+  { key: "public", text: "Customer-facing" },
+  { key: "internal", text: "Internal" },
 ];
 
-const updates = [
-  {
-    when: "11:20",
-    text: "Slow query found on the shared issues list. Fix in review.",
-  },
-  {
-    when: "10:58",
-    text: "Investigating. Portal pages load in more than 1 s.",
-  },
-  {
-    when: "10:52",
-    text: "Monitor crossed the 1,000 ms threshold for 2 checks.",
-  },
-];
+const field = { display: "flex", flexDirection: "column", gap: 8, minWidth: 0 } as const;
+const fieldLabel = { font: "var(--text-button)", color: "var(--ink)" } as const;
+const control = {
+  minHeight: 44,
+  width: "100%",
+  padding: "0 12px",
+  background: "var(--surface)",
+  border: "1px solid var(--edge)",
+  borderRadius: "var(--radius-xl)",
+  font: "var(--text-body-sm)",
+  color: "var(--ink)",
+} as const;
+const statCard = { ...card, flex: "1 1 200px", minWidth: 0, gap: 4, textDecoration: "none" } as const;
+const statValue = { font: "var(--text-stat)", color: "var(--ink)" } as const;
+const rowAction = { padding: "0 8px" } as const;
 
-const rules = [
-  {
-    when: "Down for 2 checks",
-    then: "Page on-call, open an incident",
-  },
-  {
-    when: "Slower than 1,000 ms for 10 min",
-    then: "Email the project team",
-  },
-  {
-    when: "Incident resolved",
-    then: "Update the status page",
-  },
-  {
-    when: "TLS expires within 14 days",
-    then: "Email admins",
-  },
-];
+export default async function UptimePage({ searchParams }: { searchParams: Promise<{ show?: string; error?: string }> }) {
+  const { show = "all", error } = await searchParams;
+  const { monitors, incidents } = await readSnapshot();
 
-export default function UptimePage() {
+  const active = monitors.filter(({ config }) => !config.paused);
+  const upCount = active.filter(({ data }) => data.status === "up").length;
+  const downCount = active.filter(({ data }) => data.status === "down").length;
+  const degradedCount = active.filter(({ data }) => data.status === "degraded").length;
+  const open = incidents.filter((incident) => incident.resolvedAt === null);
+  const ratio = uptimeRatio(monitors.map(({ data }) => data));
+  const median = medianResponse(monitors.map(({ data }) => data));
+  const lastCheck = Math.max(0, ...monitors.map(({ data }) => data.last?.t ?? 0));
+  const shown = monitors.filter(({ config }) => show === "all" || (show === "public") === config.public);
+
+  const trouble = [downCount && `${downCount} down`, degradedCount && `${degradedCount} degraded`].filter(Boolean).join(", ");
+
   return (
     <main
       data-theme="light"
       style={{
         flex: "999 1 560px",
-        minWidth: "0",
-        boxSizing: "border-box",
-        padding: "32px",
+        minWidth: 0,
+        padding: 32,
         background: "var(--surface)",
         color: "var(--text)",
         display: "flex",
         flexDirection: "column",
-        gap: "24px",
+        gap: 24,
       }}
     >
-      <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "16px" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: "0" }}>
+      <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
           <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>Operations</span>
-          <h1 style={{ margin: "0", font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>
+          <h1 style={{ margin: 0, font: "var(--text-h3)", color: "var(--ink)" }}>
             Uptime <span style={{ color: "var(--accent-text)" }}>monitor.</span>
           </h1>
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
-          <Link href="/status" style={{ font: "500 14px/20px var(--font-sans)", padding: "12px 0" }}>
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
+          <Link href="/status" style={{ font: "var(--text-button)", padding: "12px 0" }}>
             Public status page
           </Link>
-          <Button variant="primary">New Monitor</Button>
+          <form action={checkNow}>
+            <Button type="submit" variant="outline" disabled={active.length === 0}>
+              Check Now
+            </Button>
+          </form>
+          <a href="#new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+            New Monitor
+          </a>
         </div>
       </header>
-      <section style={{ display: "flex", flexWrap: "wrap", gap: "16px" }}>
-        <a
-          href="#monitors"
-          style={{
-            flex: "1 1 200px",
-            minWidth: "0",
-            display: "flex",
-            flexDirection: "column",
-            gap: "4px",
-            padding: "24px",
-            background: "var(--surface-raised)",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-2xl)",
-            textDecoration: "none",
-          }}
-        >
-          <span
-            style={{
-              font: "500 12px/16px var(--font-sans)",
-              letterSpacing: "0.05em",
-              textTransform: "uppercase",
-              color: "var(--text-muted)",
-            }}
-          >
-            Monitors up
+
+      {configured ? null : (
+        <p role="status" style={{ ...cardSelected, margin: 0, ...muted, color: "var(--ink)" }}>
+          No database is connected, so monitors cannot be saved. Set DATABASE_URL to a Neon Postgres connection string.
+        </p>
+      )}
+
+      <section style={{ display: "flex", flexWrap: "wrap", gap: 16 }}>
+        <a href="#monitors" style={statCard}>
+          <span style={label}>Monitors up</span>
+          <span style={statValue}>
+            {upCount} of {active.length}
           </span>
-          <span style={{ font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>6 of 7</span>
-          <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text-muted)" }}>1 degraded</span>
+          <span style={muted}>{trouble || (active.length ? "Nothing failing" : "No active monitors")}</span>
         </a>
-        <a
-          href="#incident"
-          style={{
-            flex: "1 1 200px",
-            minWidth: "0",
-            display: "flex",
-            flexDirection: "column",
-            gap: "4px",
-            padding: "24px",
-            background: "var(--surface-raised)",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-2xl)",
-            textDecoration: "none",
-          }}
-        >
-          <span
-            style={{
-              font: "500 12px/16px var(--font-sans)",
-              letterSpacing: "0.05em",
-              textTransform: "uppercase",
-              color: "var(--text-muted)",
-            }}
-          >
-            Open incidents
+        <a href="#incidents" style={statCard}>
+          <span style={label}>Open incidents</span>
+          <span style={statValue}>{open.length}</span>
+          <span style={muted}>
+            {open.length ? `Since ${startedLabel(Math.min(...open.map((incident) => incident.startedAt))).toLowerCase()}` : "None open"}
           </span>
-          <span style={{ font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>1</span>
-          <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text-muted)" }}>Since 10:52 today</span>
         </a>
-        <a
-          href="#monitors"
-          style={{
-            flex: "1 1 200px",
-            minWidth: "0",
-            display: "flex",
-            flexDirection: "column",
-            gap: "4px",
-            padding: "24px",
-            background: "var(--surface-raised)",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-2xl)",
-            textDecoration: "none",
-          }}
-        >
-          <span
-            style={{
-              font: "500 12px/16px var(--font-sans)",
-              letterSpacing: "0.05em",
-              textTransform: "uppercase",
-              color: "var(--text-muted)",
-            }}
-          >
-            Uptime, 30 days
-          </span>
-          <span style={{ font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>99.94%</span>
-          <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text-muted)" }}>All monitors</span>
+        <a href="#monitors" style={statCard}>
+          <span style={label}>Uptime, 30 days</span>
+          <span style={statValue}>{ratio === null ? "n/a" : percent(ratio)}</span>
+          <span style={muted}>All monitors</span>
         </a>
-        <a
-          href="#monitors"
-          style={{
-            flex: "1 1 200px",
-            minWidth: "0",
-            display: "flex",
-            flexDirection: "column",
-            gap: "4px",
-            padding: "24px",
-            background: "var(--surface-raised)",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-2xl)",
-            textDecoration: "none",
-          }}
-        >
-          <span
-            style={{
-              font: "500 12px/16px var(--font-sans)",
-              letterSpacing: "0.05em",
-              textTransform: "uppercase",
-              color: "var(--text-muted)",
-            }}
-          >
-            Median response
-          </span>
-          <span style={{ font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>212 ms</span>
-          <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text-muted)" }}>Last 24 hours</span>
+        <a href="#monitors" style={statCard}>
+          <span style={label}>Median response</span>
+          <span style={statValue}>{ms(median)}</span>
+          <span style={muted}>Last 24 hours</span>
         </a>
       </section>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: "24px" }}>
-        <div style={{ flex: "999 1 520px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
-          <section
-            id="monitors"
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-              padding: "24px",
-              background: "var(--surface-raised)",
-              border: "1px solid var(--edge)",
-              borderRadius: "var(--radius-2xl)",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-              <h2 style={{ margin: "0", font: "600 20px/27.5px var(--font-display)", color: "var(--ink)" }}>Monitors</h2>
-              <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-                <button
-                  type="button"
-                  aria-pressed="true"
-                  style={{
-                    minHeight: "44px",
-                    padding: "0 16px",
-                    border: "1px solid var(--primary)",
-                    borderRadius: "var(--radius-full)",
-                    background: "var(--primary)",
-                    font: "500 14px/20px var(--font-sans)",
-                    color: "var(--white)",
-                    cursor: "pointer",
-                  }}
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  aria-pressed="false"
-                  style={{
-                    minHeight: "44px",
-                    padding: "0 16px",
-                    border: "1px solid var(--edge)",
-                    borderRadius: "var(--radius-full)",
-                    background: "var(--surface-raised)",
-                    font: "500 14px/20px var(--font-sans)",
-                    color: "var(--ink)",
-                    cursor: "pointer",
-                  }}
-                >
-                  Customer-facing
-                </button>
-                <button
-                  type="button"
-                  aria-pressed="false"
-                  style={{
-                    minHeight: "44px",
-                    padding: "0 16px",
-                    border: "1px solid var(--edge)",
-                    borderRadius: "var(--radius-full)",
-                    background: "var(--surface-raised)",
-                    font: "500 14px/20px var(--font-sans)",
-                    color: "var(--ink)",
-                    cursor: "pointer",
-                  }}
-                >
-                  Internal
-                </button>
-              </div>
-            </div>
-            <div style={{ overflowX: "auto" }}>
-              <div style={{ minWidth: "820px", display: "flex", flexDirection: "column" }}>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "minmax(0, 1.5fr) 90px 120px minmax(160px, 1.2fr) 80px 80px",
-                    gap: "16px",
-                    padding: "8px 0",
-                  }}
-                >
-                  <span
-                    style={{
-                      font: "500 12px/16px var(--font-sans)",
-                      letterSpacing: "0.05em",
-                      textTransform: "uppercase",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    Monitor
-                  </span>
-                  <span
-                    style={{
-                      font: "500 12px/16px var(--font-sans)",
-                      letterSpacing: "0.05em",
-                      textTransform: "uppercase",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    Check
-                  </span>
-                  <span
-                    style={{
-                      font: "500 12px/16px var(--font-sans)",
-                      letterSpacing: "0.05em",
-                      textTransform: "uppercase",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    State
-                  </span>
-                  <span
-                    style={{
-                      font: "500 12px/16px var(--font-sans)",
-                      letterSpacing: "0.05em",
-                      textTransform: "uppercase",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    Last 30 days
-                  </span>
-                  <span
-                    style={{
-                      font: "500 12px/16px var(--font-sans)",
-                      letterSpacing: "0.05em",
-                      textTransform: "uppercase",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    Uptime
-                  </span>
-                  <span
-                    style={{
-                      font: "500 12px/16px var(--font-sans)",
-                      letterSpacing: "0.05em",
-                      textTransform: "uppercase",
-                      color: "var(--text-muted)",
-                    }}
-                  >
-                    Response
-                  </span>
-                </div>
-                {monitors.map((m, index) => (
-                  <Fragment key={index}>
-                    <div
+
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 24 }}>
+        <div style={{ flex: "999 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
+          <section id="monitors" style={card}>
+            <div style={cardHead}>
+              <h2 style={h2}>Monitors</h2>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {FILTERS.map((filter) => {
+                  const on = filter.key === show;
+                  return (
+                    <Link
+                      key={filter.key}
+                      href={filter.key === "all" ? "/uptime" : `/uptime?show=${filter.key}`}
+                      aria-current={on ? "true" : undefined}
                       style={{
-                        display: "grid",
-                        gridTemplateColumns: "minmax(0, 1.5fr) 90px 120px minmax(160px, 1.2fr) 80px 80px",
-                        gap: "16px",
+                        display: "inline-flex",
                         alignItems: "center",
-                        padding: "12px 0",
-                        borderTop: "1px solid var(--rule)",
+                        minHeight: 44,
+                        padding: "0 16px",
+                        border: `1px solid ${on ? "var(--primary)" : "var(--edge)"}`,
+                        borderRadius: "var(--radius-full)",
+                        background: on ? "var(--primary)" : "var(--surface-raised)",
+                        font: "var(--text-button)",
+                        color: on ? "var(--on-primary)" : "var(--ink)",
+                        textDecoration: "none",
                       }}
                     >
-                      <div style={{ minWidth: "0" }}>
-                        <div style={{ display: "flex", flexDirection: "column" }}>
-                          <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{m.name}</span>
+                      {filter.text}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+
+            {shown.length === 0 ? (
+              <p style={{ margin: 0, ...row, ...muted }}>
+                {monitors.length === 0 ? "No monitors yet. Add the first URL to check." : "No monitors in this group."}
+              </p>
+            ) : (
+              <div style={{ overflowX: "auto" }}>
+                <div style={{ minWidth: 720, display: "flex", flexDirection: "column" }}>
+                  <div style={{ display: "grid", gridTemplateColumns: COLUMNS, gap: 12, padding: "8px 0" }}>
+                    {["Monitor", "Check", "State", "Last 30 days", "Uptime", "Response", ""].map((heading) => (
+                      <span key={heading} style={label}>
+                        {heading}
+                      </span>
+                    ))}
+                  </div>
+                  {shown.map(({ config, data }) => {
+                    const state = stateOf(config, data);
+                    const own = uptimeRatio([data]);
+                    const failing = !config.paused && data.last?.result === "down";
+                    return (
+                      <div
+                        key={config.id}
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: COLUMNS,
+                          gap: 12,
+                          alignItems: "center",
+                          padding: "12px 0",
+                          borderTop: "1px solid var(--rule)",
+                        }}
+                      >
+                        <div style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
+                          <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
+                            {config.name}
+                          </span>
                           <span
+                            title={config.url}
                             style={{
                               font: "400 13px/20px var(--font-mono)",
                               color: "var(--text-muted)",
@@ -1306,243 +195,170 @@ export default function UptimePage() {
                               whiteSpace: "nowrap",
                             }}
                           >
-                            {m.url}
+                            {config.url.replace(/^https:\/\//, "").replace(/\/$/, "")}
+                          </span>
+                          {failing ? (
+                            <span style={{ font: "500 12px/16px var(--font-sans)", color: "var(--danger)" }}>{data.last?.detail}</span>
+                          ) : null}
+                        </div>
+                        <div>
+                          <span
+                            style={{
+                              display: "inline-block",
+                              padding: "2px 8px",
+                              borderRadius: "var(--radius-full)",
+                              border: "1px solid var(--edge)",
+                              font: "400 12px/16px var(--font-mono)",
+                              color: "var(--ink)",
+                              whiteSpace: "nowrap",
+                            }}
+                          >
+                            {config.keyword ? "Keyword" : config.url.startsWith("https:") ? "HTTPS" : "HTTP"}
                           </span>
                         </div>
-                      </div>
-                      <div style={{ minWidth: "0" }}>
-                        <span
-                          style={{
-                            display: "inline-block",
-                            padding: "2px 8px",
-                            borderRadius: "var(--radius-full)",
-                            border: "1px solid var(--edge)",
-                            font: "400 12px/16px var(--font-mono)",
-                            color: "var(--ink)",
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {m.kind}
-                        </span>
-                      </div>
-                      <div style={{ minWidth: "0" }}>
-                        <span
-                          style={{
-                            display: "inline-block",
-                            padding: "4px 12px",
-                            borderRadius: "var(--radius-full)",
-                            border: `1px solid ${m.state.bd}`,
-                            background: m.state.bg,
-                            font: "600 13px/20px var(--font-sans)",
-                            color: m.state.fg,
-                            whiteSpace: "nowrap",
-                          }}
-                        >
-                          {m.state.text}
-                        </span>
-                      </div>
-                      <div style={{ minWidth: "0" }}>
-                        <div role="img" aria-label={m.aria} style={{ display: "flex", alignItems: "flex-end", gap: "2px", height: "28px" }}>
-                          {m.bars.map((b, index) => (
-                            <Fragment key={index}>
-                              <span style={{ flex: "1 1 0", minWidth: "2px", height: b.h, borderRadius: "2px", background: b.bg }} />
-                            </Fragment>
-                          ))}
+                        <div>
+                          <StatePill tone={state.tone}>{state.text}</StatePill>
+                        </div>
+                        <UptimeBars
+                          bars={bars(data)}
+                          label={`${config.name}, ${own === null ? "no checks yet" : `${percent(own)} uptime over 30 days`}`}
+                        />
+                        <span style={mono}>{own === null ? "n/a" : percent(own)}</span>
+                        <span style={mono}>{data.last && data.last.result !== "down" ? ms(data.last.ms) : "n/a"}</span>
+                        <div style={{ display: "flex", justifyContent: "flex-end" }}>
+                          <form action={setPaused}>
+                            <input type="hidden" name="id" value={config.id} />
+                            <input type="hidden" name="paused" value={String(!config.paused)} />
+                            <Button
+                              type="submit"
+                              variant="ghost"
+                              style={rowAction}
+                              aria-label={`${config.paused ? "Resume" : "Pause"} ${config.name}`}
+                            >
+                              {config.paused ? "Resume" : "Pause"}
+                            </Button>
+                          </form>
+                          <form action={deleteMonitor}>
+                            <input type="hidden" name="id" value={config.id} />
+                            <ConfirmButton message={`Delete ${config.name} and its history?`}>Delete</ConfirmButton>
+                          </form>
                         </div>
                       </div>
-                      <div style={{ minWidth: "0" }}>
-                        <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--ink)" }}>{m.up}</span>
-                      </div>
-                      <div style={{ minWidth: "0" }}>
-                        <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--ink)" }}>{m.ms}</span>
-                      </div>
-                    </div>
-                  </Fragment>
-                ))}
+                    );
+                  })}
+                </div>
               </div>
-            </div>
+            )}
+            <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>
+              {lastCheck ? `Last checked ${startedLabel(lastCheck).toLowerCase()}.` : "No checks have run yet."}
+            </span>
           </section>
         </div>
-        <div style={{ flex: "1 1 320px", minWidth: "0", display: "flex", flexDirection: "column", gap: "24px" }}>
-          <section
-            id="incident"
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-              padding: "24px",
-              background: "var(--surface-raised)",
-              border: "1.5px solid var(--primary)",
-              borderRadius: "var(--radius-2xl)",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-              <h2 style={{ margin: "0", font: "600 20px/27.5px var(--font-display)", color: "var(--ink)" }}>Customer portal slow</h2>
-              <span
-                style={{
-                  display: "inline-block",
-                  padding: "4px 12px",
-                  borderRadius: "var(--radius-full)",
-                  border: `1px solid ${inc.bd}`,
-                  background: inc.bg,
-                  font: "600 13px/20px var(--font-sans)",
-                  color: inc.fg,
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {inc.text}
-              </span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "baseline",
-                gap: "16px",
-                fontSize: "14px",
-                lineHeight: "20px",
-              }}
-            >
-              <span style={{ color: "var(--text-muted)" }}>Started</span>
-              <span style={{ color: "var(--ink)", textAlign: "right" }}>Today 10:52</span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "baseline",
-                gap: "16px",
-                fontSize: "14px",
-                lineHeight: "20px",
-              }}
-            >
-              <span style={{ color: "var(--text-muted)" }}>Owner</span>
-              <span style={{ color: "var(--ink)", textAlign: "right" }}>Rahul Bhatt, on-call</span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "baseline",
-                gap: "16px",
-                fontSize: "14px",
-                lineHeight: "20px",
-              }}
-            >
-              <span style={{ color: "var(--text-muted)" }}>Linked issue</span>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: "13px", color: "var(--ink)", textAlign: "right" }}>ACC-153</span>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "baseline",
-                gap: "16px",
-                fontSize: "14px",
-                lineHeight: "20px",
-              }}
-            >
-              <span style={{ color: "var(--text-muted)" }}>Status page</span>
-              <span style={{ color: "var(--ink)", textAlign: "right" }}>Published</span>
-            </div>
-            {updates.map((u, index) => (
-              <Fragment key={index}>
-                <div style={{ display: "flex", gap: "12px", paddingTop: "12px", borderTop: "1px solid var(--rule)" }}>
-                  <span style={{ flexShrink: 0, width: "44px", font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>
-                    {u.when}
-                  </span>
-                  <span style={{ minWidth: "0", font: "400 14px/20px var(--font-sans)", color: "var(--text)" }}>{u.text}</span>
+
+        <div id="incidents" style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
+          {open.map((incident) => (
+            <section key={incident.id} style={cardSelected}>
+              <div style={cardHead}>
+                <h2 style={h2}>{incidentTitle(incident)}</h2>
+                <StatePill tone={incident.severity === "down" ? "bad" : "warn"}>
+                  {incident.severity === "down" ? "Down" : "Degraded"}
+                </StatePill>
+              </div>
+              {[
+                ["Started", startedLabel(incident.startedAt)],
+                ["Status page", incident.public ? "Published" : "Internal only"],
+              ].map(([name, value]) => (
+                <div key={name} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, ...muted }}>
+                  <span>{name}</span>
+                  <span style={{ color: "var(--ink)", textAlign: "right" }}>{value}</span>
                 </div>
-              </Fragment>
-            ))}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
-              <Button variant="primary">Post Update</Button>
-              <Button variant="outline">Resolve</Button>
-            </div>
-          </section>
-          <section
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-              padding: "24px",
-              background: "var(--surface-raised)",
-              border: "1px solid var(--edge)",
-              borderRadius: "var(--radius-2xl)",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-              <h2 style={{ margin: "0", font: "600 20px/27.5px var(--font-display)", color: "var(--ink)" }}>Alert rules</h2>
-              <Link href="/automations" style={{ font: "500 14px/20px var(--font-sans)" }}>
-                Edit
-              </Link>
-            </div>
-            {rules.map((r, index) => (
-              <Fragment key={index}>
-                <div
-                  style={{
-                    display: "flex",
-                    flexWrap: "wrap",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: "8px 16px",
-                    paddingTop: "12px",
-                    borderTop: "1px solid var(--rule)",
-                  }}
-                >
-                  <span style={{ flex: "1 1 160px", minWidth: "0", display: "flex", flexDirection: "column", gap: "2px" }}>
-                    <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{r.when}</span>
-                    <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>{r.then}</span>
-                  </span>
-                  <input
-                    type="checkbox"
-                    defaultChecked
-                    aria-label={r.when}
-                    style={{ flexShrink: 0, width: "20px", height: "20px", accentColor: "var(--primary)" }}
-                  />
+              ))}
+              <Timeline events={timeline(incident)} />
+              <form action={postUpdate} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+                <input type="hidden" name="id" value={incident.id} />
+                <label style={field}>
+                  <span style={fieldLabel}>Update</span>
+                  <textarea name="text" required rows={2} maxLength={500} style={{ ...control, padding: 12, resize: "vertical" }} />
+                </label>
+                <div>
+                  <Button type="submit">Post Update</Button>
                 </div>
-              </Fragment>
-            ))}
+              </form>
+            </section>
+          ))}
+
+          <section id="new" style={open.length ? card : cardSelected}>
+            <h2 style={h2}>New monitor</h2>
+            {error ? (
+              <p role="alert" style={{ margin: 0, font: "var(--text-button)", color: "var(--danger)" }}>
+                {error}
+              </p>
+            ) : null}
+            <form action={createMonitor} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+              <label style={field}>
+                <span style={fieldLabel}>Name</span>
+                <input name="name" required maxLength={80} placeholder="Accounts web app" style={control} />
+              </label>
+              <label style={field}>
+                <span style={fieldLabel}>URL</span>
+                <input
+                  name="url"
+                  required
+                  inputMode="url"
+                  placeholder="https://example.com/healthz"
+                  style={{ ...control, fontFamily: "var(--font-mono)" }}
+                />
+              </label>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
+                <label style={field}>
+                  <span style={fieldLabel}>Method</span>
+                  <select name="method" defaultValue="GET" style={control}>
+                    <option>GET</option>
+                    <option>HEAD</option>
+                  </select>
+                </label>
+                <label style={field}>
+                  <span style={fieldLabel}>Expected status</span>
+                  <input name="expect" type="number" min={100} max={599} placeholder="Any 2xx or 3xx" style={control} />
+                </label>
+                <label style={field}>
+                  <span style={fieldLabel}>Slow after (ms)</span>
+                  <input name="slow" type="number" min={50} max={30000} defaultValue={1000} style={control} />
+                </label>
+                <label style={field}>
+                  <span style={fieldLabel}>Timeout (s)</span>
+                  <input name="timeout" type="number" min={1} max={30} defaultValue={10} style={control} />
+                </label>
+              </div>
+              <label style={field}>
+                <span style={fieldLabel}>Body must contain</span>
+                <input name="keyword" maxLength={200} placeholder="Optional, GET only" style={control} />
+              </label>
+              <label style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44, ...fieldLabel }}>
+                <input type="checkbox" name="public" style={{ width: 20, height: 20, accentColor: "var(--primary)" }} />
+                Show on the public status page
+              </label>
+              <div>
+                <Button type="submit" disabled={!configured}>
+                  Add Monitor
+                </Button>
+              </div>
+            </form>
           </section>
-          <section
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: "16px",
-              padding: "24px",
-              background: "var(--surface-raised)",
-              border: "1px solid var(--edge)",
-              borderRadius: "var(--radius-2xl)",
-            }}
-          >
-            <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-              <h2 style={{ margin: "0", font: "600 20px/27.5px var(--font-display)", color: "var(--ink)" }}>On-call this week</h2>
-              <Link href="/calendar" style={{ font: "500 14px/20px var(--font-sans)" }}>
-                Rota
-              </Link>
-            </div>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-              <span
-                style={{
-                  flexShrink: 0,
-                  width: "32px",
-                  height: "32px",
-                  borderRadius: "var(--radius-full)",
-                  background: "var(--surface-contrast)",
-                  color: "var(--white)",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  font: "600 12px/16px var(--font-sans)",
-                }}
-              >
-                RB
-              </span>
-              <span style={{ display: "flex", flexDirection: "column" }}>
-                <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>Rahul Bhatt</span>
-                <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>Until Mon 16 Nov, 10:00</span>
-              </span>
-            </div>
+
+          <section style={card}>
+            <h2 style={h2}>Alert rules</h2>
+            {[
+              [`Down for ${CONFIRM_AFTER} checks`, "Open an incident and mark the monitor down"],
+              [`Slow for ${CONFIRM_AFTER} checks`, "Open an incident and mark the monitor degraded"],
+              ["Next passing check", "Resolve the incident"],
+              ["Incident opens or resolves", process.env.ALERT_WEBHOOK_URL ? "Post to the alert webhook" : "No alert webhook is set"],
+            ].map(([trigger, effect]) => (
+              <div key={trigger} style={{ display: "flex", flexDirection: "column", gap: 2, ...row }}>
+                <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{trigger}</span>
+                <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>{effect}</span>
+              </div>
+            ))}
           </section>
         </div>
       </div>

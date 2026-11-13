@@ -1,0 +1,78 @@
+import type { CSSProperties, ReactNode } from "react";
+import type { Bar, Tone } from "@/lib/uptime/view";
+
+export const card: CSSProperties = {
+  display: "flex",
+  flexDirection: "column",
+  gap: 16,
+  padding: 24,
+  background: "var(--surface-raised)",
+  border: "1px solid var(--edge)",
+  borderRadius: "var(--radius-2xl)",
+};
+export const cardSelected: CSSProperties = { ...card, border: "1.5px solid var(--primary)" };
+export const cardHead: CSSProperties = {
+  display: "flex",
+  flexWrap: "wrap",
+  alignItems: "center",
+  justifyContent: "space-between",
+  gap: 12,
+};
+export const h2: CSSProperties = { margin: 0, font: "var(--text-h4)", color: "var(--ink)" };
+export const label: CSSProperties = {
+  font: "var(--text-label)",
+  letterSpacing: "0.05em",
+  textTransform: "uppercase",
+  color: "var(--text-muted)",
+};
+export const mono: CSSProperties = { font: "500 13px/20px var(--font-mono)", color: "var(--ink)" };
+export const muted: CSSProperties = { font: "var(--text-body-sm)", color: "var(--text-muted)" };
+export const row: CSSProperties = { paddingTop: 12, borderTop: "1px solid var(--rule)" };
+
+const TONES: Record<Tone, CSSProperties> = {
+  ok: { background: "var(--white)", color: "var(--link)", borderColor: "var(--edge)" },
+  warn: { background: "var(--surface-alt)", color: "var(--ink)", borderColor: "var(--primary)" },
+  bad: { background: "var(--danger)", color: "var(--white)", borderColor: "var(--danger)" },
+  off: { background: "transparent", color: "var(--text-muted)", borderColor: "var(--edge)" },
+};
+
+export function StatePill({ tone, children }: { tone: Tone; children: ReactNode }) {
+  return (
+    <span
+      style={{
+        display: "inline-block",
+        padding: "4px 12px",
+        borderRadius: "var(--radius-full)",
+        border: "1px solid",
+        font: "600 13px/20px var(--font-sans)",
+        whiteSpace: "nowrap",
+        ...TONES[tone],
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+export function UptimeBars({ bars, label: ariaLabel }: { bars: Bar[]; label: string }) {
+  return (
+    <div role="img" aria-label={ariaLabel} style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 28 }}>
+      {bars.map((bar, index) => (
+        <span
+          key={index}
+          title={bar.label}
+          style={{ flex: "1 1 0", minWidth: 2, height: bar.height, borderRadius: 2, background: bar.color }}
+        />
+      ))}
+    </div>
+  );
+}
+
+export function Timeline({ events }: { events: { t: number; when: string; text: string }[] }) {
+  return events.map((event) => (
+    <div key={`${event.t}-${event.text}`} style={{ display: "flex", gap: 12, ...row }}>
+      <span style={{ flexShrink: 0, width: 52, font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{event.when}</span>
+      <span style={{ minWidth: 0, font: "var(--text-body-sm)", color: "var(--text)" }}>{event.text}</span>
+    </div>
+  ));
+}
