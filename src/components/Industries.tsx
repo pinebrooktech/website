@@ -7,24 +7,28 @@ import { useInquiryModal } from "../contexts/InquiryModalContext";
 
 const verticals = [
   {
+    id: "healthcare",
     icon: HeartPulse,
     name: "Healthcare Analytics",
     headline: "Modernizing legacy data systems to meet stringent SLAs. We build automated data pipelines that eliminate reporting latency and ensure HIPAA-compliant operational visibility.",
     outcomes: ["Zero data latency incidents", "42% cost savings", "3x processing speed"],
   },
   {
+    id: "manufacturing",
     icon: Landmark,
     name: "Global Manufacturing",
     headline: "Consolidating fragmented vendor environments into unified Global Capability Centres (GCC). We standardize service delivery across global facilities.",
     outcomes: ["98% SLA compliance", "Predictable IT spend", "60% reduction in tickets"],
   },
   {
+    id: "pharma",
     icon: Truck,
     name: "Pharma Distribution",
     headline: "Deploying AI productivity engineering to automate high-volume manual order and document processing, uncapping revenue growth.",
     outcomes: ["+85% Productivity", "<0.1% Error Rate", "40 FTEs freed up"],
   },
   {
+    id: "midmarket",
     icon: Building2,
     name: "Global Mid-market",
     headline: "Providing enterprise-grade technology leadership and managed operations to mid-market firms looking to scale without proportionally inflating their IT headcount.",
@@ -61,7 +65,7 @@ export function Industries() {
               {verticals.map((v) => {
                 const Icon = v.icon;
                 return (
-                  <li key={v.name} className="rounded-2xl border border-lt-rule bg-white p-8 transition-colors duration-200 hover:border-brand-primary">
+                  <li key={v.name} id={v.id} className="scroll-mt-28 rounded-2xl border border-lt-rule bg-white p-8 transition-colors duration-200 hover:border-brand-primary">
                     <div className="mb-6 flex items-center gap-4">
                       <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-lt-rule bg-lt-alt">
                         <Icon className="h-5 w-5 text-brand-primary" aria-hidden="true" />
