@@ -3,6 +3,8 @@ import { Check } from "lucide-react";
 import { CtaButton } from "./Cta";
 import { ctaBtn } from "./styles";
 import { LeadForm } from "./LeadForm";
+import { FaqRow } from "./FaqRow";
+import { Reveal } from "../Reveal";
 import type { FaqItem } from "../../lib/dpdpa";
 
 /*
@@ -72,7 +74,7 @@ export function Band({
   const bg = tone === "alt" ? "bg-[#eaf0f9]" : tone === "dark" ? "bg-[#0b1326]" : "";
   return (
     <section id={id} className={`px-6 md:px-12 py-16 md:py-24 scroll-mt-24 ${bg} ${className}`}>
-      <div className={`${wrap} flex flex-col gap-10`}>{children}</div>
+      <Reveal className={`${wrap} flex flex-col gap-10`}>{children}</Reveal>
     </section>
   );
 }
@@ -123,7 +125,7 @@ export function CheckRows({ items }: { items: string[] }) {
   );
 }
 
-/** Accordion built on details and summary, so it works without scripts. */
+/** Accordion. Rows open on hover (mouse) or click and tap. */
 export function Faq({ title = "Questions", items, id }: { title?: string; items: FaqItem[]; id?: string }) {
   return (
     <section id={id} className="px-6 md:px-12 py-16 md:py-24 bg-[#eaf0f9] scroll-mt-24">
@@ -131,12 +133,7 @@ export function Faq({ title = "Questions", items, id }: { title?: string; items:
         <h2 className="m-0 font-display font-medium text-[32px] md:text-[40px] leading-[1.1]">{title}</h2>
         <div className="flex flex-col">
           {items.map((it) => (
-            <details key={it.q} className="group border-b border-[#bfcee9] py-5">
-              <summary className="cursor-pointer font-display text-[22px] md:text-[26px] font-medium leading-snug marker:text-[#0b1326] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0066D6]">
-                {it.q}
-              </summary>
-              <p className="m-0 mt-3 text-base md:text-lg text-[#374662] max-w-[700px]">{it.a}</p>
-            </details>
+            <FaqRow key={it.q} q={it.q} a={it.a} />
           ))}
         </div>
       </div>
