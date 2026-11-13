@@ -24,7 +24,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       style={{
         minHeight: "100dvh",
         boxSizing: "border-box",
-        background: "radial-gradient(900px 600px at 78% 40%, rgba(0,102,214,0.28), rgba(0,102,214,0) 70%), var(--surface)",
+        background: "var(--surface)",
         color: "var(--text)",
         fontFamily: "var(--font-sans)",
         display: "flex",
@@ -84,7 +84,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-            <h2 style={{ margin: "0", font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>Sign in.</h2>
+            <h2 style={{ margin: "0", font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>Sign in</h2>
             <p style={{ margin: "0", fontSize: "14px", lineHeight: "20px", color: "var(--text-muted)" }}>Use your work Google account.</p>
           </div>
           {problem ? (

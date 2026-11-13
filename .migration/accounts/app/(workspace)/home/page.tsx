@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { auth } from "@/auth";
-import { StatePill, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
+import { COLUMN_DOT, Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
 import { isStaff } from "@/lib/access";
 import { configured } from "@/lib/db";
 import { readSnapshot } from "@/lib/uptime/engine";
-import { incidentTitle, startedLabel, stateOf } from "@/lib/uptime/view";
+import { inSentence, incidentTitle, startedLabel, stateOf } from "@/lib/uptime/view";
 import { listCards, recentCards } from "@/lib/workflow/cards";
 import { COLUMNS, type Card, type Column } from "@/lib/workflow/types";
 
@@ -19,9 +19,12 @@ const statCard: CSSProperties = { ...card, flex: "1 1 200px", minWidth: 0, gap: 
 const statValue: CSSProperties = { font: "var(--text-stat)", color: "var(--ink)" };
 const link: CSSProperties = { font: "var(--text-button)" };
 
-function greeting() {
-  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, hour: "numeric", hourCycle: "h23" }).format(Date.now()));
-  return hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+function today() {
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, weekday: "long", day: "numeric", month: "long" }).formatToParts(
+    Date.now(),
+  );
+  const part = (type: string) => parts.find((entry) => entry.type === type)?.value ?? "";
+  return { weekday: part("weekday"), date: `${part("day")} ${part("month")}` };
 }
 
 function ago(t: number) {
@@ -61,7 +64,7 @@ export default async function HomePage() {
       <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
         <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>PineBrook Technologies</span>
         <h1 style={{ margin: 0, font: "var(--text-h3)", color: "var(--ink)" }}>
-          {greeting()}, <span style={{ color: "var(--accent-text)" }}>{first}.</span>
+          {today().weekday}, <span style={{ color: "var(--accent-text)" }}>{today().date}.</span>
         </h1>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
@@ -125,7 +128,7 @@ export default async function HomePage() {
     ...open.map((incident) => ({
       key: incident.id,
       title: incidentTitle(incident),
-      note: `Incident open since ${startedLabel(incident.startedAt).toLowerCase()}`,
+      note: `Incident open since ${inSentence(startedLabel(incident.startedAt))}`,
       href: "/uptime#incidents",
       action: "Open incident",
     })),
@@ -210,7 +213,7 @@ export default async function HomePage() {
                     >
                       {entry.title}
                     </span>
-                    <StatePill tone={entry.col === "progress" ? "warn" : "off"}>{COLUMN_NAME[entry.col]}</StatePill>
+                    <StatusDot color={COLUMN_DOT[entry.col]}>{COLUMN_NAME[entry.col]}</StatusDot>
                   </div>
                 ))
               )}
@@ -227,7 +230,7 @@ export default async function HomePage() {
               ) : (
                 activity.map((entry) => (
                   <div key={entry.id} style={{ display: "flex", gap: 12, ...row }}>
-                    <span style={{ flexShrink: 0, width: 72, font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>
+                    <span style={{ flexShrink: 0, width: 96, whiteSpace: "nowrap", font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>
                       {ago(entry.updatedAt)}
                     </span>
                     <span style={{ minWidth: 0, font: "var(--text-body-sm)", color: "var(--text)", overflowWrap: "anywhere" }}>
@@ -291,7 +294,7 @@ export default async function HomePage() {
                     <span style={{ minWidth: 0, font: "600 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
                       {config.name}
                     </span>
-                    <StatePill tone={state.tone}>{state.text}</StatePill>
+                    <Status tone={state.tone}>{state.text}</Status>
                   </div>
                 );
               })

@@ -1,10 +1,21 @@
 import Link from "next/link";
 import { Button } from "@/components/Button";
 import { ConfirmButton } from "@/components/uptime/ConfirmButton";
-import { StatePill, Timeline, UptimeBars, card, cardHead, cardSelected, h2, label, mono, muted, row } from "@/components/parts";
+import { Status, Timeline, UptimeBars, card, cardHead, cardSelected, h2, label, mono, muted, row } from "@/components/parts";
 import { CONFIRM_AFTER, readSnapshot } from "@/lib/uptime/engine";
 import { configured } from "@/lib/uptime/db";
-import { bars, incidentTitle, medianResponse, ms, percent, startedLabel, stateOf, timeline, uptimeRatio } from "@/lib/uptime/view";
+import {
+  bars,
+  incidentTitle,
+  medianResponse,
+  ms,
+  inSentence,
+  percent,
+  startedLabel,
+  stateOf,
+  timeline,
+  uptimeRatio,
+} from "@/lib/uptime/view";
 import { checkNow, createMonitor, deleteMonitor, postUpdate, setPaused } from "./actions";
 
 export const metadata = { title: "Uptime monitor" };
@@ -103,7 +114,7 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
           <span style={label}>Open incidents</span>
           <span style={statValue}>{open.length}</span>
           <span style={muted}>
-            {open.length ? `Since ${startedLabel(Math.min(...open.map((incident) => incident.startedAt))).toLowerCase()}` : "None open"}
+            {open.length ? `Since ${inSentence(startedLabel(Math.min(...open.map((incident) => incident.startedAt))))}` : "None open"}
           </span>
         </a>
         <a href="#monitors" style={statCard}>
@@ -217,7 +228,7 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
                           </span>
                         </div>
                         <div>
-                          <StatePill tone={state.tone}>{state.text}</StatePill>
+                          <Status tone={state.tone}>{state.text}</Status>
                         </div>
                         <UptimeBars
                           bars={bars(data)}
@@ -250,7 +261,7 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
               </div>
             )}
             <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>
-              {lastCheck ? `Last checked ${startedLabel(lastCheck).toLowerCase()}.` : "No checks have run yet."}
+              {lastCheck ? `Last checked ${inSentence(startedLabel(lastCheck))}` : "No checks have run yet"}
             </span>
           </section>
         </div>
@@ -260,9 +271,7 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
             <section key={incident.id} style={cardSelected}>
               <div style={cardHead}>
                 <h2 style={h2}>{incidentTitle(incident)}</h2>
-                <StatePill tone={incident.severity === "down" ? "bad" : "warn"}>
-                  {incident.severity === "down" ? "Down" : "Degraded"}
-                </StatePill>
+                <Status tone={incident.severity === "down" ? "bad" : "warn"}>{incident.severity === "down" ? "Down" : "Degraded"}</Status>
               </div>
               {[
                 ["Started", startedLabel(incident.startedAt)],
@@ -287,7 +296,7 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
             </section>
           ))}
 
-          <section id="new" style={open.length ? card : cardSelected}>
+          <section id="new" style={card}>
             <h2 style={h2}>New monitor</h2>
             {error ? (
               <p role="alert" style={{ margin: 0, font: "var(--text-button)", color: "var(--danger)" }}>
