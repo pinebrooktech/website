@@ -3,7 +3,7 @@ import { DpdpaHub } from "../../components/dpdpa/DpdpaHub";
 
 const title = "DPDPA Compliance | PineBrook Technologies";
 const description =
-  "DPDPA compliance for every sector and size: data mapping, consent and rights-request implementation, and ongoing governance. Take the 5-minute readiness check.";
+  "DPDPA compliance for every sector and size: data mapping, consent and rights-request implementation, and ongoing governance. Take the free readiness assessment.";
 const url = "https://pinebrooktechnologies.com/dpdpa";
 
 export const metadata: Metadata = {
