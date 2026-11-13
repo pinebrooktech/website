@@ -118,6 +118,26 @@ created in `aws-ap-southeast-1` next to them. Set `NEON_REGION` and change
 The 5-minute uptime schedule in `vercel.json` needs a Vercel Pro plan. On Hobby,
 change it to a daily schedule or call `/api/cron/ping` from another scheduler.
 
+## Neon
+
+`neon.ts` declares the Neon services. The project link is in `.neon` (not committed).
+
+- **Postgres:** `DATABASE_URL` is the pooled connection string. The app uses
+  node-postgres with `attachDatabasePool` from `@vercel/functions` (`lib/db.ts`).
+- **Realtime:** the workflow board subscribes to a sealed live query of
+  `workflow_cards` (`lib/workflow/live.ts`, `app/(workspace)/workflow/LiveBoard.tsx`),
+  renewed every minute through `/api/workflow/live`. Without `NEON_REALTIME_URL` and
+  `NEON_REALTIME_SECRET`, or whenever the subscription is not live, it polls instead.
+  Browser origins allowed to subscribe are listed in `neon.ts`.
+- **Functions:** `functions/uptime.ts` runs on a Neon schedule trigger every five
+  minutes and calls `/api/cron/ping`. It needs `APP_URL` and `CRON_SECRET`.
+
+```bash
+neon deploy --env .env.local
+```
+
+`neon dev` serves the function locally on port 8787.
+
 ## Tests
 
 `npm run e2e` runs the built app end to end against a real Postgres: Google sign-in
