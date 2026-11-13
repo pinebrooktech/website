@@ -40,7 +40,10 @@ function Meta({ card }: { card: Card }) {
   );
 }
 
-export function Board({ cards: initial, hiddenDone }: { cards: Card[]; hiddenDone: number }) {
+/** "live" while a Neon Realtime subscription keeps the cards current. Anything else falls back to polling. */
+export type LiveState = "off" | "connecting" | "live" | "stale" | "closed" | "error";
+
+export function Board({ cards: initial, hiddenDone, live = "off" }: { cards: Card[]; hiddenDone: number; live?: LiveState }) {
   const router = useRouter();
   const [cards, setCards] = useState(initial);
   const [panel, setPanel] = useState<Panel>(null);
@@ -63,8 +66,10 @@ export function Board({ cards: initial, hiddenDone }: { cards: Card[]; hiddenDon
     if (!dragId.current) setCards(initial);
   }, [initial]);
 
-  // Picks up other people's changes.
+  // Picks up other people's changes whenever the live subscription is not delivering them.
+  const polling = live !== "live";
   useEffect(() => {
+    if (!polling) return;
     const tick = () => {
       if (document.visibilityState === "visible" && !dragId.current && busy.current === 0) router.refresh();
     };
@@ -74,7 +79,7 @@ export function Board({ cards: initial, hiddenDone }: { cards: Card[]; hiddenDon
       clearInterval(timer);
       window.removeEventListener("focus", tick);
     };
-  }, [router]);
+  }, [router, polling]);
 
   useEffect(() => {
     if (!panel) return;
@@ -208,7 +213,7 @@ export function Board({ cards: initial, hiddenDone }: { cards: Card[]; hiddenDon
         </div>
         <div className="wf-actions">
           <span role="status" className="wf-status">
-            {status}
+            {status || (live === "error" ? "Live updates stopped. The board now refreshes every 15 seconds." : "")}
           </span>
           <Button variant="outline" onClick={(event: MouseEvent<HTMLButtonElement>) => open({ kind: "import" }, event.currentTarget)}>
             Import Work

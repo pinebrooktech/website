@@ -1,7 +1,7 @@
 import { randomInt } from "node:crypto";
 import type { PoolClient } from "pg";
 import { database } from "@/lib/db";
-import { splitPeople } from "./parse";
+import { CARD_COLUMNS, doneCutoff, toCard, type CardRow } from "./rows";
 import { DONE_WINDOW_DAYS, type Card, type Column } from "./types";
 
 const SCHEMA = `
@@ -28,44 +28,22 @@ const { query, transaction } = database(SCHEMA);
 // Positions are assigned and reordered under this lock so two people moving cards at once cannot interleave.
 const lock = (client: PoolClient) => client.query("select pg_advisory_xact_lock(hashtext('workflow_cards'))");
 
-const HIDDEN = `(col = 'done' and done_at < now() - make_interval(days => ${DONE_WINDOW_DAYS}))`;
+// $1 is the cutoff from doneCutoff(), so the board and its live query agree on what is hidden.
+const HIDDEN = `(col = 'done' and done_at < $1)`;
 
-type Row = {
-  id: string;
-  title: string;
-  description: string;
-  assignees: string;
-  author: string;
-  source_url: string;
-  source_kind: string;
-  col: Column;
-  position: number;
-  done_at: number | null;
-};
+export async function listCardRows(cutoff = doneCutoff(DONE_WINDOW_DAYS)): Promise<{ rows: CardRow[]; hiddenDone: number }> {
+  const [rows, [{ hidden }]] = await Promise.all([
+    query<CardRow>(`select ${CARD_COLUMNS} from workflow_cards where not coalesce(${HIDDEN}, false) order by position, created_at, id`, [
+      cutoff,
+    ]),
+    query<{ hidden: number }>(`select count(*)::int as hidden from workflow_cards where ${HIDDEN}`, [cutoff]),
+  ]);
+  return { rows, hiddenDone: hidden };
+}
 
 export async function listCards(): Promise<{ cards: Card[]; hiddenDone: number }> {
-  const [rows, [{ hidden }]] = await Promise.all([
-    query<Row>(
-      `select id, title, description, assignees, author, source_url, source_kind, col, position,
-              (extract(epoch from done_at) * 1000)::float8 as done_at
-         from workflow_cards where not coalesce(${HIDDEN}, false)
-        order by position, created_at, id`,
-    ),
-    query<{ hidden: number }>(`select count(*)::int as hidden from workflow_cards where ${HIDDEN}`),
-  ]);
-  const cards = rows.map((row) => ({
-    id: row.id,
-    title: row.title,
-    description: row.description,
-    assignees: splitPeople(row.assignees),
-    author: row.author,
-    sourceUrl: row.source_url,
-    sourceKind: row.source_kind,
-    col: row.col,
-    position: row.position,
-    doneAt: row.done_at,
-  }));
-  return { cards, hiddenDone: hidden };
+  const { rows, hiddenDone } = await listCardRows();
+  return { cards: rows.map(toCard), hiddenDone };
 }
 
 export type Activity = { id: string; title: string; col: Column; updatedAt: number; author: string };
@@ -73,8 +51,8 @@ export type Activity = { id: string; title: string; col: Column; updatedAt: numb
 export async function recentCards(limit = 6): Promise<Activity[]> {
   return query<Activity>(
     `select id, title, col, author, (extract(epoch from updated_at) * 1000)::float8 as "updatedAt"
-       from workflow_cards where not coalesce(${HIDDEN}, false) order by updated_at desc limit $1`,
-    [limit],
+       from workflow_cards where not coalesce(${HIDDEN}, false) order by updated_at desc limit $2`,
+    [doneCutoff(DONE_WINDOW_DAYS), limit],
   );
 }
 
