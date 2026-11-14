@@ -1,6 +1,5 @@
-import { auth } from "@/auth";
-import { STAFF_DOMAIN, isStaff } from "@/lib/access";
-import { configured } from "@/lib/db";
+import { Denied } from "@/components/Page";
+import { pageAccess } from "@/lib/session";
 import { listCardRows } from "@/lib/workflow/cards";
 import { realtimeUrl, sealCards } from "@/lib/workflow/live";
 import { doneCutoff, toCard } from "@/lib/workflow/rows";
@@ -11,21 +10,10 @@ import { LiveBoard } from "./LiveBoard";
 export const metadata = { title: "Delivery workflow" };
 export const dynamic = "force-dynamic";
 
-function Notice({ children }: { children: React.ReactNode }) {
-  return (
-    <main className="wf" data-theme="light">
-      <h1 style={{ margin: 0, font: "var(--text-h3)", color: "var(--ink)" }}>
-        Delivery <span style={{ color: "var(--accent-text)" }}>workflow.</span>
-      </h1>
-      <p style={{ margin: 0, font: "var(--text-body)", color: "var(--text-muted)", maxWidth: "40rem" }}>{children}</p>
-    </main>
-  );
-}
-
 export default async function WorkflowPage() {
-  const email = (await auth())?.user?.email;
-  if (!isStaff(email)) return <Notice>The delivery workflow is open to {STAFF_DOMAIN} accounts only.</Notice>;
-  if (!configured) return <Notice>No database is connected. Set DATABASE_URL to a Neon Postgres connection string.</Notice>;
+  const { user, allowed } = await pageAccess("workflow", "/workflow");
+  if (!allowed) return <Denied title="Delivery" accent="workflow." />;
+  const email = user!.email;
 
   const cutoff = doneCutoff(DONE_WINDOW_DAYS);
   if (!realtimeUrl) {
@@ -50,7 +38,7 @@ export default async function WorkflowPage() {
       initialRows={rows}
       hiddenDone={hiddenDone}
       cutoff={cutoff.toISOString()}
-      email={email!}
+      email={email}
     />
   );
 }

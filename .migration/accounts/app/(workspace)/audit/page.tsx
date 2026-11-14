@@ -1,387 +1,154 @@
-import { Fragment } from "react";
+import Link from "next/link";
 import { Button } from "@/components/Button";
+import { Denied, Page } from "@/components/Page";
+import { card, h2, muted } from "@/components/parts";
+import { AUDIT_GROUPS, AUDIT_RETENTION_DAYS, readAudit, type AuditEntry } from "@/lib/audit";
+import { pageAccess } from "@/lib/session";
 
 export const metadata = { title: "Audit log" };
+export const dynamic = "force-dynamic";
 
-const log = [
-  {
-    when: "12 Nov 11:44",
-    actor: "GitHub sync service",
-    action: "Updated issue from push",
-    target: "ACC-142",
-    src: "Sync",
-    ip: "n/a",
-  },
-  {
-    when: "12 Nov 11:30",
-    actor: "CI agent",
-    action: "Called search_issues",
-    target: "Accounts MCP server",
-    src: "MCP",
-    ip: "203.0.113.40",
-  },
-  {
-    when: "12 Nov 10:58",
-    actor: "Rahul Bhatt",
-    action: "Posted incident update",
-    target: "Customer portal slow",
-    src: "Web",
-    ip: "203.0.113.17",
-  },
-  {
-    when: "12 Nov 10:52",
-    actor: "Automation service account",
-    action: "Created issue from monitor",
-    target: "ACC-153",
-    src: "Automation",
-    ip: "n/a",
-  },
-  {
-    when: "12 Nov 10:20",
-    actor: "Ananya Rawat",
-    action: "Requested access",
-    target: "Doon Valley Retail",
-    src: "Sign-in",
-    ip: "198.51.100.8",
-  },
-  {
-    when: "12 Nov 09:14",
-    actor: "Priya Negi",
-    action: "Called create_issue",
-    target: "Accounts MCP server",
-    src: "MCP",
-    ip: "203.0.113.12",
-  },
-  {
-    when: "12 Nov 09:02",
-    actor: "Mohit Semwal",
-    action: "Created calendar event",
-    target: "Sprint demo",
-    src: "Web",
-    ip: "203.0.113.21",
-  },
-  {
-    when: "11 Nov 18:40",
-    actor: "Priya Negi",
-    action: "Approved access request",
-    target: "Deepak Tamta",
-    src: "Web",
-    ip: "203.0.113.12",
-  },
-  {
-    when: "11 Nov 16:05",
-    actor: "Priya Negi",
-    action: "Changed approval window to 72 hours",
-    target: "Security policy",
-    src: "Web",
-    ip: "203.0.113.12",
-  },
-  {
-    when: "11 Nov 12:31",
-    actor: "Mohit Semwal",
-    action: "Invited guest until 30 Nov",
-    target: "Neha Pant",
-    src: "Web",
-    ip: "203.0.113.21",
-  },
-  {
-    when: "10 Nov 17:22",
-    actor: "Priya Negi",
-    action: "Added MCP server",
-    target: "Composio Google Calendar",
-    src: "Web",
-    ip: "203.0.113.12",
-  },
-  {
-    when: "10 Nov 10:03",
-    actor: "Priya Negi",
-    action: "Reconnected connector",
-    target: "GitHub",
-    src: "Web",
-    ip: "203.0.113.12",
-  },
-];
+const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const stamp = new Intl.DateTimeFormat("en-GB", {
+  timeZone: ZONE,
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+});
 
-export default function AuditPage() {
+const ACTION: Record<string, string> = {
+  "auth.signin": "Signed in",
+  "auth.signout": "Signed out",
+  "auth.code_refused": "Wrong or expired sign-in code",
+  "auth.signin_refused": "Sign-in refused",
+  "iam.user_created": "Account created at first sign-in",
+  "iam.user_added": "Added a person",
+  "iam.user_removed": "Removed a person",
+  "iam.role_changed": "Changed role",
+  "iam.organisation_changed": "Changed organisation",
+  "iam.suspended": "Suspended",
+  "iam.reinstated": "Reinstated",
+  "iam.profile_updated": "Updated their profile",
+  "org.created": "Added an organisation",
+  "org.updated": "Edited an organisation",
+  "org.deleted": "Removed an organisation",
+  "workflow.card_created": "Created a card",
+  "workflow.cards_imported": "Imported cards",
+  "workflow.card_moved": "Moved a card",
+  "workflow.assignees_changed": "Changed assignees",
+  "workflow.card_removed": "Removed a card",
+  "uptime.monitor_created": "Added a monitor",
+  "uptime.monitor_paused": "Paused a monitor",
+  "uptime.monitor_resumed": "Resumed a monitor",
+  "uptime.monitor_removed": "Removed a monitor",
+  "uptime.checks_run": "Ran checks now",
+  "uptime.incident_update": "Posted an incident update",
+  "access.denied": "Refused access",
+  "access.audit_exported": "Downloaded the audit log",
+};
+
+function describe(detail: Record<string, unknown>) {
+  const text = Object.entries(detail)
+    .filter(([, value]) => value !== null && value !== undefined && value !== "")
+    .map(([key, value]) => `${key}: ${typeof value === "object" ? JSON.stringify(value) : String(value)}`)
+    .join(" · ");
+  return text.length > 240 ? `${text.slice(0, 239)}…` : text;
+}
+
+function Entry({ entry }: { entry: AuditEntry }) {
   return (
-    <main
-      data-theme="light"
-      style={{
-        flex: "999 1 560px",
-        minWidth: "0",
-        boxSizing: "border-box",
-        padding: "32px",
-        background: "var(--surface)",
-        color: "var(--text)",
-        display: "flex",
-        flexDirection: "column",
-        gap: "24px",
-      }}
+    <tr>
+      <td data-label="When" style={{ whiteSpace: "nowrap", fontFamily: "var(--font-mono)", fontSize: 13 }}>
+        {stamp.format(entry.at)}
+      </td>
+      <td data-label="Who">
+        <div style={{ color: "var(--ink)" }}>{entry.actorEmail ?? "Not signed in"}</div>
+        {entry.actorRole ? <span className="badge">{entry.actorRole}</span> : null}
+      </td>
+      <td data-label="What">
+        <div style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{ACTION[entry.action] ?? entry.action}</div>
+        <div style={{ font: "400 12px/16px var(--font-mono)", color: "var(--text-muted)" }}>{entry.action}</div>
+      </td>
+      <td data-label="On">
+        {entry.target ? <div style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>{entry.target}</div> : null}
+        {Object.keys(entry.detail).length ? <div style={muted}>{describe(entry.detail)}</div> : null}
+      </td>
+      <td data-label="From" style={{ whiteSpace: "nowrap", fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--text-muted)" }}>
+        {entry.ip ?? ""}
+      </td>
+    </tr>
+  );
+}
+
+export default async function AuditPage({ searchParams }: { searchParams: Promise<{ group?: string; q?: string; before?: string }> }) {
+  if (!(await pageAccess("audit", "/audit")).allowed) return <Denied title="Audit" accent="log." />;
+  const { group = "", q = "", before } = await searchParams;
+  const actor = q.trim().slice(0, 120);
+  const { entries, more } = await readAudit({ group, actor, before: Number(before) || undefined });
+  const query = (extra: Record<string, string>) =>
+    `/audit?${new URLSearchParams(Object.entries({ group, q: actor, ...extra }).filter(([, value]) => value))}`;
+
+  return (
+    <Page
+      title="Audit"
+      accent="log."
+      lead={`Every sign-in, access change and edit, with who did it and from where. Entries are kept ${AUDIT_RETENTION_DAYS} days.`}
+      actions={
+        <a href={`/api/audit/export?${new URLSearchParams({ group, q: actor })}`} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+          Download CSV
+        </a>
+      }
     >
-      <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "16px" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: "0" }}>
-          <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>Admin</span>
-          <h1 style={{ margin: "0", font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>
-            Audit <span style={{ color: "var(--accent-text)" }}>log.</span>
-          </h1>
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
-          <Button variant="outline">Export CSV</Button>
-        </div>
-      </header>
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
-        <label
-          style={{
-            flex: "1 1 260px",
-            maxWidth: "360px",
-            display: "flex",
-            alignItems: "center",
-            gap: "8px",
-            minHeight: "44px",
-            boxSizing: "border-box",
-            padding: "0 12px",
-            background: "var(--surface-raised)",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-xl)",
-          }}
-        >
-          <svg
-            aria-hidden
-            width="16"
-            height="16"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            style={{ color: "var(--text-muted)" }}
-          >
-            <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3" />
-          </svg>
-          <input
-            type="search"
-            aria-label="Search actor, action or target"
-            placeholder="Search actor, action or target"
-            style={{
-              flexGrow: 1,
-              minWidth: "0",
-              border: "0",
-              outline: "0",
-              background: "transparent",
-              font: "400 14px/20px var(--font-sans)",
-              color: "var(--ink)",
-            }}
-          />
-        </label>
-        <button
-          type="button"
-          style={{
-            minHeight: "44px",
-            padding: "0 16px",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-full)",
-            background: "var(--surface-raised)",
-            font: "500 14px/20px var(--font-sans)",
-            color: "var(--ink)",
-            cursor: "pointer",
-          }}
-        >
-          Last 7 days
-        </button>
-        <button
-          type="button"
-          style={{
-            minHeight: "44px",
-            padding: "0 16px",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-full)",
-            background: "var(--surface-raised)",
-            font: "500 14px/20px var(--font-sans)",
-            color: "var(--ink)",
-            cursor: "pointer",
-          }}
-        >
-          Actor
-        </button>
-        <button
-          type="button"
-          style={{
-            minHeight: "44px",
-            padding: "0 16px",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-full)",
-            background: "var(--surface-raised)",
-            font: "500 14px/20px var(--font-sans)",
-            color: "var(--ink)",
-            cursor: "pointer",
-          }}
-        >
-          Area
-        </button>
-        <button
-          type="button"
-          style={{
-            minHeight: "44px",
-            padding: "0 16px",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-full)",
-            background: "var(--surface-raised)",
-            font: "500 14px/20px var(--font-sans)",
-            color: "var(--ink)",
-            cursor: "pointer",
-          }}
-        >
-          Source
-        </button>
-      </div>
-      <section
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "16px",
-          padding: "24px",
-          background: "var(--surface-raised)",
-          border: "1px solid var(--edge)",
-          borderRadius: "var(--radius-2xl)",
-        }}
-      >
-        <div style={{ overflowX: "auto" }}>
-          <div style={{ minWidth: "1000px", display: "flex", flexDirection: "column" }}>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "120px minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.1fr) 110px 120px",
-                gap: "16px",
-                padding: "8px 0",
-              }}
-            >
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Time
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Actor
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Action
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Target
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Source
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                IP address
-              </span>
-            </div>
-            {log.map((l, index) => (
-              <Fragment key={index}>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "120px minmax(0, 1fr) minmax(0, 1.5fr) minmax(0, 1.1fr) 110px 120px",
-                    gap: "16px",
-                    alignItems: "center",
-                    padding: "12px 0",
-                    borderTop: "1px solid var(--rule)",
-                  }}
-                >
-                  <div style={{ minWidth: "0" }}>
-                    <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{l.when}</span>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{l.actor}</span>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text)" }}>{l.action}</span>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--ink)" }}>{l.target}</span>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span
-                      style={{
-                        display: "inline-block",
-                        padding: "2px 8px",
-                        borderRadius: "var(--radius-full)",
-                        border: "1px solid var(--edge)",
-                        font: "400 12px/16px var(--font-mono)",
-                        color: "var(--ink)",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {l.src}
-                    </span>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{l.ip}</span>
-                  </div>
-                </div>
-              </Fragment>
-            ))}
+      <form method="get" action="/audit" className="inline-form" role="search">
+        <select name="group" defaultValue={group} className="input" aria-label="Kind of entry">
+          <option value="">Everything</option>
+          {Object.entries(AUDIT_GROUPS).map(([key, name]) => (
+            <option key={key} value={key}>
+              {name}
+            </option>
+          ))}
+        </select>
+        <input name="q" defaultValue={actor} placeholder="Email or item" className="input" aria-label="Email or item" style={{ flex: "1 1 200px" }} />
+        <Button type="submit" variant="outline">
+          Filter
+        </Button>
+        {group || actor ? <Link href="/audit">Clear</Link> : null}
+      </form>
+
+      <section style={card} aria-labelledby="entries">
+        <h2 id="entries" style={h2}>
+          {before ? "Older entries" : "Latest entries"}
+        </h2>
+        {entries.length === 0 ? (
+          <p style={{ margin: 0, ...muted }}>Nothing matches.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="table table--stack">
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>Who</th>
+                  <th>What</th>
+                  <th>On</th>
+                  <th>From</th>
+                </tr>
+              </thead>
+              <tbody>
+                {entries.map((entry) => (
+                  <Entry key={entry.id} entry={entry} />
+                ))}
+              </tbody>
+            </table>
           </div>
-        </div>
-        <div
-          style={{
-            display: "flex",
-            flexWrap: "wrap",
-            alignItems: "center",
-            justifyContent: "space-between",
-            gap: "12px",
-            paddingTop: "12px",
-            borderTop: "1px solid var(--rule)",
-          }}
-        >
-          <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text-muted)" }}>Showing 12 of 1,284</span>
-          <div style={{ display: "flex", gap: "8px" }}>
-            <Button variant="outline">Previous</Button>
-            <Button variant="outline">Next</Button>
-          </div>
+        )}
+        <div className="inline-form">
+          {before ? <Link href={query({})}>Newest</Link> : null}
+          {more ? <Link href={query({ before: String(entries.at(-1)!.id) })}>Older entries</Link> : null}
         </div>
       </section>
-    </main>
+    </Page>
   );
 }

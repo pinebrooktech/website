@@ -1,5 +1,5 @@
-import { auth } from "@/auth";
-import { isStaff } from "@/lib/access";
+import { can } from "@/lib/access";
+import { currentUser } from "@/lib/session";
 import { DONE_WINDOW_DAYS } from "@/lib/workflow/types";
 import { doneCutoff } from "@/lib/workflow/rows";
 import { realtimeUrl, sealCards } from "@/lib/workflow/live";
@@ -12,10 +12,11 @@ const DAY = 86_400_000;
 export async function POST(request: Request) {
   if (!realtimeUrl) return Response.json({ error: "Realtime is not configured" }, { status: 503 });
 
-  const email = (await auth())?.user?.email;
+  const user = await currentUser();
+  const email = user && !user.blocked && can(user.role, "workflow") ? user.email : null;
   const body = (await request.json().catch(() => null)) as { email?: unknown; cutoff?: unknown } | null;
   // A different person signed in on another tab: the page must reload rather than renew someone else's query.
-  if (!email || !isStaff(email) || body?.email !== email) return Response.json({ error: "Signed out" }, { status: 401 });
+  if (!email || body?.email !== email) return Response.json({ error: "Signed out" }, { status: 401 });
 
   // A renewal has to seal the same query the page started with, so it reuses the page's cutoff, within reason.
   const cutoff = new Date(typeof body?.cutoff === "string" ? body.cutoff : NaN);

@@ -2,7 +2,8 @@
 
 import { AuthError } from "next-auth";
 import { signIn } from "@/auth";
-import { isPreApproved } from "@/lib/access";
+import { isBlocked } from "@/lib/access";
+import { getUser } from "@/lib/iam";
 import { CODE_MINUTES, discardCode, issueCode, normaliseEmail, sendCode } from "@/lib/signin";
 
 export type CodeState = { step: "email" | "code"; email?: string; message?: string; error?: string };
@@ -13,10 +14,10 @@ async function send(email: string): Promise<CodeState> {
     email,
     message: `If ${email} can sign in here, a code is on its way. It works for ${CODE_MINUTES} minutes.`,
   };
-  // Codes only go to addresses that would be let in, and the reply is the same either way,
-  // so the form cannot be used to find out who has access or to fill someone's inbox.
-  if (!isPreApproved(email)) return sent;
+  // Anyone may sign in and starts as a guest. Suspended and blocked addresses get no code, and the
+  // reply is the same either way, so the form does not reveal who has been locked out.
   try {
+    if (isBlocked(email) || (await getUser(email))?.suspended) return sent;
     // Null while the last code is under a minute old, or after this hour's sends: that code still works.
     const code = await issueCode(email);
     if (!code) return sent;
@@ -39,7 +40,7 @@ export async function codeStep(_: CodeState, form: FormData): Promise<CodeState>
   const intent = form.get("intent");
   const email = normaliseEmail(form.get("email"));
   if (intent === "restart") return { step: "email" };
-  if (!email) return { step: "email", error: "Enter your work email address." };
+  if (!email) return { step: "email", error: "Enter your email address." };
   if (intent === "send") return send(email);
 
   const code = String(form.get("code") ?? "").replace(/\s/g, "");

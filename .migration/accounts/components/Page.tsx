@@ -1,0 +1,59 @@
+import type { ReactNode } from "react";
+
+/** The frame every workspace screen sits in: a title with its accent word, an optional lead and actions. */
+export function Page({
+  title,
+  accent,
+  lead,
+  actions,
+  children,
+}: {
+  title: string;
+  accent?: string;
+  lead?: ReactNode;
+  actions?: ReactNode;
+  children?: ReactNode;
+}) {
+  return (
+    <main className="page" data-theme="light">
+      <header className="page-head">
+        <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
+          <h1 className="page-title">
+            {title} {accent ? <span style={{ color: "var(--accent-text)" }}>{accent}</span> : null}
+          </h1>
+          {lead ? <p className="page-lead">{lead}</p> : null}
+        </div>
+        {actions ? <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>{actions}</div> : null}
+      </header>
+      {children}
+    </main>
+  );
+}
+
+/** Shown in place of a screen the person's role does not include. */
+export function Denied({ title, accent }: { title: string; accent?: string }) {
+  return (
+    <Page
+      title={title}
+      accent={accent}
+      lead="Your role does not include this screen. If you need it, ask an admin or email it@pinebrooktechnologies.com."
+    />
+  );
+}
+
+/** A one-line result from a form, carried in the URL after a redirect. */
+export function Flash({ saved, error }: { saved?: string; error?: string }) {
+  if (error)
+    return (
+      <p role="alert" className="notice notice--bad">
+        {error}
+      </p>
+    );
+  if (saved)
+    return (
+      <p role="status" className="notice notice--ok">
+        {saved}
+      </p>
+    );
+  return null;
+}

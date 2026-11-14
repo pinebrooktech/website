@@ -16,6 +16,8 @@ import {
   timeline,
   uptimeRatio,
 } from "@/lib/uptime/view";
+import { Denied } from "@/components/Page";
+import { pageAccess } from "@/lib/session";
 import { checkNow, createMonitor, deleteMonitor, postUpdate, setPaused } from "./actions";
 
 export const metadata = { title: "Uptime monitor" };
@@ -46,6 +48,7 @@ const rowAction = { padding: "0 8px" } as const;
 
 export default async function UptimePage({ searchParams }: { searchParams: Promise<{ show?: string; error?: string }> }) {
   const { show = "all", error } = await searchParams;
+  if (!(await pageAccess("uptime", "/uptime")).allowed) return <Denied title="Uptime" accent="monitor." />;
   const { monitors, incidents } = await readSnapshot();
 
   const active = monitors.filter(({ config }) => !config.paused);

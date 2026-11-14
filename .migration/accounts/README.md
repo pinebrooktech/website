@@ -24,9 +24,8 @@ npm run dev
 | `RESEND_API_KEY` | Resend API key that sends sign-in codes |
 | `MAIL_FROM` | Sender, on a domain verified in Resend |
 | `AUTH_SECRET` | Session signing key (`npx auth secret`). Changing it signs everyone out |
-| `ACCESS_BLOCKED_EMAILS` | Addresses locked out at once, whatever their domain |
-| `ACCESS_ALLOWED_DOMAINS` | Other email domains that enter without approval |
-| `ACCESS_ALLOWED_EMAILS` | Individual addresses that enter without approval |
+| `ADMIN_EMAILS` | Addresses that are always admins. Set at least one |
+| `ACCESS_BLOCKED_EMAILS` | Addresses locked out at once, whatever their role |
 | `DATABASE_URL` | Neon Postgres, pooled connection string |
 | `CRON_SECRET` | Bearer token the scheduler sends to `/api/cron/ping` |
 | `ALERT_WEBHOOK_URL` | Optional. Gets a JSON POST when an incident opens or resolves |
@@ -35,29 +34,54 @@ npm run dev
 ## Sign-in
 
 - **Emailed code, the only method:** a six-digit code sent to the address (`lib/signin.ts`). It works
-  once, for 10 minutes and 5 tries. Codes only go to addresses that would be let in,
-  and the form answers the same either way. Needs `RESEND_API_KEY` and a sending
+  once, for 10 minutes and 5 tries. Anyone may sign in; suspended and blocked addresses get
+  no code, and the form answers the same either way. Needs `RESEND_API_KEY` and a sending
   domain verified in Resend for `MAIL_FROM`. Without the key, production says sign-in is
   not set up, and development prints codes to the server log.
 - **Sessions** last 400 days, the most a browser keeps a cookie. They end at sign-out,
-  when `AUTH_SECRET` changes, or at once for an address in `ACCESS_BLOCKED_EMAILS`.
+  when `AUTH_SECRET` changes, or at once when an admin suspends the person or the address is in
+  `ACCESS_BLOCKED_EMAILS`.
 
 Sign-in help goes to it@pinebrooktechnologies.com.
 
-## Access
+## Access (IAM)
 
-`proxy.ts` runs the check in `auth.ts` on every request:
+Roles live in the `iam_users` table and are checked on every page and server action
+(`lib/access.ts` for what each role may do, `lib/session.ts` for the checks), so a change
+applies on the person's next click. `proxy.ts` only decides signed in or not: `/status` is
+public and everything else needs a session.
 
-- `/status` is public.
-- Signed out: everything else goes to `/signin`.
-- Signed in as a `pinebrooktechnologies.com` address, or one on an allow list: the workspace.
-- Codes are only sent to those addresses, so nobody else can sign in.
+| Role | Sees |
+| --- | --- |
+| Guest (default) | Home with the customer-facing service status, and their account |
+| Client | Their organisation, the people from it with access, and the service status |
+| Employee | Workflow, Uptime, Organisations (read only) |
+| Admin | Everything employees see, plus People and access, editing organisations, and the Audit log |
+
+- **Starting role:** `ADMIN_EMAILS` are admins, `pinebrooktechnologies.com` addresses
+  start as employees, addresses on an organisation's email domain start as its clients,
+  and everyone else starts as a guest.
+- **People and access** (`/members`, admins): change roles and organisations, suspend,
+  reinstate, remove, or add someone with a role before they first sign in. Admins cannot
+  demote or suspend themselves, `ADMIN_EMAILS` accounts cannot be changed from the app,
+  and the last admin cannot be removed.
+- **Organisations** (`/organisations`): admins add and edit them. Adding one with an email
+  domain turns guests already signed in from that domain into its clients. Removing one
+  makes its clients guests again.
+
+## Audit log
+
+`/audit` (admins) lists every sign-in, sign-out, refused code, account creation, role,
+organisation and suspension change, workflow and uptime change, and every refused page or
+action, with the person, their role at the time, the target, the details and the IP
+address. Filter by kind or by email, page back through older entries, or download the
+filtered list as CSV (`/api/audit/export`, which is itself logged). Entries live in the
+`audit_log` table and are kept 400 days.
 
 ## Delivery workflow
 
 `/workflow` is a shared board with Backlog, To Do, In Progress and Done columns. Only
-`pinebrooktechnologies.com` accounts can see or change it, including anyone added
-through `ACCESS_ALLOWED_EMAILS` from another domain.
+employees and admins can see or change it.
 
 - **Cards:** title, description, assignees, author and an optional source link. New
   and imported cards land at the end of To Do. The signed-in person is the author.
@@ -123,7 +147,7 @@ safe to run again: it reuses what exists and never rotates `AUTH_SECRET` or
 
 Optional inputs: `VERCEL_TEAM_ID` for a team account, `NEON_ORG_ID` if your Neon
 account belongs to an organisation, `DATABASE_URL` instead of `NEON_API_KEY`, and
-`ALERT_WEBHOOK_URL`, `UPTIME_TIMEZONE`, `ACCESS_ALLOWED_EMAILS` to pass through.
+`ALERT_WEBHOOK_URL`, `UPTIME_TIMEZONE`, `ADMIN_EMAILS`, `ACCESS_BLOCKED_EMAILS` to pass through.
 
 Functions run in Singapore (`sin1` in `vercel.json`) and the Neon database is
 created in `aws-ap-southeast-1` next to them. Set `NEON_REGION` and change
@@ -155,7 +179,7 @@ neon deploy --env .env.local
 ## Tests
 
 `npm run e2e` runs the built app end to end against a real Postgres: sign-in with
-codes caught at a stand-in Resend endpoint (`RESEND_API_URL`), the access rules, the dashboard, the workflow board, the
+codes caught at a stand-in Resend endpoint (`RESEND_API_URL`), the roles and what each one sees, the audit log, the dashboard, the workflow board, the
 uptime cron and incidents, the status page, phone widths and sign-out.
 
 ```bash
@@ -183,9 +207,10 @@ build and this suite on every push (`.github/workflows/ci.yml`).
 
 - `app/tokens.css`: PineBrook design tokens. `data-theme="light"` or `"dark"` on a
   container picks the theme.
-- `components/`: `Button`, `SectionHeading`, `Stat` from the design system, shared panel styles in `parts.tsx`, and the workspace `Sidebar`.
+- `components/`: `Button` and `SectionHeading` from the design system, the `Page` frame, shared panel styles in `parts.tsx`, and the workspace `Sidebar`, which shows only what the role allows.
 - `app/(workspace)/`: screens inside the sidebar shell.
-- `app/(standalone)/`: sign-in, access check, public status page, customer portal.
+- `app/(standalone)/`: sign-in and the public status page.
 
-Home, Workflow, Uptime and the status page show live data. The other screens still
-show the design's sample data.
+Every screen reads and writes the Postgres database in `DATABASE_URL`; there is no sample
+data. Tables are created on first use, so pointing `DATABASE_URL` at the live Neon
+database is all it takes.
