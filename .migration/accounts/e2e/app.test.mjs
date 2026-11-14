@@ -18,6 +18,7 @@ const DATABASE_URL = process.env.E2E_DATABASE_URL;
 const CRON_SECRET = randomBytes(12).toString("hex");
 
 const ACCOUNTS = {
+  // Admin through ADMIN_EMAILS. The colleague is an employee because of the domain.
   staff: { email: "priya@pinebrooktechnologies.com" },
   colleague: { email: "rahul@pinebrooktechnologies.com" },
   blocked: { email: "former@pinebrooktechnologies.com" },
@@ -135,7 +136,7 @@ before(async () => {
 
   db = new pg.Pool({ connectionString: DATABASE_URL });
   await db.query(
-    "drop table if exists uptime_events, uptime_incidents, uptime_checks, uptime_days, uptime_monitors, workflow_cards, signin_codes cascade",
+    "drop table if exists uptime_events, uptime_incidents, uptime_checks, uptime_days, uptime_monitors, workflow_cards, signin_codes, audit_log, iam_users, organisations cascade",
   );
 
   target = await startTarget();
@@ -143,8 +144,7 @@ before(async () => {
     NODE_ENV: "production",
     DATABASE_URL,
     AUTH_SECRET: randomBytes(32).toString("base64"),
-    ACCESS_ALLOWED_DOMAINS: "",
-    ACCESS_ALLOWED_EMAILS: ACCOUNTS.partner.email,
+    ADMIN_EMAILS: ACCOUNTS.staff.email,
     ACCESS_BLOCKED_EMAILS: ACCOUNTS.blocked.email,
     CRON_SECRET,
     ALERT_WEBHOOK_URL: `${target.url}/hook`,
@@ -176,9 +176,9 @@ test("signed-out visitors reach only sign-in and the status page", async () => {
   assert.equal((await runCron("wrong")).status, 401);
 });
 
-test("addresses that cannot get in are never sent a code", async () => {
+test("blocked addresses are never sent a code", async () => {
   const page = await browser.newPage();
-  for (const account of [ACCOUNTS.outsider, ACCOUNTS.blocked]) {
+  for (const account of [ACCOUNTS.blocked]) {
     const sentBefore = mail.length;
     await page.goto(`${base}/signin`);
     await page.fill("input[name=email]", account.email);
@@ -248,6 +248,9 @@ test("staff land on the dashboard with a session that lasts 400 days", async () 
   assert.match(await text(page.locator("h1")), /^[A-Z][a-z]+day, \d{1,2} [A-Z][a-z]+\.$/);
   assert.match(await text(page.locator("section", { hasText: "Your work" })), /No open cards are assigned to Priya/);
   assert.equal(await page.locator('nav a[href="/workflow"]').count(), 1);
+  assert.equal(await page.locator('nav a[href="/members"]').count(), 1);
+  assert.equal(await page.locator('nav a[href="/audit"]').count(), 1);
+  assert.match(await text(page.locator("nav")), /Admin PineBrook Technologies/i);
   await page.context().close();
 });
 
@@ -308,6 +311,16 @@ test("a colleague sees the same board", async () => {
   ]);
   await page.goto(`${base}/home`);
   assert.match(await text(page.locator("main > section").first()), /Your cards 1 1 in progress/i);
+
+  // An employee, not an admin.
+  assert.match(await text(page.locator("nav")), /Employee/i);
+  assert.equal(await page.locator('nav a[href="/members"]').count(), 0);
+  assert.equal(await page.locator('nav a[href="/audit"]').count(), 0);
+  await page.goto(`${base}/audit`);
+  assert.match(await text(page.locator("main")), /Your role does not include this screen/);
+  await page.goto(`${base}/organisations`);
+  assert.equal(await page.getByRole("button", { name: "Add Organisation" }).count(), 0);
+  assert.equal((await page.request.get(`${base}/api/audit/export`)).status(), 403);
   await page.context().close();
 });
 
@@ -349,20 +362,153 @@ test("uptime checks open and resolve incidents on the dashboard and status page"
   await page.context().close();
 });
 
-test("an allow-listed partner gets the workspace but not the workflow", async () => {
-  const page = await signIn(ACCOUNTS.partner);
+test("a new address signs in as a guest and sees only the service status", async () => {
+  const page = await signIn(ACCOUNTS.outsider);
   assert.equal(new URL(page.url()).pathname, "/home");
-  assert.equal(await page.locator('nav a[href="/workflow"]').count(), 0);
-  assert.equal(await page.locator("section", { hasText: "Your work" }).count(), 0);
-  await page.goto(`${base}/workflow`);
-  assert.match(await text(page.locator("main")), /open to pinebrooktechnologies\.com accounts only/);
+  assert.match(await text(page.locator("main")), /You are signed in as a guest/);
+  assert.match(await text(page.locator("nav")), /Guest/i);
+  for (const path of ["/workflow", "/uptime", "/organisations", "/members", "/audit"]) {
+    assert.equal(await page.locator(`nav a[href="${path}"]`).count(), 0, `guest sees ${path} in the menu`);
+    await page.goto(`${base}${path}`);
+    assert.match(await text(page.locator("main")), /Your role does not include this screen/, `guest reached ${path}`);
+  }
+  const { rows } = await db.query("select role from iam_users where email = $1", [ACCOUNTS.outsider.email]);
+  assert.equal(rows[0].role, "guest");
   await page.context().close();
+});
+
+test("an admin adds organisations, and people from their domains become clients", async () => {
+  const admin = await signIn(ACCOUNTS.staff);
+  await admin.goto(`${base}/home`);
+  assert.match(await text(admin.locator("section", { hasText: "Needs attention" })), /1 guest is waiting for access/);
+
+  await admin.goto(`${base}/organisations`);
+  const add = admin.locator("section", { hasText: "Add an organisation" });
+  await add.locator("input[name=name]").fill("Doon Valley Retail");
+  await add.locator("input[name=domain]").fill("doonretail.example");
+  await add.locator("input[name=contact]").fill(ACCOUNTS.colleague.email);
+  await admin.getByRole("button", { name: "Add Organisation" }).click();
+  assert.match(await text(admin.locator("p[role=status]")), /Added Doon Valley Retail\. 1 guest from doonretail\.example became clients/);
+
+  await add.locator("input[name=name]").fill("Partner Co");
+  await add.locator("input[name=domain]").fill("partner.example");
+  await admin.getByRole("button", { name: "Add Organisation" }).click();
+  await admin.locator("p[role=status]").filter({ hasText: "Added Partner Co." }).waitFor();
+
+  await add.locator("input[name=name]").fill("Taken");
+  await add.locator("input[name=domain]").fill("doonretail.example");
+  await admin.getByRole("button", { name: "Add Organisation" }).click();
+  assert.match(await text(admin.locator("p[role=alert]")), /already belongs to Doon Valley Retail/);
+  await admin.context().close();
+
+  // Linked while they were away: their next page shows the organisation.
+  const outsider = await signIn(ACCOUNTS.outsider);
+  assert.match(await text(outsider.locator("nav")), /Client Doon Valley Retail/i);
+  const main = await text(outsider.locator("main"));
+  assert.match(main, /Doon Valley Retail/);
+  assert.match(main, /People with access .*ananya@doonretail\.example/);
+  assert.doesNotMatch(main, /Partner Co/);
+  await outsider.goto(`${base}/organisations`);
+  assert.match(await text(outsider.locator("main")), /Your role does not include this screen/);
+  await outsider.context().close();
+
+  // Signing in for the first time from a known domain makes a client straight away.
+  const partner = await signIn(ACCOUNTS.partner);
+  assert.match(await text(partner.locator("nav")), /Client Partner Co/i);
+  await partner.context().close();
+});
+
+test("an admin changes roles and suspends people", async () => {
+  const admin = await signIn(ACCOUNTS.staff);
+  await admin.goto(`${base}/members`);
+  // Fixed through ADMIN_EMAILS: no role form for that row.
+  assert.match(await text(admin.locator(`tr[data-email="${ACCOUNTS.staff.email}"]`)), /Admin · ADMIN_EMAILS/);
+
+  const partnerRow = admin.locator(`tr[data-email="${ACCOUNTS.partner.email}"]`);
+  await partnerRow.locator("select[name=role]").selectOption("employee");
+  await partnerRow.getByRole("button", { name: "Save" }).click();
+  assert.match(await text(admin.locator("p[role=status]")), /guest@partner\.example is now employee/);
+  const { rows } = await db.query("select role, organisation_id from iam_users where email = $1", [ACCOUNTS.partner.email]);
+  assert.deepEqual(rows[0], { role: "employee", organisation_id: null });
+
+  // The partner, already signed in elsewhere, gets the workflow on the next click.
+  const partner = await signIn(ACCOUNTS.partner);
+  assert.equal(await partner.locator('nav a[href="/workflow"]').count(), 1);
+
+  await admin.locator(`tr[data-email="${ACCOUNTS.partner.email}"]`).getByRole("button", { name: "Suspend" }).click();
+  await admin.locator("p[role=status]").filter({ hasText: "is suspended" }).waitFor();
+  await partner.reload();
+  assert.match(await text(partner.locator("main")), /can no longer use PineBrook Accounts/);
+  assert.equal(await partner.locator("nav").count(), 0);
+
+  // A suspended address gets no new code.
+  const sentBefore = mail.length;
+  const fresh = await browser.newPage();
+  await fresh.goto(`${base}/signin`);
+  await fresh.fill("input[name=email]", ACCOUNTS.partner.email);
+  await fresh.getByRole("button", { name: "Email Me a Code" }).click();
+  await fresh.getByRole("status").filter({ hasText: "can sign in here" }).waitFor();
+  assert.equal(mail.length, sentBefore);
+  await fresh.close();
+
+  await admin.locator(`tr[data-email="${ACCOUNTS.partner.email}"]`).getByRole("button", { name: "Reinstate" }).click();
+  await admin.locator("p[role=status]").filter({ hasText: "can sign in again" }).waitFor();
+  await partner.reload();
+  assert.equal(await partner.locator('nav a[href="/workflow"]').count(), 1);
+  await partner.context().close();
+
+  // Someone added ahead of their first sign-in gets the role they were given.
+  const add = admin.locator("section", { hasText: "Add someone before they sign in" });
+  await add.locator("input[name=email]").fill("new.admin@elsewhere.example");
+  await add.locator("select[name=role]").selectOption("admin");
+  await admin.getByRole("button", { name: "Add Person" }).click();
+  await admin.locator("p[role=status]").filter({ hasText: "Added new.admin@elsewhere.example as admin" }).waitFor();
+  await admin.context().close();
+});
+
+test("the audit log records who did what, for admins only", async () => {
+  const admin = await signIn(ACCOUNTS.staff);
+  await admin.goto(`${base}/audit`);
+  const log = await text(admin.locator("table"));
+  for (const action of [
+    "auth.signin",
+    "iam.user_created",
+    "org.created",
+    "iam.role_changed",
+    "iam.suspended",
+    "iam.reinstated",
+    "workflow.card_created",
+    "workflow.card_moved",
+    "uptime.monitor_created",
+    "access.denied",
+  ]) {
+    assert.ok(log.includes(action), `${action} is not in the audit log`);
+  }
+
+  await admin.locator("select[name=group]").selectOption("iam");
+  await admin.getByRole("button", { name: "Filter" }).click();
+  await admin.waitForURL(/group=iam/);
+  const actions = await admin.locator("tbody tr td:nth-child(3) div:last-child").allInnerTexts();
+  assert.ok(actions.length > 0 && actions.every((action) => action.startsWith("iam.")), `filtered: ${actions}`);
+
+  const { rows } = await db.query(
+    "select actor_email, actor_role, detail from audit_log where action = 'iam.role_changed' and target = $1 order by id desc limit 1",
+    [ACCOUNTS.partner.email],
+  );
+  assert.deepEqual(rows[0], { actor_email: ACCOUNTS.staff.email, actor_role: "admin", detail: { from: "client", to: "employee" } });
+
+  const csv = await admin.request.get(`${base}/api/audit/export?group=org`);
+  assert.equal(csv.status(), 200);
+  const lines = (await csv.text()).trim().split("\n");
+  assert.equal(lines[0], "id,at,actor_email,actor_role,action,target,detail,ip");
+  assert.ok(lines.slice(1).every((line) => line.includes(",org.")), "export ignored the filter");
+  await admin.context().close();
 });
 
 test("pages fit a phone screen", async () => {
   const page = await signIn(ACCOUNTS.staff);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/home", "/workflow", "/uptime", "/status"]) {
+  for (const path of ["/home", "/workflow", "/uptime", "/organisations", "/members", "/audit", "/account", "/status"]) {
     await page.goto(`${base}${path}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways`);
   }
@@ -379,4 +525,6 @@ test("signing out ends the session", async () => {
   await page.goto(`${base}/home`);
   assert.equal(new URL(page.url()).pathname, "/signin");
   await page.context().close();
+  const { rows } = await db.query("select count(*)::int as n from audit_log where action = 'auth.signout' and actor_email = $1", [ACCOUNTS.staff.email]);
+  assert.ok(rows[0].n >= 1, "sign-out was not logged");
 });

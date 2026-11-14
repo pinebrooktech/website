@@ -73,8 +73,9 @@ const newId = () =>
     .toUpperCase()}`;
 
 /** Appends cards to the end of To Do, in order. */
-export async function addCards(cards: NewCard[]) {
-  if (!cards.length) return;
+export async function addCards(cards: NewCard[]): Promise<string[]> {
+  if (!cards.length) return [];
+  const added: string[] = [];
   await transaction(async (client) => {
     await lock(client);
     const {
@@ -101,9 +102,11 @@ export async function addCards(cards: NewCard[]) {
       );
       // An id already taken by an older card leaves its row out; those rows go round again with new ids.
       const inserted = new Set(rows.map((row) => row.id));
+      added.push(...batch.filter((card) => inserted.has(card.id)).map((card) => card.id));
       pending = batch.filter((card) => !inserted.has(card.id));
     }
   });
+  return added;
 }
 
 /** Moves a card into a column, before another card or at the end. */

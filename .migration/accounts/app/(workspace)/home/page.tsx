@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { auth } from "@/auth";
+import { ClientHome, GuestHome } from "./Outside";
 import { COLUMN_DOT, Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
-import { isStaff } from "@/lib/access";
-import { configured } from "@/lib/db";
+import { can } from "@/lib/access";
+import { listUsers } from "@/lib/iam";
+import { currentUser } from "@/lib/session";
 import { readSnapshot } from "@/lib/uptime/engine";
 import { inSentence, incidentTitle, startedLabel, stateOf } from "@/lib/uptime/view";
 import { listCards, recentCards } from "@/lib/workflow/cards";
@@ -53,24 +54,27 @@ function Stat({ href, title, value, note }: { href: string; title: string; value
 }
 
 export default async function HomePage() {
-  const user = (await auth())?.user;
-  const name = user?.name || user?.email?.split("@")[0] || "there";
-  const email = user?.email ?? "";
-  const staff = isStaff(email);
+  const user = (await currentUser())!;
+  const name = user.name || user.email.split("@")[0];
+  const email = user.email;
+  const staff = can(user.role, "workflow");
+  const admin = can(user.role, "members");
   const first = name.split(/\s+/)[0];
 
   const header = (
     <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-        <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>PineBrook Technologies</span>
+        <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{user.role === "client" && user.organisationName ? user.organisationName : "PineBrook Technologies"}</span>
         <h1 style={{ margin: 0, font: "var(--text-h3)", color: "var(--ink)" }}>
           {today().weekday}, <span style={{ color: "var(--accent-text)" }}>{today().date}.</span>
         </h1>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-        <Link href="/uptime" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
-          Uptime
-        </Link>
+        {staff ? (
+          <Link href="/uptime" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+            Uptime
+          </Link>
+        ) : null}
         {staff ? (
           <Link href="/workflow" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
             Open Workflow
@@ -99,19 +103,16 @@ export default async function HomePage() {
     </main>
   );
 
-  if (!configured) {
-    return shell(
-      <p style={{ ...cardSelected, margin: 0, ...muted, color: "var(--ink)" }}>
-        No database is connected. Set DATABASE_URL to show live data here.
-      </p>,
-    );
-  }
+  if (user.role === "guest") return shell(<GuestHome name={first} />);
+  if (user.role === "client") return shell(<ClientHome user={user} />);
 
-  const [uptime, board, activity] = await Promise.all([
+  const [uptime, board, activity, people] = await Promise.all([
     readSnapshot(),
     staff ? listCards() : Promise.resolve(null),
     staff ? recentCards() : Promise.resolve([]),
+    admin ? listUsers() : Promise.resolve([]),
   ]);
+  const waiting = people.filter((person) => person.role === "guest" && !person.suspended);
 
   const active = uptime.monitors.filter(({ config }) => !config.paused);
   const upCount = active.filter(({ data }) => data.status === "up").length;
@@ -125,6 +126,20 @@ export default async function HomePage() {
   const doneCount = cards.filter((entry) => entry.col === "done").length;
 
   const attention = [
+    ...(waiting.length
+      ? [
+          {
+            key: "guests",
+            title: `${waiting.length} ${waiting.length === 1 ? "guest is" : "guests are"} waiting for access`,
+            note: waiting
+              .slice(0, 3)
+              .map((person) => person.email)
+              .join(", "),
+            href: "/members",
+            action: "Review",
+          },
+        ]
+      : []),
     ...open.map((incident) => ({
       key: incident.id,
       title: incidentTitle(incident),
