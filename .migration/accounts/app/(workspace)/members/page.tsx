@@ -1,583 +1,176 @@
-import { Fragment } from "react";
-import Link from "next/link";
 import { Button } from "@/components/Button";
+import { Denied, Flash, Page } from "@/components/Page";
+import { card, h2, muted } from "@/components/parts";
+import { ROLES, ROLE_NAME, ROLE_NOTE, STAFF_DOMAIN } from "@/lib/access";
+import { listOrganisations, listUsers, type Organisation, type User } from "@/lib/iam";
+import { pageAccess } from "@/lib/session";
+import { addPerson, changeAccess, removePerson, setSuspended } from "./actions";
 
-export const metadata = { title: "Members and access requests" };
+export const metadata = { title: "People and access" };
+export const dynamic = "force-dynamic";
 
-const requests = [
-  {
-    name: "Ananya Rawat",
-    email: "ananya@doonretail.example",
-    match: "Doon Valley Retail",
-    role: "Customer viewer",
-    left: "51 h",
-    tone: "var(--ink)",
-  },
-  {
-    name: "Karan Joshi",
-    email: "karan.j@doonretail.example",
-    match: "Doon Valley Retail",
-    role: "Customer viewer",
-    left: "9 h",
-    tone: "var(--danger)",
-  },
-  {
-    name: "Sara Thomas",
-    email: "sara@auditpartners.example",
-    match: "No organisation",
-    role: "Guest, Accounts Core",
-    left: "66 h",
-    tone: "var(--ink)",
-  },
-];
+const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const when = (date: Date | null) =>
+  date ? new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date) : "Never";
 
-const people = [
-  {
-    av: "PN",
-    name: "Priya Negi",
-    email: "priya@pinebrook.example",
-    type: "Internal",
-    role: "Admin",
-    scope: "Organisation",
-    cal: {
-      text: "Synced",
-      bg: "var(--white)",
-      fg: "var(--link)",
-      bd: "var(--edge)",
-    },
-    last: "Now",
-  },
-  {
-    av: "MS",
-    name: "Mohit Semwal",
-    email: "mohit@pinebrook.example",
-    type: "Internal",
-    role: "Project lead",
-    scope: "Accounts Core, Farm Ledger",
-    cal: {
-      text: "Synced",
-      bg: "var(--white)",
-      fg: "var(--link)",
-      bd: "var(--edge)",
-    },
-    last: "12 min ago",
-  },
-  {
-    av: "AK",
-    name: "Aditi Kandpal",
-    email: "aditi@pinebrook.example",
-    type: "Internal",
-    role: "Member",
-    scope: "Accounts Core, Billing Revamp",
-    cal: {
-      text: "Synced",
-      bg: "var(--white)",
-      fg: "var(--link)",
-      bd: "var(--edge)",
-    },
-    last: "Tue",
-  },
-  {
-    av: "RB",
-    name: "Rahul Bhatt",
-    email: "rahul@pinebrook.example",
-    type: "Internal",
-    role: "Member",
-    scope: "Accounts Core, Warehouse Sync",
-    cal: {
-      text: "Not connected",
-      bg: "transparent",
-      fg: "var(--text-muted)",
-      bd: "var(--edge)",
-    },
-    last: "1 h ago",
-  },
-  {
-    av: "RB",
-    name: "Rohit Bisht",
-    email: "rohit@doonretail.example",
-    type: "Customer",
-    role: "Organisation admin",
-    scope: "Doon Valley Retail portal",
-    cal: {
-      text: "Not used",
-      bg: "transparent",
-      fg: "var(--text-muted)",
-      bd: "var(--edge)",
-    },
-    last: "Yesterday",
-  },
-  {
-    av: "MC",
-    name: "Meera Chauhan",
-    email: "meera@garhwallogistics.example",
-    type: "Customer",
-    role: "Organisation admin",
-    scope: "Garhwal Logistics portal",
-    cal: {
-      text: "Not used",
-      bg: "transparent",
-      fg: "var(--text-muted)",
-      bd: "var(--edge)",
-    },
-    last: "Mon",
-  },
-  {
-    av: "NP",
-    name: "Neha Pant",
-    email: "neha@gstadvisors.example",
-    type: "Guest",
-    role: "Guest",
-    scope: "Accounts Core, to 30 Nov",
-    cal: {
-      text: "Not used",
-      bg: "transparent",
-      fg: "var(--text-muted)",
-      bd: "var(--edge)",
-    },
-    last: "3 Nov",
-  },
-];
-
-export default function MembersPage() {
+function RoleFields({ user, organisations }: { user?: User; organisations: Organisation[] }) {
   return (
-    <main
-      data-theme="light"
-      style={{
-        flex: "999 1 560px",
-        minWidth: "0",
-        boxSizing: "border-box",
-        padding: "32px",
-        background: "var(--surface)",
-        color: "var(--text)",
-        display: "flex",
-        flexDirection: "column",
-        gap: "24px",
-      }}
+    <>
+      <select name="role" defaultValue={user?.role ?? "guest"} className="input" aria-label="Role">
+        {ROLES.map((role) => (
+          <option key={role} value={role}>
+            {ROLE_NAME[role]}
+          </option>
+        ))}
+      </select>
+      <select name="organisation" defaultValue={user?.organisationId ?? ""} className="input" aria-label="Organisation, for clients">
+        <option value="">No organisation</option>
+        {organisations.map((organisation) => (
+          <option key={organisation.id} value={organisation.id}>
+            {organisation.name}
+          </option>
+        ))}
+      </select>
+    </>
+  );
+}
+
+function Person({ user, me, organisations }: { user: User; me: string; organisations: Organisation[] }) {
+  const locked = user.fixed;
+  return (
+    <tr data-email={user.email}>
+      <td data-label="Person">
+        <div style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>
+          {user.name} {user.email === me ? <span className="badge">You</span> : null}
+        </div>
+        <div style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{user.email}</div>
+      </td>
+      <td data-label="Access">
+        {locked ? (
+          <span className="badge badge--admin">Admin · ADMIN_EMAILS</span>
+        ) : (
+          <form action={changeAccess} className="inline-form">
+            <input type="hidden" name="email" value={user.email} />
+            <RoleFields user={user} organisations={organisations} />
+            <Button type="submit" variant="outline">
+              Save
+            </Button>
+          </form>
+        )}
+      </td>
+      <td data-label="Status">
+        {user.suspended ? <span className="badge badge--bad">Suspended</span> : <span className="badge">Active</span>}
+      </td>
+      <td data-label="Last seen" style={{ whiteSpace: "nowrap" }}>
+        {when(user.lastSeenAt)}
+      </td>
+      <td>
+        {locked || user.email === me ? null : (
+          <div className="inline-form">
+            <form action={setSuspended}>
+              <input type="hidden" name="email" value={user.email} />
+              <input type="hidden" name="suspend" value={String(!user.suspended)} />
+              <Button type="submit" variant="ghost" style={{ padding: 0 }}>
+                {user.suspended ? "Reinstate" : "Suspend"}
+              </Button>
+            </form>
+            <form action={removePerson}>
+              <input type="hidden" name="email" value={user.email} />
+              <Button type="submit" variant="ghost" style={{ padding: 0 }}>
+                Remove
+              </Button>
+            </form>
+          </div>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+export default async function MembersPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+  const { user, allowed } = await pageAccess("members", "/members");
+  if (!allowed) return <Denied title="People and" accent="access." />;
+  const { saved, error } = await searchParams;
+  const [people, organisations] = await Promise.all([listUsers(), listOrganisations()]);
+  const waiting = people.filter((person) => person.role === "guest" && !person.suspended).length;
+
+  return (
+    <Page
+      title="People and"
+      accent="access."
+      lead={`Everyone starts as a guest the first time they sign in, except ${STAFF_DOMAIN} addresses, which start as employees, and addresses on an organisation's domain, which start as its clients. Changes apply on the person's next click.`}
     >
-      <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: "16px" }}>
-        <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: "0" }}>
-          <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>Admin</span>
-          <h1 style={{ margin: "0", font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>
-            Members
-            <span style={{ color: "var(--accent-text)" }}>.</span>
-          </h1>
-        </div>
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px" }}>
-          <Button variant="outline">Invite Guest</Button>
-          <Button variant="primary">Add Member</Button>
-        </div>
-      </header>
-      <section
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "16px",
-          padding: "24px",
-          background: "var(--surface-raised)",
-          border: "1.5px solid var(--primary)",
-          borderRadius: "var(--radius-2xl)",
-        }}
-      >
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-          <h2 style={{ margin: "0", font: "600 20px/27.5px var(--font-display)", color: "var(--ink)" }}>Access requests</h2>
-          <Link href="/security" style={{ font: "500 14px/20px var(--font-sans)" }}>
-            Sign-up policy
-          </Link>
-        </div>
-        <div style={{ overflowX: "auto" }}>
-          <div style={{ minWidth: "900px", display: "flex", flexDirection: "column" }}>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1.1fr) 210px 90px 230px",
-                gap: "16px",
-                padding: "8px 0",
-              }}
-            >
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Person
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Organisation
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Role on approval
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Expires
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              />
-            </div>
-            {requests.map((r, index) => (
-              <Fragment key={index}>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "minmax(0, 1.3fr) minmax(0, 1.1fr) 210px 90px 230px",
-                    gap: "16px",
-                    alignItems: "center",
-                    padding: "12px 0",
-                    borderTop: "1px solid var(--rule)",
-                  }}
-                >
-                  <div style={{ minWidth: "0" }}>
-                    <div style={{ display: "flex", flexDirection: "column" }}>
-                      <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{r.name}</span>
-                      <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{r.email}</span>
-                    </div>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text)" }}>{r.match}</span>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <select
-                      aria-label="Role on approval"
-                      style={{
-                        minHeight: "44px",
-                        boxSizing: "border-box",
-                        padding: "0 12px",
-                        background: "var(--surface)",
-                        border: "1px solid var(--edge)",
-                        borderRadius: "var(--radius-xl)",
-                        font: "400 14px/20px var(--font-sans)",
-                        color: "var(--ink)",
-                        width: "100%",
-                      }}
-                    >
-                      <option>{r.role}</option>
-                    </select>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span style={{ font: "500 13px/20px var(--font-mono)", color: r.tone, whiteSpace: "nowrap" }}>{r.left}</span>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <div style={{ display: "flex", justifyContent: "flex-end", gap: "8px" }}>
-                      <Button variant="outline">Decline</Button>
-                      <Button variant="primary">Approve</Button>
-                    </div>
-                  </div>
-                </div>
-              </Fragment>
-            ))}
-          </div>
+      <Flash saved={saved} error={error} />
+
+      <section style={card} aria-labelledby="people">
+        <h2 id="people" style={h2}>
+          {people.length} {people.length === 1 ? "person" : "people"}
+          {waiting ? <span style={{ ...muted, marginLeft: 12 }}>{waiting} waiting as guests</span> : null}
+        </h2>
+        <div className="table-wrap">
+          <table className="table table--stack">
+            <thead>
+              <tr>
+                <th>Person</th>
+                <th>Role and organisation</th>
+                <th>Status</th>
+                <th>Last seen</th>
+                <th>
+                  <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clipPath: "inset(50%)" }}>Actions</span>
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {people.map((person) => (
+                <Person key={person.email} user={person} me={user!.email} organisations={organisations} />
+              ))}
+            </tbody>
+          </table>
         </div>
       </section>
-      <section
-        style={{
-          display: "flex",
-          flexDirection: "column",
-          gap: "16px",
-          padding: "24px",
-          background: "var(--surface-raised)",
-          border: "1px solid var(--edge)",
-          borderRadius: "var(--radius-2xl)",
-        }}
-      >
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "12px" }}>
-          <h2 style={{ margin: "0", font: "600 20px/27.5px var(--font-display)", color: "var(--ink)" }}>People</h2>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
-            <label
-              style={{
-                flex: "1 1 260px",
-                maxWidth: "360px",
-                display: "flex",
-                alignItems: "center",
-                gap: "8px",
-                minHeight: "44px",
-                boxSizing: "border-box",
-                padding: "0 12px",
-                background: "var(--surface-raised)",
-                border: "1px solid var(--edge)",
-                borderRadius: "var(--radius-xl)",
-              }}
-            >
-              <svg
-                aria-hidden
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                style={{ color: "var(--text-muted)" }}
-              >
-                <path d="M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M21 21l-4.3-4.3" />
-              </svg>
-              <input
-                type="search"
-                aria-label="Search people"
-                placeholder="Search people"
-                style={{
-                  flexGrow: 1,
-                  minWidth: "0",
-                  border: "0",
-                  outline: "0",
-                  background: "transparent",
-                  font: "400 14px/20px var(--font-sans)",
-                  color: "var(--ink)",
-                }}
-              />
+
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
+        <section style={{ ...card, flex: "999 1 420px", minWidth: 0 }} aria-labelledby="add">
+          <h2 id="add" style={h2}>
+            Add someone before they sign in
+          </h2>
+          <form action={addPerson} className="form-grid">
+            <label className="form-field">
+              Email
+              <input name="email" type="email" required className="input" autoComplete="off" />
             </label>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px" }}>
-              <button
-                type="button"
-                aria-pressed="true"
-                style={{
-                  minHeight: "44px",
-                  padding: "0 16px",
-                  border: "1px solid var(--primary)",
-                  borderRadius: "var(--radius-full)",
-                  background: "var(--primary)",
-                  font: "500 14px/20px var(--font-sans)",
-                  color: "var(--white)",
-                  cursor: "pointer",
-                }}
-              >
-                All
-              </button>
-              <button
-                type="button"
-                aria-pressed="false"
-                style={{
-                  minHeight: "44px",
-                  padding: "0 16px",
-                  border: "1px solid var(--edge)",
-                  borderRadius: "var(--radius-full)",
-                  background: "var(--surface-raised)",
-                  font: "500 14px/20px var(--font-sans)",
-                  color: "var(--ink)",
-                  cursor: "pointer",
-                }}
-              >
-                Internal team
-              </button>
-              <button
-                type="button"
-                aria-pressed="false"
-                style={{
-                  minHeight: "44px",
-                  padding: "0 16px",
-                  border: "1px solid var(--edge)",
-                  borderRadius: "var(--radius-full)",
-                  background: "var(--surface-raised)",
-                  font: "500 14px/20px var(--font-sans)",
-                  color: "var(--ink)",
-                  cursor: "pointer",
-                }}
-              >
-                Customer
-              </button>
-              <button
-                type="button"
-                aria-pressed="false"
-                style={{
-                  minHeight: "44px",
-                  padding: "0 16px",
-                  border: "1px solid var(--edge)",
-                  borderRadius: "var(--radius-full)",
-                  background: "var(--surface-raised)",
-                  font: "500 14px/20px var(--font-sans)",
-                  color: "var(--ink)",
-                  cursor: "pointer",
-                }}
-              >
-                Guests
-              </button>
+            <label className="form-field">
+              Name
+              <input name="name" className="input" maxLength={80} autoComplete="off" />
+            </label>
+            <div className="form-field">
+              Role and organisation
+              <div className="inline-form">
+                <RoleFields organisations={organisations} />
+              </div>
             </div>
-          </div>
-        </div>
-        <div style={{ overflowX: "auto" }}>
-          <div style={{ minWidth: "900px", display: "flex", flexDirection: "column" }}>
-            <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "minmax(0, 1.3fr) 120px 150px minmax(0, 1.1fr) 120px 110px",
-                gap: "16px",
-                padding: "8px 0",
-              }}
-            >
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Person
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Account
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Role
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Scope
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Google Calendar
-              </span>
-              <span
-                style={{
-                  font: "500 12px/16px var(--font-sans)",
-                  letterSpacing: "0.05em",
-                  textTransform: "uppercase",
-                  color: "var(--text-muted)",
-                }}
-              >
-                Last active
-              </span>
+            <div>
+              <Button type="submit">Add Person</Button>
             </div>
-            {people.map((p, index) => (
-              <Fragment key={index}>
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "minmax(0, 1.3fr) 120px 150px minmax(0, 1.1fr) 120px 110px",
-                    gap: "16px",
-                    alignItems: "center",
-                    padding: "12px 0",
-                    borderTop: "1px solid var(--rule)",
-                  }}
-                >
-                  <div style={{ minWidth: "0" }}>
-                    <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                      <span
-                        style={{
-                          flexShrink: 0,
-                          width: "32px",
-                          height: "32px",
-                          borderRadius: "var(--radius-full)",
-                          background: "var(--surface-contrast)",
-                          color: "var(--white)",
-                          display: "flex",
-                          alignItems: "center",
-                          justifyContent: "center",
-                          font: "600 12px/16px var(--font-sans)",
-                        }}
-                      >
-                        {p.av}
-                      </span>
-                      <div style={{ display: "flex", flexDirection: "column", minWidth: "0" }}>
-                        <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{p.name}</span>
-                        <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{p.email}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text)" }}>{p.type}</span>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span
-                      style={{
-                        display: "inline-block",
-                        padding: "4px 12px",
-                        borderRadius: "var(--radius-full)",
-                        border: "1px solid var(--edge)",
-                        background: "var(--surface-alt)",
-                        font: "500 13px/20px var(--font-sans)",
-                        color: "var(--ink)",
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {p.role}
-                    </span>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text)" }}>{p.scope}</span>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span
-                      style={{
-                        display: "inline-block",
-                        padding: "4px 12px",
-                        borderRadius: "var(--radius-full)",
-                        border: `1px solid ${p.cal.bd}`,
-                        background: p.cal.bg,
-                        font: "600 13px/20px var(--font-sans)",
-                        color: p.cal.fg,
-                        whiteSpace: "nowrap",
-                      }}
-                    >
-                      {p.cal.text}
-                    </span>
-                  </div>
-                  <div style={{ minWidth: "0" }}>
-                    <span style={{ font: "400 14px/20px var(--font-sans)", color: "var(--text-muted)" }}>{p.last}</span>
-                  </div>
-                </div>
-              </Fragment>
+          </form>
+        </section>
+        <section style={{ ...card, flex: "1 1 300px", minWidth: 0 }} aria-labelledby="roles">
+          <h2 id="roles" style={h2}>
+            Roles
+          </h2>
+          <dl style={{ margin: 0, display: "flex", flexDirection: "column", gap: 12 }}>
+            {ROLES.map((role) => (
+              <div key={role}>
+                <dt style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{ROLE_NAME[role]}</dt>
+                <dd style={{ margin: 0, ...muted }}>{ROLE_NOTE[role]}</dd>
+              </div>
             ))}
-          </div>
-        </div>
-      </section>
-    </main>
+          </dl>
+          <p style={{ margin: 0, ...muted }}>
+            Suspending locks someone out at once. Removing deletes the account; if they sign in again they start over as a guest.
+          </p>
+        </section>
+      </div>
+    </Page>
   );
 }

@@ -1,18 +1,51 @@
-import { auth } from "@/auth";
+import { signOut } from "@/auth";
+import { Button } from "@/components/Button";
+import { Page } from "@/components/Page";
 import { Sidebar } from "@/components/Sidebar";
-import { initials, isStaff } from "@/lib/access";
+import { initials } from "@/lib/access";
+import { configured } from "@/lib/db";
+import { currentUser } from "@/lib/session";
+
+async function leave() {
+  "use server";
+  await signOut({ redirectTo: "/signin" });
+}
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {
-  const session = await auth();
-  const user = session?.user;
+  if (!configured) {
+    return (
+      <div className="shell">
+        <Page title="Not connected" lead="No database is connected. Set DATABASE_URL to a Neon Postgres connection string." />
+      </div>
+    );
+  }
+  const user = await currentUser();
+  if (!user || user.blocked) {
+    return (
+      <div className="shell">
+        <Page
+          title="Access"
+          accent="suspended."
+          lead={`${user?.email ?? "This account"} can no longer use PineBrook Accounts. If you think that is a mistake, email it@pinebrooktechnologies.com.`}
+        >
+          <form action={leave}>
+            <Button type="submit" variant="outline">
+              Sign Out
+            </Button>
+          </form>
+        </Page>
+      </div>
+    );
+  }
   return (
     <div className="shell">
       <div data-theme="dark" className="shell__side">
         <Sidebar
-          name={user?.name ?? "Signed in"}
-          email={user?.email ?? ""}
-          initials={initials(user?.name, user?.email)}
-          staff={isStaff(user?.email)}
+          name={user.name}
+          email={user.email}
+          initials={initials(user.name, user.email)}
+          role={user.role}
+          organisation={user.role === "client" ? user.organisationName : null}
         />
       </div>
       {children}

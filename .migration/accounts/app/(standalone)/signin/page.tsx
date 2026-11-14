@@ -84,7 +84,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <h2 style={{ margin: "0", font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>Sign in</h2>
             <p style={{ margin: "0", fontSize: "14px", lineHeight: "20px", color: "var(--text-muted)" }}>
-              {codes ? "We email a code to your work address." : "Sign-in is not set up yet. Email it@pinebrooktechnologies.com for help."}
+              {codes ? "We email a code to your address." : "Sign-in is not set up yet. Email it@pinebrooktechnologies.com for help."}
             </p>
           </div>
           {problem ? (
@@ -132,7 +132,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           >
             <li style={{ display: "flex", gap: "12px" }}>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-text)" }}>01</span>
-              <span>Enter your work email and we send a six-digit code.</span>
+              <span>Enter your email and we send a six-digit code.</span>
             </li>
             <li style={{ display: "flex", gap: "12px" }}>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-text)" }}>02</span>
@@ -144,7 +144,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
             </li>
           </ol>
           <p style={{ margin: "0", fontSize: "12px", lineHeight: "16px", color: "var(--text-muted)" }}>
-            Codes go to PineBrook addresses and approved partners. Need access? Email it@pinebrooktechnologies.com.
+            New accounts start as guests until an admin gives them access. Questions? Email it@pinebrooktechnologies.com.
           </p>
         </section>
       </main>

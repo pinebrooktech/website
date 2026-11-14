@@ -1,0 +1,111 @@
+import Link from "next/link";
+import { Status, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
+import { getOrganisation, listOrganisationUsers } from "@/lib/iam";
+import type { Viewer } from "@/lib/session";
+import { readSnapshot } from "@/lib/uptime/engine";
+import { incidentTitle, stateOf } from "@/lib/uptime/view";
+
+const columns = { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 24 } as const;
+
+/** Only monitors marked for the public status page: the same view anyone gets on /status. */
+async function PublicServices() {
+  const { monitors, incidents } = await readSnapshot();
+  const shown = monitors.filter(({ config }) => config.public && !config.paused);
+  const ids = new Set(shown.map(({ config }) => config.id));
+  const open = incidents.filter((incident) => incident.resolvedAt === null && ids.has(incident.monitorId));
+  return (
+    <section style={{ ...(open.length ? cardSelected : card), flex: "1 1 320px", minWidth: 0 }} aria-labelledby="services">
+      <div style={cardHead}>
+        <h2 id="services" style={h2}>
+          Services
+        </h2>
+        <Link href="/status" style={{ font: "var(--text-button)" }}>
+          Status page
+        </Link>
+      </div>
+      {open.map((incident) => (
+        <p key={incident.id} style={{ margin: 0, ...row, font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>
+          {incidentTitle(incident)}
+        </p>
+      ))}
+      {shown.length === 0 ? (
+        <p style={{ margin: 0, ...row, ...muted }}>No services are published yet.</p>
+      ) : (
+        shown.map(({ config, data }) => {
+          const state = stateOf(config, data);
+          return (
+            <div key={config.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, ...row }}>
+              <span style={{ minWidth: 0, font: "600 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
+                {config.name}
+              </span>
+              <Status tone={state.tone}>{state.text}</Status>
+            </div>
+          );
+        })
+      )}
+    </section>
+  );
+}
+
+export function GuestHome({ name }: { name: string }) {
+  return (
+    <div style={columns}>
+      <section style={{ ...cardSelected, flex: "999 1 480px", minWidth: 0 }} aria-labelledby="welcome">
+        <h2 id="welcome" style={h2}>
+          Welcome, {name}. You are signed in as a guest.
+        </h2>
+        <p style={{ margin: 0, ...muted }}>
+          An admin decides what each account can see. Until then you can follow the service status here. If you work with
+          PineBrook, email it@pinebrooktechnologies.com from this address and ask for access.
+        </p>
+      </section>
+      <PublicServices />
+    </div>
+  );
+}
+
+export async function ClientHome({ user }: { user: Viewer }) {
+  const [organisation, people] = user.organisationId
+    ? await Promise.all([getOrganisation(user.organisationId), listOrganisationUsers(user.organisationId)])
+    : [null, []];
+  return (
+    <div style={columns}>
+      <div style={{ flex: "999 1 480px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
+        <section style={card} aria-labelledby="organisation">
+          <h2 id="organisation" style={h2}>
+            {organisation?.name ?? "Your organisation"}
+          </h2>
+          {organisation ? (
+            <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16 }}>
+              <div>
+                <dt style={label}>Email domain</dt>
+                <dd style={{ margin: 0, font: "500 14px/20px var(--font-mono)", color: "var(--ink)" }}>{organisation.domain ?? "Not set"}</dd>
+              </div>
+              <div>
+                <dt style={label}>PineBrook contact</dt>
+                <dd style={{ margin: 0, font: "var(--text-body-sm)", color: "var(--ink)", overflowWrap: "anywhere" }}>
+                  {organisation.contactEmail || "it@pinebrooktechnologies.com"}
+                </dd>
+              </div>
+            </dl>
+          ) : (
+            <p style={{ margin: 0, ...muted }}>Your account is not linked to an organisation yet. Ask your PineBrook contact to link it.</p>
+          )}
+          {organisation?.notes ? <p style={{ margin: 0, ...row, ...muted, whiteSpace: "pre-wrap" }}>{organisation.notes}</p> : null}
+        </section>
+        <section style={card} aria-labelledby="people">
+          <h2 id="people" style={h2}>
+            People with access
+          </h2>
+          {people.map((person) => (
+            <div key={person.email} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 16px", ...row }}>
+              <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{person.name}</span>
+              <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)", overflowWrap: "anywhere" }}>{person.email}</span>
+            </div>
+          ))}
+        </section>
+      </div>
+      <PublicServices />
+    </div>
+  );
+}

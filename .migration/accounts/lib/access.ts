@@ -1,5 +1,41 @@
-/** Every account on this domain is staff: it always gets into the workspace, and only staff use the delivery workflow. */
+/** Accounts on this domain start as employees the first time they sign in. */
 export const STAFF_DOMAIN = "pinebrooktechnologies.com";
+
+export const ROLES = ["guest", "client", "employee", "admin"] as const;
+export type Role = (typeof ROLES)[number];
+
+export const ROLE_NAME: Record<Role, string> = {
+  guest: "Guest",
+  client: "Client",
+  employee: "Employee",
+  admin: "Admin",
+};
+
+export const ROLE_NOTE: Record<Role, string> = {
+  guest: "Signed in, waiting for access. Sees the service status only.",
+  client: "Sees their organisation and the customer-facing service status.",
+  employee: "Uses the workflow board and uptime monitor, and sees organisations.",
+  admin: "Everything employees do, plus people, roles, organisations and the audit log.",
+};
+
+export const isRole = (value: unknown): value is Role => ROLES.includes(value as Role);
+
+/** What each part of the app needs. Views and server actions both check these. */
+const PERMISSIONS = {
+  workflow: ["employee", "admin"],
+  uptime: ["employee", "admin"],
+  "organisations.view": ["employee", "admin"],
+  "organisations.edit": ["admin"],
+  members: ["admin"],
+  audit: ["admin"],
+  portal: ["client"],
+} as const satisfies Record<string, readonly Role[]>;
+
+export type Permission = keyof typeof PERMISSIONS;
+
+export function can(role: Role | null | undefined, permission: Permission) {
+  return Boolean(role) && (PERMISSIONS[permission] as readonly Role[]).includes(role!);
+}
 
 const list = (value: string | undefined) =>
   (value ?? "")
@@ -7,24 +43,16 @@ const list = (value: string | undefined) =>
     .map((entry) => entry.trim().toLowerCase())
     .filter(Boolean);
 
-const domainOf = (email: string) => email.toLowerCase().split("@").at(-1) ?? "";
+export const domainOf = (email: string) => email.toLowerCase().split("@").at(-1) ?? "";
 
-/** Sessions last up to 400 days, so this is how someone who leaves loses access at once. */
+/** Locked out at once, whatever their role. Sessions last up to 400 days, so this is the emergency brake. */
 export function isBlocked(email: string | null | undefined) {
   return Boolean(email) && list(process.env.ACCESS_BLOCKED_EMAILS).includes(email!.toLowerCase());
 }
 
-export function isStaff(email: string | null | undefined) {
-  return Boolean(email) && !isBlocked(email) && domainOf(email!) === STAFF_DOMAIN;
-}
-
-export function isPreApproved(email: string | null | undefined) {
-  if (!email || isBlocked(email)) return false;
-  return (
-    isStaff(email) ||
-    list(process.env.ACCESS_ALLOWED_EMAILS).includes(email.toLowerCase()) ||
-    list(process.env.ACCESS_ALLOWED_DOMAINS).includes(domainOf(email))
-  );
+/** Always admins. They cannot be demoted or suspended from the app, so nobody can lock the workspace. */
+export function isFixedAdmin(email: string | null | undefined) {
+  return Boolean(email) && list(process.env.ADMIN_EMAILS).includes(email!.toLowerCase());
 }
 
 export function initials(name: string | null | undefined, email: string | null | undefined) {

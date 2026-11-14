@@ -1,20 +1,17 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { auth } from "@/auth";
-import { STAFF_DOMAIN, isStaff } from "@/lib/access";
+import { record } from "@/lib/audit";
+import { Refusal, actorOf, requirePermission } from "@/lib/session";
 import * as store from "@/lib/workflow/cards";
 import { isHttpUrl, joinPeople, parseImport, sourceKind } from "@/lib/workflow/parse";
 import { LIMITS, isColumn } from "@/lib/workflow/types";
 
 export type Result = { error?: string; message?: string };
 
-class Refusal extends Error {}
-
 async function staff() {
-  const user = (await auth())?.user;
-  if (!user?.email || !isStaff(user.email)) throw new Refusal(`Only ${STAFF_DOMAIN} accounts can change the workflow.`);
-  return { name: user.name || user.email, email: user.email };
+  const user = await requirePermission("workflow", "Only employees and admins can change the workflow.");
+  return { name: user.name || user.email, email: user.email, actor: actorOf(user) };
 }
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
@@ -39,7 +36,7 @@ export async function createCard(input: { title?: unknown; description?: unknown
     const url = text(input.url, LIMITS.url + 1);
     if (!title) return { error: "Give the card a title." };
     if (url && !isHttpUrl(url)) return { error: "The source link must start with http:// or https://, or be left empty." };
-    await store.addCards([
+    const [id] = await store.addCards([
       {
         title,
         description: text(input.description, LIMITS.description),
@@ -50,6 +47,7 @@ export async function createCard(input: { title?: unknown; description?: unknown
         authorEmail: author.email,
       },
     ]);
+    await record(author.actor, "workflow.card_created", id ?? title, { title });
     return { message: `Added “${title}” to To Do.` };
   });
 }
@@ -75,35 +73,42 @@ export async function importCards(raw: unknown) {
         authorEmail: author.email,
       })),
     );
+    await record(author.actor, "workflow.cards_imported", null, { count: rows.length });
     return { message: `Added ${rows.length} ${rows.length === 1 ? "card" : "cards"} to To Do.` };
   });
 }
 
 export async function moveCard(id: unknown, col: unknown, before: unknown) {
   return attempt(async () => {
-    await staff();
+    const person = await staff();
     const card = cardId(id);
     if (!card || !isColumn(col)) return { error: "That card cannot be moved there." };
     if (!(await store.moveCard(card, col, cardId(before)))) return { error: "That card was removed by someone else." };
+    await record(person.actor, "workflow.card_moved", card, { to: col });
   });
 }
 
 export async function setAssignees(id: unknown, assignees: unknown) {
   return attempt(async () => {
-    await staff();
+    const person = await staff();
     const card = cardId(id);
-    if (!card || !(await store.setAssignees(card, joinPeople(text(assignees, LIMITS.assignees * 2))))) {
+    const people = joinPeople(text(assignees, LIMITS.assignees * 2));
+    if (!card || !(await store.setAssignees(card, people))) {
       return { error: "That card was removed by someone else." };
     }
+    await record(person.actor, "workflow.assignees_changed", card, { assignees: people });
     return { message: "Assignees saved." };
   });
 }
 
 export async function removeCard(id: unknown) {
   return attempt(async () => {
-    await staff();
+    const person = await staff();
     const card = cardId(id);
-    if (card) await store.removeCard(card);
+    if (card) {
+      await store.removeCard(card);
+      await record(person.actor, "workflow.card_removed", card);
+    }
     return { message: "Card removed." };
   });
 }
