@@ -9,12 +9,17 @@ const list = (value: string | undefined) =>
 
 const domainOf = (email: string) => email.toLowerCase().split("@").at(-1) ?? "";
 
+/** Sessions last up to 400 days, so this is how someone who leaves loses access at once. */
+export function isBlocked(email: string | null | undefined) {
+  return Boolean(email) && list(process.env.ACCESS_BLOCKED_EMAILS).includes(email!.toLowerCase());
+}
+
 export function isStaff(email: string | null | undefined) {
-  return Boolean(email) && domainOf(email!) === STAFF_DOMAIN;
+  return Boolean(email) && !isBlocked(email) && domainOf(email!) === STAFF_DOMAIN;
 }
 
 export function isPreApproved(email: string | null | undefined) {
-  if (!email) return false;
+  if (!email || isBlocked(email)) return false;
   return (
     isStaff(email) ||
     list(process.env.ACCESS_ALLOWED_EMAILS).includes(email.toLowerCase()) ||
