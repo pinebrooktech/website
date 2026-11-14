@@ -91,6 +91,13 @@ timeout and a slow threshold.
 - **Targets:** private, loopback and link-local addresses are refused, including
   after redirects. `UPTIME_ALLOW_PRIVATE=1` lifts that for local development.
 
+## Branches and releases
+
+Work happens on the dev branch. `main` is production: Vercel deploys only `main`
+(`git.deploymentEnabled` in `vercel.json`), so pushes to any other branch build
+nothing. To release, open a pull request from dev into `main` and merge it once CI
+passes. In the Vercel project, set the production branch to `main`.
+
 ## Deploy (Vercel and Neon)
 
 `scripts/provision.mjs` sets up production in one go: a Neon database (or the
