@@ -21,7 +21,7 @@ export function Page({
           <h1 className="page-title">
             {title} {accent ? <span style={{ color: "var(--accent-text)" }}>{accent}</span> : null}
           </h1>
-          {lead ? <p className="page-lead">{lead}</p> : null}
+          {lead ? <div className="page-lead">{lead}</div> : null}
         </div>
         {actions ? <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>{actions}</div> : null}
       </header>

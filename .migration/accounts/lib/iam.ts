@@ -25,6 +25,7 @@ const db = database(`
     updated_by text
   );
   create index if not exists iam_users_organisation on iam_users (organisation_id);
+  alter table organisations add column if not exists archived_at timestamptz;
 `);
 
 export type User = {
@@ -48,6 +49,8 @@ export type Organisation = {
   notes: string;
   createdAt: Date;
   members: number;
+  /** Archived organisations keep their clients but take no new ones, and leave the lists. */
+  archivedAt: Date | null;
 };
 
 type UserRow = {
@@ -90,7 +93,7 @@ async function startingPoint(email: string): Promise<{ role: Role; organisationI
   if (isFixedAdmin(email)) return { role: "admin", organisationId: null };
   const domain = domainOf(email);
   if (domain === STAFF_DOMAIN) return { role: "employee", organisationId: null };
-  const [org] = await db.query<{ id: string }>("select id from organisations where domain = $1", [domain]);
+  const [org] = await db.query<{ id: string }>("select id from organisations where domain = $1 and archived_at is null", [domain]);
   return org ? { role: "client", organisationId: org.id } : { role: "guest", organisationId: null };
 }
 
@@ -167,6 +170,7 @@ type OrgRow = {
   notes: string;
   created_at: Date;
   members: string;
+  archived_at: Date | null;
 };
 
 const toOrganisation = (row: OrgRow): Organisation => ({
@@ -177,10 +181,11 @@ const toOrganisation = (row: OrgRow): Organisation => ({
   notes: row.notes,
   createdAt: row.created_at,
   members: Number(row.members),
+  archivedAt: row.archived_at,
 });
 
 const ORG_SELECT = `
-  select o.id, o.name, o.domain, o.contact_email, o.notes, o.created_at,
+  select o.id, o.name, o.domain, o.contact_email, o.notes, o.created_at, o.archived_at,
          (select count(*) from iam_users u where u.organisation_id = o.id) as members
   from organisations o`;
 
@@ -218,6 +223,15 @@ export async function updateOrganisation(id: string, input: { name: string; doma
     [id, input.name, input.domain, input.contactEmail, input.notes],
   );
   return rows.length === 1;
+}
+
+export async function setOrganisationArchived(id: string, archived: boolean) {
+  const rows = await db.query<{ id: string }>(
+    `update organisations set archived_at = case when $2 then now() else null end
+     where id = $1 and (archived_at is null) = $2 returning id`,
+    [id, archived],
+  );
+  return rows.length > 0;
 }
 
 /** Clients of a removed organisation go back to being guests, so nobody keeps a view of nothing. */

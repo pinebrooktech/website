@@ -14,7 +14,7 @@ const realtime = () => (server ??= createRealtime({ secret: secret!, db: databas
 // The same rows, order and hidden cutoff as listCardRows(), so the server render and the live result match.
 const cardsQuery = (cutoff: Date) =>
   rawSql<CardRow>(
-    `SELECT ${CARD_COLUMNS} FROM workflow_cards WHERE NOT coalesce(col = 'done' AND done_at < $1, false) ORDER BY position, created_at, id`,
+    `SELECT ${CARD_COLUMNS} FROM workflow_cards WHERE archived_at IS NULL AND NOT coalesce(col = 'done' AND done_at < $1, false) ORDER BY position, created_at, id`,
     [pgParam.timestamptz(cutoff)],
   );
 

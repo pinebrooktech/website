@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/Button";
 import { COLUMN_DOT } from "@/components/parts";
 import { COLUMNS, DONE_WINDOW_DAYS, LIMITS, type Card, type Column } from "@/lib/workflow/types";
-import { createCard, importCards, moveCard, removeCard, setAssignees, type Result } from "./actions";
+import Link from "next/link";
+import { archiveCard, createCard, deleteCardNow, editCard, importCards, moveCard, type Result } from "./actions";
 
 const REFRESH_MS = 15_000;
 const isHttpUrl = (value: string) => /^https?:\/\/\S+$/i.test(value);
@@ -43,7 +44,19 @@ function Meta({ card }: { card: Card }) {
 /** "live" while a Neon Realtime subscription keeps the cards current. Anything else falls back to polling. */
 export type LiveState = "off" | "connecting" | "live" | "stale" | "closed" | "error";
 
-export function Board({ cards: initial, hiddenDone, live = "off" }: { cards: Card[]; hiddenDone: number; live?: LiveState }) {
+export type BoardAccess = { canDelete: boolean; archived: number };
+
+export function Board({
+  cards: initial,
+  hiddenDone,
+  live = "off",
+  access,
+}: {
+  cards: Card[];
+  hiddenDone: number;
+  live?: LiveState;
+  access: BoardAccess;
+}) {
   const router = useRouter();
   const [cards, setCards] = useState(initial);
   const [panel, setPanel] = useState<Panel>(null);
@@ -215,6 +228,9 @@ export function Board({ cards: initial, hiddenDone, live = "off" }: { cards: Car
           <span role="status" className="wf-status">
             {status || (live === "error" ? "Live updates stopped. The board now refreshes every 15 seconds." : "")}
           </span>
+          <Link href="/workflow/archived" style={{ font: "var(--text-button)", padding: "12px 0" }}>
+            Archived{access.archived ? ` (${access.archived})` : ""}
+          </Link>
           <Button variant="outline" onClick={(event: MouseEvent<HTMLButtonElement>) => open({ kind: "import" }, event.currentTarget)}>
             Import Work
           </Button>
@@ -331,23 +347,49 @@ export function Board({ cards: initial, hiddenDone, live = "off" }: { cards: Car
             className="wf-form"
             onSubmit={(event) => {
               event.preventDefault();
-              const value = String(new FormData(event.currentTarget).get("assignees") ?? "");
+              const form = new FormData(event.currentTarget);
+              const input = {
+                title: String(form.get("title") ?? "").trim(),
+                description: String(form.get("description") ?? "").trim(),
+                assignees: String(form.get("assignees") ?? ""),
+                url: String(form.get("url") ?? "").trim(),
+              };
+              if (!input.title) return setFormError("Give the card a title.");
+              if (input.url && !isHttpUrl(input.url)) return setFormError("The source link must start with http:// or https://, or be left empty.");
+              setFormError("");
               run(
                 cards.map((card) =>
                   card.id === selected.id
                     ? {
                         ...card,
-                        assignees: value
+                        title: input.title,
+                        description: input.description,
+                        sourceUrl: input.url,
+                        assignees: input.assignees
                           .split(/[,;]/)
                           .map((name) => name.trim())
                           .filter(Boolean),
                       }
                     : card,
                 ),
-                () => setAssignees(selected.id, value),
+                () => editCard(selected.id, input),
               );
             }}
           >
+            <label className="wf-field">
+              <span className="wf-label">Title</span>
+              <input name="title" type="text" required maxLength={LIMITS.title} defaultValue={selected.title} className="wf-input" />
+            </label>
+            <label className="wf-field">
+              <span className="wf-label">Description</span>
+              <textarea
+                name="description"
+                rows={4}
+                maxLength={LIMITS.description}
+                defaultValue={selected.description}
+                className="wf-input wf-textarea"
+              />
+            </label>
             <label className="wf-field">
               <span className="wf-label">Assignees, comma separated</span>
               <input
@@ -358,9 +400,16 @@ export function Board({ cards: initial, hiddenDone, live = "off" }: { cards: Car
                 className="wf-input"
               />
             </label>
+            <label className="wf-field">
+              <span className="wf-label">Source link</span>
+              <input name="url" type="url" maxLength={LIMITS.url} defaultValue={selected.sourceUrl} className="wf-input" />
+            </label>
+            <p className="wf-error" role="alert">
+              {formError}
+            </p>
             <div>
               <Button type="submit" variant="outline">
-                Save Assignees
+                Save Changes
               </Button>
             </div>
           </form>
@@ -375,19 +424,33 @@ export function Board({ cards: initial, hiddenDone, live = "off" }: { cards: Car
             </div>
           </div>
           <div className="wf-row wf-row--end">
+            {access.canDelete ? (
+              <Button
+                variant="ghost"
+                style={{ color: "var(--danger)" }}
+                onClick={() => {
+                  if (!window.confirm(`Delete ${selected.id} “${selected.title}” for good? This cannot be undone.`)) return;
+                  setPanel(null);
+                  run(
+                    cards.filter((card) => card.id !== selected.id),
+                    () => deleteCardNow(selected.id),
+                  );
+                }}
+              >
+                Delete
+              </Button>
+            ) : null}
             <Button
-              variant="ghost"
-              style={{ color: "var(--danger)" }}
+              variant="outline"
               onClick={() => {
-                if (!window.confirm(`Remove ${selected.id} “${selected.title}” for everyone?`)) return;
                 setPanel(null);
                 run(
                   cards.filter((card) => card.id !== selected.id),
-                  () => removeCard(selected.id),
+                  () => archiveCard(selected.id),
                 );
               }}
             >
-              Remove
+              Archive
             </Button>
             <Button onClick={close}>Close</Button>
           </div>
