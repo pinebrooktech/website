@@ -1,0 +1,125 @@
+// The parts of the DPDPA scanner API (pinebrooktech/DPDPA-scanner, src/dpdp_readiness/api/schemas.py)
+// that Accounts reads. Field names match the API exactly.
+
+export type Status = "PASS" | "GAP" | "UNCLEAR" | "NOT_ASSESSABLE" | "INFO";
+export type Severity = "high" | "medium" | "low";
+export type ScenarioId = "S1" | "S2" | "S3";
+export type ChildrenData = "yes" | "no" | "unsure";
+export type JobStatus = "queued" | "running" | "complete" | "failed" | "cancelled";
+
+export type ScanSummary = {
+  scan_id: string;
+  url: string;
+  site: string;
+  scanned_at: string;
+  overall_score: number | null;
+  band: string;
+  coverage: [number, number];
+  status_counts: Partial<Record<Status, number>>;
+  strip: [string, Status][];
+  not_applicable_categories?: string[];
+};
+
+export type ScanPage = { items: ScanSummary[]; next_cursor: string | null };
+
+export type EvidenceRef = {
+  kind: "screenshot" | "har" | "request" | "cookie" | "dom_excerpt" | "text_quote" | "absence" | "declaration";
+  path: string;
+  excerpt?: string | null;
+  t_ms?: number | null;
+  span?: { path: string; start: number; end: number } | null;
+  searched_for?: string[];
+  scope?: string | null;
+};
+
+export type ControlResult = {
+  control_id: string;
+  status: Status;
+  confidence: "high" | "medium" | "low";
+  summary: string;
+  evidence: EvidenceRef[];
+  details: Record<string, unknown>;
+};
+
+export type ControlDefinition = {
+  id: string;
+  category: string;
+  title: string;
+  severity: Severity;
+  references: string[];
+  in_force_from: string;
+  detector: string;
+  why: string;
+  fix: string;
+  manual_review_note?: string | null;
+};
+
+export type Report = {
+  scan_id: string;
+  url: string;
+  scanned_at: string;
+  tool_version: string;
+  scan_location: string;
+  overall_score: number | null;
+  coverage: [number, number];
+  category_scores: Record<string, number | null>;
+  not_applicable_categories?: string[];
+  results: ControlResult[];
+  links_count?: Record<string, number>;
+  children_data?: ChildrenData | null;
+  capture_problems?: string[];
+};
+
+export type ScenarioState = { scenario: ScenarioId; banner_found: boolean | null; blocked_suspected: boolean | null; screenshots: string[] };
+
+export type ReportView = {
+  report: Report;
+  site: string;
+  band: string;
+  coverage_warning: string | null;
+  controls: Record<string, ControlDefinition>;
+  category_order: string[];
+  category_weights: Record<string, number>;
+  scenarios: ScenarioState[];
+  discovered_pages: Record<string, string>;
+};
+
+export type TrackerCell = { seen: boolean; first_t_ms: number | null; requests: number; cookies: string[] };
+export type TrackerRow = { vendor: string; category: string; domains: string[]; cells: Record<ScenarioId, TrackerCell> };
+export type TrackerGrid = { rows: TrackerRow[]; banner_found: boolean | null };
+
+export type ProgressEvent = { stage: string; state: string; t_ms: number; detail: Record<string, unknown> };
+
+export type JobView = {
+  job_id: string;
+  url: string;
+  children_data: ChildrenData;
+  status: JobStatus;
+  created_at: string;
+  started_at: string | null;
+  finished_at: string | null;
+  scan_id: string | null;
+  failure: "url_rejected" | "scan_error" | "timeout" | "cancelled" | null;
+  failure_reason: string | null;
+  queue_position: number | null;
+  events: ProgressEvent[];
+};
+
+/** Labels from the scanner's own frontend (frontend/lib/copy.ts), so both read the same. */
+export const CATEGORY: Record<string, string> = {
+  consent_trackers: "Consent & Cookies",
+  notice: "Privacy Notice",
+  contact_grievance: "Grievance Redressal",
+  rights: "Your Users' Rights",
+  children: "Children's Data",
+  retention: "Data Retention",
+  informational: "Website Security",
+};
+
+export const STATUS_NAME: Record<Status, string> = {
+  PASS: "Pass",
+  GAP: "Gap",
+  UNCLEAR: "Unclear",
+  NOT_ASSESSABLE: "Not assessable",
+  INFO: "Info",
+};

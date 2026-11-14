@@ -59,6 +59,10 @@ const ACTION: Record<string, string> = {
   "uptime.monitor_deleted": "Deleted a monitor",
   "uptime.checks_run": "Ran checks now",
   "uptime.incident_update": "Posted an incident update",
+  "dpdpa.scan_started": "Started a DPDPA scan",
+  "dpdpa.scan_cancelled": "Cancelled a DPDPA scan",
+  "dpdpa.report_viewed": "Viewed a DPDPA report",
+  "dpdpa.report_downloaded": "Downloaded a DPDPA report",
   "access.denied": "Refused access",
   "access.audit_exported": "Downloaded the audit log",
 };

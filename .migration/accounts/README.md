@@ -28,6 +28,9 @@ npm run dev
 | `ACCESS_BLOCKED_EMAILS` | Addresses locked out at once, whatever their role |
 | `ROLE_SWITCH_EMAILS` | Optional. Addresses that may switch their own role from the sidebar. Default `yashvardhan.singh@pinebrooktechnologies.com`; set it empty for nobody |
 | `DATABASE_URL` | Neon Postgres, pooled connection string |
+| `DPDP_API_URL` | For the scanner. The hosted DPDPA scanner API, e.g. `https://dpdp-api.onrender.com`, no trailing slash |
+| `DPDP_API_AUTH_SECRET` | For the scanner. 32+ characters, the same value as `DPDP_API_AUTH_SECRET` on the scanner API |
+| `DPDP_STAFF_EMAIL_DOMAIN` | Optional. Default `pinebrooktechnologies.com`; must match the scanner API's |
 | `CRON_SECRET` | Bearer token the scheduler sends to `/api/cron/ping` |
 | `ALERT_WEBHOOK_URL` | Optional. Gets a JSON POST when an incident opens or resolves |
 | `UPTIME_TIMEZONE` | Optional. Display time zone, default `Asia/Kolkata` |
@@ -58,9 +61,9 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 
 | Role | Sees and does |
 | --- | --- |
-| Guest (default) | Home and their account only |
-| Client | Their organisation, the people from it with access, and Service status |
-| Employee | Workflow, Uptime, Organisations, Data and Service status. Adds, edits and archives; never deletes |
+| Guest (default) | Home and Services: PineBrook's solutions and the ten DPDPA readiness areas |
+| Client | Their organisation, Service status, Services, and a partial DPDPA report of their own sites |
+| Employee | Workflow, Uptime, Organisations, Service status, Services and the full DPDPA scanner. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
 
 - **Archive, then delete:** the team (employees and admins) archives workflow cards,
@@ -115,6 +118,31 @@ employees and admins can see or change it.
   it from Archived. Only admins delete.
 - **Sharing:** the board picks up other people's changes every 15 seconds and when the
   tab regains focus.
+
+## DPDPA scanner
+
+`/dpdpa` runs website readiness checks for the DPDP Act, 2023 and DPDP Rules, 2025 through the
+scanner in [pinebrooktech/DPDPA-scanner](https://github.com/pinebrooktech/DPDPA-scanner). Its
+Python API (Playwright and Chromium) runs on its own host; Vercel cannot run it. Only this server
+calls it (`lib/dpdpa/client.ts`), with a two-minute HS256 token signed with
+`DPDP_API_AUTH_SECRET`, so browsers never see the API or the secret.
+
+- **Employees and admins:** every report; start and cancel scans; the full report with what was
+  found, why it matters, how to fix it, the evidence and screenshots, and the tracker grid;
+  Download JSON and Print or Save PDF.
+- **Clients:** reports of their organisation's email domain only (with or without `www.`), as a
+  summary: the score, band, area scores and pass or gap for each check. No evidence, no fixes,
+  no downloads; the download and evidence routes answer 403, and printing shows a notice
+  instead of the report. Another organisation's report reads as missing.
+- **Guests:** no scanner.
+- Starting, cancelling, viewing and downloading are in the audit log.
+
+## Services
+
+`/services`, and a guest's Home, show PineBrook's services in two grids, copied from
+[pinebrooktech/website](https://github.com/pinebrooktech/website): the landing page's nine
+solution cards plus DPDPA compliance, and the ten areas the DPDPA readiness assessment scores.
+The copy lives in `lib/services/catalogue.ts`; update it when the website changes.
 
 ## Uptime monitor
 

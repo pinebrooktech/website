@@ -144,6 +144,12 @@ for (const key of [
   "UPTIME_TIMEZONE",
   "UPTIME_SAVE_MINUTES",
   "ADMIN_EMAILS",
+  "APP_URL",
+  "DPDP_API_URL",
+  "DPDP_API_AUTH_SECRET",
+  "DPDP_STAFF_EMAIL_DOMAIN",
+  "NEON_REALTIME_URL",
+  "NEON_REALTIME_SECRET",
 ]) {
   if (env[key]) wanted.push({ key, value: env[key], target: everywhere });
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Services } from "@/components/Services";
 import { Status, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
 import { getOrganisation, listOrganisationUsers } from "@/lib/iam";
 import type { Viewer } from "@/lib/session";
@@ -49,16 +50,17 @@ async function PublicServices() {
 
 export function GuestHome({ name }: { name: string }) {
   return (
-    <div style={columns}>
-      <section style={{ ...cardSelected, flex: "999 1 480px", minWidth: 0 }} aria-labelledby="welcome">
+    <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+      <section style={cardSelected} aria-labelledby="welcome">
         <h2 id="welcome" style={h2}>
           Welcome, {name}. You are signed in as a guest.
         </h2>
         <p style={{ margin: 0, ...muted }}>
-          An admin decides what each account can see, and guests see nothing yet. If you work with PineBrook, email
+          An admin decides what each account can see. Until then, here is what PineBrook does. If you work with PineBrook, email
           it@pinebrooktechnologies.com from this address and ask for access.
         </p>
       </section>
+      <Services />
     </div>
   );
 }

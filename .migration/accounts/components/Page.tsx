@@ -7,15 +7,17 @@ export function Page({
   lead,
   actions,
   children,
+  className,
 }: {
   title: string;
   accent?: string;
   lead?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
+  className?: string;
 }) {
   return (
-    <main className="page" data-theme="light">
+    <main className={className ? `page ${className}` : "page"} data-theme="light">
       <header className="page-head">
         <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
           <h1 className="page-title">
