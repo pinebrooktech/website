@@ -1,6 +1,6 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import { isPreApproved } from "@/lib/access";
+import { isBlocked } from "@/lib/access";
 
 const PUBLIC = ["/status"];
 
@@ -13,31 +13,53 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       credentials: { email: {}, code: {} },
       async authorize(input) {
         const { normaliseEmail, nameFromEmail, verifyCode } = await import("@/lib/signin");
+        const { record } = await import("@/lib/audit");
         const email = normaliseEmail(input?.email);
         const code = String(input?.code ?? "");
-        if (!email || !/^\d{6}$/.test(code) || !(await verifyCode(email, code))) return null;
-        return { id: email, email, name: nameFromEmail(email) };
+        if (!email || !/^\d{6}$/.test(code)) return null;
+        if (!(await verifyCode(email, code))) {
+          await record(null, "auth.code_refused", email);
+          return null;
+        }
+        const { ensureUser } = await import("@/lib/iam");
+        const { user, created } = await ensureUser(email, nameFromEmail(email));
+        if (created) await record({ email, role: user.role }, "iam.user_created", email, { role: user.role, organisation: user.organisationName });
+        if (user.suspended || isBlocked(email)) {
+          await record({ email, role: user.role }, "auth.signin_refused", email, { reason: user.suspended ? "suspended" : "blocked" });
+          return null;
+        }
+        return { id: email, email, name: user.name };
       },
     }),
   ],
   pages: { signIn: "/signin", error: "/signin" },
   // Browsers keep a cookie for at most 400 days, so this is as close to "never expires" as a session gets.
-  // It ends at sign-out, when AUTH_SECRET changes, or at once for an address in ACCESS_BLOCKED_EMAILS.
+  // It ends at sign-out, when AUTH_SECRET changes, or at once when an admin suspends the person.
   session: { strategy: "jwt", maxAge: 400 * 24 * 60 * 60 },
   trustHost: true,
+  events: {
+    async signIn({ user }) {
+      if (!user.email) return;
+      const [{ record }, { getUser }] = await Promise.all([import("@/lib/audit"), import("@/lib/iam")]);
+      const person = await getUser(user.email);
+      await record({ email: user.email, role: person?.role ?? "guest" }, "auth.signin", user.email);
+    },
+    async signOut(message) {
+      const email = "token" in message ? message.token?.email : null;
+      if (!email) return;
+      const [{ record }, { getUser }] = await Promise.all([import("@/lib/audit"), import("@/lib/iam")]);
+      const person = await getUser(email);
+      await record({ email, role: person?.role ?? "guest" }, "auth.signout", email);
+    },
+  },
   callbacks: {
+    // Only "signed in or not" is decided here. What each person may see depends on their role,
+    // which lives in the database and is checked by each page and action (lib/session.ts).
     authorized({ auth: session, request }) {
       const { pathname } = request.nextUrl;
-      const to = (path: string) => Response.redirect(new URL(path, request.nextUrl));
       if (PUBLIC.includes(pathname)) return true;
-
-      const email = session?.user?.email;
-      if (!email) return pathname === "/signin" ? true : false;
-
-      // Checked on every request so allow-list changes apply without a new sign-in.
-      const approved = isPreApproved(email);
-      if (!approved) return pathname === "/access" ? true : to("/access");
-      if (pathname === "/access" || pathname === "/signin" || pathname === "/") return to("/home");
+      if (!session?.user?.email) return pathname === "/signin";
+      if (pathname === "/signin" || pathname === "/") return Response.redirect(new URL("/home", request.nextUrl));
       return true;
     },
   },

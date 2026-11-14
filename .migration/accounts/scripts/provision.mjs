@@ -141,11 +141,11 @@ for (const key of [
   "ACCESS_BLOCKED_EMAILS",
   "ALERT_WEBHOOK_URL",
   "UPTIME_TIMEZONE",
-  "ACCESS_ALLOWED_DOMAINS",
-  "ACCESS_ALLOWED_EMAILS",
+  "ADMIN_EMAILS",
 ]) {
   if (env[key]) wanted.push({ key, value: env[key], target: everywhere });
 }
+if (!env.ADMIN_EMAILS && !existing.has("ADMIN_EMAILS")) note("ADMIN_EMAILS is not set. Set it to at least one address, or nobody can manage access.");
 if (!env.RESEND_API_KEY && !existing.has("RESEND_API_KEY")) note("RESEND_API_KEY is not set yet. Nobody can sign in until it is.");
 for (const entry of wanted) note(`${DRY ? "Would set" : "Setting"} ${entry.key} for ${entry.target.join(" and ")}.`);
 for (const key of ["AUTH_SECRET", "CRON_SECRET"]) if (existing.has(key)) note(`Keeping the existing ${key}.`);

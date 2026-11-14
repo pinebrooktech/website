@@ -3,8 +3,8 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { auth } from "@/auth";
-import { isPreApproved } from "@/lib/access";
+import { record } from "@/lib/audit";
+import { actorOf, requirePermission } from "@/lib/session";
 import { assertPublicTarget } from "@/lib/uptime/check";
 import { addNote, countMonitors, insertMonitor, removeMonitor, runAllChecks, setMonitorPaused } from "@/lib/uptime/engine";
 import type { MonitorConfig } from "@/lib/uptime/types";
@@ -12,8 +12,7 @@ import type { MonitorConfig } from "@/lib/uptime/types";
 const MAX_MONITORS = 50;
 
 async function requireMember() {
-  const email = (await auth())?.user?.email;
-  if (!isPreApproved(email)) throw new Error("Not allowed");
+  return actorOf(await requirePermission("uptime", "Only employees and admins can change the uptime monitor."));
 }
 
 function refresh() {
@@ -27,7 +26,7 @@ const clamp = (value: FormDataEntryValue | null, min: number, max: number, fallb
 };
 
 export async function createMonitor(form: FormData) {
-  await requireMember();
+  const actor = await requireMember();
   const fail = (message: string): never => redirect(`/uptime?error=${encodeURIComponent(message)}#new`);
 
   const name = String(form.get("name") ?? "")
@@ -63,34 +62,42 @@ export async function createMonitor(form: FormData) {
     createdAt: Date.now(),
   };
   await insertMonitor(config);
+  await record(actor, "uptime.monitor_created", config.id, { name: config.name, url: config.url, public: config.public });
   await runAllChecks();
   refresh();
   redirect("/uptime");
 }
 
 export async function setPaused(form: FormData) {
-  await requireMember();
-  await setMonitorPaused(String(form.get("id")), form.get("paused") === "true");
+  const actor = await requireMember();
+  const paused = form.get("paused") === "true";
+  await setMonitorPaused(String(form.get("id")), paused);
+  await record(actor, paused ? "uptime.monitor_paused" : "uptime.monitor_resumed", String(form.get("id")));
   refresh();
 }
 
 export async function deleteMonitor(form: FormData) {
-  await requireMember();
+  const actor = await requireMember();
   await removeMonitor(String(form.get("id")));
+  await record(actor, "uptime.monitor_removed", String(form.get("id")));
   refresh();
 }
 
 export async function checkNow() {
-  await requireMember();
+  const actor = await requireMember();
   await runAllChecks();
+  await record(actor, "uptime.checks_run");
   refresh();
 }
 
 export async function postUpdate(form: FormData) {
-  await requireMember();
+  const actor = await requireMember();
   const text = String(form.get("text") ?? "")
     .trim()
     .slice(0, 500);
-  if (text) await addNote(String(form.get("id")), text);
+  if (text) {
+    await addNote(String(form.get("id")), text);
+    await record(actor, "uptime.incident_update", String(form.get("id")), { text });
+  }
   refresh();
 }
