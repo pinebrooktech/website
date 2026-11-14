@@ -102,3 +102,6 @@ label input:focus-visible { outline: 0; }
 .wf-row--end { margin-top: auto; padding-top: 12px; justify-content: flex-end; }
 @media (max-width: 640px) { .wf { padding: 24px 16px; } }
 .wf-status:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+.field:has(input:focus-visible) { outline: none; }
+.field input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }

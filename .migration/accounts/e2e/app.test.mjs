@@ -34,6 +34,8 @@ let base;
 let browser;
 let db;
 const hooks = [];
+/** Emails the app sent through its Resend client, captured by the stand-in service. */
+const mail = [];
 
 async function freePort() {
   const server = createServer();
@@ -47,6 +49,16 @@ async function freePort() {
 async function startTarget() {
   let mode = "ok";
   const server = createServer((request, response) => {
+    if (request.url === "/mail") {
+      let body = "";
+      request.on("data", (chunk) => (body += chunk));
+      request.on("end", () => {
+        mail.push({ auth: request.headers.authorization, ...JSON.parse(body) });
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({ id: `mail-${mail.length}` }));
+      });
+      return;
+    }
     if (request.url === "/hook") {
       let body = "";
       request.on("data", (chunk) => (body += chunk));
@@ -134,6 +146,9 @@ before(async () => {
     ACCESS_ALLOWED_EMAILS: ACCOUNTS.partner.email,
     CRON_SECRET,
     ALERT_WEBHOOK_URL: `${target.url}/hook`,
+    RESEND_API_KEY: "e2e-resend-key",
+    RESEND_API_URL: `${target.url}/mail`,
+    MAIL_FROM: "PineBrook Accounts <accounts@pinebrooktechnologies.com>",
     UPTIME_ALLOW_PRIVATE: "1",
   });
   base = app.url;
@@ -179,6 +194,57 @@ test("an account from an unknown domain waits for approval", async () => {
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.waitForURL(`${base}/signin`);
   await page.context().close();
+});
+
+test("staff sign in with a code emailed to them", async () => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(`${base}/signin`);
+
+  // An address that would not get in gets the same reply and no email.
+  await page.fill("input[name=email]", "someone@gmail.com");
+  await page.getByRole("button", { name: "Email Me a Code" }).click();
+  await page.getByRole("status").filter({ hasText: "If someone@gmail.com can sign in here" }).waitFor();
+  assert.equal(mail.length, 0);
+
+  await page.getByRole("button", { name: "Use a Different Email" }).click();
+  await page.fill("input[name=email]", ACCOUNTS.colleague.email.toUpperCase());
+  await page.getByRole("button", { name: "Email Me a Code" }).click();
+  await page.locator("input[name=code]").waitFor();
+  assert.equal(mail.length, 1);
+  const [sent] = mail;
+  assert.equal(sent.auth, "Bearer e2e-resend-key");
+  assert.deepEqual(sent.to, [ACCOUNTS.colleague.email]);
+  const code = sent.subject.match(/^(\d{6}) is your PineBrook Accounts sign-in code$/)?.[1];
+  assert.ok(code, `no code in subject: ${sent.subject}`);
+  assert.match(sent.text, new RegExp(code));
+
+  // A second request within a minute keeps the first code instead of sending another.
+  await page.getByRole("button", { name: "Send a New Code" }).click();
+  await page.waitForLoadState("networkidle");
+  assert.equal(mail.length, 1);
+
+  const wrong = code === "000000" ? "111111" : "000000";
+  await page.fill("input[name=code]", wrong);
+  await page.getByRole("button", { name: "Sign In" }).click();
+  assert.match(await text(page.locator("p[role=alert]")), /wrong or has expired/);
+
+  await page.fill("input[name=code]", code);
+  await page.getByRole("button", { name: "Sign In" }).click();
+  await page.waitForURL(`${base}/home`);
+  assert.match(await text(page.locator("nav")), /Rahul/);
+  await context.close();
+
+  // The code works once.
+  const again = await browser.newContext();
+  const second = await again.newPage();
+  await second.goto(`${base}/signin`);
+  await second.fill("input[name=email]", ACCOUNTS.colleague.email);
+  await second.getByRole("button", { name: "Email Me a Code" }).click();
+  await second.fill("input[name=code]", code);
+  await second.getByRole("button", { name: "Sign In" }).click();
+  assert.match(await text(second.locator("p[role=alert]")), /wrong or has expired/);
+  await again.close();
 });
 
 test("staff sign in with Google and land on the dashboard", async () => {

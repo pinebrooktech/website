@@ -35,6 +35,16 @@ Google OAuth redirect URIs:
 - `https://accounts.pinebrooktechnologies.com/api/auth/callback/google`
 - `http://localhost:3000/api/auth/callback/google`
 
+## Sign-in
+
+- **Google:** any Google account whose email Google has verified.
+- **Emailed code:** a six-digit code sent to the address (`lib/signin.ts`). It works
+  once, for 10 minutes and 5 tries. Codes only go to addresses that would be let in,
+  and the form answers the same either way. Needs `RESEND_API_KEY` and a sending
+  domain verified in Resend for `MAIL_FROM`.
+
+Sign-in help goes to it@pinebrooktechnologies.com.
+
 ## Access
 
 `proxy.ts` runs the check in `auth.ts` on every request:
@@ -80,6 +90,13 @@ timeout and a slow threshold.
   status page", their open incidents and past incidents.
 - **Targets:** private, loopback and link-local addresses are refused, including
   after redirects. `UPTIME_ALLOW_PRIVATE=1` lifts that for local development.
+
+## Branches and releases
+
+Work happens on the dev branch. `main` is production: Vercel deploys only `main`
+(`git.deploymentEnabled` in `vercel.json`), so pushes to any other branch build
+nothing. To release, open a pull request from dev into `main` and merge it once CI
+passes. In the Vercel project, set the production branch to `main`.
 
 ## Deploy (Vercel and Neon)
 

@@ -163,7 +163,7 @@ export default function ConnectorsPage() {
           <Button variant="primary">Add Connector</Button>
         </div>
       </header>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: "16px" }}>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))", gap: "16px" }}>
         {connectors.map((c, index) => (
           <Fragment key={index}>
             <section
@@ -208,7 +208,17 @@ export default function ConnectorsPage() {
                   }}
                 >
                   <span style={{ color: "var(--text-muted)" }}>Account</span>
-                  <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--ink)", textAlign: "right" }}>{c.account}</span>
+                  <span
+                    style={{
+                      font: "500 13px/20px var(--font-mono)",
+                      color: "var(--ink)",
+                      textAlign: "right",
+                      minWidth: 0,
+                      overflowWrap: "anywhere",
+                    }}
+                  >
+                    {c.account}
+                  </span>
                 </div>
                 <div
                   style={{
@@ -221,7 +231,7 @@ export default function ConnectorsPage() {
                   }}
                 >
                   <span style={{ color: "var(--text-muted)" }}>Used by</span>
-                  <span style={{ color: "var(--ink)", textAlign: "right" }}>{c.used}</span>
+                  <span style={{ color: "var(--ink)", textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>{c.used}</span>
                 </div>
                 <div
                   style={{
@@ -234,7 +244,7 @@ export default function ConnectorsPage() {
                   }}
                 >
                   <span style={{ color: "var(--text-muted)" }}>Last activity</span>
-                  <span style={{ color: "var(--ink)", textAlign: "right" }}>{c.last}</span>
+                  <span style={{ color: "var(--ink)", textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>{c.last}</span>
                 </div>
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "6px" }}>
@@ -440,7 +450,16 @@ export default function ConnectorsPage() {
               }}
             >
               <span style={{ color: "var(--text-muted)" }}>API key</span>
-              <span style={{ fontFamily: "var(--font-mono)", fontSize: "13px", color: "var(--ink)", textAlign: "right" }}>
+              <span
+                style={{
+                  fontFamily: "var(--font-mono)",
+                  fontSize: "13px",
+                  color: "var(--ink)",
+                  textAlign: "right",
+                  minWidth: 0,
+                  overflowWrap: "anywhere",
+                }}
+              >
                 ck_live_••••••4f2a
               </span>
             </div>
@@ -455,7 +474,7 @@ export default function ConnectorsPage() {
               }}
             >
               <span style={{ color: "var(--text-muted)" }}>Key rotated</span>
-              <span style={{ color: "var(--ink)", textAlign: "right" }}>31 Oct 2026</span>
+              <span style={{ color: "var(--ink)", textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>31 Oct 2026</span>
             </div>
             <div
               style={{
@@ -468,7 +487,7 @@ export default function ConnectorsPage() {
               }}
             >
               <span style={{ color: "var(--text-muted)" }}>Auth configs</span>
-              <span style={{ color: "var(--ink)", textAlign: "right" }}>3</span>
+              <span style={{ color: "var(--ink)", textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>3</span>
             </div>
             <div
               style={{
@@ -481,7 +500,7 @@ export default function ConnectorsPage() {
               }}
             >
               <span style={{ color: "var(--text-muted)" }}>Connected accounts</span>
-              <span style={{ color: "var(--ink)", textAlign: "right" }}>5</span>
+              <span style={{ color: "var(--ink)", textAlign: "right", minWidth: 0, overflowWrap: "anywhere" }}>5</span>
             </div>
             <div style={{ display: "flex", flexWrap: "wrap", gap: "12px" }}>
               <Button variant="outline">Rotate Key</Button>
