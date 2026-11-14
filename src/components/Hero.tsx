@@ -40,8 +40,8 @@ export function Hero() {
 
       <div className="container mx-auto px-6 max-w-7xl relative z-10 flex flex-col items-center text-center gap-7">
         <h1 className="m-0 font-display font-bold uppercase tracking-[-0.02em] leading-[1.08] text-white text-[clamp(1.75rem,5.2vw,4.75rem)] max-w-6xl text-balance">
-          <span className="block md:whitespace-nowrap">Engineering, AI and</span>
-          <span className="block md:whitespace-nowrap">DPDPA compliance</span>
+          <span className="block md:whitespace-nowrap">Your Technology Partner</span>
+          <span className="block md:whitespace-nowrap">for Business Growth</span>
         </h1>
 
         <p className="m-0 text-base md:text-[19px] font-medium leading-relaxed text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)] max-w-[560px]">
