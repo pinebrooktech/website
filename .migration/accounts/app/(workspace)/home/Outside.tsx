@@ -7,10 +7,10 @@ import { incidentTitle, stateOf } from "@/lib/uptime/view";
 
 const columns = { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 24 } as const;
 
-/** Only monitors marked for the public status page: the same view anyone gets on /status. */
+/** Only monitors shown to clients: the same view clients get on /status. */
 async function PublicServices() {
   const { monitors, incidents } = await readSnapshot();
-  const shown = monitors.filter(({ config }) => config.public && !config.paused);
+  const shown = monitors.filter(({ config }) => config.public && !config.paused && !config.archived);
   const ids = new Set(shown.map(({ config }) => config.id));
   const open = incidents.filter((incident) => incident.resolvedAt === null && ids.has(incident.monitorId));
   return (
@@ -55,11 +55,10 @@ export function GuestHome({ name }: { name: string }) {
           Welcome, {name}. You are signed in as a guest.
         </h2>
         <p style={{ margin: 0, ...muted }}>
-          An admin decides what each account can see. Until then you can follow the service status here. If you work with
-          PineBrook, email it@pinebrooktechnologies.com from this address and ask for access.
+          An admin decides what each account can see, and guests see nothing yet. If you work with PineBrook, email
+          it@pinebrooktechnologies.com from this address and ask for access.
         </p>
       </section>
-      <PublicServices />
     </div>
   );
 }

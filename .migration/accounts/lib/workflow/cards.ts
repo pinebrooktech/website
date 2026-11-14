@@ -21,6 +21,8 @@ create table if not exists workflow_cards (
   updated_at   timestamptz not null default now()
 );
 create index if not exists workflow_cards_col on workflow_cards (col, position);
+alter table workflow_cards add column if not exists archived_at timestamptz;
+alter table workflow_cards add column if not exists archived_by text;
 `;
 
 const { query, transaction } = database(SCHEMA);
@@ -29,14 +31,16 @@ const { query, transaction } = database(SCHEMA);
 const lock = (client: PoolClient) => client.query("select pg_advisory_xact_lock(hashtext('workflow_cards'))");
 
 // $1 is the cutoff from doneCutoff(), so the board and its live query agree on what is hidden.
-const HIDDEN = `(col = 'done' and done_at < $1)`;
+const OLD_DONE = `(col = 'done' and done_at < $1)`;
+// Archived cards leave the board for everyone until someone restores them.
+const HIDDEN = `(archived_at is not null or coalesce(${OLD_DONE}, false))`;
 
 export async function listCardRows(cutoff = doneCutoff(DONE_WINDOW_DAYS)): Promise<{ rows: CardRow[]; hiddenDone: number }> {
   const [rows, [{ hidden }]] = await Promise.all([
     query<CardRow>(`select ${CARD_COLUMNS} from workflow_cards where not coalesce(${HIDDEN}, false) order by position, created_at, id`, [
       cutoff,
     ]),
-    query<{ hidden: number }>(`select count(*)::int as hidden from workflow_cards where ${HIDDEN}`, [cutoff]),
+    query<{ hidden: number }>(`select count(*)::int as hidden from workflow_cards where archived_at is null and ${OLD_DONE}`, [cutoff]),
   ]);
   return { rows, hiddenDone: hidden };
 }
@@ -114,7 +118,7 @@ export async function moveCard(id: string, col: Column, beforeId: string | null)
   let found = false;
   await transaction(async (client) => {
     await lock(client);
-    const { rows: current } = await client.query<{ col: Column }>("select col from workflow_cards where id = $1", [id]);
+    const { rows: current } = await client.query<{ col: Column }>("select col from workflow_cards where id = $1 and archived_at is null", [id]);
     if (!current.length) return;
     found = true;
 
@@ -152,11 +156,48 @@ export async function moveCard(id: string, col: Column, beforeId: string | null)
   return found;
 }
 
-export async function setAssignees(id: string, assignees: string) {
-  const rows = await query("update workflow_cards set assignees = $2, updated_at = now() where id = $1 returning id", [id, assignees]);
+export async function editCard(id: string, change: { title: string; description: string; assignees: string; sourceUrl: string; sourceKind: string }) {
+  const rows = await query<{ id: string }>(
+    `update workflow_cards set title = $2, description = $3, assignees = $4, source_url = $5, source_kind = $6, updated_at = now()
+     where id = $1 and archived_at is null returning id`,
+    [id, change.title, change.description, change.assignees, change.sourceUrl, change.sourceKind],
+  );
   return rows.length > 0;
 }
 
+/** Takes the card off the board. It keeps its column and place, so restoring puts it back where it was. */
+export async function archiveCard(id: string, by: string) {
+  const rows = await query<{ id: string }>(
+    "update workflow_cards set archived_at = now(), archived_by = $2, updated_at = now() where id = $1 and archived_at is null returning id",
+    [id, by],
+  );
+  return rows.length > 0;
+}
+
+export async function restoreCard(id: string) {
+  const rows = await query<{ id: string }>(
+    "update workflow_cards set archived_at = null, archived_by = null, updated_at = now() where id = $1 and archived_at is not null returning id",
+    [id],
+  );
+  return rows.length > 0;
+}
+
+export type ArchivedCard = { id: string; title: string; col: Column; archivedAt: Date; archivedBy: string | null };
+
+export async function listArchivedCards() {
+  return query<ArchivedCard>(
+    `select id, title, col, archived_at as "archivedAt", archived_by as "archivedBy"
+       from workflow_cards where archived_at is not null order by archived_at desc limit 500`,
+  );
+}
+
+export async function countArchivedCards() {
+  const [row] = await query<{ n: number }>("select count(*)::int as n from workflow_cards where archived_at is not null");
+  return row.n;
+}
+
+/** Deletes for good. Admins only: the action checks. */
 export async function removeCard(id: string) {
-  await query("delete from workflow_cards where id = $1", [id]);
+  const rows = await query<{ title: string }>("delete from workflow_cards where id = $1 returning title", [id]);
+  return rows[0]?.title ?? null;
 }

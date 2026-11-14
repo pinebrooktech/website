@@ -24,6 +24,8 @@ create table if not exists uptime_monitors (
   last_detail text
 );
 
+alter table uptime_monitors add column if not exists archived boolean not null default false;
+
 create table if not exists uptime_checks (
   monitor_id text not null references uptime_monitors (id) on delete cascade,
   at         timestamptz not null,

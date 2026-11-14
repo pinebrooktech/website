@@ -48,16 +48,22 @@ Sign-in help goes to it@pinebrooktechnologies.com.
 
 Roles live in the `iam_users` table and are checked on every page and server action
 (`lib/access.ts` for what each role may do, `lib/session.ts` for the checks), so a change
-applies on the person's next click. `proxy.ts` only decides signed in or not: `/status` is
-public and everything else needs a session.
+applies on the person's next click. `proxy.ts` only decides signed in or not: every page,
+`/status` included, needs a session.
 
-| Role | Sees |
+| Role | Sees and does |
 | --- | --- |
-| Guest (default) | Home with the customer-facing service status, and their account |
-| Client | Their organisation, the people from it with access, and the service status |
-| Employee | Workflow, Uptime, Organisations (read only) |
-| Admin | Everything employees see, plus People and access, editing organisations, and the Audit log |
+| Guest (default) | Home and their account only |
+| Client | Their organisation, the people from it with access, and Service status |
+| Employee | Workflow, Uptime, Organisations and Service status. Adds, edits and archives; never deletes |
+| Admin | Everything employees do, plus deleting, People and access, and the Audit log |
 
+- **Archive, then delete:** the team (employees and admins) archives workflow cards,
+  uptime monitors and organisations, and can restore them. Only admins delete, and only
+  deleting is permanent. Archived cards are listed at `/workflow/archived`; archived
+  monitors and organisations at the bottom of their pages. An archived monitor is not
+  checked and leaves the status page. An archived organisation keeps its clients, but new
+  sign-ins from its domain start as guests.
 - **Starting role:** `ADMIN_EMAILS` are admins, `pinebrooktechnologies.com` addresses
   start as employees, addresses on an organisation's email domain start as its clients,
   and everyone else starts as a guest.
@@ -65,9 +71,9 @@ public and everything else needs a session.
   reinstate, remove, or add someone with a role before they first sign in. Admins cannot
   demote or suspend themselves, `ADMIN_EMAILS` accounts cannot be changed from the app,
   and the last admin cannot be removed.
-- **Organisations** (`/organisations`): admins add and edit them. Adding one with an email
-  domain turns guests already signed in from that domain into its clients. Removing one
-  makes its clients guests again.
+- **Organisations** (`/organisations`): adding one with an email domain turns guests
+  already signed in from that domain into its clients. Deleting one makes its clients
+  guests again.
 
 ## Audit log
 
@@ -83,7 +89,8 @@ filtered list as CSV (`/api/audit/export`, which is itself logged). Entries live
 `/workflow` is a shared board with Backlog, To Do, In Progress and Done columns. Only
 employees and admins can see or change it.
 
-- **Cards:** title, description, assignees, author and an optional source link. New
+- **Cards:** title, description, assignees, author and an optional source link, all
+  editable from the card panel. New
   and imported cards land at the end of To Do. The signed-in person is the author.
 - **Moving:** drag between and within columns, or use "Move to" in the card panel,
   which works on touch screens and from the keyboard.
@@ -92,6 +99,8 @@ employees and admins can see or change it.
   header row starting "Title" is skipped. Up to 500 rows at a time.
 - **Done:** cards finished more than 30 days ago drop off the board. They stay in the
   `workflow_cards` table.
+- **Archive and delete:** anyone on the team archives a card from its panel and restores
+  it from Archived. Only admins delete.
 - **Sharing:** the board picks up other people's changes every 15 seconds and when the
   tab regains focus.
 
@@ -101,16 +110,18 @@ Monitors are HTTP or HTTPS URLs, added on `/uptime`. Each has a method, an expec
 status (any 2xx or 3xx by default), an optional keyword the body must contain, a
 timeout and a slow threshold.
 
-- **Schedule:** `vercel.json` has Vercel Cron call `GET /api/cron/ping` every 5
-  minutes. Any scheduler that sends `Authorization: Bearer $CRON_SECRET` works.
-  Vercel Hobby only allows daily cron jobs, so this schedule needs Pro.
+- **Schedule:** the Neon function in `functions/uptime.ts` calls `GET /api/cron/ping`
+  every 5 minutes (see Neon below). Any scheduler that sends
+  `Authorization: Bearer $CRON_SECRET` works. Until one runs, checks only happen when a
+  monitor is added or someone clicks Check Now.
 - **States:** a check is up, slow (passed but over the slow threshold) or down. Two
   non-up checks in a row mark the monitor degraded or down and open an incident.
   The next passing check resolves it.
 - **Storage:** Neon Postgres, in the `uptime_*` tables (`lib/uptime/db.ts`). Raw
   checks are kept 7 days, daily totals 90 days.
-- **Status page:** `/status` is public and lists monitors marked "Show on the public
-  status page", their open incidents and past incidents.
+- **Service status:** `/status`, inside the workspace, is for clients and the team. It
+  lists monitors marked "Show to clients on the service status page", their open
+  incidents and past incidents. Guests and signed-out visitors do not see it.
 - **Targets:** private, loopback and link-local addresses are refused, including
   after redirects. `UPTIME_ALLOW_PRIVATE=1` lifts that for local development.
 
@@ -152,9 +163,6 @@ account belongs to an organisation, `DATABASE_URL` instead of `NEON_API_KEY`, an
 Functions run in Singapore (`sin1` in `vercel.json`) and the Neon database is
 created in `aws-ap-southeast-1` next to them. Set `NEON_REGION` and change
 `vercel.json` together if you move them.
-
-The 5-minute uptime schedule in `vercel.json` needs a Vercel Pro plan. On Hobby,
-change it to a daily schedule or call `/api/cron/ping` from another scheduler.
 
 ## Neon
 
@@ -209,7 +217,7 @@ build and this suite on every push (`.github/workflows/ci.yml`).
   container picks the theme.
 - `components/`: `Button` and `SectionHeading` from the design system, the `Page` frame, shared panel styles in `parts.tsx`, and the workspace `Sidebar`, which shows only what the role allows.
 - `app/(workspace)/`: screens inside the sidebar shell.
-- `app/(standalone)/`: sign-in and the public status page.
+- `app/(standalone)/`: sign-in.
 
 Every screen reads and writes the Postgres database in `DATABASE_URL`; there is no sample
 data. Tables are created on first use, so pointing `DATABASE_URL` at the live Neon

@@ -1,6 +1,7 @@
 import { Denied } from "@/components/Page";
 import { pageAccess } from "@/lib/session";
-import { listCardRows } from "@/lib/workflow/cards";
+import { can } from "@/lib/access";
+import { countArchivedCards, listCardRows } from "@/lib/workflow/cards";
 import { realtimeUrl, sealCards } from "@/lib/workflow/live";
 import { doneCutoff, toCard } from "@/lib/workflow/rows";
 import { DONE_WINDOW_DAYS } from "@/lib/workflow/types";
@@ -14,11 +15,12 @@ export default async function WorkflowPage() {
   const { user, allowed } = await pageAccess("workflow", "/workflow");
   if (!allowed) return <Denied title="Delivery" accent="workflow." />;
   const email = user!.email;
+  const access = { canDelete: can(user!.role, "delete"), archived: await countArchivedCards() };
 
   const cutoff = doneCutoff(DONE_WINDOW_DAYS);
   if (!realtimeUrl) {
     const { rows, hiddenDone } = await listCardRows(cutoff);
-    return <Board cards={rows.map(toCard)} hiddenDone={hiddenDone} />;
+    return <Board cards={rows.map(toCard)} hiddenDone={hiddenDone} access={access} />;
   }
 
   // Read and seal the same query, so the board renders at once and the subscription carries on from there.
@@ -30,7 +32,7 @@ export default async function WorkflowPage() {
       return null;
     }),
   ]);
-  if (!sealedQuery) return <Board cards={rows.map(toCard)} hiddenDone={hiddenDone} />;
+  if (!sealedQuery) return <Board cards={rows.map(toCard)} hiddenDone={hiddenDone} access={access} />;
   return (
     <LiveBoard
       url={realtimeUrl}
@@ -39,6 +41,7 @@ export default async function WorkflowPage() {
       hiddenDone={hiddenDone}
       cutoff={cutoff.toISOString()}
       email={email}
+      access={access}
     />
   );
 }
