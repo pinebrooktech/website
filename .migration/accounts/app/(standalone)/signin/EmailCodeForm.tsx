@@ -41,7 +41,7 @@ export function EmailCodeForm({ divider = true }: { divider?: boolean }) {
             Work email
             <input name="email" type="email" required autoComplete="email" defaultValue={state.email} style={input} />
           </label>
-          <Button type="submit" name="intent" value="send" variant="outline" size="lg" disabled={pending}>
+          <Button type="submit" name="intent" value="send" variant="primary" size="lg" disabled={pending}>
             Email Me a Code
           </Button>
         </>

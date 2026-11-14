@@ -1,4 +1,4 @@
-// End-to-end run of the built app: Google sign-in through a stand-in provider, the dashboard,
+// End-to-end run of the built app: sign-in with emailed codes, the dashboard,
 // the delivery workflow, the uptime cron and the public status page, against a real Postgres.
 //
 //   npm run build
@@ -13,21 +13,18 @@ import { createServer } from "node:http";
 import { after, before, test } from "node:test";
 import pg from "pg";
 import { chromium } from "playwright";
-import { startFakeGoogle } from "./fake-google.mjs";
 
 const DATABASE_URL = process.env.E2E_DATABASE_URL;
-const CLIENT = { clientId: "e2e-client", clientSecret: randomBytes(12).toString("hex") };
 const CRON_SECRET = randomBytes(12).toString("hex");
 
 const ACCOUNTS = {
-  staff: { sub: "1001", email: "priya@pinebrooktechnologies.com", name: "Priya Negi", email_verified: true },
-  colleague: { sub: "1002", email: "rahul@pinebrooktechnologies.com", name: "Rahul Bhatt", email_verified: true },
-  unverified: { sub: "1003", email: "mallory@pinebrooktechnologies.com", name: "Mallory", email_verified: false },
-  outsider: { sub: "1004", email: "ananya@doonretail.example", name: "Ananya Rawat", email_verified: true },
-  partner: { sub: "1005", email: "guest@partner.example", name: "Guest Partner", email_verified: true },
+  staff: { email: "priya@pinebrooktechnologies.com" },
+  colleague: { email: "rahul@pinebrooktechnologies.com" },
+  blocked: { email: "former@pinebrooktechnologies.com" },
+  outsider: { email: "ananya@doonretail.example" },
+  partner: { email: "guest@partner.example" },
 };
 
-let google;
 let target;
 let app;
 let base;
@@ -104,15 +101,23 @@ async function startApp(env) {
   throw new Error(`next start did not answer:\n${log}`);
 }
 
-/** Signs in through the app's own button and the provider's account chooser, as a person would. */
+/** Signs in the way a person does: asks for a code, reads it from the email the app sent, types it in. */
 async function signIn(account) {
+  // A fresh row each time, so many test sign-ins do not hit the hourly send limit.
+  await db.query("delete from signin_codes where email = $1", [account.email]).catch(() => {});
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   page.on("dialog", (dialog) => dialog.accept());
+  const sentBefore = mail.length;
   await page.goto(`${base}/signin`);
-  await page.getByRole("button", { name: "Continue with Google" }).click();
-  await page.waitForURL(`${google.issuer}/authorize**`);
-  await page.getByRole("link", { name: account.email }).click();
+  await page.fill("input[name=email]", account.email);
+  await page.getByRole("button", { name: "Email Me a Code" }).click();
+  await page.locator("input[name=code]").waitFor();
+  const message = mail.slice(sentBefore).find((entry) => entry.to?.[0] === account.email);
+  assert.ok(message, `no code was emailed to ${account.email}`);
+  await page.fill("input[name=code]", message.subject.slice(0, 6));
+  await page.getByRole("button", { name: "Sign In" }).click();
+  await page.waitForURL((url) => url.pathname !== "/signin");
   await page.waitForLoadState("networkidle");
   return page;
 }
@@ -130,20 +135,17 @@ before(async () => {
 
   db = new pg.Pool({ connectionString: DATABASE_URL });
   await db.query(
-    "drop table if exists uptime_events, uptime_incidents, uptime_checks, uptime_days, uptime_monitors, workflow_cards cascade",
+    "drop table if exists uptime_events, uptime_incidents, uptime_checks, uptime_days, uptime_monitors, workflow_cards, signin_codes cascade",
   );
 
-  google = await startFakeGoogle({ ...CLIENT, accounts: Object.values(ACCOUNTS) });
   target = await startTarget();
   app = await startApp({
     NODE_ENV: "production",
     DATABASE_URL,
     AUTH_SECRET: randomBytes(32).toString("base64"),
-    AUTH_GOOGLE_ID: CLIENT.clientId,
-    AUTH_GOOGLE_SECRET: CLIENT.clientSecret,
-    AUTH_GOOGLE_ISSUER: google.issuer,
     ACCESS_ALLOWED_DOMAINS: "",
     ACCESS_ALLOWED_EMAILS: ACCOUNTS.partner.email,
+    ACCESS_BLOCKED_EMAILS: ACCOUNTS.blocked.email,
     CRON_SECRET,
     ALERT_WEBHOOK_URL: `${target.url}/hook`,
     RESEND_API_KEY: "e2e-resend-key",
@@ -158,7 +160,6 @@ before(async () => {
 after(async () => {
   await browser?.close();
   app?.child.kill();
-  await google?.close();
   await target?.close();
   await db?.end();
 });
@@ -175,25 +176,22 @@ test("signed-out visitors reach only sign-in and the status page", async () => {
   assert.equal((await runCron("wrong")).status, 401);
 });
 
-test("Google sign-in rejects an unverified email address", async () => {
-  const page = await signIn(ACCOUNTS.unverified);
-  assert.match(page.url(), /\/signin\?error=AccessDenied/);
-  assert.match(await text(page.locator("p[role=alert]")), /not verified/);
-  await page.context().close();
-});
-
-test("an account from an unknown domain waits for approval", async () => {
-  const page = await signIn(ACCOUNTS.outsider);
-  assert.equal(new URL(page.url()).pathname, "/access");
-  assert.match(await text(page.locator("header")), new RegExp(ACCOUNTS.outsider.email));
-
-  const workflow = await page.goto(`${base}/workflow`);
-  assert.equal(new URL(page.url()).pathname, "/access", "the workspace stays closed");
-  assert.ok(workflow);
-
-  await page.getByRole("button", { name: "Sign out" }).click();
-  await page.waitForURL(`${base}/signin`);
-  await page.context().close();
+test("addresses that cannot get in are never sent a code", async () => {
+  const page = await browser.newPage();
+  for (const account of [ACCOUNTS.outsider, ACCOUNTS.blocked]) {
+    const sentBefore = mail.length;
+    await page.goto(`${base}/signin`);
+    await page.fill("input[name=email]", account.email);
+    await page.getByRole("button", { name: "Email Me a Code" }).click();
+    // The same reply as for a real address, so the form does not reveal who has access.
+    await page
+      .getByRole("status")
+      .filter({ hasText: `If ${account.email} can sign in here` })
+      .waitFor();
+    assert.equal(mail.length, sentBefore, `${account.email} was sent a code`);
+  }
+  assert.equal(await page.getByRole("button", { name: "Continue with Google" }).count(), 0, "Google sign-in is gone");
+  await page.close();
 });
 
 test("staff sign in with a code emailed to them", async () => {
@@ -201,18 +199,12 @@ test("staff sign in with a code emailed to them", async () => {
   const page = await context.newPage();
   await page.goto(`${base}/signin`);
 
-  // An address that would not get in gets the same reply and no email.
-  await page.fill("input[name=email]", "someone@gmail.com");
-  await page.getByRole("button", { name: "Email Me a Code" }).click();
-  await page.getByRole("status").filter({ hasText: "If someone@gmail.com can sign in here" }).waitFor();
-  assert.equal(mail.length, 0);
-
-  await page.getByRole("button", { name: "Use a Different Email" }).click();
+  const sentBefore = mail.length;
   await page.fill("input[name=email]", ACCOUNTS.colleague.email.toUpperCase());
   await page.getByRole("button", { name: "Email Me a Code" }).click();
   await page.locator("input[name=code]").waitFor();
-  assert.equal(mail.length, 1);
-  const [sent] = mail;
+  assert.equal(mail.length, sentBefore + 1);
+  const sent = mail.at(-1);
   assert.equal(sent.auth, "Bearer e2e-resend-key");
   assert.deepEqual(sent.to, [ACCOUNTS.colleague.email]);
   const code = sent.subject.match(/^(\d{6}) is your PineBrook Accounts sign-in code$/)?.[1];
@@ -222,7 +214,7 @@ test("staff sign in with a code emailed to them", async () => {
   // A second request within a minute keeps the first code instead of sending another.
   await page.getByRole("button", { name: "Send a New Code" }).click();
   await page.waitForLoadState("networkidle");
-  assert.equal(mail.length, 1);
+  assert.equal(mail.length, sentBefore + 1);
 
   const wrong = code === "000000" ? "111111" : "000000";
   await page.fill("input[name=code]", wrong);
@@ -247,9 +239,12 @@ test("staff sign in with a code emailed to them", async () => {
   await again.close();
 });
 
-test("staff sign in with Google and land on the dashboard", async () => {
+test("staff land on the dashboard with a session that lasts 400 days", async () => {
   const page = await signIn(ACCOUNTS.staff);
   assert.equal(new URL(page.url()).pathname, "/home");
+  const session = (await page.context().cookies()).find((cookie) => cookie.name === "authjs.session-token");
+  const days = (session.expires * 1000 - Date.now()) / 86_400_000;
+  assert.ok(days > 399 && days <= 400, `session cookie lasts ${days.toFixed(1)} days`);
   assert.match(await text(page.locator("h1")), /^[A-Z][a-z]+day, \d{1,2} [A-Z][a-z]+\.$/);
   assert.match(await text(page.locator("section", { hasText: "Your work" })), /No open cards are assigned to Priya/);
   assert.equal(await page.locator('nav a[href="/workflow"]').count(), 1);
