@@ -25,11 +25,11 @@ async function send(email: string): Promise<CodeState> {
     } catch (error) {
       console.error("Sign-in code not delivered", error);
       await discardCode(email);
-      return { step: "email", email, error: "The code could not be sent. Try again, or continue with Google." };
+      return { step: "email", email, error: "The code could not be sent. Try again in a minute, or email it@pinebrooktechnologies.com." };
     }
   } catch (error) {
     console.error("Sign-in code not issued", error);
-    return { step: "email", email, error: "Sign-in codes are unavailable right now. Continue with Google." };
+    return { step: "email", email, error: "Sign-in codes are unavailable right now. Email it@pinebrooktechnologies.com for help." };
   }
   return sent;
 }

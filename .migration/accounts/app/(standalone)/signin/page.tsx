@@ -14,7 +14,8 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const { error } = await searchParams;
   const problem = error ? (ERRORS[error] ?? "Sign-in did not finish. Try again.") : null;
   // Development prints codes to the server log, so the form works there without a mail service.
-  const codes = mailConfigured || process.env.NODE_ENV !== "production";
+  // Codes are signed with AUTH_SECRET and sessions need it too, so without it the form cannot work.
+  const codes = Boolean(process.env.AUTH_SECRET) && (mailConfigured || process.env.NODE_ENV !== "production");
   return (
     <div
       data-theme="dark"
