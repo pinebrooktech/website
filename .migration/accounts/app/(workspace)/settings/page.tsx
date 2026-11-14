@@ -412,7 +412,7 @@ export default function SettingsPage() {
                 <input
                   id="g-sup"
                   type="text"
-                  defaultValue="support@pinebrook.example"
+                  defaultValue="it@pinebrooktechnologies.com"
                   placeholder=""
                   style={{
                     minHeight: "44px",
@@ -531,7 +531,7 @@ export default function SettingsPage() {
               <input
                 id="g-reply"
                 type="text"
-                defaultValue="support@pinebrook.example"
+                defaultValue="it@pinebrooktechnologies.com"
                 placeholder=""
                 style={{
                   minHeight: "44px",
