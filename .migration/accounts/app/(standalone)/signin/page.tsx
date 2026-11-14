@@ -1,25 +1,13 @@
 import { Button } from "@/components/Button";
 import { SectionHeading } from "@/components/SectionHeading";
 
-import { redirect } from "next/navigation";
-import { signIn } from "@/auth";
-import { mailConfigured } from "@/lib/signin";
+import { CODE_MINUTES, mailConfigured } from "@/lib/signin";
 import { EmailCodeForm } from "./EmailCodeForm";
 
 export const metadata = { title: "Sign in" };
 
-// Without a client the button would send people to Google's "OAuth client was not found" page.
-const googleConfigured = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
-
-async function continueWithGoogle() {
-  "use server";
-  if (!googleConfigured) redirect("/signin?error=Configuration");
-  await signIn("google", { redirectTo: "/home" });
-}
-
 const ERRORS: Record<string, string> = {
-  AccessDenied: "Google has not verified that account's email address, so it cannot be used here.",
-  Configuration: "Sign-in is not set up correctly yet. Ask an admin to check the Google settings.",
+  Configuration: "Sign-in is not set up correctly yet. Email it@pinebrooktechnologies.com for help.",
 };
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
@@ -95,13 +83,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
             <h2 style={{ margin: "0", font: "700 30px/36px var(--font-display)", color: "var(--ink)" }}>Sign in</h2>
             <p style={{ margin: "0", fontSize: "14px", lineHeight: "20px", color: "var(--text-muted)" }}>
-              {googleConfigured && codes
-                ? "Use your work Google account, or a code sent to your work email."
-                : googleConfigured
-                  ? "Use your work Google account."
-                  : codes
-                    ? "Use a code sent to your work email."
-                    : "Sign-in is not set up yet. Email it@pinebrooktechnologies.com for help."}
+              {codes ? "We email a code to your work address." : "Sign-in is not set up yet. Email it@pinebrooktechnologies.com for help."}
             </p>
           </div>
           {problem ? (
@@ -119,14 +101,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
               {problem}
             </p>
           ) : null}
-          {googleConfigured ? (
-            <form action={continueWithGoogle} style={{ display: "flex", flexDirection: "column" }}>
-              <Button type="submit" variant="primary" size="lg" iconRight>
-                Continue with Google
-              </Button>
-            </form>
-          ) : null}
-          {codes ? <EmailCodeForm divider={googleConfigured} /> : null}
+          {codes ? <EmailCodeForm divider={false} /> : null}
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
             <span style={{ flexGrow: 1, height: "1px", background: "var(--rule)" }} />
             <span
@@ -156,22 +131,19 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           >
             <li style={{ display: "flex", gap: "12px" }}>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-text)" }}>01</span>
-              <span>{codes ? "Google or an emailed code confirms who you are." : "Google confirms your identity."}</span>
+              <span>Enter your work email and we send a six-digit code.</span>
             </li>
             <li style={{ display: "flex", gap: "12px" }}>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-text)" }}>02</span>
-              <span>A workspace is provisioned for you.</span>
+              <span>Type it in within {CODE_MINUTES} minutes. It works once.</span>
             </li>
             <li style={{ display: "flex", gap: "12px" }}>
               <span style={{ fontFamily: "var(--font-mono)", color: "var(--accent-text)" }}>03</span>
-              <span>
-                Pre-approved accounts enter at once. <br />
-                Everyone else waits for an admin.
-              </span>
+              <span>You stay signed in on this device until you sign out.</span>
             </li>
           </ol>
           <p style={{ margin: "0", fontSize: "12px", lineHeight: "16px", color: "var(--text-muted)" }}>
-            New here? Signing in also creates your access request.
+            Codes go to PineBrook addresses and approved partners. Need access? Email it@pinebrooktechnologies.com.
           </p>
         </section>
       </main>
