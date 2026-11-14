@@ -22,6 +22,7 @@ type MonitorRow = {
   slow_ms: number;
   public: boolean;
   paused: boolean;
+  archived: boolean;
   created_at: number;
   status: Status;
   since: number;
@@ -48,7 +49,7 @@ export async function readSnapshot(): Promise<Snapshot> {
 
   const [monitorRows, dayRows, checkRows, incidentRows] = await Promise.all([
     query<MonitorRow>(
-      `select id, name, url, method, expect, keyword, timeout_ms, slow_ms, public, paused, status, streak, last_result, last_ms, last_detail,
+      `select id, name, url, method, expect, keyword, timeout_ms, slow_ms, public, paused, archived, status, streak, last_result, last_ms, last_detail,
               ${epoch("created_at")} as created_at, ${epoch("since")} as since, ${epoch("last_at")} as last_at
          from uptime_monitors order by created_at`,
     ),
@@ -85,6 +86,7 @@ export async function readSnapshot(): Promise<Snapshot> {
       slowMs: row.slow_ms,
       public: row.public,
       paused: row.paused,
+      archived: row.archived,
       createdAt: row.created_at,
     };
     const data: MonitorData = {
@@ -122,7 +124,7 @@ export async function readSnapshot(): Promise<Snapshot> {
 }
 
 export async function countMonitors() {
-  const [row] = await query<{ count: number }>("select count(*)::int as count from uptime_monitors");
+  const [row] = await query<{ count: number }>("select count(*)::int as count from uptime_monitors where not archived");
   return row.count;
 }
 
@@ -138,8 +140,25 @@ export async function setMonitorPaused(id: string, paused: boolean) {
   await query("update uptime_monitors set paused = $2 where id = $1", [id, paused]);
 }
 
+/** Changes what is checked. The monitor keeps its history and state; the next run checks the new settings. */
+export async function updateMonitor(config: Omit<MonitorConfig, "paused" | "archived" | "createdAt">) {
+  const rows = await query<{ id: string }>(
+    `update uptime_monitors set name = $2, url = $3, method = $4, expect = $5, keyword = $6, timeout_ms = $7, slow_ms = $8, public = $9
+     where id = $1 and not archived returning id`,
+    [config.id, config.name, config.url, config.method, config.expect, config.keyword, config.timeoutMs, config.slowMs, config.public],
+  );
+  return rows.length > 0;
+}
+
+export async function setMonitorArchived(id: string, archived: boolean) {
+  const rows = await query<{ id: string }>("update uptime_monitors set archived = $2 where id = $1 and archived <> $2 returning id", [id, archived]);
+  return rows.length > 0;
+}
+
+/** Deletes the monitor and its check history for good. Admins only: the action checks. */
 export async function removeMonitor(id: string) {
-  await query("delete from uptime_monitors where id = $1", [id]);
+  const rows = await query<{ name: string }>("delete from uptime_monitors where id = $1 returning name", [id]);
+  return rows[0]?.name ?? null;
 }
 
 export async function addNote(incidentId: string, text: string) {
@@ -257,7 +276,7 @@ const ts = (field: string) => `to_timestamp(${field} / 1000.0)`;
 
 export async function runAllChecks() {
   const { monitors, incidents } = await readSnapshot();
-  const active = monitors.filter(({ config }) => !config.paused);
+  const active = monitors.filter(({ config }) => !config.paused && !config.archived);
   const outcomes = await Promise.all(active.map(({ config }) => runCheck(config)));
 
   const changes = noChanges();
@@ -269,8 +288,8 @@ export async function runAllChecks() {
   for (const incident of incidents) {
     if (incident.resolvedAt === null && !live.has(incident.monitorId)) {
       incident.resolvedAt = now;
-      incident.events.push({ t: now, text: "Closed because the monitor was paused or removed." });
-      changes.events.push({ incidentId: incident.id, t: now, text: "Closed because the monitor was paused or removed." });
+      incident.events.push({ t: now, text: "Closed because the monitor was paused, archived or removed." });
+      changes.events.push({ incidentId: incident.id, t: now, text: "Closed because the monitor was paused, archived or removed." });
       changes.updated.push(incident);
     }
   }

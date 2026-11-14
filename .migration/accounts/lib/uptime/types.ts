@@ -16,6 +16,8 @@ export type MonitorConfig = {
   /** Shown on the public status page. */
   public: boolean;
   paused: boolean;
+  /** Archived monitors are not checked and appear only in the archived list. */
+  archived: boolean;
   createdAt: number;
 };
 

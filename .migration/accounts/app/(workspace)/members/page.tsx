@@ -25,11 +25,14 @@ function RoleFields({ user, organisations }: { user?: User; organisations: Organ
       </select>
       <select name="organisation" defaultValue={user?.organisationId ?? ""} className="input" aria-label="Organisation, for clients">
         <option value="">No organisation</option>
-        {organisations.map((organisation) => (
-          <option key={organisation.id} value={organisation.id}>
-            {organisation.name}
-          </option>
-        ))}
+        {organisations
+          .filter((organisation) => !organisation.archivedAt || organisation.id === user?.organisationId)
+          .map((organisation) => (
+            <option key={organisation.id} value={organisation.id}>
+              {organisation.name}
+              {organisation.archivedAt ? " (archived)" : ""}
+            </option>
+          ))}
       </select>
     </>
   );

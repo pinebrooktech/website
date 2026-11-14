@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/Button";
-import { ConfirmButton } from "@/components/uptime/ConfirmButton";
+import { ConfirmButton } from "@/components/ConfirmButton";
 import { Status, Timeline, UptimeBars, card, cardHead, cardSelected, h2, label, mono, muted, row } from "@/components/parts";
 import { CONFIRM_AFTER, readSnapshot } from "@/lib/uptime/engine";
 import { configured } from "@/lib/uptime/db";
@@ -18,12 +18,14 @@ import {
 } from "@/lib/uptime/view";
 import { Denied } from "@/components/Page";
 import { pageAccess } from "@/lib/session";
-import { checkNow, createMonitor, deleteMonitor, postUpdate, setPaused } from "./actions";
+import { can } from "@/lib/access";
+import { Flash } from "@/components/Page";
+import { archiveMonitor, checkNow, createMonitor, deleteMonitor, editMonitor, postUpdate, restoreMonitor, setPaused } from "./actions";
 
 export const metadata = { title: "Uptime monitor" };
 export const dynamic = "force-dynamic";
 
-const COLUMNS = "minmax(0, 1.5fr) 70px 100px minmax(110px, 1fr) 64px 70px 120px";
+const COLUMNS = "minmax(0, 1.5fr) 70px 100px minmax(110px, 1fr) 64px 70px";
 const FILTERS = [
   { key: "all", text: "All" },
   { key: "public", text: "Customer-facing" },
@@ -44,12 +46,22 @@ const control = {
 } as const;
 const statCard = { ...card, flex: "1 1 200px", minWidth: 0, gap: 4, textDecoration: "none" } as const;
 const statValue = { font: "var(--text-stat)", color: "var(--ink)" } as const;
-const rowAction = { padding: "0 8px" } as const;
+const rowAction = { height: 32, padding: "0 8px" } as const;
 
-export default async function UptimePage({ searchParams }: { searchParams: Promise<{ show?: string; error?: string }> }) {
-  const { show = "all", error } = await searchParams;
-  if (!(await pageAccess("uptime", "/uptime")).allowed) return <Denied title="Uptime" accent="monitor." />;
-  const { monitors, incidents } = await readSnapshot();
+export default async function UptimePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ show?: string; error?: string; saved?: string; edit?: string; formError?: string }>;
+}) {
+  const { show = "all", error, saved, edit, formError } = await searchParams;
+  const { user, allowed } = await pageAccess("uptime", "/uptime");
+  if (!allowed) return <Denied title="Uptime" accent="monitor." />;
+  const canDelete = can(user!.role, "delete");
+  const snapshot = await readSnapshot();
+  const { incidents } = snapshot;
+  const monitors = snapshot.monitors.filter(({ config }) => !config.archived);
+  const archived = snapshot.monitors.filter(({ config }) => config.archived);
+  const editing = monitors.find(({ config }) => config.id === edit)?.config;
 
   const active = monitors.filter(({ config }) => !config.paused);
   const upCount = active.filter(({ data }) => data.status === "up").length;
@@ -86,7 +98,7 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
           <Link href="/status" style={{ font: "var(--text-button)", padding: "12px 0" }}>
-            Public status page
+            Service status
           </Link>
           <form action={checkNow}>
             <Button type="submit" variant="outline" disabled={active.length === 0}>
@@ -99,6 +111,7 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
         </div>
       </header>
 
+      <Flash saved={saved} error={error} />
       {configured ? null : (
         <p role="status" style={{ ...cardSelected, margin: 0, ...muted, color: "var(--ink)" }}>
           No database is connected, so monitors cannot be saved. Set DATABASE_URL to a Neon Postgres connection string.
@@ -171,9 +184,9 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
               </p>
             ) : (
               <div style={{ overflowX: "auto" }}>
-                <div style={{ minWidth: 720, display: "flex", flexDirection: "column" }}>
+                <div style={{ minWidth: 640, display: "flex", flexDirection: "column" }}>
                   <div style={{ display: "grid", gridTemplateColumns: COLUMNS, gap: 12, padding: "8px 0" }}>
-                    {["Monitor", "Check", "State", "Last 30 days", "Uptime", "Response", ""].map((heading) => (
+                    {["Monitor", "Check", "State", "Last 30 days", "Uptime", "Response"].map((heading) => (
                       <span key={heading} style={label}>
                         {heading}
                       </span>
@@ -214,6 +227,42 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
                           {failing ? (
                             <span style={{ font: "500 12px/16px var(--font-sans)", color: "var(--danger)" }}>{data.last?.detail}</span>
                           ) : null}
+                          <div style={{ display: "flex", flexWrap: "wrap", marginLeft: -8 }}>
+                            <Link
+                              href={`/uptime?edit=${config.id}#new`}
+                              className="pb-btn pb-btn--ghost pb-btn--md"
+                              style={{ ...rowAction, textDecoration: "none" }}
+                              aria-label={`Edit ${config.name}`}
+                            >
+                              Edit
+                            </Link>
+                            <form action={setPaused}>
+                              <input type="hidden" name="id" value={config.id} />
+                              <input type="hidden" name="paused" value={String(!config.paused)} />
+                              <Button
+                                type="submit"
+                                variant="ghost"
+                                style={rowAction}
+                                aria-label={`${config.paused ? "Resume" : "Pause"} ${config.name}`}
+                              >
+                                {config.paused ? "Resume" : "Pause"}
+                              </Button>
+                            </form>
+                            <form action={archiveMonitor}>
+                              <input type="hidden" name="id" value={config.id} />
+                              <Button type="submit" variant="ghost" style={rowAction} aria-label={`Archive ${config.name}`}>
+                                Archive
+                              </Button>
+                            </form>
+                            {canDelete ? (
+                              <form action={deleteMonitor}>
+                                <input type="hidden" name="id" value={config.id} />
+                                <ConfirmButton message={`Delete ${config.name} and its history for good? This cannot be undone.`}>
+                                  Delete
+                                </ConfirmButton>
+                              </form>
+                            ) : null}
+                          </div>
                         </div>
                         <div>
                           <span
@@ -239,24 +288,6 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
                         />
                         <span style={mono}>{own === null ? "n/a" : percent(own)}</span>
                         <span style={mono}>{data.last && data.last.result !== "down" ? ms(data.last.ms) : "n/a"}</span>
-                        <div style={{ display: "flex", justifyContent: "flex-end" }}>
-                          <form action={setPaused}>
-                            <input type="hidden" name="id" value={config.id} />
-                            <input type="hidden" name="paused" value={String(!config.paused)} />
-                            <Button
-                              type="submit"
-                              variant="ghost"
-                              style={rowAction}
-                              aria-label={`${config.paused ? "Resume" : "Pause"} ${config.name}`}
-                            >
-                              {config.paused ? "Resume" : "Pause"}
-                            </Button>
-                          </form>
-                          <form action={deleteMonitor}>
-                            <input type="hidden" name="id" value={config.id} />
-                            <ConfirmButton message={`Delete ${config.name} and its history?`}>Delete</ConfirmButton>
-                          </form>
-                        </div>
                       </div>
                     );
                   })}
@@ -267,6 +298,57 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
               {lastCheck ? `Last checked ${inSentence(startedLabel(lastCheck))}` : "No checks have run yet"}
             </span>
           </section>
+
+          {archived.length ? (
+            <section style={card} aria-labelledby="archived">
+              <h2 id="archived" style={h2}>
+                Archived monitors
+              </h2>
+              <p style={{ margin: 0, ...muted }}>
+                Not checked and not shown anywhere else. Restoring brings a monitor back paused.
+                {canDelete ? "" : " Only admins can delete."}
+              </p>
+              {archived.map(({ config }) => (
+                <div
+                  key={config.id}
+                  data-monitor={config.id}
+                  style={{
+                    display: "flex",
+                    flexWrap: "wrap",
+                    alignItems: "center",
+                    justifyContent: "space-between",
+                    gap: "8px 16px",
+                    ...row,
+                  }}
+                >
+                  <span style={{ minWidth: 0, display: "flex", flexDirection: "column" }}>
+                    <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
+                      {config.name}
+                    </span>
+                    <span style={{ font: "400 12px/16px var(--font-mono)", color: "var(--text-muted)", overflowWrap: "anywhere" }}>
+                      {config.url}
+                    </span>
+                  </span>
+                  <span className="inline-form">
+                    <form action={restoreMonitor}>
+                      <input type="hidden" name="id" value={config.id} />
+                      <Button type="submit" variant="outline" aria-label={`Restore ${config.name}`}>
+                        Restore
+                      </Button>
+                    </form>
+                    {canDelete ? (
+                      <form action={deleteMonitor}>
+                        <input type="hidden" name="id" value={config.id} />
+                        <ConfirmButton message={`Delete ${config.name} and its history for good? This cannot be undone.`}>
+                          Delete
+                        </ConfirmButton>
+                      </form>
+                    ) : null}
+                  </span>
+                </div>
+              ))}
+            </section>
+          ) : null}
         </div>
 
         <div id="incidents" style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
@@ -278,7 +360,7 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
               </div>
               {[
                 ["Started", startedLabel(incident.startedAt)],
-                ["Status page", incident.public ? "Published" : "Internal only"],
+                ["Service status", incident.public ? "Shown to clients" : "Internal only"],
               ].map(([name, value]) => (
                 <div key={name} style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 16, ...muted }}>
                   <span>{name}</span>
@@ -300,16 +382,21 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
           ))}
 
           <section id="new" style={card}>
-            <h2 style={h2}>New monitor</h2>
-            {error ? (
+            <h2 style={h2}>{editing ? `Edit ${editing.name}` : "New monitor"}</h2>
+            {formError ? (
               <p role="alert" style={{ margin: 0, font: "var(--text-button)", color: "var(--danger)" }}>
-                {error}
+                {formError}
               </p>
             ) : null}
-            <form action={createMonitor} style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+            <form
+              key={editing?.id ?? "new"}
+              action={editing ? editMonitor : createMonitor}
+              style={{ display: "flex", flexDirection: "column", gap: 16 }}
+            >
+              {editing ? <input type="hidden" name="id" value={editing.id} /> : null}
               <label style={field}>
                 <span style={fieldLabel}>Name</span>
-                <input name="name" required maxLength={80} placeholder="Accounts web app" style={control} />
+                <input name="name" required maxLength={80} placeholder="Accounts web app" defaultValue={editing?.name} style={control} />
               </label>
               <label style={field}>
                 <span style={fieldLabel}>URL</span>
@@ -318,42 +405,64 @@ export default async function UptimePage({ searchParams }: { searchParams: Promi
                   required
                   inputMode="url"
                   placeholder="https://example.com/healthz"
+                  defaultValue={editing?.url}
                   style={{ ...control, fontFamily: "var(--font-mono)" }}
                 />
               </label>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
                 <label style={field}>
                   <span style={fieldLabel}>Method</span>
-                  <select name="method" defaultValue="GET" style={control}>
+                  <select name="method" defaultValue={editing?.method ?? "GET"} style={control}>
                     <option>GET</option>
                     <option>HEAD</option>
                   </select>
                 </label>
                 <label style={field}>
                   <span style={fieldLabel}>Expected status</span>
-                  <input name="expect" type="number" min={100} max={599} placeholder="Any 2xx or 3xx" style={control} />
+                  <input
+                    name="expect"
+                    type="number"
+                    min={100}
+                    max={599}
+                    placeholder="Any 2xx or 3xx"
+                    defaultValue={editing?.expect ?? undefined}
+                    style={control}
+                  />
                 </label>
                 <label style={field}>
                   <span style={fieldLabel}>Slow after (ms)</span>
-                  <input name="slow" type="number" min={50} max={30000} defaultValue={1000} style={control} />
+                  <input name="slow" type="number" min={50} max={30000} defaultValue={editing?.slowMs ?? 1000} style={control} />
                 </label>
                 <label style={field}>
                   <span style={fieldLabel}>Timeout (s)</span>
-                  <input name="timeout" type="number" min={1} max={30} defaultValue={10} style={control} />
+                  <input
+                    name="timeout"
+                    type="number"
+                    min={1}
+                    max={30}
+                    defaultValue={editing ? editing.timeoutMs / 1000 : 10}
+                    style={control}
+                  />
                 </label>
               </div>
               <label style={field}>
                 <span style={fieldLabel}>Body must contain</span>
-                <input name="keyword" maxLength={200} placeholder="Optional, GET only" style={control} />
+                <input name="keyword" maxLength={200} placeholder="Optional, GET only" defaultValue={editing?.keyword} style={control} />
               </label>
               <label style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44, ...fieldLabel }}>
-                <input type="checkbox" name="public" style={{ width: 20, height: 20, accentColor: "var(--primary)" }} />
-                Show on the public status page
+                <input
+                  type="checkbox"
+                  name="public"
+                  defaultChecked={editing?.public}
+                  style={{ width: 20, height: 20, accentColor: "var(--primary)" }}
+                />
+                Show to clients on the service status page
               </label>
-              <div>
+              <div className="inline-form">
                 <Button type="submit" disabled={!configured}>
-                  Add Monitor
+                  {editing ? "Save Monitor" : "Add Monitor"}
                 </Button>
+                {editing ? <Link href="/uptime">Cancel</Link> : null}
               </div>
             </form>
           </section>

@@ -1,5 +1,5 @@
 // End-to-end run of the built app: sign-in with emailed codes, the dashboard,
-// the delivery workflow, the uptime cron and the public status page, against a real Postgres.
+// roles and what each one sees, the delivery workflow, the uptime cron and the service status page, against a real Postgres.
 //
 //   npm run build
 //   E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/accounts_e2e npm run e2e
@@ -164,14 +164,12 @@ after(async () => {
   await db?.end();
 });
 
-test("signed-out visitors reach only sign-in and the status page", async () => {
-  const home = await fetch(`${base}/home`, { redirect: "manual" });
-  assert.equal(home.status, 307);
-  assert.match(home.headers.get("location") ?? "", /\/signin/);
-
-  const status = await fetch(`${base}/status`);
-  assert.equal(status.status, 200);
-  assert.match(await status.text(), /Nothing is being/);
+test("signed-out visitors reach only sign-in", async () => {
+  for (const path of ["/home", "/status"]) {
+    const response = await fetch(`${base}${path}`, { redirect: "manual" });
+    assert.equal(response.status, 307, path);
+    assert.match(response.headers.get("location") ?? "", /\/signin/, path);
+  }
 
   assert.equal((await runCron("wrong")).status, 401);
 });
@@ -318,8 +316,10 @@ test("a colleague sees the same board", async () => {
   assert.equal(await page.locator('nav a[href="/audit"]').count(), 0);
   await page.goto(`${base}/audit`);
   assert.match(await text(page.locator("main")), /Your role does not include this screen/);
+  // Employees add and edit organisations; they never get a Delete button.
   await page.goto(`${base}/organisations`);
-  assert.equal(await page.getByRole("button", { name: "Add Organisation" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Add Organisation" }).count(), 1);
+  assert.equal(await page.getByRole("button", { name: "Delete" }).count(), 0);
   assert.equal((await page.request.get(`${base}/api/audit/export`)).status(), 403);
   await page.context().close();
 });
@@ -344,9 +344,10 @@ test("uptime checks open and resolve incidents on the dashboard and status page"
   assert.match(await text(page.locator("section", { hasText: "Needs attention" })), /Customer portal is down/);
   assert.match(await text(page.locator("section", { hasText: "Services" }).last()), /Customer portal Down/);
 
-  const status = await browser.newPage();
+  const status = await page.context().newPage();
   await status.goto(`${base}/status`);
   assert.equal(await text(status.locator("h1")), "One service is down.");
+  assert.equal(await status.locator('nav a[href="/status"][aria-current="page"]').count(), 1, "no sidebar on /status");
 
   target.set("ok");
   assert.equal((await (await runCron()).json()).resolved, 1);
@@ -362,12 +363,13 @@ test("uptime checks open and resolve incidents on the dashboard and status page"
   await page.context().close();
 });
 
-test("a new address signs in as a guest and sees only the service status", async () => {
+test("a new address signs in as a guest and sees nothing but their account", async () => {
   const page = await signIn(ACCOUNTS.outsider);
   assert.equal(new URL(page.url()).pathname, "/home");
   assert.match(await text(page.locator("main")), /You are signed in as a guest/);
+  assert.doesNotMatch(await text(page.locator("main")), /Customer portal/);
   assert.match(await text(page.locator("nav")), /Guest/i);
-  for (const path of ["/workflow", "/uptime", "/organisations", "/members", "/audit"]) {
+  for (const path of ["/workflow", "/workflow/archived", "/uptime", "/organisations", "/status", "/members", "/audit"]) {
     assert.equal(await page.locator(`nav a[href="${path}"]`).count(), 0, `guest sees ${path} in the menu`);
     await page.goto(`${base}${path}`);
     assert.match(await text(page.locator("main")), /Your role does not include this screen/, `guest reached ${path}`);
@@ -408,6 +410,10 @@ test("an admin adds organisations, and people from their domains become clients"
   assert.match(main, /Doon Valley Retail/);
   assert.match(main, /People with access .*ananya@doonretail\.example/);
   assert.doesNotMatch(main, /Partner Co/);
+  assert.match(main, /Services .*Customer portal/);
+  await outsider.goto(`${base}/status`);
+  assert.equal(await text(outsider.locator("h1")), "All services are operational.");
+  assert.equal(await outsider.locator('nav a[href="/status"][aria-current="page"]').count(), 1);
   await outsider.goto(`${base}/organisations`);
   assert.match(await text(outsider.locator("main")), /Your role does not include this screen/);
   await outsider.context().close();
@@ -466,6 +472,103 @@ test("an admin changes roles and suspends people", async () => {
   await admin.context().close();
 });
 
+test("the team adds, edits and archives; only admins delete", async () => {
+  const team = await signIn(ACCOUNTS.colleague);
+
+  // Workflow: edit, then archive. No delete for employees.
+  await team.goto(`${base}/workflow`);
+  await team.locator(".wf-card", { hasText: "Export ledger" }).click();
+  const panel = team.locator(".wf-panel");
+  assert.equal(await panel.getByRole("button", { name: "Delete" }).count(), 0);
+  await panel.locator("input[name=title]").fill("Export ledger to Tally");
+  await panel.getByRole("button", { name: "Save Changes" }).click();
+  await team.locator(".wf-status").filter({ hasText: "Card saved." }).waitFor();
+  await panel.getByRole("button", { name: "Archive" }).click();
+  await team.locator(".wf-status").filter({ hasText: "Archived" }).waitFor();
+  assert.equal(await team.locator(".wf-card", { hasText: "Export ledger" }).count(), 0);
+  const [{ id }] = (await db.query("select id from workflow_cards where title = 'Export ledger to Tally' and archived_at is not null")).rows;
+
+  await team.goto(`${base}/workflow/archived`);
+  const archivedCard = team.locator(`tr[data-card="${id}"]`);
+  assert.match(await text(archivedCard), /Export ledger to Tally/);
+  assert.equal(await archivedCard.getByRole("button", { name: "Delete" }).count(), 0);
+  await archivedCard.getByRole("button", { name: "Restore" }).click();
+  await team.locator("p[role=status]").filter({ hasText: `Restored ${id}` }).waitFor();
+  await team.goto(`${base}/workflow`);
+  assert.equal(await team.locator(".wf-card", { hasText: "Export ledger to Tally" }).count(), 1);
+
+  // Uptime: edit, archive, restore. No delete.
+  await team.goto(`${base}/uptime`);
+  assert.equal(await team.locator("#monitors").getByRole("button", { name: "Delete" }).count(), 0);
+  await team.getByRole("link", { name: "Edit Customer portal" }).click();
+  await team.getByRole("heading", { name: "Edit Customer portal" }).waitFor();
+  await team.locator("#new input[name=name]").fill("Customer portal API");
+  await team.getByRole("button", { name: "Save Monitor" }).click();
+  await team.locator("p[role=status]").filter({ hasText: "Saved Customer portal API." }).waitFor();
+  await team.getByRole("button", { name: "Archive Customer portal API" }).click();
+  await team.locator("p[role=status]").filter({ hasText: "Monitor archived." }).waitFor();
+  const archivedMonitor = team.locator("section", { hasText: "Archived monitors" });
+  assert.match(await text(archivedMonitor), /Customer portal API/);
+  assert.equal(await archivedMonitor.getByRole("button", { name: "Delete" }).count(), 0);
+  // Archived monitors are not checked and leave the status page.
+  assert.equal((await (await runCron()).json()).checked, 0);
+  await team.goto(`${base}/status`);
+  assert.equal(await text(team.locator("h1")), "Nothing is being monitored yet.");
+  await team.goto(`${base}/uptime`);
+  await team.getByRole("button", { name: "Restore Customer portal API" }).click();
+  await team.locator("p[role=status]").filter({ hasText: "Monitor restored." }).waitFor();
+
+  // Organisations: the team adds and archives, but cannot delete.
+  await team.goto(`${base}/organisations`);
+  const add = team.locator("section", { hasText: "Add an organisation" });
+  await add.locator("input[name=name]").fill("Short Lived Ltd");
+  await team.getByRole("button", { name: "Add Organisation" }).click();
+  await team.locator("p[role=status]").filter({ hasText: "Added Short Lived Ltd." }).waitFor();
+  const shortLived = team.locator("article", { hasText: "Short Lived Ltd" });
+  await shortLived.locator("summary").click();
+  assert.equal(await shortLived.getByRole("button", { name: "Delete" }).count(), 0);
+  await shortLived.getByRole("button", { name: "Archive Short Lived Ltd" }).click();
+  await team.locator("p[role=status]").filter({ hasText: "Archived Short Lived Ltd." }).waitFor();
+  const archivedOrgs = team.locator("section", { hasText: "Archived organisations" });
+  assert.match(await text(archivedOrgs), /Short Lived Ltd/);
+  assert.equal(await archivedOrgs.getByRole("button", { name: "Delete" }).count(), 0);
+  await team.context().close();
+
+  // An admin deletes all three for good.
+  const admin = await signIn(ACCOUNTS.staff);
+  await admin.goto(`${base}/workflow`);
+  await admin.locator(".wf-card", { hasText: "Export ledger to Tally" }).click();
+  await admin.locator(".wf-panel").getByRole("button", { name: "Delete" }).click();
+  await admin.locator(".wf-status").filter({ hasText: `Deleted ${id} for good.` }).waitFor();
+
+  await admin.goto(`${base}/uptime`);
+  await admin.locator("#monitors").getByRole("button", { name: "Delete" }).click();
+  await admin.locator("p[role=status]").filter({ hasText: "Deleted Customer portal API and its history." }).waitFor();
+
+  await admin.goto(`${base}/organisations`);
+  await admin.locator("section", { hasText: "Archived organisations" }).getByRole("button", { name: "Delete" }).click();
+  await admin.locator("p[role=status]").filter({ hasText: "Deleted Short Lived Ltd." }).waitFor();
+  await admin.context().close();
+
+  const { rows } = await db.query(
+    "select action, actor_role from audit_log where action like '%deleted' or action like '%archived' or action like '%restored' order by id",
+  );
+  const seen = rows.map((row) => `${row.action}:${row.actor_role}`);
+  for (const entry of [
+    "workflow.card_archived:employee",
+    "workflow.card_restored:employee",
+    "uptime.monitor_archived:employee",
+    "uptime.monitor_restored:employee",
+    "org.archived:employee",
+    "workflow.card_deleted:admin",
+    "uptime.monitor_deleted:admin",
+    "org.deleted:admin",
+  ]) {
+    assert.ok(seen.includes(entry), `${entry} missing from ${seen}`);
+  }
+  assert.ok(!seen.some((entry) => entry.endsWith("deleted:employee")), "an employee deleted something");
+});
+
 test("the audit log records who did what, for admins only", async () => {
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}/audit`);
@@ -508,7 +611,7 @@ test("the audit log records who did what, for admins only", async () => {
 test("pages fit a phone screen", async () => {
   const page = await signIn(ACCOUNTS.staff);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/home", "/workflow", "/uptime", "/organisations", "/members", "/audit", "/account", "/status"]) {
+  for (const path of ["/home", "/workflow", "/workflow/archived", "/uptime", "/organisations", "/members", "/audit", "/account", "/status"]) {
     await page.goto(`${base}${path}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways`);
   }

@@ -4,7 +4,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { createRealtimeClient, type SealedLiveQuery } from "@neon/realtime/client";
 import { RealtimeProvider, useLiveQuery } from "@neon/realtime-react";
 import { toCard, type CardRow } from "@/lib/workflow/rows";
-import { Board } from "./Board";
+import { Board, type BoardAccess } from "./Board";
 
 type Props = {
   url: string;
@@ -13,6 +13,7 @@ type Props = {
   hiddenDone: number;
   cutoff: string;
   email: string;
+  access: BoardAccess;
 };
 
 // A full page load resets this.
@@ -24,7 +25,7 @@ function Realtime({ url, children }: { url: string; children: ReactNode }) {
   return <RealtimeProvider client={client}>{children}</RealtimeProvider>;
 }
 
-function LiveCards({ sealedQuery, initialRows, hiddenDone, cutoff, email }: Omit<Props, "url">) {
+function LiveCards({ sealedQuery, initialRows, hiddenDone, cutoff, email, access }: Omit<Props, "url">) {
   // Server re-renders send a fresh object for the same query. Keep the first; renewals go through refreshQuery.
   const [query] = useState(sealedQuery);
   const refreshQuery = useCallback(async () => {
@@ -47,7 +48,7 @@ function LiveCards({ sealedQuery, initialRows, hiddenDone, cutoff, email }: Omit
 
   const { data, status } = useLiveQuery(query, { refreshQuery, initialData: initialRows });
   const cards = useMemo(() => (data ?? initialRows).map(toCard), [data, initialRows]);
-  return <Board cards={cards} hiddenDone={hiddenDone} live={status} />;
+  return <Board cards={cards} hiddenDone={hiddenDone} live={status} access={access} />;
 }
 
 export function LiveBoard({ url, ...rest }: Props) {

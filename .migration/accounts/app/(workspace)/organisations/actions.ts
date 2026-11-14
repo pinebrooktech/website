@@ -11,6 +11,7 @@ import {
   findOrganisationByDomain,
   getOrganisation,
   listUsers,
+  setOrganisationArchived,
   updateOrganisation,
   updateUser,
 } from "@/lib/iam";
@@ -32,7 +33,8 @@ async function run(work: () => Promise<string>) {
   back({ saved: saved! });
 }
 
-const admin = () => requirePermission("organisations.edit", "Only admins can change organisations.");
+// The team adds, edits and archives. Deleting is for admins only, here and everywhere else.
+const team = () => requirePermission("organisations.edit", "Only employees and admins can change organisations.");
 
 async function details(form: FormData, except?: string) {
   const name = String(form.get("name") ?? "")
@@ -69,7 +71,7 @@ async function linkGuests(id: string, domain: string | null, by: string) {
 
 export async function addOrganisation(form: FormData) {
   await run(async () => {
-    const me = await admin();
+    const me = await team();
     const input = await details(form);
     const slug = input.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "org";
     const id = `${slug}-${randomBytes(3).toString("hex")}`;
@@ -85,10 +87,11 @@ export async function addOrganisation(form: FormData) {
 
 export async function editOrganisation(form: FormData) {
   await run(async () => {
-    const me = await admin();
+    const me = await team();
     const id = String(form.get("id") ?? "");
     const before = await getOrganisation(id);
     if (!before) throw new Refusal("That organisation no longer exists.");
+    if (before.archivedAt) throw new Refusal("Restore the organisation before editing it.");
     const input = await details(form, id);
     await updateOrganisation(id, input);
     const changed = Object.fromEntries(
@@ -103,14 +106,36 @@ export async function editOrganisation(form: FormData) {
   });
 }
 
+export async function archiveOrganisation(form: FormData) {
+  await run(async () => {
+    const me = await team();
+    const id = String(form.get("id") ?? "");
+    const before = await getOrganisation(id);
+    if (!before || !(await setOrganisationArchived(id, true))) throw new Refusal("That organisation is already archived or was deleted.");
+    await record(actorOf(me), "org.archived", id, { name: before.name });
+    return `Archived ${before.name}. Its clients keep their access; new sign-ins from ${before.domain ?? "its domain"} start as guests.`;
+  });
+}
+
+export async function restoreOrganisation(form: FormData) {
+  await run(async () => {
+    const me = await team();
+    const id = String(form.get("id") ?? "");
+    const before = await getOrganisation(id);
+    if (!before || !(await setOrganisationArchived(id, false))) throw new Refusal("That organisation is not archived any more.");
+    await record(actorOf(me), "org.restored", id, { name: before.name });
+    return `Restored ${before.name}.`;
+  });
+}
+
 export async function removeOrganisation(form: FormData) {
   await run(async () => {
-    const me = await admin();
+    const me = await requirePermission("delete", "Only admins can delete. Archive the organisation instead.");
     const id = String(form.get("id") ?? "");
     const before = await getOrganisation(id);
     if (!before) throw new Refusal("That organisation no longer exists.");
     const demoted = await deleteOrganisation(id, me.email);
     await record(actorOf(me), "org.deleted", id, { name: before.name, clientsMadeGuests: demoted });
-    return demoted ? `Removed ${before.name}. Its ${demoted} ${demoted === 1 ? "client is" : "clients are"} guests again.` : `Removed ${before.name}.`;
+    return demoted ? `Deleted ${before.name}. Its ${demoted} ${demoted === 1 ? "client is" : "clients are"} guests again.` : `Deleted ${before.name}.`;
   });
 }
