@@ -12,23 +12,25 @@ export const ROLE_NAME: Record<Role, string> = {
 };
 
 export const ROLE_NOTE: Record<Role, string> = {
-  guest: "Signed in, waiting for access. Sees the service status only.",
-  client: "Sees their organisation and the customer-facing service status.",
-  employee: "Uses the workflow board and uptime monitor, and sees organisations.",
-  admin: "Everything employees do, plus people, roles, organisations and the audit log.",
+  guest: "Signed in, waiting for access. Sees nothing until an admin gives them a role.",
+  client: "Sees their organisation and the service status.",
+  employee: "Adds, edits and archives workflow cards, monitors and organisations. Cannot delete.",
+  admin: "Everything employees do, plus deleting, people and roles, and the audit log.",
 };
 
 export const isRole = (value: unknown): value is Role => ROLES.includes(value as Role);
 
 /** What each part of the app needs. Views and server actions both check these. */
+// The team (employees and admins) adds, edits and archives. Only admins delete, anywhere in the app.
 const PERMISSIONS = {
   workflow: ["employee", "admin"],
   uptime: ["employee", "admin"],
   "organisations.view": ["employee", "admin"],
-  "organisations.edit": ["admin"],
+  "organisations.edit": ["employee", "admin"],
+  status: ["client", "employee", "admin"],
+  delete: ["admin"],
   members: ["admin"],
   audit: ["admin"],
-  portal: ["client"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;

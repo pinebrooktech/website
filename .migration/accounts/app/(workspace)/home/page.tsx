@@ -114,7 +114,7 @@ export default async function HomePage() {
   ]);
   const waiting = people.filter((person) => person.role === "guest" && !person.suspended);
 
-  const active = uptime.monitors.filter(({ config }) => !config.paused);
+  const active = uptime.monitors.filter(({ config }) => !config.paused && !config.archived);
   const upCount = active.filter(({ data }) => data.status === "up").length;
   const failing = active.filter(({ data }) => data.status === "down" || data.status === "degraded");
   const open = uptime.incidents.filter((incident) => incident.resolvedAt === null);

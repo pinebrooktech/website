@@ -2,8 +2,6 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { isBlocked } from "@/lib/access";
 
-const PUBLIC = ["/status"];
-
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
     // The only way in: a six-digit code emailed by lib/signin.ts. Holding the code proves the address.
@@ -57,7 +55,6 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // which lives in the database and is checked by each page and action (lib/session.ts).
     authorized({ auth: session, request }) {
       const { pathname } = request.nextUrl;
-      if (PUBLIC.includes(pathname)) return true;
       if (!session?.user?.email) return pathname === "/signin";
       if (pathname === "/signin" || pathname === "/") return Response.redirect(new URL("/home", request.nextUrl));
       return true;
