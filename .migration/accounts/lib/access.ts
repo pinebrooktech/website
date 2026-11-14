@@ -12,9 +12,9 @@ export const ROLE_NAME: Record<Role, string> = {
 };
 
 export const ROLE_NOTE: Record<Role, string> = {
-  guest: "Signed in, waiting for access. Sees nothing until an admin gives them a role.",
-  client: "Sees their organisation and the service status.",
-  employee: "Adds, edits and archives workflow cards, monitors and organisations. Cannot delete.",
+  guest: "Signed in, waiting for access. Sees PineBrook's services until an admin gives them a role.",
+  client: "Sees their organisation, the service status, and a summary of DPDPA scans of their own sites.",
+  employee: "Adds, edits and archives cards, monitors and organisations; runs DPDPA scans with full reports. Cannot delete.",
   admin: "Everything employees do, plus deleting, people and roles, and the audit log.",
 };
 
@@ -29,6 +29,10 @@ const PERMISSIONS = {
   "organisations.edit": ["employee", "admin"],
   status: ["client", "employee", "admin"],
   data: ["employee", "admin"],
+  // The DPDPA scanner: clients see a partial report of their own sites; the team sees everything and scans.
+  dpdpa: ["client", "employee", "admin"],
+  "dpdpa.full": ["employee", "admin"],
+  services: ["guest", "client", "employee", "admin"],
   delete: ["admin"],
   members: ["admin"],
   audit: ["admin"],

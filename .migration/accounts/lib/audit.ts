@@ -30,6 +30,7 @@ export const AUDIT_GROUPS = {
   workflow: "Workflow",
   uptime: "Uptime",
   data: "Data view",
+  dpdpa: "DPDPA scanner",
   access: "Access checks and exports",
 } as const;
 
