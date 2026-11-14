@@ -3,7 +3,7 @@
 // environment variables, the accounts.pinebrooktechnologies.com domain, and optionally a deploy.
 // Safe to run again: it reuses what exists and never rotates AUTH_SECRET or CRON_SECRET.
 //
-//   VERCEL_TOKEN=… NEON_API_KEY=… AUTH_GOOGLE_ID=… AUTH_GOOGLE_SECRET=… node scripts/provision.mjs --deploy
+//   VERCEL_TOKEN=… NEON_API_KEY=… RESEND_API_KEY=… node scripts/provision.mjs --deploy
 //
 // --dry-run   read only: checks the tokens and prints what would change
 // --deploy    deploy to production with the Vercel CLI at the end
@@ -136,8 +136,9 @@ const wanted = [
 if (!existing.has("AUTH_SECRET")) wanted.push({ key: "AUTH_SECRET", value: randomBytes(32).toString("base64"), target: everywhere });
 if (!existing.has("CRON_SECRET")) wanted.push({ key: "CRON_SECRET", value: randomBytes(24).toString("hex"), target: everywhere });
 for (const key of [
-  "AUTH_GOOGLE_ID",
-  "AUTH_GOOGLE_SECRET",
+  "RESEND_API_KEY",
+  "MAIL_FROM",
+  "ACCESS_BLOCKED_EMAILS",
   "ALERT_WEBHOOK_URL",
   "UPTIME_TIMEZONE",
   "ACCESS_ALLOWED_DOMAINS",
@@ -145,9 +146,7 @@ for (const key of [
 ]) {
   if (env[key]) wanted.push({ key, value: env[key], target: everywhere });
 }
-for (const key of ["AUTH_GOOGLE_ID", "AUTH_GOOGLE_SECRET"]) {
-  if (!env[key] && !existing.has(key)) note(`${key} is not set yet. Sign-in will not work until it is.`);
-}
+if (!env.RESEND_API_KEY && !existing.has("RESEND_API_KEY")) note("RESEND_API_KEY is not set yet. Nobody can sign in until it is.");
 for (const entry of wanted) note(`${DRY ? "Would set" : "Setting"} ${entry.key} for ${entry.target.join(" and ")}.`);
 for (const key of ["AUTH_SECRET", "CRON_SECRET"]) if (existing.has(key)) note(`Keeping the existing ${key}.`);
 if (!DRY && project) {
@@ -202,6 +201,5 @@ if (args.has("--deploy")) {
 }
 
 step("Still to do by hand:");
-note(`Google Cloud > APIs & Services > Credentials: in the OAuth client, add the redirect URI`);
-note(`  https://${DOMAIN}/api/auth/callback/google`);
+note("Resend > Domains: verify pinebrooktechnologies.com so sign-in codes can be sent from it.");
 note(`Then open https://${DOMAIN}/signin once DNS has propagated.`);

@@ -1,7 +1,7 @@
 # PineBrook Accounts
 
 Next.js (App Router) build of the PineBrook Accounts design, served at
-`accounts.pinebrooktechnologies.com`. Sign-in is Google only, through Auth.js.
+`accounts.pinebrooktechnologies.com`. Sign-in is a six-digit code emailed through Resend, handled by Auth.js.
 
 ## Run
 
@@ -21,8 +21,10 @@ npm run dev
 
 | Variable | Purpose |
 | --- | --- |
-| `AUTH_GOOGLE_ID`, `AUTH_GOOGLE_SECRET` | Google OAuth client |
-| `AUTH_SECRET` | Session signing key (`npx auth secret`) |
+| `RESEND_API_KEY` | Resend API key that sends sign-in codes |
+| `MAIL_FROM` | Sender, on a domain verified in Resend |
+| `AUTH_SECRET` | Session signing key (`npx auth secret`). Changing it signs everyone out |
+| `ACCESS_BLOCKED_EMAILS` | Addresses locked out at once, whatever their domain |
 | `ACCESS_ALLOWED_DOMAINS` | Other email domains that enter without approval |
 | `ACCESS_ALLOWED_EMAILS` | Individual addresses that enter without approval |
 | `DATABASE_URL` | Neon Postgres, pooled connection string |
@@ -30,18 +32,15 @@ npm run dev
 | `ALERT_WEBHOOK_URL` | Optional. Gets a JSON POST when an incident opens or resolves |
 | `UPTIME_TIMEZONE` | Optional. Display time zone, default `Asia/Kolkata` |
 
-Google OAuth redirect URIs:
-
-- `https://accounts.pinebrooktechnologies.com/api/auth/callback/google`
-- `http://localhost:3000/api/auth/callback/google`
-
 ## Sign-in
 
-- **Google:** any Google account whose email Google has verified.
-- **Emailed code:** a six-digit code sent to the address (`lib/signin.ts`). It works
+- **Emailed code, the only method:** a six-digit code sent to the address (`lib/signin.ts`). It works
   once, for 10 minutes and 5 tries. Codes only go to addresses that would be let in,
   and the form answers the same either way. Needs `RESEND_API_KEY` and a sending
-  domain verified in Resend for `MAIL_FROM`.
+  domain verified in Resend for `MAIL_FROM`. Without the key, production says sign-in is
+  not set up, and development prints codes to the server log.
+- **Sessions** last 400 days, the most a browser keeps a cookie. They end at sign-out,
+  when `AUTH_SECRET` changes, or at once for an address in `ACCESS_BLOCKED_EMAILS`.
 
 Sign-in help goes to it@pinebrooktechnologies.com.
 
@@ -51,8 +50,8 @@ Sign-in help goes to it@pinebrooktechnologies.com.
 
 - `/status` is public.
 - Signed out: everything else goes to `/signin`.
-- Signed in with a verified `pinebrooktechnologies.com` Google account, or on an allow list: the workspace.
-- Signed in, not on an allow list: `/access` only.
+- Signed in as a `pinebrooktechnologies.com` address, or one on an allow list: the workspace.
+- Codes are only sent to those addresses, so nobody else can sign in.
 
 ## Delivery workflow
 
@@ -106,9 +105,7 @@ environment variables, and the `accounts.pinebrooktechnologies.com` domain. It i
 safe to run again: it reuses what exists and never rotates `AUTH_SECRET` or
 `CRON_SECRET`, which would sign everyone out.
 
-1. Create a Google OAuth client (Google Cloud > APIs & Services > Credentials, type
-   "Web application") with the redirect URI
-   `https://accounts.pinebrooktechnologies.com/api/auth/callback/google`.
+1. Verify `pinebrooktechnologies.com` as a sending domain in Resend and create an API key.
 2. Check the plan without changing anything:
 
    ```bash
@@ -118,7 +115,7 @@ safe to run again: it reuses what exists and never rotates `AUTH_SECRET` or
 3. Run it and deploy:
 
    ```bash
-   VERCEL_TOKEN=… NEON_API_KEY=… AUTH_GOOGLE_ID=… AUTH_GOOGLE_SECRET=… node scripts/provision.mjs --deploy
+   VERCEL_TOKEN=… NEON_API_KEY=… RESEND_API_KEY=… node scripts/provision.mjs --deploy
    ```
 
 4. Add the CNAME record the script prints at your DNS provider. Vercel issues the
@@ -157,9 +154,8 @@ neon deploy --env .env.local
 
 ## Tests
 
-`npm run e2e` runs the built app end to end against a real Postgres: Google sign-in
-through a stand-in OpenID provider (`e2e/fake-google.mjs`, pointed at with
-`AUTH_GOOGLE_ISSUER`), the access rules, the dashboard, the workflow board, the
+`npm run e2e` runs the built app end to end against a real Postgres: sign-in with
+codes caught at a stand-in Resend endpoint (`RESEND_API_URL`), the access rules, the dashboard, the workflow board, the
 uptime cron and incidents, the status page, phone widths and sign-out.
 
 ```bash

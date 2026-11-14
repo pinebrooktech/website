@@ -1,14 +1,12 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
-import Google from "next-auth/providers/google";
 import { isPreApproved } from "@/lib/access";
 
 const PUBLIC = ["/status"];
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
-    Google,
-    // A six-digit code emailed by lib/signin.ts. Holding the code proves the address, so the same domain rules apply.
+    // The only way in: a six-digit code emailed by lib/signin.ts. Holding the code proves the address.
     Credentials({
       id: "email-code",
       name: "Email code",
@@ -23,13 +21,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   pages: { signIn: "/signin", error: "/signin" },
+  // Browsers keep a cookie for at most 400 days, so this is as close to "never expires" as a session gets.
+  // It ends at sign-out, when AUTH_SECRET changes, or at once for an address in ACCESS_BLOCKED_EMAILS.
+  session: { strategy: "jwt", maxAge: 400 * 24 * 60 * 60 },
   trustHost: true,
   callbacks: {
-    // Access is decided by email domain, so the address must be one Google has verified.
-    signIn({ account, profile }) {
-      if (account?.provider === "google") return profile?.email_verified === true;
-      return true;
-    },
     authorized({ auth: session, request }) {
       const { pathname } = request.nextUrl;
       const to = (path: string) => Response.redirect(new URL(path, request.nextUrl));
