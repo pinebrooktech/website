@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { leave, switchRole } from "@/app/(workspace)/account/actions";
 import { ROLES, ROLE_NAME, can, type Permission, type Role } from "@/lib/access";
 
@@ -23,7 +23,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
       },
       {
         href: "/data",
-        label: "Data",
+        label: "Data view",
         icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
         permission: "data",
       },
@@ -92,16 +92,42 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // On wide screens the sidebar can shrink to an icon rail; hovering or focusing it reveals the whole menu.
+  const [collapsed, setCollapsed] = useState(false);
+  useEffect(() => {
+    try {
+      setCollapsed(localStorage.getItem("sidebar") === "collapsed");
+    } catch {}
+  }, []);
+  const toggleCollapsed = () => {
+    const next = !collapsed;
+    setCollapsed(next);
+    try {
+      localStorage.setItem("sidebar", next ? "collapsed" : "open");
+    } catch {}
+  };
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <nav aria-label="Workspace" className="shell__nav">
+    <nav aria-label="Workspace" className="shell__nav" data-collapsed={collapsed}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <Link href="/home" style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 8px", textDecoration: "none" }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="PineBrook" width={36} height={36} />
-          <span style={{ font: "700 16px/20px var(--font-display)", color: "var(--ink)" }}>PineBrook Accounts</span>
+          <span className="shell__hide" style={{ font: "700 16px/20px var(--font-display)", color: "var(--ink)", whiteSpace: "nowrap" }}>
+            PineBrook Accounts
+          </span>
         </Link>
+        <button
+          type="button"
+          className="shell__collapse shell__hide"
+          aria-pressed={collapsed}
+          aria-label={collapsed ? "Keep sidebar open" : "Collapse sidebar"}
+          title={collapsed ? "Keep sidebar open" : "Collapse sidebar"}
+          onClick={toggleCollapsed}
+        >
+          <Icon d={collapsed ? "m13 17 5-5-5-5 M6 17l5-5-5-5" : "m11 17-5-5 5-5 M18 17l-5-5 5-5"} size={16} />
+        </button>
         <button type="button" className="shell__toggle" aria-expanded={open} aria-controls="shell-menu" onClick={() => setOpen(!open)}>
           Menu
           <Icon d={open ? "m18 15-6-6-6 6" : "m6 9 6 6 6-6"} size={16} />
@@ -117,6 +143,7 @@ export function Sidebar({
         }}
       >
         <div
+          className="shell__hide"
           style={{
             display: "flex",
             flexDirection: "column",
@@ -132,7 +159,7 @@ export function Sidebar({
         </div>
 
         {canSwitchRole ? (
-          <form action={switchRole} role="group" aria-label="Switch role" className="shell__roles">
+          <form action={switchRole} role="group" aria-label="Switch role" className="shell__roles shell__hide">
             {ROLES.map((option) => (
               <button key={option} type="submit" name="role" value={option} aria-pressed={option === role} className="shell__role">
                 {ROLE_NAME[option]}
@@ -145,12 +172,18 @@ export function Sidebar({
           .filter((group) => group.items.length)
           .map((group) => (
           <div key={group.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span style={{ ...label, padding: "0 12px" }}>{group.label}</span>
+            <span className="shell__hide" style={{ ...label, padding: "0 12px" }}>{group.label}</span>
             {group.items
               .map((item) => (
-                <Link key={item.href} href={item.href} aria-current={isCurrent(item.href) ? "page" : undefined} className="shell__link">
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  aria-current={isCurrent(item.href) ? "page" : undefined}
+                  className="shell__link"
+                  title={collapsed ? item.label : undefined}
+                >
                   <Icon d={item.icon} size={18} />
-                  <span style={{ flexGrow: 1 }}>{item.label}</span>
+                  <span className="shell__hide" style={{ flexGrow: 1 }}>{item.label}</span>
                 </Link>
               ))}
           </div>
@@ -184,7 +217,7 @@ export function Sidebar({
           >
             {initials}
           </span>
-          <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+          <span className="shell__hide" style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
             <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{name}</span>
             <span
               style={{
@@ -202,7 +235,7 @@ export function Sidebar({
         <form action={leave}>
           <button type="submit" className="shell__link shell__signout">
             <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9" size={18} />
-            Sign Out
+            <span className="shell__hide">Sign Out</span>
           </button>
         </form>
         </div>
