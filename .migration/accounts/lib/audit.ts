@@ -29,7 +29,7 @@ export const AUDIT_GROUPS = {
   org: "Organisations",
   workflow: "Workflow",
   uptime: "Uptime",
-  data: "Data",
+  data: "Data view",
   access: "Access checks and exports",
 } as const;
 

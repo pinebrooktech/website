@@ -435,7 +435,7 @@ test("a role switcher signs in unadded and changes role from the sidebar", async
   await colleague.context().close();
 });
 
-test("the team opens a CSV or a database in Data, read only", async () => {
+test("the team opens a CSV or a database in Data view, read only", async () => {
   const page = await signIn(ACCOUNTS.colleague);
   await page.locator('nav a[href="/data"]').click();
   await page.waitForURL(`${base}/data`);
