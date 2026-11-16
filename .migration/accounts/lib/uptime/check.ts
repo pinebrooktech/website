@@ -34,12 +34,16 @@ export async function assertPublicTarget(target: string) {
   }
   if (parsed.protocol !== "http:" && parsed.protocol !== "https:") throw new Error("Only http and https URLs can be monitored");
   if (parsed.username || parsed.password) throw new Error("URLs with credentials are not allowed");
-  if (process.env.UPTIME_ALLOW_PRIVATE === "1") return parsed;
-
-  const host = parsed.hostname.replace(/^\[|\]$/g, "");
-  const addresses = isIP(host) ? [host] : (await lookup(host, { all: true })).map((entry) => entry.address);
-  if (addresses.length === 0 || addresses.some(isPrivateAddress)) throw new Error("Private and local addresses cannot be monitored");
+  if (!(await isPublicHost(parsed.hostname))) throw new Error("Private and local addresses cannot be monitored");
   return parsed;
+}
+
+/** False for a host that resolves to a private, loopback or link-local address. UPTIME_ALLOW_PRIVATE=1 lifts that for local development. */
+export async function isPublicHost(hostname: string) {
+  if (process.env.UPTIME_ALLOW_PRIVATE === "1") return true;
+  const host = hostname.replace(/^\[|\]$/g, "");
+  const addresses = isIP(host) ? [host] : (await lookup(host, { all: true })).map((entry) => entry.address);
+  return addresses.length > 0 && !addresses.some(isPrivateAddress);
 }
 
 async function bodyContains(response: Response, keyword: string) {
