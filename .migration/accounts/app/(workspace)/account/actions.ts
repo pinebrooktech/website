@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { signOut } from "@/auth";
+import { ROLE_NAME, isRole, isRoleSwitcher } from "@/lib/access";
 import { record } from "@/lib/audit";
 import { updateUser } from "@/lib/iam";
 import { actorOf, currentUser } from "@/lib/session";
@@ -21,6 +22,22 @@ export async function rename(form: FormData) {
   }
   revalidatePath("/", "layout");
   redirect(`/account?${new URLSearchParams({ saved: "Name saved." })}`);
+}
+
+/** The sidebar's role switch, for the few people in ROLE_SWITCH_EMAILS. It changes their real role, and is logged. */
+export async function switchRole(form: FormData) {
+  const user = await currentUser();
+  if (!user || user.blocked) redirect("/signin");
+  const role = form.get("role");
+  if (!isRoleSwitcher(user.email) || !isRole(role)) {
+    await record(actorOf(user), "access.denied", "role switch", { kind: "action" });
+    return;
+  }
+  if (role !== user.role) {
+    await updateUser(user.email, { role }, user.email);
+    await record({ email: user.email, role }, "iam.role_switched", user.email, { from: ROLE_NAME[user.role], to: ROLE_NAME[role] });
+  }
+  revalidatePath("/", "layout");
 }
 
 export async function leave() {

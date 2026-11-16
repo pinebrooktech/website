@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
-import { ROLE_NAME, can, type Permission, type Role } from "@/lib/access";
+import { leave, switchRole } from "@/app/(workspace)/account/actions";
+import { ROLES, ROLE_NAME, can, type Permission, type Role } from "@/lib/access";
 
 type Item = { href: string; label: string; icon: string; permission?: Permission };
 
@@ -19,6 +20,12 @@ const GROUPS: { label: string; items: Item[] }[] = [
         label: "Organisations",
         icon: "M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16 M16 9h2a2 2 0 0 1 2 2v10 M2 21h20 M8 7h4 M8 11h4 M8 15h4",
         permission: "organisations.view",
+      },
+      {
+        href: "/data",
+        label: "Data",
+        icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
+        permission: "data",
       },
       { href: "/status", label: "Service status", icon: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2", permission: "status" },
     ],
@@ -73,12 +80,15 @@ export function Sidebar({
   initials,
   role,
   organisation,
+  canSwitchRole = false,
 }: {
   name: string;
   email: string;
   initials: string;
   role: Role;
   organisation: string | null;
+  /** Shows the role switch. Only for people in ROLE_SWITCH_EMAILS. */
+  canSwitchRole?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -121,6 +131,16 @@ export function Sidebar({
           <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{organisation ?? "PineBrook Technologies"}</span>
         </div>
 
+        {canSwitchRole ? (
+          <form action={switchRole} role="group" aria-label="Switch role" className="shell__roles">
+            {ROLES.map((option) => (
+              <button key={option} type="submit" name="role" value={option} aria-pressed={option === role} className="shell__role">
+                {ROLE_NAME[option]}
+              </button>
+            ))}
+          </form>
+        ) : null}
+
         {GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || can(role, item.permission)) }))
           .filter((group) => group.items.length)
           .map((group) => (
@@ -136,16 +156,15 @@ export function Sidebar({
           </div>
         ))}
 
+        <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 4, borderTop: "1px solid var(--rule)" }}>
         <Link
           href="/account"
           style={{
-            marginTop: "auto",
             display: "flex",
             alignItems: "center",
             gap: 12,
             minHeight: 44,
-            padding: 12,
-            borderTop: "1px solid var(--rule)",
+            padding: "12px 12px 0",
             textDecoration: "none",
           }}
         >
@@ -180,6 +199,13 @@ export function Sidebar({
             </span>
           </span>
         </Link>
+        <form action={leave}>
+          <button type="submit" className="shell__link shell__signout">
+            <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9" size={18} />
+            Sign Out
+          </button>
+        </form>
+        </div>
       </div>
     </nav>
   );

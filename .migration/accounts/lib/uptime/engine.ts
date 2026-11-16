@@ -1,5 +1,6 @@
 import { runCheck } from "./check";
 import { configured, query, transaction } from "./db";
+import { type Pending, type Plan, SAVE_EVERY_MS, addPending, clearPending, forgetPlan, readPending, readPlan, readRevision, writePlan } from "./quiet";
 import type { CheckOutcome, Incident, MonitorConfig, MonitorData, Result, Snapshot, Status } from "./types";
 
 /** Checks in a row that must fail before a monitor changes state and an incident opens. */
@@ -44,8 +45,17 @@ type IncidentRow = {
 
 const INCIDENT_COLUMNS = `id, monitor_id, name, public, severity, ${epoch("started_at")} as started_at, ${epoch("resolved_at")} as resolved_at`;
 
+/**
+ * What the pages show. Someone is looking, so the database is awake anyway: any checks the
+ * scheduled runs were holding back are saved first, and the page is as fresh as the last run.
+ */
 export async function readSnapshot(): Promise<Snapshot> {
   if (!configured) return { monitors: [], incidents: [] };
+  if ((await readPending()).length) await settle([]);
+  return loadSnapshot();
+}
+
+async function loadSnapshot(): Promise<Snapshot> {
 
   const [monitorRows, dayRows, checkRows, incidentRows] = await Promise.all([
     query<MonitorRow>(
@@ -134,10 +144,12 @@ export async function insertMonitor(config: MonitorConfig) {
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
     [config.id, config.name, config.url, config.method, config.expect, config.keyword, config.timeoutMs, config.slowMs, config.public],
   );
+  await forgetPlan();
 }
 
 export async function setMonitorPaused(id: string, paused: boolean) {
   await query("update uptime_monitors set paused = $2 where id = $1", [id, paused]);
+  await forgetPlan();
 }
 
 /** Changes what is checked. The monitor keeps its history and state; the next run checks the new settings. */
@@ -147,17 +159,20 @@ export async function updateMonitor(config: Omit<MonitorConfig, "paused" | "arch
      where id = $1 and not archived returning id`,
     [config.id, config.name, config.url, config.method, config.expect, config.keyword, config.timeoutMs, config.slowMs, config.public],
   );
+  await forgetPlan();
   return rows.length > 0;
 }
 
 export async function setMonitorArchived(id: string, archived: boolean) {
   const rows = await query<{ id: string }>("update uptime_monitors set archived = $2 where id = $1 and archived <> $2 returning id", [id, archived]);
+  await forgetPlan();
   return rows.length > 0;
 }
 
 /** Deletes the monitor and its check history for good. Admins only: the action checks. */
 export async function removeMonitor(id: string) {
   const rows = await query<{ name: string }>("delete from uptime_monitors where id = $1 returning name", [id]);
+  await forgetPlan();
   return rows[0]?.name ?? null;
 }
 
@@ -274,38 +289,100 @@ async function sendAlerts(alerts: Alert[]) {
 
 const ts = (field: string) => `to_timestamp(${field} / 1000.0)`;
 
-export async function runAllChecks() {
-  const { monitors, incidents } = await readSnapshot();
-  const active = monitors.filter(({ config }) => !config.paused && !config.archived);
-  const outcomes = await Promise.all(active.map(({ config }) => runCheck(config)));
+const tally = (outcomes: CheckOutcome[], changes: Changes) => ({
+  checked: outcomes.length,
+  up: outcomes.filter((outcome) => outcome.result === "up").length,
+  slow: outcomes.filter((outcome) => outcome.result === "slow").length,
+  down: outcomes.filter((outcome) => outcome.result === "down").length,
+  opened: changes.alerts.filter((alert) => alert.kind === "opened").length,
+  resolved: changes.alerts.filter((alert) => alert.kind === "resolved").length,
+});
 
+/** Checks every active monitor now and saves the results. Used when a person asks, so the database is awake anyway. */
+export const runAllChecks = () => settle("check");
+
+/**
+ * The scheduled run. A serverless database sleeps only when nothing talks to it, and a run that
+ * read and wrote every five minutes kept it awake around the clock. So this works from a plan held
+ * in the cache, holds routine results back, and goes to the database only when a monitor changes
+ * state, an incident opens or resolves, or the held results are SAVE_EVERY_MS old.
+ */
+export async function runScheduledChecks() {
+  const plan = await readPlan();
+  if (!plan) return runAllChecks();
+
+  const outcomes = await Promise.all(plan.monitors.map(({ config }) => runCheck(config)));
+  const fresh: Pending[] = plan.monitors.map(({ config }, index) => ({ id: config.id, outcome: outcomes[index] }));
+
+  // A rehearsal against the plan. It only decides whether to save: settle() replays the same results on the database's own state.
   const changes = noChanges();
-  active.forEach(({ config, data }, index) => applyOutcome(config, data, outcomes[index], incidents, changes));
+  let moved = false;
+  plan.monitors.forEach(({ config, state }, index) => {
+    const data: MonitorData = { ...state, last: null, recent: [], days: {} };
+    applyOutcome(config, data, outcomes[index], plan.open, changes);
+    if (data.status !== state.status) moved = true;
+    Object.assign(state, { status: data.status, since: data.since, streak: data.streak });
+  });
+
+  const routine = !moved && changes.opened.length === 0 && changes.updated.length === 0 && Date.now() - plan.savedAt < SAVE_EVERY_MS;
+  // A monitor added, edited or removed while the checks ran drops the plan, and this run must not put it back.
+  if (routine && (await readPlan())?.id === plan.id && (await addPending(fresh))) {
+    await writePlan(plan);
+    return { ...tally(outcomes, changes), saved: false };
+  }
+  return settle(fresh);
+}
+
+/**
+ * Saves held and new results in the order they happened. The database's state is the truth: results are
+ * replayed on it, and one already saved (not newer than the monitor's last saved check) is skipped.
+ */
+async function settle(fresh: Pending[] | "check") {
+  const [held, revision] = await Promise.all([readPending(), readRevision()]);
+  const { monitors, incidents } = await loadSnapshot();
+  const active = monitors.filter(({ config }) => !config.paused && !config.archived);
+  const now: Pending[] =
+    fresh === "check" ? (await Promise.all(active.map(({ config }) => runCheck(config)))).map((outcome, index) => ({ id: active[index].config.id, outcome })) : fresh;
+
+  const byId = new Map(active.map((monitor) => [monitor.config.id, monitor]));
+  const changes = noChanges();
+  const applied: Pending[] = [];
+  const touched = new Set<string>();
+  for (const entry of [...held, ...now].sort((a, b) => a.outcome.t - b.outcome.t)) {
+    const monitor = byId.get(entry.id);
+    // Timestamps come back from Postgres as floats, so the saved one is rounded before comparing.
+    if (!monitor || (monitor.data.last && entry.outcome.t <= Math.round(monitor.data.last.t))) continue;
+    applyOutcome(monitor.config, monitor.data, entry.outcome, incidents, changes);
+    applied.push(entry);
+    touched.add(entry.id);
+  }
 
   // An open incident whose monitor was paused or deleted can never recover on its own.
-  const live = new Set(active.map(({ config }) => config.id));
-  const now = Date.now();
+  const closedAt = Date.now();
   for (const incident of incidents) {
-    if (incident.resolvedAt === null && !live.has(incident.monitorId)) {
-      incident.resolvedAt = now;
-      incident.events.push({ t: now, text: "Closed because the monitor was paused, archived or removed." });
-      changes.events.push({ incidentId: incident.id, t: now, text: "Closed because the monitor was paused, archived or removed." });
+    if (incident.resolvedAt === null && !byId.has(incident.monitorId)) {
+      incident.resolvedAt = closedAt;
+      incident.events.push({ t: closedAt, text: "Closed because the monitor was paused, archived or removed." });
+      changes.events.push({ incidentId: incident.id, t: closedAt, text: "Closed because the monitor was paused, archived or removed." });
       changes.updated.push(incident);
     }
   }
 
   const states = JSON.stringify(
-    active.map(({ config, data }) => ({
-      id: config.id,
-      status: data.status,
-      since: data.since,
-      streak: data.streak,
-      t: data.last!.t,
-      result: data.last!.result,
-      ms: data.last!.ms,
-      detail: data.last!.detail,
-    })),
+    active
+      .filter(({ config }) => touched.has(config.id))
+      .map(({ config, data }) => ({
+        id: config.id,
+        status: data.status,
+        since: data.since,
+        streak: data.streak,
+        t: data.last!.t,
+        result: data.last!.result,
+        ms: data.last!.ms,
+        detail: data.last!.detail,
+      })),
   );
+  const samples = JSON.stringify(applied.map(({ id, outcome }) => ({ id, t: outcome.t, ms: outcome.ms, result: outcome.result })));
   const asIncidentRows = (list: Incident[]) =>
     JSON.stringify(
       list.map((incident) => ({
@@ -320,29 +397,35 @@ export async function runAllChecks() {
     );
   const STATE_SHAPE = "v(id text, status text, since float8, streak int, t float8, result text, ms int, detail text)";
   const INCIDENT_SHAPE = "v(id text, monitor_id text, name text, public boolean, severity text, started float8, resolved float8)";
+  // Skips anything an overlapping run saved first, and any monitor deleted mid-run.
+  const NEWER = `(m.last_at is null or ${ts("v.t")} > m.last_at)`;
 
   await transaction(async (client) => {
-    // Every write joins back to uptime_monitors, so a monitor deleted mid-run is skipped rather than failing the batch.
+    // One save at a time, so the "newer than the last saved check" test below holds between overlapping runs.
+    await client.query("select pg_advisory_xact_lock(hashtext('pinebrook.uptime.save'))");
+    // Checks and their daily totals go in before the monitor's last_at moves, which is what NEWER compares against.
+    await client.query(
+      `with fresh as (
+         insert into uptime_checks (monitor_id, at, ms, result)
+         select v.id, ${ts("v.t")}, v.ms, v.result
+           from jsonb_to_recordset($1::jsonb) as v(id text, t float8, ms int, result text)
+           join uptime_monitors m on m.id = v.id
+          where ${NEWER}
+         returning monitor_id, at, ms, result
+       )
+       insert into uptime_days (monitor_id, day, n, down, slow, ms)
+       select monitor_id, (at at time zone 'UTC')::date, count(*)::int, (count(*) filter (where result = 'down'))::int,
+              (count(*) filter (where result = 'slow'))::int, coalesce(sum(ms) filter (where result <> 'down'), 0)
+         from fresh group by 1, 2
+       on conflict (monitor_id, day) do update
+          set n = uptime_days.n + excluded.n, down = uptime_days.down + excluded.down, slow = uptime_days.slow + excluded.slow, ms = uptime_days.ms + excluded.ms`,
+      [samples],
+    );
     await client.query(
       `update uptime_monitors m
           set status = v.status, since = ${ts("v.since")}, streak = v.streak,
               last_at = ${ts("v.t")}, last_result = v.result, last_ms = v.ms, last_detail = v.detail
-         from jsonb_to_recordset($1::jsonb) as ${STATE_SHAPE} where m.id = v.id`,
-      [states],
-    );
-    await client.query(
-      `insert into uptime_checks (monitor_id, at, ms, result)
-       select v.id, ${ts("v.t")}, v.ms, v.result from jsonb_to_recordset($1::jsonb) as ${STATE_SHAPE}
-         join uptime_monitors m on m.id = v.id`,
-      [states],
-    );
-    await client.query(
-      `insert into uptime_days (monitor_id, day, n, down, slow, ms)
-       select v.id, (${ts("v.t")} at time zone 'UTC')::date, 1, (v.result = 'down')::int, (v.result = 'slow')::int,
-              case when v.result = 'down' then 0 else v.ms end
-         from jsonb_to_recordset($1::jsonb) as ${STATE_SHAPE} join uptime_monitors m on m.id = v.id
-       on conflict (monitor_id, day) do update
-          set n = uptime_days.n + 1, down = uptime_days.down + excluded.down, slow = uptime_days.slow + excluded.slow, ms = uptime_days.ms + excluded.ms`,
+         from jsonb_to_recordset($1::jsonb) as ${STATE_SHAPE} where m.id = v.id and ${NEWER}`,
       [states],
     );
     // If an overlapping run already opened this monitor's incident, the unique index keeps the first one.
@@ -368,14 +451,18 @@ export async function runAllChecks() {
     await client.query("delete from uptime_checks where at < now() - interval '7 days'");
     await client.query(`delete from uptime_days where day <= current_date - ${DAYS_KEPT}`);
   });
+
+  // Held results up to here are saved. Later ones, from a run that overlapped this save, stay held.
+  await clearPending(Math.max(0, ...[...held, ...now].map((entry) => entry.outcome.t)));
+  const plan: Plan = {
+    id: `${closedAt.toString(36)}-${Math.random().toString(36).slice(2, 8)}`,
+    savedAt: closedAt,
+    monitors: active.map(({ config, data }) => ({ config, state: { status: data.status, since: data.since, streak: data.streak } })),
+    open: incidents.filter((incident) => incident.resolvedAt === null).map((incident) => ({ ...incident, events: [] })),
+  };
+  // If the monitors changed while this ran, the snapshot is out of date and the next run must read them again.
+  if ((await readRevision()) === revision) await writePlan(plan);
   await sendAlerts(changes.alerts);
 
-  return {
-    checked: active.length,
-    up: outcomes.filter((outcome) => outcome.result === "up").length,
-    slow: outcomes.filter((outcome) => outcome.result === "slow").length,
-    down: outcomes.filter((outcome) => outcome.result === "down").length,
-    opened: changes.alerts.filter((alert) => alert.kind === "opened").length,
-    resolved: changes.alerts.filter((alert) => alert.kind === "resolved").length,
-  };
+  return { ...tally(now.map((entry) => entry.outcome), changes), saved: true };
 }
