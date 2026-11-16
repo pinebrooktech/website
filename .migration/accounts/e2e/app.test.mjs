@@ -18,10 +18,12 @@ const DATABASE_URL = process.env.E2E_DATABASE_URL;
 const CRON_SECRET = randomBytes(12).toString("hex");
 
 const ACCOUNTS = {
-  // Admin through ADMIN_EMAILS. The colleague is an employee because of the domain.
+  // Admin through ADMIN_EMAILS. The colleague is staff an admin adds as an employee.
   staff: { email: "priya@pinebrooktechnologies.com" },
   colleague: { email: "rahul@pinebrooktechnologies.com" },
   blocked: { email: "former@pinebrooktechnologies.com" },
+  // In ROLE_SWITCH_EMAILS by default: signs in without being added, and switches role from the sidebar.
+  switcher: { email: "yashvardhan.singh@pinebrooktechnologies.com" },
   outsider: { email: "ananya@doonretail.example" },
   partner: { email: "guest@partner.example" },
 };
@@ -192,6 +194,32 @@ test("blocked addresses are never sent a code", async () => {
   await page.close();
 });
 
+test("a staff address nobody has added is told so, and the box is emptied", async () => {
+  const page = await browser.newPage();
+  await page.goto(`${base}/signin`);
+  const sentBefore = mail.length;
+  // Whatever the capitals, twice over: the second answer must empty the box as the first did.
+  for (const typed of ["Rahul@PineBrookTechnologies.COM", "NOBODY@PINEBROOKTECHNOLOGIES.COM"]) {
+    await page.fill("input[name=email]", typed);
+    await page.getByRole("button", { name: "Email Me a Code" }).click();
+    await page.locator("p[role=alert]", { hasText: `There is no PineBrook account for ${typed.toLowerCase()}` }).waitFor();
+    assert.equal(await page.inputValue("input[name=email]"), "", `the box still holds ${typed}`);
+  }
+  assert.equal(mail.length, sentBefore, "a code was sent to an unknown staff address");
+  assert.equal((await db.query("select 1 from iam_users where email like '%@pinebrooktechnologies.com'")).rowCount, 0);
+  await page.close();
+
+  // An admin adds the colleague, who can then ask for a code.
+  const admin = await signIn(ACCOUNTS.staff);
+  await admin.goto(`${base}/members`);
+  const add = admin.locator("section", { hasText: "Add someone before they sign in" }).locator("form");
+  await add.locator("input[name=email]").fill(ACCOUNTS.colleague.email);
+  await add.locator("select[name=role]").selectOption("employee");
+  await add.getByRole("button", { name: "Add Person" }).click();
+  await admin.locator("p[role=status]", { hasText: `Added ${ACCOUNTS.colleague.email} as employee` }).waitFor();
+  await admin.context().close();
+});
+
 test("staff sign in with a code emailed to them", async () => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
@@ -335,10 +363,24 @@ test("uptime checks open and resolve incidents on the dashboard and status page"
   // The form posts to the page it is on, so wait for the new row rather than a URL.
   await page.locator("#monitors").getByText("Up", { exact: true }).waitFor();
 
+  // A routine run stays out of the database, so a serverless one can sleep. Opening a page saves what was held.
+  const saved = async () => (await db.query("select (select count(*) from uptime_checks)::int as n, (select coalesce(sum(n), 0) from uptime_days)::int as days")).rows[0];
+  assert.deepEqual(await saved(), { n: 1, days: 1 });
+  const routine = await (await runCron()).json();
+  assert.deepEqual({ checked: routine.checked, up: routine.up, saved: routine.saved }, { checked: 1, up: 1, saved: false });
+  assert.deepEqual(await saved(), { n: 1, days: 1 }, "a routine run wrote to the database");
+  await page.reload();
+  assert.deepEqual(await saved(), { n: 2, days: 2 }, "opening the page did not save the held check");
+  await page.reload();
+  assert.deepEqual(await saved(), { n: 2, days: 2 }, "a held check was saved twice");
+
   target.set("down");
-  assert.equal((await runCron()).status, 200);
+  // The first failure is held too. The second confirms it, and both are saved with the incident.
+  assert.equal((await (await runCron()).json()).saved, false);
   const second = await (await runCron()).json();
   assert.equal(second.opened, 1);
+  assert.equal(second.saved, true);
+  assert.deepEqual(await saved(), { n: 4, days: 4 });
 
   await page.goto(`${base}/home`);
   assert.match(await text(page.locator("section", { hasText: "Needs attention" })), /Customer portal is down/);
@@ -360,6 +402,99 @@ test("uptime checks open and resolve incidents on the dashboard and status page"
     hooks.map((hook) => hook.event),
     ["opened", "resolved"],
   );
+  await page.context().close();
+});
+
+test("a role switcher signs in unadded and changes role from the sidebar", async () => {
+  const switcher = await signIn(ACCOUNTS.switcher);
+  const nav = switcher.locator("nav[aria-label=Workspace]");
+  const roles = nav.getByRole("group", { name: "Switch role" });
+  assert.equal(await roles.getByRole("button", { name: "Employee" }).getAttribute("aria-pressed"), "true", "starts as an employee");
+  assert.equal(await nav.locator('a[href="/members"]').count(), 0);
+
+  await roles.getByRole("button", { name: "Admin" }).click();
+  await nav.locator('a[href="/members"]').waitFor();
+  await roles.getByRole("button", { name: "Guest" }).click();
+  await nav.locator('a[href="/workflow"]').waitFor({ state: "detached" });
+  assert.equal(await roles.getByRole("button", { name: "Guest" }).getAttribute("aria-pressed"), "true");
+  await switcher.goto(`${base}/workflow`);
+  assert.match(await text(switcher.locator("main")), /Your role does not include this screen/);
+  await roles.getByRole("button", { name: "Employee" }).click();
+  await switcher.getByRole("button", { name: "New Card" }).waitFor();
+
+  const { rows } = await db.query("select detail from audit_log where action = 'iam.role_switched' and actor_email = $1 order by id", [ACCOUNTS.switcher.email]);
+  assert.deepEqual(
+    rows.map((row) => `${row.detail.from} to ${row.detail.to}`),
+    ["Employee to Admin", "Admin to Guest", "Guest to Employee"],
+  );
+  await switcher.context().close();
+
+  // Nobody else gets the switch.
+  const colleague = await signIn(ACCOUNTS.colleague);
+  assert.equal(await colleague.getByRole("group", { name: "Switch role" }).count(), 0);
+  await colleague.context().close();
+});
+
+test("the team opens a CSV or a database in Data, read only", async () => {
+  const page = await signIn(ACCOUNTS.colleague);
+  await page.locator('nav a[href="/data"]').click();
+  await page.waitForURL(`${base}/data`);
+
+  // A CSV with a quoted comma and a line break inside a cell.
+  await page.fill("textarea[name=source]", 'city,people,note\nDehradun,803983,"hills, mostly"\nPune,3124458,"two\nlines"\nAgra,1585704,');
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  const grid = page.locator("table.data-grid");
+  await grid.waitFor();
+  assert.match(await text(page.getByRole("status")), /3 rows, 3 columns/);
+  await grid.getByRole("button", { name: "people" }).click();
+  assert.deepEqual(await grid.locator("tbody tr td:first-child").allInnerTexts(), ["Dehradun", "Agra", "Pune"], "numbers sort as numbers");
+  await page.getByRole("searchbox", { name: "Search rows" }).fill("HILLS");
+  assert.match(await text(page.getByRole("status")), /1 of 3 rows/);
+  await grid.locator("tbody tr").first().click();
+  assert.match(await text(page.locator("aside")), /note hills, mostly/);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Close File" }).click();
+
+  // A database link: tables, rows, search and sort over the whole table, and a query.
+  await page.fill("textarea[name=source]", DATABASE_URL);
+  await page.getByRole("button", { name: "Open", exact: true }).click();
+  const tables = page.getByRole("navigation", { name: "Tables" });
+  await tables.getByRole("button", { name: /^iam_users/ }).click();
+  await grid.getByRole("button", { name: "email" }).click();
+  await page.locator('th[aria-sort="ascending"]').waitFor();
+  await page.getByRole("searchbox", { name: "Search rows" }).fill("RAHUL@");
+  await page.getByRole("status").filter({ hasText: "1 to 1 of 1 rows" }).waitFor();
+  assert.match(await text(grid.locator("tbody")), /rahul@pinebrooktechnologies\.com/);
+
+  await page.getByRole("button", { name: "Query", exact: true }).click();
+  const sql = page.getByRole("textbox", { name: "Query" });
+  assert.equal(await sql.inputValue(), 'select * from "public"."iam_users" limit 100');
+  await sql.fill("select role, count(*) as people from iam_users group by role order by role");
+  await page.getByRole("button", { name: "Run Query" }).click();
+  await grid.getByRole("button", { name: "people" }).waitFor();
+
+  // Nothing can write: not a writing statement, and not a second statement after a reading one.
+  const before = (await db.query("select count(*)::int as n from workflow_cards")).rows[0].n;
+  for (const [statement, message] of [
+    ["with gone as (delete from workflow_cards returning 1) select * from gone", /must not contain data-modifying statements/],
+    ["select 1; delete from workflow_cards", /./],
+    ["delete from workflow_cards", /./],
+  ]) {
+    await sql.fill(statement);
+    await page.getByRole("button", { name: "Run Query" }).click();
+    assert.match(await text(page.locator("p[role=alert]")), message, statement);
+  }
+  assert.equal((await db.query("select count(*)::int as n from workflow_cards")).rows[0].n, before);
+
+  // The log names the database and the query, never the link's password.
+  const { rows } = await db.query("select action, target, detail::text as detail from audit_log where action like 'data.%' order by id");
+  assert.deepEqual([...new Set(rows.map((row) => row.action))], ["data.connected", "data.query_run"]);
+  // The test database's password is also its user name, so look for the link's "user:password@" instead.
+  const secret = `:${new URL(DATABASE_URL).password}@`;
+  assert.ok(rows.every((row) => !`${row.target} ${row.detail}`.includes(secret) && !row.detail.includes("password")), "the password reached the audit log");
+  await page.getByRole("button", { name: "Close Database" }).click();
+  await page.locator("textarea[name=source]").waitFor();
+  assert.equal(await page.inputValue("textarea[name=source]"), "", "the link was left in the box");
   await page.context().close();
 });
 
@@ -571,8 +706,8 @@ test("the team adds, edits and archives; only admins delete", async () => {
 
 test("the audit log records who did what, for admins only", async () => {
   const admin = await signIn(ACCOUNTS.staff);
-  await admin.goto(`${base}/audit`);
-  const log = await text(admin.locator("table"));
+  // A page holds the newest 50 entries, so each kind is looked for under its own filter.
+  const logs = new Map();
   for (const action of [
     "auth.signin",
     "iam.user_created",
@@ -585,8 +720,14 @@ test("the audit log records who did what, for admins only", async () => {
     "uptime.monitor_created",
     "access.denied",
   ]) {
-    assert.ok(log.includes(action), `${action} is not in the audit log`);
+    const group = action.split(".")[0];
+    if (!logs.has(group)) {
+      await admin.goto(`${base}/audit?group=${group}`);
+      logs.set(group, await text(admin.locator("table")));
+    }
+    assert.ok(logs.get(group).includes(action), `${action} is not in the audit log`);
   }
+  await admin.goto(`${base}/audit`);
 
   await admin.locator("select[name=group]").selectOption("iam");
   await admin.getByRole("button", { name: "Filter" }).click();
@@ -611,7 +752,7 @@ test("the audit log records who did what, for admins only", async () => {
 test("pages fit a phone screen", async () => {
   const page = await signIn(ACCOUNTS.staff);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/home", "/workflow", "/workflow/archived", "/uptime", "/organisations", "/members", "/audit", "/account", "/status"]) {
+  for (const path of ["/home", "/workflow", "/workflow/archived", "/uptime", "/organisations", "/members", "/audit", "/account", "/status", "/data"]) {
     await page.goto(`${base}${path}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways`);
   }
@@ -620,8 +761,8 @@ test("pages fit a phone screen", async () => {
 
 test("signing out ends the session", async () => {
   const page = await signIn(ACCOUNTS.staff);
-  await page.goto(`${base}/account`);
-  await page.getByRole("button", { name: "Sign Out" }).first().click();
+  // The sidebar has it on every screen.
+  await page.locator("nav[aria-label=Workspace]").getByRole("button", { name: "Sign Out" }).click();
   await page.waitForURL(`${base}/signin`);
   const cookies = (await page.context().cookies()).map((cookie) => cookie.name);
   assert.ok(!cookies.includes("authjs.session-token"), `session cookie still set: ${cookies}`);

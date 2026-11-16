@@ -26,16 +26,21 @@ npm run dev
 | `AUTH_SECRET` | Session signing key (`npx auth secret`). Changing it signs everyone out |
 | `ADMIN_EMAILS` | Addresses that are always admins. Set at least one |
 | `ACCESS_BLOCKED_EMAILS` | Addresses locked out at once, whatever their role |
+| `ROLE_SWITCH_EMAILS` | Optional. Addresses that may switch their own role from the sidebar. Default `yashvardhan.singh@pinebrooktechnologies.com`; set it empty for nobody |
 | `DATABASE_URL` | Neon Postgres, pooled connection string |
 | `CRON_SECRET` | Bearer token the scheduler sends to `/api/cron/ping` |
 | `ALERT_WEBHOOK_URL` | Optional. Gets a JSON POST when an incident opens or resolves |
 | `UPTIME_TIMEZONE` | Optional. Display time zone, default `Asia/Kolkata` |
+| `UPTIME_SAVE_MINUTES` | Optional. How long routine check results are held before they are saved, default `360`. `0` saves every run and keeps the database awake |
 
 ## Sign-in
 
 - **Emailed code, the only method:** a six-digit code sent to the address (`lib/signin.ts`). It works
-  once, for 10 minutes and 5 tries. Anyone may sign in; suspended and blocked addresses get
-  no code, and the form answers the same either way. Needs `RESEND_API_KEY` and a sending
+  once, for 10 minutes and 5 tries. Anyone outside PineBrook may sign in; suspended and blocked
+  addresses get no code, and the form answers the same either way. A `pinebrooktechnologies.com`
+  address that no admin has added (and is not in `ADMIN_EMAILS`) gets no code: the form says
+  there is no account for it and empties the box. Capitals do not matter. Addresses in
+  `ROLE_SWITCH_EMAILS` are the exception and sign in without being added. Needs `RESEND_API_KEY` and a sending
   domain verified in Resend for `MAIL_FROM`. Without the key, production says sign-in is
   not set up, and development prints codes to the server log.
 - **Sessions** last 400 days, the most a browser keeps a cookie. They end at sign-out,
@@ -55,7 +60,7 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 | --- | --- |
 | Guest (default) | Home and their account only |
 | Client | Their organisation, the people from it with access, and Service status |
-| Employee | Workflow, Uptime, Organisations and Service status. Adds, edits and archives; never deletes |
+| Employee | Workflow, Uptime, Organisations, Data and Service status. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
 
 - **Archive, then delete:** the team (employees and admins) archives workflow cards,
@@ -64,9 +69,16 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
   monitors and organisations at the bottom of their pages. An archived monitor is not
   checked and leaves the status page. An archived organisation keeps its clients, but new
   sign-ins from its domain start as guests.
-- **Starting role:** `ADMIN_EMAILS` are admins, `pinebrooktechnologies.com` addresses
-  start as employees, addresses on an organisation's email domain start as its clients,
-  and everyone else starts as a guest.
+- **Starting role:** `ADMIN_EMAILS` are admins, addresses on an organisation's email
+  domain start as its clients, and everyone else outside PineBrook starts as a guest.
+  `pinebrooktechnologies.com` addresses do not join on their own: an admin adds each one
+  in People and access, with its role, before that person can sign in.
+- **Role switch:** people in `ROLE_SWITCH_EMAILS` get Guest, Client, Employee and Admin
+  buttons at the top of the sidebar. One click changes their real role, so every screen
+  and action behaves as it does for that role, and each switch is in the audit log. It
+  makes them an admin whenever they choose, so keep the list short. `ADMIN_EMAILS` does
+  not pin the role of someone on it.
+- **Sign Out** is at the foot of the sidebar on every screen, and on the account page.
 - **People and access** (`/members`, admins): change roles and organisations, suspend,
   reinstate, remove, or add someone with a role before they first sign in. Admins cannot
   demote or suspend themselves, `ADMIN_EMAILS` accounts cannot be changed from the app,
@@ -78,7 +90,7 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 ## Audit log
 
 `/audit` (admins) lists every sign-in, sign-out, refused code, account creation, role,
-organisation and suspension change, workflow and uptime change, and every refused page or
+organisation and suspension change, workflow and uptime change, database opened or queried in Data, and every refused page or
 action, with the person, their role at the time, the target, the details and the IP
 address. Filter by kind or by email, page back through older entries, or download the
 filtered list as CSV (`/api/audit/export`, which is itself logged). Entries live in the
@@ -114,6 +126,17 @@ timeout and a slow threshold.
   every 5 minutes (see Neon below). Any scheduler that sends
   `Authorization: Bearer $CRON_SECRET` works. Until one runs, checks only happen when a
   monitor is added or someone clicks Check Now.
+- **A sleeping database:** Neon suspends a database nobody has talked to for five minutes,
+  and a run that read and wrote every five minutes kept it awake all day. Scheduled runs now
+  work from a plan held in Vercel's Runtime Cache (`lib/uptime/quiet.ts`) and hold routine
+  results there. They reach Postgres only when a monitor changes state, an incident opens
+  or resolves, a monitor is added or changed, someone opens Home, Uptime or Service status
+  (the held results are saved first, so pages are as fresh as the last run), or the held
+  results are `UPTIME_SAVE_MINUTES` old. If the cache loses its entries, the next run
+  reads the database as before; lost held results only thin out the response chart.
+- **Monitored services:** a check is a real request. If the URL renders a page or calls a
+  health route that queries a database, every check wakes that service's database too.
+  Point monitors at a route that answers without a query.
 - **States:** a check is up, slow (passed but over the slow threshold) or down. Two
   non-up checks in a row mark the monitor degraded or down and open an incident.
   The next passing check resolves it.
@@ -124,6 +147,26 @@ timeout and a slow threshold.
   incidents and past incidents. Guests and signed-out visitors do not see it.
 - **Targets:** private, loopback and link-local addresses are refused, including
   after redirects. `UPTIME_ALLOW_PRIVATE=1` lifts that for local development.
+
+## Data
+
+`/data` (employees and admins) opens a Postgres database or a CSV to look through.
+
+- **Database link:** paste `postgresql://user:password@host/database` (Neon links work).
+  The tables and views that user can read are listed with their approximate row counts.
+  A table is read 50 rows at a time; search matches any column and sorting is by any
+  column, both done in the database over the whole table. The Query tab runs one reading
+  statement and shows up to 1,000 rows. Click a row for the whole record.
+- **CSV:** paste rows copied from a spreadsheet or choose a file up to 30 MB (comma, tab
+  or semicolon separated, column names on the first line). It is read in the browser and
+  never uploaded. Search, sort and paging work the same way.
+- **Download:** the page or result on screen, as CSV.
+- **Read only:** every request opens its own connection, runs inside a read-only
+  transaction with a 20 second limit, and closes it (`lib/data/postgres.ts`). The link is
+  never stored: it lives in the browser tab and travels with each request. Private and
+  local addresses are refused unless `UPTIME_ALLOW_PRIVATE=1`. Opening a database and
+  running a query are in the audit log with the host and database name, never the
+  password. A read-only database user is still the safest thing to paste.
 
 ## Branches and releases
 

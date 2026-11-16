@@ -139,8 +139,10 @@ for (const key of [
   "RESEND_API_KEY",
   "MAIL_FROM",
   "ACCESS_BLOCKED_EMAILS",
+  "ROLE_SWITCH_EMAILS",
   "ALERT_WEBHOOK_URL",
   "UPTIME_TIMEZONE",
+  "UPTIME_SAVE_MINUTES",
   "ADMIN_EMAILS",
 ]) {
   if (env[key]) wanted.push({ key, value: env[key], target: everywhere });

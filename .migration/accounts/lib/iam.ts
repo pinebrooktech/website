@@ -1,5 +1,5 @@
 import "server-only";
-import { STAFF_DOMAIN, domainOf, isFixedAdmin, isRole, type Role } from "@/lib/access";
+import { STAFF_DOMAIN, domainOf, isFixedAdmin, isRole, isRoleSwitcher, type Role } from "@/lib/access";
 import { database } from "@/lib/db";
 
 // People who have signed in (or been added by an admin), their role, and the organisation a client belongs to.
@@ -69,7 +69,7 @@ const USER_SELECT = `
   from iam_users u left join organisations o on o.id = u.organisation_id`;
 
 function toUser(row: UserRow): User {
-  const fixed = isFixedAdmin(row.email);
+  const fixed = isFixedAdmin(row.email) && !isRoleSwitcher(row.email);
   return {
     email: row.email,
     name: row.name,
@@ -86,6 +86,15 @@ function toUser(row: UserRow): User {
 export async function getUser(email: string) {
   const rows = await db.query<UserRow>(`${USER_SELECT} where u.email = $1`, [email]);
   return rows[0] ? toUser(rows[0]) : null;
+}
+
+/**
+ * True for a pinebrooktechnologies.com address nobody has added. Staff accounts are made by an admin
+ * (People and access) or listed in ADMIN_EMAILS, so a mistyped staff address is told so at sign-in.
+ * Role switchers are the exception: they join as employees at first sign-in.
+ */
+export async function isUnknownStaff(email: string) {
+  return domainOf(email) === STAFF_DOMAIN && !isFixedAdmin(email) && !isRoleSwitcher(email) && !(await getUser(email));
 }
 
 /** The role and organisation someone gets the first time they appear. Everyone else starts as a guest. */

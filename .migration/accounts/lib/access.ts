@@ -28,6 +28,7 @@ const PERMISSIONS = {
   "organisations.view": ["employee", "admin"],
   "organisations.edit": ["employee", "admin"],
   status: ["client", "employee", "admin"],
+  data: ["employee", "admin"],
   delete: ["admin"],
   members: ["admin"],
   audit: ["admin"],
@@ -55,6 +56,14 @@ export function isBlocked(email: string | null | undefined) {
 /** Always admins. They cannot be demoted or suspended from the app, so nobody can lock the workspace. */
 export function isFixedAdmin(email: string | null | undefined) {
   return Boolean(email) && list(process.env.ADMIN_EMAILS).includes(email!.toLowerCase());
+}
+
+/**
+ * People who can switch their own role from the sidebar, to see the app as each role does.
+ * They sign in without being added first, and ADMIN_EMAILS does not pin their role.
+ */
+export function isRoleSwitcher(email: string | null | undefined) {
+  return Boolean(email) && list(process.env.ROLE_SWITCH_EMAILS ?? "yashvardhan.singh@pinebrooktechnologies.com").includes(email!.toLowerCase());
 }
 
 export function initials(name: string | null | undefined, email: string | null | undefined) {
