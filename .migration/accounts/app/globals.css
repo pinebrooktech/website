@@ -57,6 +57,20 @@ label input:focus-visible { outline: 0; }
 .shell__role:hover { color: var(--ink); }
 .shell__role[aria-pressed="true"] { background: var(--primary); color: var(--on-primary); }
 
+/* Collapsible sidebar on wide screens: a 76px icon rail that opens over the page on hover or keyboard focus. */
+.shell__collapse { display: none; flex-shrink: 0; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; background: transparent; border: 1px solid var(--edge); border-radius: var(--radius-lg); color: var(--text); cursor: pointer; }
+.shell__collapse:hover { color: var(--ink); background: var(--surface-raised); }
+@media (min-width: 801px) {
+  .shell__collapse { display: inline-flex; }
+  .shell__side:has(.shell__nav[data-collapsed="true"]) { flex-basis: 76px; max-width: 76px; position: relative; z-index: 30; }
+  .shell__nav[data-collapsed="true"] { width: 76px; padding-inline: 12px; overflow-x: hidden; transition: width 150ms ease, box-shadow 150ms ease; }
+  .shell__nav[data-collapsed="true"]:hover,
+  .shell__nav[data-collapsed="true"]:focus-within { width: 240px; box-shadow: 8px 0 24px rgb(0 0 0 / 0.25); }
+  .shell__nav[data-collapsed="true"]:not(:hover):not(:focus-within) .shell__hide { display: none; }
+  .shell__nav[data-collapsed="true"] .shell__link { white-space: nowrap; }
+}
+@media (prefers-reduced-motion: reduce) { .shell__nav[data-collapsed="true"] { transition: none; } }
+
 @media (prefers-reduced-motion: reduce) { .pb-btn, .pb-btn:hover, .pb-btn:active { transition: none; transform: none; } }
 
 .pb-stat { display: flex; flex-direction: column; gap: var(--space-1); }
