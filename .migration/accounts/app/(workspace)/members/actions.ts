@@ -6,7 +6,7 @@ import { ROLE_NAME, isFixedAdmin, isRole, type Role } from "@/lib/access";
 import { record } from "@/lib/audit";
 import { addUser, countActiveAdmins, getOrganisation, getUser, removeUser, updateUser, type User } from "@/lib/iam";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
-import { normaliseEmail } from "@/lib/signin";
+import { nameFromEmail, normaliseEmail } from "@/lib/signin";
 
 const back = (query: Record<string, string>): never => redirect(`/members?${new URLSearchParams(query)}`);
 
@@ -51,7 +51,7 @@ export async function addPerson(form: FormData) {
     const name =
       String(form.get("name") ?? "")
         .trim()
-        .slice(0, 80) || email.split("@")[0];
+        .slice(0, 80) || nameFromEmail(email);
     const organisationId = await organisationFor(role, form.get("organisation"));
     if (!(await addUser({ email, name, role, organisationId, by: me.email }))) throw new Refusal(`${email} already has an account.`);
     await record(actorOf(me), "iam.user_added", email, { role, organisation: organisationId });

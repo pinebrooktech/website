@@ -7,7 +7,7 @@ const checkAccess = auth as unknown as (request: NextRequest, event: NextFetchEv
 
 // Auth.js re-issues the session cookie on every request it checks. A request still in flight when
 // someone signs out would put the cookie back, so here the session is only read. Only sign-in and
-// sign-out set it, which makes a session last its full 30 days from sign-in.
+// sign-out set it, which makes a session last its full 400 days from sign-in.
 export async function proxy(request: NextRequest, event: NextFetchEvent) {
   const response = await checkAccess(request, event);
   if (!response) return response;

@@ -141,6 +141,7 @@ for (const key of [
   "ACCESS_BLOCKED_EMAILS",
   "ALERT_WEBHOOK_URL",
   "UPTIME_TIMEZONE",
+  "UPTIME_SAVE_MINUTES",
   "ADMIN_EMAILS",
 ]) {
   if (env[key]) wanted.push({ key, value: env[key], target: everywhere });

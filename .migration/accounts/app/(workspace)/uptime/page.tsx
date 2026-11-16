@@ -408,6 +408,9 @@ export default async function UptimePage({
                   defaultValue={editing?.url}
                   style={{ ...control, fontFamily: "var(--font-mono)" }}
                 />
+                <span style={{ font: "var(--text-body-sm)", color: "var(--text-muted)" }}>
+                  Use a route that answers without a database query. Each check is a real request, and one that reaches a serverless database keeps it awake.
+                </span>
               </label>
               <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: 16 }}>
                 <label style={field}>
