@@ -18,7 +18,7 @@ const DATABASE_URL = process.env.E2E_DATABASE_URL;
 const CRON_SECRET = randomBytes(12).toString("hex");
 
 const ACCOUNTS = {
-  // Admin through ADMIN_EMAILS. The colleague is an employee because of the domain.
+  // Admin through ADMIN_EMAILS. The colleague is staff an admin adds as an employee.
   staff: { email: "priya@pinebrooktechnologies.com" },
   colleague: { email: "rahul@pinebrooktechnologies.com" },
   blocked: { email: "former@pinebrooktechnologies.com" },
@@ -192,6 +192,32 @@ test("blocked addresses are never sent a code", async () => {
   await page.close();
 });
 
+test("a staff address nobody has added is told so, and the box is emptied", async () => {
+  const page = await browser.newPage();
+  await page.goto(`${base}/signin`);
+  const sentBefore = mail.length;
+  // Whatever the capitals, twice over: the second answer must empty the box as the first did.
+  for (const typed of ["Rahul@PineBrookTechnologies.COM", "NOBODY@PINEBROOKTECHNOLOGIES.COM"]) {
+    await page.fill("input[name=email]", typed);
+    await page.getByRole("button", { name: "Email Me a Code" }).click();
+    await page.locator("p[role=alert]", { hasText: `There is no PineBrook account for ${typed.toLowerCase()}` }).waitFor();
+    assert.equal(await page.inputValue("input[name=email]"), "", `the box still holds ${typed}`);
+  }
+  assert.equal(mail.length, sentBefore, "a code was sent to an unknown staff address");
+  assert.equal((await db.query("select 1 from iam_users where email like '%@pinebrooktechnologies.com'")).rowCount, 0);
+  await page.close();
+
+  // An admin adds the colleague, who can then ask for a code.
+  const admin = await signIn(ACCOUNTS.staff);
+  await admin.goto(`${base}/members`);
+  const add = admin.locator("section", { hasText: "Add someone before they sign in" }).locator("form");
+  await add.locator("input[name=email]").fill(ACCOUNTS.colleague.email);
+  await add.locator("select[name=role]").selectOption("employee");
+  await add.getByRole("button", { name: "Add Person" }).click();
+  await admin.locator("p[role=status]", { hasText: `Added ${ACCOUNTS.colleague.email} as employee` }).waitFor();
+  await admin.context().close();
+});
+
 test("staff sign in with a code emailed to them", async () => {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
@@ -335,10 +361,24 @@ test("uptime checks open and resolve incidents on the dashboard and status page"
   // The form posts to the page it is on, so wait for the new row rather than a URL.
   await page.locator("#monitors").getByText("Up", { exact: true }).waitFor();
 
+  // A routine run stays out of the database, so a serverless one can sleep. Opening a page saves what was held.
+  const saved = async () => (await db.query("select (select count(*) from uptime_checks)::int as n, (select coalesce(sum(n), 0) from uptime_days)::int as days")).rows[0];
+  assert.deepEqual(await saved(), { n: 1, days: 1 });
+  const routine = await (await runCron()).json();
+  assert.deepEqual({ checked: routine.checked, up: routine.up, saved: routine.saved }, { checked: 1, up: 1, saved: false });
+  assert.deepEqual(await saved(), { n: 1, days: 1 }, "a routine run wrote to the database");
+  await page.reload();
+  assert.deepEqual(await saved(), { n: 2, days: 2 }, "opening the page did not save the held check");
+  await page.reload();
+  assert.deepEqual(await saved(), { n: 2, days: 2 }, "a held check was saved twice");
+
   target.set("down");
-  assert.equal((await runCron()).status, 200);
+  // The first failure is held too. The second confirms it, and both are saved with the incident.
+  assert.equal((await (await runCron()).json()).saved, false);
   const second = await (await runCron()).json();
   assert.equal(second.opened, 1);
+  assert.equal(second.saved, true);
+  assert.deepEqual(await saved(), { n: 4, days: 4 });
 
   await page.goto(`${base}/home`);
   assert.match(await text(page.locator("section", { hasText: "Needs attention" })), /Customer portal is down/);

@@ -19,7 +19,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           await record(null, "auth.code_refused", email);
           return null;
         }
-        const { ensureUser } = await import("@/lib/iam");
+        const { ensureUser, isUnknownStaff } = await import("@/lib/iam");
+        // A staff account removed after its code was sent must not come back through that code.
+        if (await isUnknownStaff(email)) {
+          await record(null, "auth.signin_refused", email, { reason: "no staff account" });
+          return null;
+        }
         const { user, created } = await ensureUser(email, nameFromEmail(email));
         if (created) await record({ email, role: user.role }, "iam.user_created", email, { role: user.role, organisation: user.organisationName });
         if (user.suspended || isBlocked(email)) {

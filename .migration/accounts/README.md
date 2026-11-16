@@ -30,12 +30,15 @@ npm run dev
 | `CRON_SECRET` | Bearer token the scheduler sends to `/api/cron/ping` |
 | `ALERT_WEBHOOK_URL` | Optional. Gets a JSON POST when an incident opens or resolves |
 | `UPTIME_TIMEZONE` | Optional. Display time zone, default `Asia/Kolkata` |
+| `UPTIME_SAVE_MINUTES` | Optional. How long routine check results are held before they are saved, default `360`. `0` saves every run and keeps the database awake |
 
 ## Sign-in
 
 - **Emailed code, the only method:** a six-digit code sent to the address (`lib/signin.ts`). It works
-  once, for 10 minutes and 5 tries. Anyone may sign in; suspended and blocked addresses get
-  no code, and the form answers the same either way. Needs `RESEND_API_KEY` and a sending
+  once, for 10 minutes and 5 tries. Anyone outside PineBrook may sign in; suspended and blocked
+  addresses get no code, and the form answers the same either way. A `pinebrooktechnologies.com`
+  address that no admin has added (and is not in `ADMIN_EMAILS`) gets no code: the form says
+  there is no account for it and empties the box. Capitals do not matter. Needs `RESEND_API_KEY` and a sending
   domain verified in Resend for `MAIL_FROM`. Without the key, production says sign-in is
   not set up, and development prints codes to the server log.
 - **Sessions** last 400 days, the most a browser keeps a cookie. They end at sign-out,
@@ -64,9 +67,10 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
   monitors and organisations at the bottom of their pages. An archived monitor is not
   checked and leaves the status page. An archived organisation keeps its clients, but new
   sign-ins from its domain start as guests.
-- **Starting role:** `ADMIN_EMAILS` are admins, `pinebrooktechnologies.com` addresses
-  start as employees, addresses on an organisation's email domain start as its clients,
-  and everyone else starts as a guest.
+- **Starting role:** `ADMIN_EMAILS` are admins, addresses on an organisation's email
+  domain start as its clients, and everyone else outside PineBrook starts as a guest.
+  `pinebrooktechnologies.com` addresses do not join on their own: an admin adds each one
+  in People and access, with its role, before that person can sign in.
 - **People and access** (`/members`, admins): change roles and organisations, suspend,
   reinstate, remove, or add someone with a role before they first sign in. Admins cannot
   demote or suspend themselves, `ADMIN_EMAILS` accounts cannot be changed from the app,
@@ -114,6 +118,17 @@ timeout and a slow threshold.
   every 5 minutes (see Neon below). Any scheduler that sends
   `Authorization: Bearer $CRON_SECRET` works. Until one runs, checks only happen when a
   monitor is added or someone clicks Check Now.
+- **A sleeping database:** Neon suspends a database nobody has talked to for five minutes,
+  and a run that read and wrote every five minutes kept it awake all day. Scheduled runs now
+  work from a plan held in Vercel's Runtime Cache (`lib/uptime/quiet.ts`) and hold routine
+  results there. They reach Postgres only when a monitor changes state, an incident opens
+  or resolves, a monitor is added or changed, someone opens Home, Uptime or Service status
+  (the held results are saved first, so pages are as fresh as the last run), or the held
+  results are `UPTIME_SAVE_MINUTES` old. If the cache loses its entries, the next run
+  reads the database as before; lost held results only thin out the response chart.
+- **Monitored services:** a check is a real request. If the URL renders a page or calls a
+  health route that queries a database, every check wakes that service's database too.
+  Point monitors at a route that answers without a query.
 - **States:** a check is up, slow (passed but over the slow threshold) or down. Two
   non-up checks in a row mark the monitor degraded or down and open an incident.
   The next passing check resolves it.

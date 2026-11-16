@@ -88,6 +88,14 @@ export async function getUser(email: string) {
   return rows[0] ? toUser(rows[0]) : null;
 }
 
+/**
+ * True for a pinebrooktechnologies.com address nobody has added. Staff accounts are made by an admin
+ * (People and access) or listed in ADMIN_EMAILS, so a mistyped staff address is told so at sign-in.
+ */
+export async function isUnknownStaff(email: string) {
+  return domainOf(email) === STAFF_DOMAIN && !isFixedAdmin(email) && !(await getUser(email));
+}
+
 /** The role and organisation someone gets the first time they appear. Everyone else starts as a guest. */
 async function startingPoint(email: string): Promise<{ role: Role; organisationId: string | null }> {
   if (isFixedAdmin(email)) return { role: "admin", organisationId: null };
