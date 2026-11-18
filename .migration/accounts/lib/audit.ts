@@ -1,5 +1,4 @@
 import "server-only";
-import { headers } from "next/headers";
 import { database } from "@/lib/db";
 
 /** Entries older than this are deleted, a few at a time, as new ones arrive. */
@@ -14,8 +13,7 @@ const db = database(`
     actor_role text,
     action text not null,
     target text,
-    detail jsonb not null default '{}'::jsonb,
-    ip text
+    detail jsonb not null default '{}'::jsonb
   );
   create index if not exists audit_log_at on audit_log (at desc);
   create index if not exists audit_log_actor on audit_log (actor_email, id desc);
@@ -45,18 +43,7 @@ export type AuditEntry = {
   action: string;
   target: string | null;
   detail: Record<string, unknown>;
-  ip: string | null;
 };
-
-async function clientIp() {
-  try {
-    const list = await headers();
-    return list.get("x-forwarded-for")?.split(",")[0]?.trim() || list.get("x-real-ip") || null;
-  } catch {
-    // Outside a request (a cron run, a test): there is no address to record.
-    return null;
-  }
-}
 
 /**
  * Writes one entry. A failed write is logged, never thrown: the change it describes has already
@@ -64,13 +51,12 @@ async function clientIp() {
  */
 export async function record(actor: AuditActor, action: string, target?: string | null, detail: Record<string, unknown> = {}) {
   try {
-    await db.query("insert into audit_log (actor_email, actor_role, action, target, detail, ip) values ($1, $2, $3, $4, $5, $6)", [
+    await db.query("insert into audit_log (actor_email, actor_role, action, target, detail) values ($1, $2, $3, $4, $5)", [
       actor?.email ?? null,
       actor?.role ?? null,
       action,
       target ?? null,
       JSON.stringify(detail),
-      await clientIp(),
     ]);
     if (Math.random() < 0.02) {
       await db.query(
@@ -111,9 +97,8 @@ export async function readAudit(filter: AuditFilter): Promise<{ entries: AuditEn
     action: string;
     target: string | null;
     detail: Record<string, unknown>;
-    ip: string | null;
   }>(
-    `select id, at, actor_email, actor_role, action, target, detail, ip from audit_log
+    `select id, at, actor_email, actor_role, action, target, detail from audit_log
      ${where.length ? `where ${where.join(" and ")}` : ""}
      order by id desc limit $${params.length}`,
     params,
@@ -128,7 +113,6 @@ export async function readAudit(filter: AuditFilter): Promise<{ entries: AuditEn
       action: row.action,
       target: row.target,
       detail: row.detail ?? {},
-      ip: row.ip,
     })),
   };
 }

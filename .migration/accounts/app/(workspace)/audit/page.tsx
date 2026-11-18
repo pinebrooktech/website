@@ -84,19 +84,16 @@ function Entry({ entry }: { entry: AuditEntry }) {
         {stamp.format(entry.at)}
       </td>
       <td data-label="Who">
-        <div style={{ color: "var(--ink)" }}>{entry.actorEmail ?? "Not signed in"}</div>
+        <div style={{ color: "var(--ink)", overflowWrap: "normal" }}>{entry.actorEmail ?? "Not signed in"}</div>
         {entry.actorRole ? <span className="badge">{entry.actorRole}</span> : null}
       </td>
       <td data-label="What">
         <div style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{ACTION[entry.action] ?? entry.action}</div>
-        <div style={{ font: "400 12px/16px var(--font-mono)", color: "var(--text-muted)" }}>{entry.action}</div>
+        <div style={{ font: "400 12px/16px var(--font-mono)", color: "var(--text-muted)", overflowWrap: "normal" }}>{entry.action}</div>
       </td>
       <td data-label="On">
         {entry.target ? <div style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>{entry.target}</div> : null}
         {Object.keys(entry.detail).length ? <div style={muted}>{describe(entry.detail)}</div> : null}
-      </td>
-      <td data-label="From" style={{ whiteSpace: "nowrap", fontFamily: "var(--font-mono)", fontSize: 13, color: "var(--text-muted)" }}>
-        {entry.ip ?? ""}
       </td>
     </tr>
   );
@@ -152,7 +149,6 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
                   <th>Who</th>
                   <th>What</th>
                   <th>On</th>
-                  <th>From</th>
                 </tr>
               </thead>
               <tbody>

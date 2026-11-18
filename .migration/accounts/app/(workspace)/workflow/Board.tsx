@@ -228,7 +228,7 @@ export function Board({
           <span role="status" className="wf-status">
             {status || (live === "error" ? "Live updates stopped. The board now refreshes every 15 seconds." : "")}
           </span>
-          <Link href="/workflow/archived" style={{ font: "var(--text-button)", padding: "12px 0" }}>
+          <Link href="/workflow/archived" className="link-action">
             Archived{access.archived ? ` (${access.archived})` : ""}
           </Link>
           <Button variant="outline" onClick={(event: MouseEvent<HTMLButtonElement>) => open({ kind: "import" }, event.currentTarget)}>
