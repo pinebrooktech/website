@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { bandsOf } from "@/lib/dpdpa/readiness";
+import { bandsOf, previewSummary } from "@/lib/dpdpa/readiness";
 import type { AreaBand, Run } from "@/lib/dpdpa/runs";
 import { STATUS_NAME, type Status } from "@/lib/dpdpa/types";
 
@@ -28,7 +28,7 @@ export function runResult(run: Run): { colour: string; text: string; sub: string
   if (run.status === "cancelled") return { colour: "var(--text-muted)", text: "Cancelled", sub: "" };
   if (run.kind === "preview") {
     const work = Object.values(bandsOf(run)).filter((band) => band === "work").length;
-    return { colour: work ? "var(--danger)" : "var(--status-ok)", text: "Preview only", sub: `${work} of 7 areas need work` };
+    return { colour: work ? "var(--danger)" : "var(--status-ok)", text: "Preview only", sub: previewSummary(run) };
   }
   const counts = run.counts ?? {};
   const gaps = counts.GAP ?? 0;
