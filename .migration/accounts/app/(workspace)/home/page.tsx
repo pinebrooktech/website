@@ -2,9 +2,8 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ClientHome, GuestHome } from "./Outside";
 import { COLUMN_DOT, Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
-import { can } from "@/lib/access";
 import { listUsers } from "@/lib/iam";
-import { currentUser } from "@/lib/session";
+import { allows, currentUser } from "@/lib/session";
 import { readSnapshot } from "@/lib/uptime/engine";
 import { inSentence, incidentTitle, startedLabel, stateOf } from "@/lib/uptime/view";
 import { listCards, recentCards } from "@/lib/workflow/cards";
@@ -57,8 +56,9 @@ export default async function HomePage() {
   const user = (await currentUser())!;
   const name = user.name || user.email.split("@")[0];
   const email = user.email;
-  const staff = can(user.role, "workflow");
-  const admin = can(user.role, "members");
+  const staff = allows(user, "workflow");
+  const uptimeOn = allows(user, "uptime");
+  const admin = allows(user, "members");
   const first = name.split(/\s+/)[0];
 
   const header = (
@@ -70,7 +70,7 @@ export default async function HomePage() {
         </h1>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-        {staff ? (
+        {uptimeOn ? (
           <Link href="/uptime" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
             Uptime
           </Link>
@@ -103,11 +103,11 @@ export default async function HomePage() {
     </main>
   );
 
-  if (user.role === "guest") return shell(<GuestHome name={first} />);
-  if (user.role === "client") return shell(<ClientHome user={user} />);
+  if (user.role === "guest") return shell(<GuestHome name={first} services={allows(user, "services")} readiness={allows(user, "dpdpa")} />);
+  if (user.role === "client") return shell(<ClientHome user={user} status={allows(user, "status")} scanner={allows(user, "dpdpa.scan")} />);
 
   const [uptime, board, activity, people] = await Promise.all([
-    readSnapshot(),
+    uptimeOn ? readSnapshot() : Promise.resolve({ monitors: [], incidents: [] }),
     staff ? listCards() : Promise.resolve(null),
     staff ? recentCards() : Promise.resolve([]),
     admin ? listUsers() : Promise.resolve([]),
@@ -175,6 +175,7 @@ export default async function HomePage() {
             />
           </>
         ) : null}
+        {uptimeOn ? (
         <Stat
           href="/uptime"
           title="Services up"
@@ -187,16 +188,17 @@ export default async function HomePage() {
                 : "No monitors yet"
           }
         />
+        ) : null}
         {staff ? (
           <Stat href="/workflow" title="Done, 30 days" value={String(doneCount)} note="Cards finished" />
-        ) : (
+        ) : uptimeOn ? (
           <Stat
             href="/uptime#incidents"
             title="Open incidents"
             value={String(open.length)}
             note={open.length ? "See Uptime" : "None open"}
           />
-        )}
+        ) : null}
       </section>
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 24 }}>
@@ -290,6 +292,7 @@ export default async function HomePage() {
             )}
           </section>
 
+          {uptimeOn ? (
           <section style={card} aria-labelledby="services">
             <div style={cardHead}>
               <h2 id="services" style={h2}>
@@ -315,6 +318,7 @@ export default async function HomePage() {
               })
             )}
           </section>
+          ) : null}
         </div>
       </div>
     </>,

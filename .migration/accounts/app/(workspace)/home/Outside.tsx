@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Services } from "@/components/Services";
 import { Status, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
 import { getOrganisation, listOrganisationUsers } from "@/lib/iam";
 import type { Viewer } from "@/lib/session";
@@ -47,23 +48,51 @@ async function PublicServices() {
   );
 }
 
-export function GuestHome({ name }: { name: string }) {
+/** The DPDPA scanner's way in from Home, worded for what the role gets there. */
+function Readiness({ guest }: { guest: boolean }) {
   return (
-    <div style={columns}>
-      <section style={{ ...cardSelected, flex: "999 1 480px", minWidth: 0 }} aria-labelledby="welcome">
+    <section style={card} aria-labelledby="readiness-check">
+      <div style={cardHead}>
+        <h2 id="readiness-check" style={h2}>
+          DPDP readiness
+        </h2>
+        <Link href={guest ? "/dpdpa" : "/dpdpa/new"} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          {guest ? "Check My Website" : "New Scan"}
+        </Link>
+      </div>
+      <p style={{ margin: 0, ...muted }}>
+        {guest
+          ? "Answer five questions about your website and we check its public pages against the DPDP Act, 2023 and Rules, 2025. You get a preview of the seven areas."
+          : "Scan your websites against 25 controls from the DPDP Act, 2023 and Rules, 2025. Every scan your organisation runs, and every report, stays here."}
+      </p>
+      {guest ? null : (
+        <Link href="/dpdpa" style={{ font: "var(--text-button)" }}>
+          Your scans
+        </Link>
+      )}
+    </section>
+  );
+}
+
+export function GuestHome({ name, services, readiness }: { name: string; services: boolean; readiness: boolean }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
+      <section style={cardSelected} aria-labelledby="welcome">
         <h2 id="welcome" style={h2}>
           Welcome, {name}. You are signed in as a guest.
         </h2>
         <p style={{ margin: 0, ...muted }}>
-          An admin decides what each account can see, and guests see nothing yet. If you work with PineBrook, email
+          An admin decides what each account can see. Until then, here is what PineBrook does. If you work with PineBrook, email
           it@pinebrooktechnologies.com from this address and ask for access.
         </p>
       </section>
+      {readiness ? <Readiness guest /> : null}
+      {services ? <Services /> : null}
     </div>
   );
 }
 
-export async function ClientHome({ user }: { user: Viewer }) {
+export async function ClientHome({ user, status, scanner }: { user: Viewer; status: boolean; scanner: boolean }) {
   const [organisation, people] = user.organisationId
     ? await Promise.all([getOrganisation(user.organisationId), listOrganisationUsers(user.organisationId)])
     : [null, []];
@@ -92,6 +121,7 @@ export async function ClientHome({ user }: { user: Viewer }) {
           )}
           {organisation?.notes ? <p style={{ margin: 0, ...row, ...muted, whiteSpace: "pre-wrap" }}>{organisation.notes}</p> : null}
         </section>
+        {scanner ? <Readiness guest={false} /> : null}
         <section style={card} aria-labelledby="people">
           <h2 id="people" style={h2}>
             People with access
@@ -104,7 +134,7 @@ export async function ClientHome({ user }: { user: Viewer }) {
           ))}
         </section>
       </div>
-      <PublicServices />
+      {status ? <PublicServices /> : null}
     </div>
   );
 }

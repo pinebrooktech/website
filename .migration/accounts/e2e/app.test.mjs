@@ -8,7 +8,7 @@
 // unless E2E_ALLOW_REMOTE_DB=1.
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { after, before, test } from "node:test";
 import pg from "pg";
@@ -16,6 +16,7 @@ import { chromium } from "playwright";
 
 const DATABASE_URL = process.env.E2E_DATABASE_URL;
 const CRON_SECRET = randomBytes(12).toString("hex");
+const DPDP_SECRET = randomBytes(32).toString("hex");
 
 const ACCOUNTS = {
   // Admin through ADMIN_EMAILS. The colleague is staff an admin adds as an employee.
@@ -26,6 +27,8 @@ const ACCOUNTS = {
   switcher: { email: "yashvardhan.singh@pinebrooktechnologies.com" },
   outsider: { email: "ananya@doonretail.example" },
   partner: { email: "guest@partner.example" },
+  // From no organisation's domain: stays a guest throughout.
+  visitor: { email: "visitor@elsewhere.example" },
 };
 
 let target;
@@ -45,10 +48,115 @@ async function freePort() {
   return port;
 }
 
+/** Tokens the stand-in scanner API received, decoded after their signature was checked. */
+const dpdpCalls = [];
+
+function scanReport(id, site, score) {
+  const result = (control_id, status, summary) => ({
+    control_id,
+    status,
+    confidence: "high",
+    summary,
+    evidence: [{ kind: "screenshot", path: "S1/screenshot.png", excerpt: "Home page before any choice" }],
+    details: {},
+  });
+  return {
+    report: {
+      scan_id: id,
+      url: `https://${site}/`,
+      scanned_at: "2026-11-10T06:00:00Z",
+      tool_version: "0.1.0",
+      scan_location: "IN",
+      overall_score: score,
+      coverage: [20, 24],
+      category_scores: { consent_trackers: 40, notice: 80 },
+      results: [
+        result("C-01", "GAP", "Google Analytics fired before any choice was made."),
+        result("N-01", "PASS", "A privacy notice is linked from every page."),
+      ],
+      capture_problems: [],
+    },
+    site,
+    band: "Partially Compliant",
+    coverage_warning: null,
+    controls: {
+      "C-01": { id: "C-01", category: "consent_trackers", title: "No non-essential trackers before consent", severity: "high", references: ["DPDP Act s.6(1)"], in_force_from: "2027-05-13", detector: "x", why: "Consent must come first.", fix: "Load analytics only after the visitor accepts." },
+      "N-01": { id: "N-01", category: "notice", title: "Privacy notice is published", severity: "high", references: ["DPDP Act s.5(1)"], in_force_from: "2027-05-13", detector: "x", why: "People must be told.", fix: "Publish a notice." },
+    },
+    category_order: ["consent_trackers", "notice"],
+    category_weights: { consent_trackers: 35, notice: 25 },
+    scenarios: [{ scenario: "S1", banner_found: false, blocked_suspected: false, screenshots: ["S1/screenshot.png"] }],
+    discovered_pages: { policy: `https://${site}/privacy` },
+  };
+}
+
+const SCANS = {
+  "scan-doon": scanReport("scan-doon", "www.doonretail.example", 55),
+  "scan-other": scanReport("scan-other", "other.example", 90),
+};
+const summary = (view) => ({
+  scan_id: view.report.scan_id,
+  url: view.report.url,
+  site: view.site,
+  scanned_at: view.report.scanned_at,
+  overall_score: view.report.overall_score,
+  band: view.band,
+  coverage: view.report.coverage,
+  status_counts: { GAP: 1, PASS: 1 },
+  strip: [["C-01", "GAP"], ["N-01", "PASS"]],
+});
+const jobs = new Map();
+
+/** A stand-in for the DPDPA scanner's API, checking the same signed token the real one does. */
+function dpdpApi(request, response, path) {
+  const send = (status, body) => {
+    response.writeHead(status, { "content-type": "application/json" });
+    response.end(JSON.stringify(body));
+  };
+  if (path === "/api/health") return send(200, { status: "ok", scans_enabled: true });
+  const [header, claims, signature] = (request.headers.authorization ?? "").replace(/^Bearer /, "").split(".");
+  const expected = createHmac("sha256", DPDP_SECRET).update(`${header}.${claims}`).digest("base64url");
+  if (!signature || signature !== expected) return send(401, { error: { code: "unauthorised", message: "Bad token" } });
+  const token = JSON.parse(Buffer.from(claims, "base64url").toString());
+  if (token.iss !== "dpdp-frontend" || token.aud !== "dpdp-api" || !token.email.endsWith("@pinebrooktechnologies.com") || token.exp - token.iat > 300) {
+    return send(403, { error: { code: "forbidden", message: "Bad claims" } });
+  }
+  dpdpCalls.push({ path, sub: token.sub, role: token.role });
+  const url = new URL(path, "http://x");
+  let match;
+  if (url.pathname === "/api/scans") {
+    const site = url.searchParams.get("site");
+    return send(200, { items: Object.values(SCANS).filter((view) => !site || view.site === site).map(summary), next_cursor: null });
+  }
+  if ((match = url.pathname.match(/^\/api\/scans\/([^/]+)$/))) return SCANS[match[1]] ? send(200, SCANS[match[1]]) : send(404, { error: { code: "scan_not_found", message: "No such scan" } });
+  if ((match = url.pathname.match(/^\/api\/scans\/([^/]+)\/trackers$/))) {
+    return send(200, { banner_found: false, rows: [{ vendor: "Google Analytics", category: "analytics", domains: ["google-analytics.com"], cells: { S1: { seen: true, first_t_ms: 900, requests: 3, cookies: ["_ga"] }, S2: { seen: true, first_t_ms: 800, requests: 4, cookies: [] }, S3: { seen: true, first_t_ms: 700, requests: 2, cookies: [] } } }] });
+  }
+  if ((match = url.pathname.match(/^\/api\/scans\/([^/]+)\/evidence\/file$/))) {
+    response.writeHead(200, { "content-type": "image/png", "x-evidence-verified": "match" });
+    return response.end(Buffer.from("89504e470d0a1a0a", "hex"));
+  }
+  if (url.pathname === "/api/jobs" && request.method === "POST") {
+    let body = "";
+    request.on("data", (chunk) => (body += chunk));
+    request.on("end", () => {
+      const input = JSON.parse(body);
+      const job = { job_id: `job-${jobs.size + 1}`, url: input.url, children_data: input.children_data, status: "running", created_at: new Date().toISOString(), started_at: null, finished_at: null, scan_id: null, failure: null, failure_reason: null, queue_position: null, events: [{ stage: "S1", state: "started", t_ms: 10, detail: {} }] };
+      jobs.set(job.job_id, job);
+      send(202, job);
+    });
+    return;
+  }
+  if (url.pathname === "/api/jobs") return send(200, [...jobs.values()]);
+  if ((match = url.pathname.match(/^\/api\/jobs\/([^/]+)$/))) return jobs.has(match[1]) ? send(200, jobs.get(match[1])) : send(404, { error: { code: "job_not_found", message: "No such job" } });
+  send(404, { error: { code: "not_found", message: path } });
+}
+
 /** An HTTP service the uptime monitor checks. Its health is switched by the test. */
 async function startTarget() {
   let mode = "ok";
   const server = createServer((request, response) => {
+    if (request.url.startsWith("/dpdp/")) return dpdpApi(request, response, request.url.slice("/dpdp".length));
     if (request.url === "/mail") {
       let body = "";
       request.on("data", (chunk) => (body += chunk));
@@ -138,7 +246,7 @@ before(async () => {
 
   db = new pg.Pool({ connectionString: DATABASE_URL });
   await db.query(
-    "drop table if exists uptime_events, uptime_incidents, uptime_checks, uptime_days, uptime_monitors, workflow_cards, signin_codes, audit_log, iam_users, organisations cascade",
+    "drop table if exists dpdpa_runs, app_modules, uptime_events, uptime_incidents, uptime_checks, uptime_days, uptime_monitors, workflow_cards, signin_codes, audit_log, iam_users, organisations cascade",
   );
 
   target = await startTarget();
@@ -147,6 +255,8 @@ before(async () => {
     DATABASE_URL,
     AUTH_SECRET: randomBytes(32).toString("base64"),
     ADMIN_EMAILS: ACCOUNTS.staff.email,
+    DPDP_API_URL: `${target.url}/dpdp`,
+    DPDP_API_AUTH_SECRET: DPDP_SECRET,
     ACCESS_BLOCKED_EMAILS: ACCOUNTS.blocked.email,
     CRON_SECRET,
     ALERT_WEBHOOK_URL: `${target.url}/hook`,
@@ -504,7 +614,16 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   assert.match(await text(page.locator("main")), /You are signed in as a guest/);
   assert.doesNotMatch(await text(page.locator("main")), /Customer portal/);
   assert.match(await text(page.locator("nav")), /Guest/i);
-  for (const path of ["/workflow", "/workflow/archived", "/uptime", "/organisations", "/status", "/members", "/audit"]) {
+  // PineBrook's services, both grids, on Home and on /services.
+  for (const path of ["/home", "/services"]) {
+    await page.goto(`${base}${path}`);
+    assert.equal(await page.locator("section:has(#solutions) .svc-card").count(), 10, `${path} solution cards`);
+    assert.equal(await page.locator("section:has(#readiness) .svc-card").count(), 10, `${path} readiness areas`);
+  }
+  await page.locator("section:has(#solutions) .svc-card", { hasText: "Manual Processes" }).locator("summary").click();
+  assert.match(await text(page.locator("section:has(#solutions) .svc-card[open]")), /secure local LLM processing pipelines/);
+  assert.equal(await page.locator('nav a[href="/dpdpa"]').count(), 1, "guest misses the readiness check");
+  for (const path of ["/workflow", "/workflow/archived", "/uptime", "/organisations", "/status", "/members", "/audit", "/settings"]) {
     assert.equal(await page.locator(`nav a[href="${path}"]`).count(), 0, `guest sees ${path} in the menu`);
     await page.goto(`${base}${path}`);
     assert.match(await text(page.locator("main")), /Your role does not include this screen/, `guest reached ${path}`);
@@ -704,6 +823,185 @@ test("the team adds, edits and archives; only admins delete", async () => {
   assert.ok(!seen.some((entry) => entry.endsWith("deleted:employee")), "an employee deleted something");
 });
 
+/** The stand-in scanner finishes a job with one of its reports. */
+function finishJob(id, scanId) {
+  Object.assign(jobs.get(id), { status: "complete", scan_id: scanId, finished_at: new Date().toISOString() });
+}
+
+test("DPDPA: guests get a preview by area, clients their own scans in full, the team everything", async () => {
+  // A guest answers the readiness form; the site is scanned, and they see areas, never controls or findings.
+  const guest = await signIn(ACCOUNTS.visitor);
+  await guest.goto(`${base}/dpdpa`);
+  assert.match(await text(guest.locator("main")), /Readiness form/);
+  await guest.fill("input[name=url]", "other.example");
+  await guest.fill("input[name=organisation]", "Elsewhere Ltd");
+  for (const [question, answer] of [["children", "no"], ["banner", "yes"], ["notice", "yes"], ["contact", "no"], ["rights", "unsure"]]) {
+    await guest.locator(`input[name=${question}][value=${answer}]`).check({ force: true });
+  }
+  await guest.check("input[name=attest]");
+  await guest.getByRole("button", { name: "See My Preview" }).click();
+  await guest.waitForURL(/\/dpdpa\?check=job-1/);
+  assert.match(await text(guest.locator("main")), /Checking your website/);
+  finishJob("job-1", "scan-other");
+  await guest.reload();
+  const preview = await text(guest.locator("main"));
+  assert.match(preview, /Preview: \d of 7 areas need work/);
+  assert.match(await text(guest.locator('[data-area="consent_trackers"]')), /Consent .*Needs work/);
+  assert.match(await text(guest.locator('[data-area="children"]')), /In place/);
+  assert.doesNotMatch(preview, /No non-essential trackers|Google Analytics|Load analytics|Privacy notice is published/);
+  await guest.goto(`${base}/dpdpa/scans/scan-other`);
+  assert.match(await text(guest.locator("main")), /Your role does not include this screen/);
+  await guest.goto(`${base}/dpdpa/new`);
+  await guest.waitForURL(/\/dpdpa$/);
+  assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/report`)).status(), 403);
+  await guest.context().close();
+
+  // The team sees every scan, the guest's preview included, scans for any organisation, and reads full reports.
+  const team = await signIn(ACCOUNTS.colleague);
+  await team.goto(`${base}/dpdpa`);
+  assert.match(await text(team.locator('tr[data-run="job-1"]')), /other\.example .*visitor@elsewhere\.example Guest .*Preview only/);
+  assert.equal(await team.locator("a[data-scan]").count(), 2);
+  await team.getByRole("link", { name: "New Scan" }).click();
+  await team.fill("input[name=url]", "www.doonretail.example");
+  await team.locator("select[name=organisation]").selectOption({ label: "Doon Valley Retail" });
+  await team.locator("input[name=children][value=unsure]").check({ force: true });
+  await team.check("input[name=attest]");
+  await team.getByRole("button", { name: "Start Scan" }).click();
+  await team.waitForURL(/\/dpdpa\/jobs\/job-2/);
+  assert.match(await text(team.locator("main")), /Visit 1, ignoring the cookie banner Working/);
+  finishJob("job-2", "scan-doon");
+  await team.reload();
+  await team.waitForURL(/\/dpdpa\/scans\/scan-doon/);
+  const full = await text(team.locator("main"));
+  assert.match(full, /55 \/ 100/);
+  assert.match(full, /Fix first .*No non-essential trackers before consent/);
+  assert.match(full, /Trackers seen in each visit/);
+  await team.locator('details[data-control="C-01"] summary').click();
+  assert.match(await text(team.locator('details[data-control="C-01"]')), /Load analytics only after the visitor accepts/);
+  assert.equal(await team.getByRole("button", { name: "Print or Save PDF" }).count(), 1);
+  const json = await team.request.get(`${base}/api/dpdpa/scans/scan-doon/report`);
+  assert.equal(json.status(), 200);
+  assert.match(json.headers()["content-disposition"], /attachment; filename="dpdpa-www\.doonretail\.example-2026-11-10\.json"/);
+  assert.equal((await json.json()).report.overall_score, 55);
+  await team.goto(`${base}/dpdpa?${new URLSearchParams({ result: "preview" })}`);
+  assert.deepEqual(await team.locator("tr[data-run]").evaluateAll((rows) => rows.map((row) => row.dataset.run)), ["job-1"]);
+  await team.context().close();
+
+  // A client scans from their own organisation, and sees its history only: the team's scan for it and their own.
+  const client = await signIn(ACCOUNTS.outsider);
+  await client.goto(`${base}/dpdpa`);
+  assert.match(await text(client.locator("main")), /Doon Valley Retail/);
+  assert.match(await text(client.locator('[data-run="job-2"]')), /www\.doonretail\.example .*PineBrook team .*1 action required/);
+  assert.equal(await client.locator("[data-run]").count(), 1, "a client sees someone else's scan");
+  await client.goto(`${base}/dpdpa/new`);
+  assert.equal(await client.locator("select[name=organisation]").count(), 0, "a client can pick another organisation");
+  await client.fill("input[name=url]", "shop.doonretail.example");
+  await client.locator("input[name=children][value=no]").check({ force: true });
+  await client.check("input[name=attest]");
+  await client.getByRole("button", { name: "Start Scan" }).click();
+  await client.waitForURL(/\/dpdpa\/jobs\/job-3/);
+  await client.goto(`${base}/dpdpa`);
+  assert.match(await text(client.locator('[data-run="job-3"]')), /shop\.doonretail\.example .*ananya@doonretail\.example .*Running/);
+  // The full report of their organisation's scan, with its details and downloads.
+  await client.goto(`${base}/dpdpa/scans/scan-doon`);
+  await client.locator('details[data-control="C-01"] summary').click();
+  assert.match(await text(client.locator('details[data-control="C-01"]')), /Load analytics only after the visitor accepts/);
+  assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/report`)).status(), 200);
+  const shot = await client.request.get(`${base}/api/dpdpa/scans/scan-doon/evidence?path=S1/screenshot.png`);
+  assert.equal(shot.status(), 200);
+  assert.equal(shot.headers()["content-type"], "image/png");
+  // Nobody else's: not the guest's preview scan, nor its job.
+  await client.goto(`${base}/dpdpa/scans/scan-other`);
+  assert.match(await text(client.locator("main")), /There is no report with that id/);
+  assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-other/report`)).status(), 403);
+  assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-other/evidence?path=S1/screenshot.png`)).status(), 403);
+  await client.goto(`${base}/dpdpa/jobs/job-1`);
+  assert.match(await text(client.locator("main")), /That scan is not known/);
+  await client.context().close();
+
+  // Every call carried a valid token naming the person.
+  for (const account of [ACCOUNTS.visitor, ACCOUNTS.colleague, ACCOUNTS.outsider]) {
+    assert.ok(dpdpCalls.some((call) => call.sub === account.email), `no scanner call for ${account.email}`);
+  }
+  const { rows } = await db.query("select action, actor_role from audit_log where action like 'dpdpa.%' or (action = 'access.denied' and target like '%dpdpa%')");
+  const seen = rows.map((row) => `${row.action}:${row.actor_role}`);
+  for (const entry of [
+    "dpdpa.check_started:guest",
+    "dpdpa.scan_started:employee",
+    "dpdpa.scan_started:client",
+    "dpdpa.report_downloaded:employee",
+    "dpdpa.report_downloaded:client",
+    "dpdpa.report_viewed:client",
+    "access.denied:client",
+    "access.denied:guest",
+  ]) {
+    assert.ok(seen.includes(entry), `${entry} missing from ${seen}`);
+  }
+  const runs = await db.query("select job_id, kind, organisation_name, started_role from dpdpa_runs order by job_id");
+  assert.deepEqual(
+    runs.rows.map((row) => `${row.job_id} ${row.kind} ${row.organisation_name} ${row.started_role}`),
+    ["job-1 preview Elsewhere Ltd guest", "job-2 scan Doon Valley Retail employee", "job-3 scan Doon Valley Retail client"],
+  );
+});
+
+test("the superadmin turns modules on and off in Settings", async () => {
+  // An admin who is not the superadmin has no Settings.
+  const admin = await signIn(ACCOUNTS.staff);
+  assert.equal(await admin.locator('nav a[href="/settings"]').count(), 0);
+  await admin.goto(`${base}/settings`);
+  assert.match(await text(admin.locator("main")), /Settings belong to the superadmin/);
+  await admin.context().close();
+
+  // The superadmin sees Settings only while an admin.
+  const owner = await signIn(ACCOUNTS.switcher);
+  const nav = owner.locator("nav[aria-label=Workspace]");
+  assert.equal(await nav.locator('a[href="/settings"]').count(), 0);
+  await nav.getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Admin" }).click();
+  await nav.locator('a[href="/settings"]').click();
+  await owner.waitForURL(/\/settings/);
+  await owner.locator('[data-module="data"] input[name="data.enabled"]').uncheck({ force: true });
+  await owner.locator('[data-module="dpdpa"] input[name="dpdpa.guest"]').uncheck();
+  await owner.getByRole("button", { name: "Save Modules" }).click();
+  assert.match(await text(owner.locator("p[role=status]")), /Saved\. Data view, DPDPA scanner changed/);
+  await nav.locator('a[href="/data"]').waitFor({ state: "detached" });
+
+  // Off for everyone: the menu drops it, the page says so, and so do its actions.
+  const colleague = await signIn(ACCOUNTS.colleague);
+  assert.equal(await colleague.locator('nav a[href="/data"]').count(), 0);
+  assert.equal(await colleague.locator('nav a[href="/dpdpa"]').count(), 1, "the team lost the scanner");
+  await colleague.goto(`${base}/data`);
+  assert.match(await text(colleague.locator("main")), /turned off for your role/);
+  await colleague.context().close();
+
+  // Off for one role: guests lose the readiness check, clients keep the scanner.
+  const guest = await signIn(ACCOUNTS.visitor);
+  assert.equal(await guest.locator('nav a[href="/dpdpa"]').count(), 0);
+  await guest.goto(`${base}/dpdpa`);
+  assert.match(await text(guest.locator("main")), /turned off for your role/);
+  await guest.goto(`${base}/home`);
+  assert.doesNotMatch(await text(guest.locator("main")), /Check My Website/);
+  await guest.context().close();
+  const client = await signIn(ACCOUNTS.outsider);
+  assert.equal(await client.locator('nav a[href="/dpdpa"]').count(), 1);
+  await client.context().close();
+
+  const { rows } = await db.query("select target, detail from audit_log where action = 'settings.module_changed' order by id");
+  assert.deepEqual(
+    rows.map((row) => `${row.target}: ${row.detail.from} to ${row.detail.to}`),
+    ["Data view: Employee, Admin to Off", "DPDPA scanner: Guest, Client, Employee, Admin to Client, Employee, Admin"],
+  );
+
+  // Back on, as the other tests expect.
+  await owner.goto(`${base}/settings`);
+  await owner.locator('[data-module="data"] input[name="data.enabled"]').check({ force: true });
+  await owner.locator('[data-module="dpdpa"] input[name="dpdpa.guest"]').check();
+  await owner.getByRole("button", { name: "Save Modules" }).click();
+  await owner.locator("p[role=status]", { hasText: "Saved." }).waitFor();
+  await nav.getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Employee" }).click();
+  await nav.locator('a[href="/settings"]').waitFor({ state: "detached" });
+  await owner.context().close();
+});
+
 test("the audit log records who did what, for admins only", async () => {
   const admin = await signIn(ACCOUNTS.staff);
   // A page holds the newest 50 entries, so each kind is looked for under its own filter.
@@ -718,6 +1016,7 @@ test("the audit log records who did what, for admins only", async () => {
     "workflow.card_created",
     "workflow.card_moved",
     "uptime.monitor_created",
+    "dpdpa.scan_started",
     "access.denied",
   ]) {
     const group = action.split(".")[0];
@@ -728,7 +1027,6 @@ test("the audit log records who did what, for admins only", async () => {
     assert.ok(logs.get(group).includes(action), `${action} is not in the audit log`);
   }
   await admin.goto(`${base}/audit`);
-
   await admin.locator("select[name=group]").selectOption("iam");
   await admin.getByRole("button", { name: "Filter" }).click();
   await admin.waitForURL(/group=iam/);
@@ -752,7 +1050,7 @@ test("the audit log records who did what, for admins only", async () => {
 test("pages fit a phone screen", async () => {
   const page = await signIn(ACCOUNTS.staff);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/home", "/workflow", "/workflow/archived", "/uptime", "/organisations", "/members", "/audit", "/account", "/status", "/data"]) {
+  for (const path of ["/home", "/workflow", "/workflow/archived", "/uptime", "/organisations", "/members", "/audit", "/account", "/status", "/data", "/dpdpa", "/dpdpa/new", "/dpdpa/scans/scan-doon", "/services", "/settings"]) {
     await page.goto(`${base}${path}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways`);
   }
