@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { record } from "@/lib/audit";
 import { CLIENT_DAILY_LIMIT, GUEST_DAILY_LIMIT, dpdpaViewer, owns } from "@/lib/dpdpa/access";
 import { ScannerError, cancelJob, dpdpaConfigured, scansEnabled, startScan } from "@/lib/dpdpa/client";
-import { QUESTIONS, answeredAreas } from "@/lib/dpdpa/readiness";
+import { SECTORS, SIZES, areasFor, isAnswer, questionKey } from "@/lib/dpdpa/readiness";
 import { addRun, runByJob, runsToday, saveAreas } from "@/lib/dpdpa/runs";
 import type { ChildrenData } from "@/lib/dpdpa/types";
 import { getOrganisation } from "@/lib/iam";
@@ -91,22 +91,35 @@ export async function startReadinessCheck(form: FormData) {
   const viewer = dpdpaViewer(user);
   const path = "/dpdpa";
   const url = addressOf(form);
-  const answers: Record<string, string> = {};
-  for (const question of QUESTIONS) {
-    const value = form.get(question.key);
-    if (value === "yes" || value === "no" || value === "unsure") answers[question.key] = value;
-  }
   const organisation = String(form.get("organisation") ?? "").trim().slice(0, 120);
-  const sector = String(form.get("sector") ?? "").trim().slice(0, 60);
+  const sectorAnswer = String(form.get("sector") ?? "");
+  const sector = (SECTORS as readonly string[]).includes(sectorAnswer) ? sectorAnswer : "";
+  const sizeAnswer = String(form.get("size") ?? "");
+  const size = SIZES.find((entry) => entry.value === sizeAnswer)?.value ?? "";
+  const kidsAnswer = String(form.get("kids") ?? "");
+  const kids = kidsAnswer === "yes" || kidsAnswer === "no" ? kidsAnswer : "";
   if (!url) back(path, { new: "1", error: "Enter your website address, like https://www.example.com." });
-  if (Object.keys(answers).length < QUESTIONS.length) back(path, { new: "1", error: "Answer all five questions." });
+  if (!sector || !size || !kids) back(path, { new: "1", error: "Tell us your sector, how many people's data you hold and whether you serve children." });
+  // Every question in every area that applies; the Children's data area only where children may use the service.
+  const answers: Record<string, string> = { kids };
+  let missing = 0;
+  for (const area of areasFor({ kids })) {
+    area.questions.forEach((_, index) => {
+      const key = questionKey(area, index);
+      const value = form.get(key);
+      if (isAnswer(value)) answers[key] = value;
+      else missing += 1;
+    });
+  }
+  if (missing) back(path, { new: "1", error: `Answer every question. ${missing} ${missing === 1 ? "is" : "are"} still open.` });
   if (form.get("attest") !== "on") back(path, { new: "1", error: "Confirm that you are authorised to assess this website." });
   if ((await runsToday("preview", { email: viewer.email })) >= GUEST_DAILY_LIMIT) {
     back(path, { error: `You have run ${GUEST_DAILY_LIMIT} readiness checks today, the daily limit. Try again tomorrow.` });
   }
 
-  const childrenData = childrenOf(answers.children === "yes" || answers.children === "no" ? answers.children : null);
-  const details = { ...answers, ...(organisation ? { organisation } : {}), ...(sector ? { sector } : {}) };
+  const childrenData = childrenOf(kids);
+  const about = { sector, size, kids, ...(organisation ? { organisation } : {}) };
+  const details = { ...answers, ...about };
   let jobId: string;
   try {
     if (dpdpaConfigured && (await scansEnabled())) {
@@ -117,9 +130,9 @@ export async function startReadinessCheck(form: FormData) {
       // No scanner to ask: the preview rests on the answers, and says so.
       jobId = `answers-${randomUUID()}`;
       await addRun({ jobId, kind: "preview", url: url!, organisationId: null, organisationName: organisation || null, startedBy: viewer.email, startedRole: viewer.role, childrenData, answers: details, status: "complete" });
-      await saveAreas(jobId, answeredAreas(answers));
+      await saveAreas(jobId, {});
     }
-    await record(actorOf(user), "dpdpa.check_started", url, { job: jobId, ...details });
+    await record(actorOf(user), "dpdpa.check_started", url, { job: jobId, ...about });
   } catch (error) {
     if (error instanceof ScannerError) back(path, { new: "1", error: error.hint ? `${error.message} ${error.hint}` : error.message });
     throw error;
