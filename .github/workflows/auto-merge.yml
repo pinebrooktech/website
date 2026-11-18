@@ -1,0 +1,54 @@
+name: Auto-merge PRs
+
+# pull_request_target runs the workflow definition from the BASE branch, so a PR
+# cannot rewrite this file to leak the PAT. We never check out PR code here.
+on:
+  pull_request_target:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: read # GITHUB_TOKEN stays read-only; the merge itself uses the PAT
+
+concurrency:
+  group: auto-merge-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+jobs:
+  merge:
+    # Same-repo, non-draft PRs only. Forks are never merged.
+    if: >-
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Merge with pinebrooktech PAT
+        env:
+          # Merging with the PAT (not GITHUB_TOKEN) is what lets the resulting
+          # push to main trigger the Vercel deploy workflow.
+          GH_TOKEN: ${{ secrets.PINEBROOK_PAT }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          MERGE_METHOD: squash # squash | merge | rebase
+        run: |
+          set -euo pipefail
+
+          if [ -z "${GH_TOKEN:-}" ]; then
+            echo "::error::PINEBROOK_PAT secret is not set"; exit 1
+          fi
+
+          # Freshly opened PRs can report "mergeable: unknown" for a few seconds.
+          for attempt in 1 2 3 4 5 6; do
+            if gh api -X PUT "repos/$REPO/pulls/$PR_NUMBER/merge" \
+                 -f merge_method="$MERGE_METHOD" -f sha="$HEAD_SHA" >/tmp/merge.json 2>/tmp/merge.err; then
+              echo "Merged PR #$PR_NUMBER ($MERGE_METHOD)"
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$HEAD_REF" >/dev/null 2>&1 || true
+              exit 0
+            fi
+            echo "Attempt $attempt failed: $(cat /tmp/merge.err)"
+            sleep 10
+          done
+
+          echo "::error::Could not merge PR #$PR_NUMBER (conflicts, required checks, or branch protection?)"
+          exit 1
