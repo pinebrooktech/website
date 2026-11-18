@@ -5,9 +5,11 @@ import { when } from "@/components/dpdpa";
 import { Denied, Flash, Page } from "@/components/Page";
 import { card, h2, muted, row } from "@/components/parts";
 import { Refresh } from "@/components/Refresh";
-import { dpdpaViewer } from "@/lib/dpdpa/access";
+import { dpdpaViewer, owns } from "@/lib/dpdpa/access";
 import { ScannerError, getJob } from "@/lib/dpdpa/client";
-import { pageAccess } from "@/lib/session";
+import { runByJob, syncRuns } from "@/lib/dpdpa/runs";
+import { record } from "@/lib/audit";
+import { actorOf, pageAccess } from "@/lib/session";
 import { cancelDpdpaScan } from "../../actions";
 
 export const metadata = { title: "DPDPA scan" };
@@ -15,11 +17,11 @@ export const dynamic = "force-dynamic";
 
 const STAGES: [string, string][] = [
   ["start", "Opening the site"],
-  ["S1", "Visit 1: no choice made"],
-  ["S2", "Visit 2: accepting cookies"],
-  ["S3", "Visit 3: rejecting cookies"],
+  ["S1", "Visit 1, ignoring the cookie banner"],
+  ["S2", "Visit 2, accepting it"],
+  ["S3", "Visit 3, rejecting it"],
   ["discovery", "Reading the privacy notice and contact pages"],
-  ["analysis", "Checking 24 controls"],
+  ["analysis", "Checking the controls"],
 ];
 
 const FAILURE: Record<string, string> = {
@@ -31,10 +33,18 @@ const FAILURE: Record<string, string> = {
 
 export default async function JobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
-  const { user, allowed } = await pageAccess("dpdpa.full", `/dpdpa/jobs/${id}`);
+  const path = `/dpdpa/jobs/${id}`;
+  const { user, allowed } = await pageAccess("dpdpa.scan", path);
   if (!allowed) return <Denied title="DPDPA" accent="scan." />;
-  const viewer = await dpdpaViewer(user!);
+  const viewer = dpdpaViewer(user!);
   const { error } = await searchParams;
+  // A client follows only scans in their own history, and gets the same answer as for a missing one otherwise.
+  const run = await runByJob(id);
+  if (viewer.tier !== "team" && !owns(viewer, run)) {
+    await record(actorOf(user), "access.denied", path, { kind: "page", permission: "dpdpa.scan" });
+    return <Page title="DPDPA" accent="scan." lead="That scan is not known to the scanner." />;
+  }
+  if (run) await syncRuns(viewer.caller, [run]);
 
   let job;
   try {
@@ -58,8 +68,8 @@ export default async function JobPage({ params, searchParams }: { params: Promis
     <Page
       title="Scanning"
       accent={`${new URL(job.url).hostname}.`}
-      lead={`Started ${when(job.created_at)}. ${running ? "This page updates by itself." : ""}`}
-      actions={<Link href="/dpdpa" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>All Reports</Link>}
+      lead={`Started ${when(job.created_at)}${run?.organisationName ? ` for ${run.organisationName}` : ""}. ${running ? "This page updates by itself, and the report opens here when the scan finishes." : ""}`}
+      actions={<Link href="/dpdpa" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>{viewer.tier === "team" ? "All Scans" : "Your Scans"}</Link>}
     >
       {running ? <Refresh /> : null}
       <Flash error={error} />

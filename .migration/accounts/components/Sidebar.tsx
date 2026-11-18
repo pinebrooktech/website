@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { leave, switchRole } from "@/app/(workspace)/account/actions";
-import { ROLES, ROLE_NAME, can, type Permission, type Role } from "@/lib/access";
+import { ROLES, ROLE_NAME, can, type ModuleState, type Permission, type Role } from "@/lib/access";
 
-type Item = { href: string; label: string; icon: string; permission?: Permission };
+type Item = { href: string; label: string; icon: string; permission?: Permission; superadmin?: boolean };
 
 const GROUPS: { label: string; items: Item[] }[] = [
   {
@@ -27,6 +27,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
         icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
         permission: "data",
       },
+      {
         href: "/dpdpa",
         label: "DPDPA scanner",
         icon: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4",
@@ -50,6 +51,13 @@ const GROUPS: { label: string; items: Item[] }[] = [
         label: "Audit log",
         icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8",
         permission: "audit",
+      },
+      {
+        href: "/settings",
+        label: "Settings",
+        icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
+        permission: "settings",
+        superadmin: true,
       },
     ],
   },
@@ -87,6 +95,8 @@ export function Sidebar({
   role,
   organisation,
   canSwitchRole = false,
+  modules,
+  superadmin = false,
 }: {
   name: string;
   email: string;
@@ -95,6 +105,10 @@ export function Sidebar({
   organisation: string | null;
   /** Shows the role switch. Only for people in ROLE_SWITCH_EMAILS. */
   canSwitchRole?: boolean;
+  /** Module settings: items for modules that are off for this role are left out. */
+  modules: ModuleState;
+  /** Shows Settings, for the superadmin while they are an admin. */
+  superadmin?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -174,7 +188,7 @@ export function Sidebar({
           </form>
         ) : null}
 
-        {GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || can(role, item.permission)) }))
+        {GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => (!item.permission || can(role, item.permission, modules)) && (!item.superadmin || superadmin)) }))
           .filter((group) => group.items.length)
           .map((group) => (
           <div key={group.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>

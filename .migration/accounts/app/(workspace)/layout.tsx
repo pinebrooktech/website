@@ -2,7 +2,7 @@ import { signOut } from "@/auth";
 import { Button } from "@/components/Button";
 import { Page } from "@/components/Page";
 import { Sidebar } from "@/components/Sidebar";
-import { initials, isRoleSwitcher } from "@/lib/access";
+import { initials, isRoleSwitcher, isSuperadmin } from "@/lib/access";
 import { configured } from "@/lib/db";
 import { currentUser } from "@/lib/session";
 
@@ -47,6 +47,8 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
           role={user.role}
           organisation={user.role === "client" ? user.organisationName : null}
           canSwitchRole={isRoleSwitcher(user.email)}
+          modules={user.modules}
+          superadmin={isSuperadmin(user.email)}
         />
       </div>
       {children}

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { lastRefusal } from "@/lib/session";
 
 /** The frame every workspace screen sits in: a title with its accent word, an optional lead and actions. */
 export function Page({
@@ -32,15 +33,12 @@ export function Page({
   );
 }
 
-/** Shown in place of a screen the person's role does not include. */
+/** Shown in place of a screen the person's role does not include, or one whose module is turned off. */
 export function Denied({ title, accent }: { title: string; accent?: string }) {
-  return (
-    <Page
-      title={title}
-      accent={accent}
-      lead="Your role does not include this screen. If you need it, ask an admin or email it@pinebrooktechnologies.com."
-    />
-  );
+  const lead = lastRefusal().moduleOff
+    ? "This part of PineBrook Accounts is turned off for your role. If you need it, email it@pinebrooktechnologies.com."
+    : "Your role does not include this screen. If you need it, ask an admin or email it@pinebrooktechnologies.com.";
+  return <Page title={title} accent={accent} lead={lead} />;
 }
 
 /** A one-line result from a form, carried in the URL after a redirect. */

@@ -31,6 +31,9 @@ npm run dev
 | `DPDP_API_URL` | For the scanner. The hosted DPDPA scanner API, e.g. `https://dpdp-api.onrender.com`, no trailing slash |
 | `DPDP_API_AUTH_SECRET` | For the scanner. 32+ characters, the same value as `DPDP_API_AUTH_SECRET` on the scanner API |
 | `DPDP_STAFF_EMAIL_DOMAIN` | Optional. Default `pinebrooktechnologies.com`; must match the scanner API's |
+| `DPDPA_GUEST_DAILY_LIMIT` | Optional. Readiness checks a guest may run a day, default `3` |
+| `DPDPA_CLIENT_DAILY_LIMIT` | Optional. Scans a client organisation may run a day, default `10`. The team has no limit |
+| `SUPERADMIN_EMAILS` | Optional. Who owns Settings (module switches), while their role is Admin. Default `yashvardhan.singh@pinebrooktechnologies.com` |
 | `CRON_SECRET` | Bearer token the scheduler sends to `/api/cron/ping` |
 | `ALERT_WEBHOOK_URL` | Optional. Gets a JSON POST when an incident opens or resolves |
 | `UPTIME_TIMEZONE` | Optional. Display time zone, default `Asia/Kolkata` |
@@ -61,10 +64,11 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 
 | Role | Sees and does |
 | --- | --- |
-| Guest (default) | Home and Services: PineBrook's solutions and the ten DPDPA readiness areas |
-| Client | Their organisation, Service status, Services, and a partial DPDPA report of their own sites |
-| Employee | Workflow, Uptime, Organisations, Service status, Services and the full DPDPA scanner. Adds, edits and archives; never deletes |
+| Guest (default) | Home, Services, and the DPDPA readiness check: a form and a preview by area |
+| Client | Their organisation, Service status, Services, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
+| Employee | Workflow, Uptime, Organisations, Data, Service status, Services and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
+| Superadmin | An admin whose address is in `SUPERADMIN_EMAILS`: also Settings, where modules are turned on and off |
 
 - **Archive, then delete:** the team (employees and admins) archives workflow cards,
   uptime monitors and organisations, and can restore them. Only admins delete, and only
@@ -119,6 +123,22 @@ employees and admins can see or change it.
 - **Sharing:** the board picks up other people's changes every 15 seconds and when the
   tab regains focus.
 
+## Settings and modules
+
+`/settings` belongs to the superadmin (`SUPERADMIN_EMAILS`), and shows only while their role is
+Admin, so viewing the app as another role through the role switch stays faithful. Other admins
+are told Settings belong to the superadmin.
+
+Each module (Workflow, Uptime, Organisations, Data view, DPDPA scanner, Services, Service status)
+has an on/off switch and a tick per role. A module only narrows what a role may do: unticking
+Guests on the DPDPA scanner removes the readiness check from guests, but ticking a role can never
+give it more than the table above. Home, your account, People and access, the Audit log and
+Settings are always on. Switches live in the `app_modules` table (`lib/modules.ts`), are checked
+with the role on every page, action and download (`can` in `lib/access.ts`, `allows` in
+`lib/session.ts`), apply on each person's next click, and each change is in the audit log. A page
+whose module is off says so instead of "your role does not include this screen". Uptime's
+scheduled checks keep running while its module is off.
+
 ## DPDPA scanner
 
 `/dpdpa` runs website readiness checks for the DPDP Act, 2023 and DPDP Rules, 2025 through the
@@ -127,15 +147,26 @@ Python API (Playwright and Chromium) runs on its own host; Vercel cannot run it.
 calls it (`lib/dpdpa/client.ts`), with a two-minute HS256 token signed with
 `DPDP_API_AUTH_SECRET`, so browsers never see the API or the secret.
 
-- **Employees and admins:** every report; start and cancel scans; the full report with what was
-  found, why it matters, how to fix it, the evidence and screenshots, and the tracker grid;
-  Download JSON and Print or Save PDF.
-- **Clients:** reports of their organisation's email domain only (with or without `www.`), as a
-  summary: the score, band, area scores and pass or gap for each check. No evidence, no fixes,
-  no downloads; the download and evidence routes answer 403, and printing shows a notice
-  instead of the report. Another organisation's report reads as missing.
-- **Guests:** no scanner.
-- Starting, cancelling, viewing and downloading are in the audit log.
+Every scan started from Accounts is a row in `dpdpa_runs` (`lib/dpdpa/runs.ts`): who ran it, their
+role, the organisation it is for, and, once it finishes, its score and counts. That table decides
+whose history a scan belongs to; the scanner keeps the reports.
+
+- **Guests (readiness):** the readiness form (website, organisation, sector, five yes / no / not
+  sure questions, and that they are authorised). It scans the site and shows a preview of the
+  seven areas, from "In place" to "Needs work", using the scan where it can tell and their answers
+  elsewhere. Never a control name, a finding, the report or a download; report pages and download
+  routes refuse them. Their own earlier checks are listed. `DPDPA_GUEST_DAILY_LIMIT` a day.
+  Without a scanner the preview rests on the answers and says so.
+- **Clients (full scanner, own history):** New Scan for any site they are authorised to assess,
+  `DPDPA_CLIENT_DAILY_LIMIT` a day per organisation. Their history is their organisation's scans,
+  including ones the team ran for it, and any they ran themselves. Full reports, with fixes,
+  evidence, trackers, Download JSON and Print or Save PDF. Another organisation's scan reads as
+  missing, and its downloads answer 403.
+- **Employees and admins (full scanner, all history):** every scan started in Accounts with who ran
+  it, their role, the organisation and the result, filtered by organisation, result or website;
+  monthly counts; and every report the scanner holds, including scans started outside Accounts.
+  They scan for any organisation, with no limit.
+- Starting, cancelling, readiness checks, viewing and downloading are in the audit log.
 
 ## Services
 
@@ -259,7 +290,7 @@ neon deploy --env .env.local
 
 `npm run e2e` runs the built app end to end against a real Postgres: sign-in with
 codes caught at a stand-in Resend endpoint (`RESEND_API_URL`), the roles and what each one sees, the audit log, the dashboard, the workflow board, the
-uptime cron and incidents, the status page, phone widths and sign-out.
+uptime cron and incidents, the status page, the three DPDPA tiers against a stand-in scanner, module switches in Settings, phone widths and sign-out.
 
 ```bash
 npm run build
@@ -286,7 +317,7 @@ build and this suite on every push (`.github/workflows/ci.yml`).
 
 - `app/tokens.css`: PineBrook design tokens. `data-theme="light"` or `"dark"` on a
   container picks the theme.
-- `components/`: `Button` and `SectionHeading` from the design system, the `Page` frame, shared panel styles in `parts.tsx`, and the workspace `Sidebar`, which shows only what the role allows.
+- `components/`: `Button` and `SectionHeading` from the design system, the `Page` frame, shared panel styles in `parts.tsx`, and the workspace `Sidebar`, which shows only what the role and the module switches allow.
 - `app/(workspace)/`: screens inside the sidebar shell.
 - `app/(standalone)/`: sign-in.
 
