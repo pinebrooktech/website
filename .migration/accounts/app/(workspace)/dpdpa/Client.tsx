@@ -61,7 +61,7 @@ export async function ClientScans({ viewer, search }: { viewer: DpdpaViewer; sea
                       <StatusDot color={result.colour}>{result.text}</StatusDot>
                       <span style={muted}>{result.sub}</span>
                     </span>
-                    <Link href={runLink(run)} aria-label={`${run.scanId ? "Open report for" : "Follow the scan of"} ${run.site}, ${when(run.createdAt)}`} style={{ font: "var(--text-button)", padding: "12px 0" }}>
+                    <Link href={runLink(run)} aria-label={`${run.scanId ? "Open report for" : "Follow the scan of"} ${run.site}, ${when(run.createdAt)}`} className="link-action">
                       {run.scanId ? "Open report" : isRunning(run) ? "Follow scan" : "Details"}
                     </Link>
                   </div>

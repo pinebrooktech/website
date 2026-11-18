@@ -20,7 +20,7 @@ async function PublicServices() {
         <h2 id="services" style={h2}>
           Services
         </h2>
-        <Link href="/status" style={{ font: "var(--text-button)" }}>
+        <Link href="/status" className="link-action">
           Status page
         </Link>
       </div>
@@ -66,7 +66,7 @@ function Readiness({ guest }: { guest: boolean }) {
           : "Scan your websites against 25 controls from the DPDP Act, 2023 and Rules, 2025. Every scan your organisation runs, and every report, stays here."}
       </p>
       {guest ? null : (
-        <Link href="/dpdpa" style={{ font: "var(--text-button)" }}>
+        <Link href="/dpdpa" className="link-action">
           Your scans
         </Link>
       )}

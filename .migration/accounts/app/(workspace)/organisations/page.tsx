@@ -92,7 +92,7 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
             {organisation.notes ? <p style={{ margin: 0, ...muted, whiteSpace: "pre-wrap" }}>{organisation.notes}</p> : null}
             {editable ? (
               <details>
-                <summary style={{ cursor: "pointer", font: "var(--text-button)", color: "var(--link)" }}>Edit</summary>
+                <summary className="link-action" style={{ cursor: "pointer", color: "var(--link)" }}>Edit</summary>
                 <form action={editOrganisation} className="form-grid" style={{ marginTop: 12 }}>
                   <input type="hidden" name="id" value={organisation.id} />
                   <Fields organisation={organisation} />

@@ -23,12 +23,14 @@ const ACCOUNTS = {
   staff: { email: "priya@pinebrooktechnologies.com" },
   colleague: { email: "rahul@pinebrooktechnologies.com" },
   blocked: { email: "former@pinebrooktechnologies.com" },
-  // In ROLE_SWITCH_EMAILS by default: signs in without being added, and switches role from the sidebar.
+  // Listed in ROLE_SWITCH_EMAILS (nobody is by default): signs in without being added, and switches role from the sidebar.
   switcher: { email: "yashvardhan.singh@pinebrooktechnologies.com" },
   outsider: { email: "ananya@doonretail.example" },
   partner: { email: "guest@partner.example" },
   // From no organisation's domain: stays a guest throughout.
   visitor: { email: "visitor@elsewhere.example" },
+  // The one superadmin: signs in without being added, always an admin, owns Settings.
+  superadmin: { email: "cloud@pinebrooktechnologies.com" },
 };
 
 let target;
@@ -258,6 +260,7 @@ before(async () => {
     DPDP_API_URL: `${target.url}/dpdp`,
     DPDP_API_AUTH_SECRET: DPDP_SECRET,
     ACCESS_BLOCKED_EMAILS: ACCOUNTS.blocked.email,
+    ROLE_SWITCH_EMAILS: ACCOUNTS.switcher.email,
     CRON_SECRET,
     ALERT_WEBHOOK_URL: `${target.url}/hook`,
     RESEND_API_KEY: "e2e-resend-key",
@@ -952,11 +955,21 @@ test("the superadmin turns modules on and off in Settings", async () => {
   assert.match(await text(admin.locator("main")), /Settings belong to the superadmin/);
   await admin.context().close();
 
-  // The superadmin sees Settings only while an admin.
-  const owner = await signIn(ACCOUNTS.switcher);
+  // Nor does the role switcher, even as an admin.
+  const switcher = await signIn(ACCOUNTS.switcher);
+  await switcher.locator("nav").getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Admin" }).click();
+  await switcher.locator('nav a[href="/members"]').waitFor();
+  assert.equal(await switcher.locator('nav a[href="/settings"]').count(), 0);
+  await switcher.goto(`${base}/settings`);
+  assert.match(await text(switcher.locator("main")), /Settings belong to the superadmin/);
+  await switcher.locator("nav").getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Employee" }).click();
+  await switcher.locator('nav a[href="/members"]').waitFor({ state: "detached" });
+  await switcher.context().close();
+
+  // The superadmin signs in without being added, as an admin with Settings.
+  const owner = await signIn(ACCOUNTS.superadmin);
   const nav = owner.locator("nav[aria-label=Workspace]");
-  assert.equal(await nav.locator('a[href="/settings"]').count(), 0);
-  await nav.getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Admin" }).click();
+  assert.match(await text(nav), /Admin/i);
   await nav.locator('a[href="/settings"]').click();
   await owner.waitForURL(/\/settings/);
   await owner.locator('[data-module="data"] input[name="data.enabled"]').uncheck({ force: true });
@@ -997,9 +1010,15 @@ test("the superadmin turns modules on and off in Settings", async () => {
   await owner.locator('[data-module="dpdpa"] input[name="dpdpa.guest"]').check();
   await owner.getByRole("button", { name: "Save Modules" }).click();
   await owner.locator("p[role=status]", { hasText: "Saved." }).waitFor();
-  await nav.getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Employee" }).click();
-  await nav.locator('a[href="/settings"]').waitFor({ state: "detached" });
   await owner.context().close();
+
+  // The superadmin cannot be demoted from People and access.
+  const { rows: superRows } = await db.query("select role from iam_users where email = $1", [ACCOUNTS.superadmin.email]);
+  assert.equal(superRows[0].role, "admin");
+  const staff = await signIn(ACCOUNTS.staff);
+  await staff.goto(`${base}/members`);
+  assert.match(await text(staff.locator(`tr[data-email="${ACCOUNTS.superadmin.email}"]`)), /Superadmin/);
+  await staff.context().close();
 });
 
 test("the audit log records who did what, for admins only", async () => {
@@ -1031,6 +1050,10 @@ test("the audit log records who did what, for admins only", async () => {
   await admin.getByRole("button", { name: "Filter" }).click();
   await admin.waitForURL(/group=iam/);
   const actions = await admin.locator("tbody tr td:nth-child(3) div:last-child").allInnerTexts();
+  // No IP addresses: not on the page, not in the table.
+  assert.deepEqual(await admin.locator("thead th").allInnerTexts().then((heads) => heads.map((head) => head.trim().toLowerCase())), ["when", "who", "what", "on"]);
+  const { rows: columns } = await db.query("select column_name from information_schema.columns where table_name = 'audit_log' and column_name = 'ip'");
+  assert.equal(columns.length, 0, "audit_log still has an ip column");
   assert.ok(actions.length > 0 && actions.every((action) => action.startsWith("iam.")), `filtered: ${actions}`);
 
   const { rows } = await db.query(
@@ -1042,7 +1065,7 @@ test("the audit log records who did what, for admins only", async () => {
   const csv = await admin.request.get(`${base}/api/audit/export?group=org`);
   assert.equal(csv.status(), 200);
   const lines = (await csv.text()).trim().split("\n");
-  assert.equal(lines[0], "id,at,actor_email,actor_role,action,target,detail,ip");
+  assert.equal(lines[0], "id,at,actor_email,actor_role,action,target,detail");
   assert.ok(lines.slice(1).every((line) => line.includes(",org.")), "export ignored the filter");
   await admin.context().close();
 });

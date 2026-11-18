@@ -33,7 +33,7 @@ function Evidence({ scanId, item }: { scanId: string; item: EvidenceRef }) {
       </span>
       {text ? <span style={{ font: "var(--text-body-sm)", color: "var(--text)", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{text}</span> : null}
       {item.kind === "screenshot" || item.kind === "text_quote" || item.kind === "dom_excerpt" ? (
-        <a href={evidenceLink(scanId, item.span?.path ?? item.path)} target="_blank" rel="noopener noreferrer" style={{ font: "var(--text-body-sm)" }}>
+        <a href={evidenceLink(scanId, item.span?.path ?? item.path)} target="_blank" rel="noopener noreferrer" className="link-action" style={{ font: "var(--text-body-sm)" }}>
           Open {item.kind === "screenshot" ? "screenshot" : "saved file"}
         </a>
       ) : null}

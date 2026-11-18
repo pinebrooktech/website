@@ -112,25 +112,29 @@ export function isBlocked(email: string | null | undefined) {
   return Boolean(email) && list(process.env.ACCESS_BLOCKED_EMAILS).includes(email!.toLowerCase());
 }
 
-/** Always admins. They cannot be demoted or suspended from the app, so nobody can lock the workspace. */
+/** Always admins: ADMIN_EMAILS and the superadmin. They cannot be demoted or suspended from the app, so nobody can lock the workspace. */
 export function isFixedAdmin(email: string | null | undefined) {
-  return Boolean(email) && list(process.env.ADMIN_EMAILS).includes(email!.toLowerCase());
+  return Boolean(email) && (isSuperadmin(email) || list(process.env.ADMIN_EMAILS).includes(email!.toLowerCase()));
 }
 
 /**
- * People who can switch their own role from the sidebar, to see the app as each role does.
- * They sign in without being added first, and ADMIN_EMAILS does not pin their role.
+ * People who can switch their own role from the sidebar, to see the app as each role does. Nobody by
+ * default: it is opt-in through ROLE_SWITCH_EMAILS. They sign in without being added first, and
+ * ADMIN_EMAILS does not pin their role.
  */
 export function isRoleSwitcher(email: string | null | undefined) {
-  return Boolean(email) && list(process.env.ROLE_SWITCH_EMAILS ?? "yashvardhan.singh@pinebrooktechnologies.com").includes(email!.toLowerCase());
+  return Boolean(email) && list(process.env.ROLE_SWITCH_EMAILS).includes(email!.toLowerCase());
 }
 
+/** The one superadmin. Not configurable: nobody else can be given Settings. */
+export const SUPERADMIN_EMAIL = "cloud@pinebrooktechnologies.com";
+
 /**
- * The superadmin owns Settings, where modules are turned on and off. They must also be an admin at
- * the time, so someone viewing the app as another role sees it exactly as that role does.
+ * The superadmin owns Settings, where modules are turned on and off. They are always an admin, sign
+ * in without being added first, and cannot be changed, suspended or removed from the app.
  */
 export function isSuperadmin(email: string | null | undefined) {
-  return Boolean(email) && list(process.env.SUPERADMIN_EMAILS ?? "yashvardhan.singh@pinebrooktechnologies.com").includes(email!.toLowerCase());
+  return Boolean(email) && email!.toLowerCase() === SUPERADMIN_EMAIL;
 }
 
 export function initials(name: string | null | undefined, email: string | null | undefined) {

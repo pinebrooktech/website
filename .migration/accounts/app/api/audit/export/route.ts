@@ -34,9 +34,9 @@ export async function GET(request: Request) {
   await record(actorOf(user), "access.audit_exported", null, { rows: rows.length, ...filter });
 
   const lines = [
-    ["id", "at", "actor_email", "actor_role", "action", "target", "detail", "ip"].join(","),
+    ["id", "at", "actor_email", "actor_role", "action", "target", "detail"].join(","),
     ...rows.map((entry) =>
-      [entry.id, entry.at.toISOString(), entry.actorEmail, entry.actorRole, entry.action, entry.target, JSON.stringify(entry.detail), entry.ip]
+      [entry.id, entry.at.toISOString(), entry.actorEmail, entry.actorRole, entry.action, entry.target, JSON.stringify(entry.detail)]
         .map(cell)
         .join(","),
     ),
