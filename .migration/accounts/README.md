@@ -153,10 +153,13 @@ Every scan started from Accounts is a row in `dpdpa_runs` (`lib/dpdpa/runs.ts`):
 role, the organisation it is for, and, once it finishes, its score and counts. That table decides
 whose history a scan belongs to; the scanner keeps the reports.
 
-- **Guests (readiness):** the readiness form (website, organisation, sector, five yes / no / not
-  sure questions, and that they are authorised). It scans the site and shows a preview of the
-  seven areas, from "In place" to "Needs work", using the scan where it can tell and their answers
-  elsewhere. Never a control name, a finding, the report or a download; report pages and download
+- **Guests (readiness):** the readiness form is the assessment on
+  [pinebrooktechnologies.com/dpdpa/readiness](https://pinebrooktechnologies.com/dpdpa/readiness):
+  website, organisation, sector, how many people's data they hold, whether they serve children,
+  then 21 questions across the ten areas (Yes, Partly, No or Not sure), and that they are
+  authorised. Children's data is asked only of those who serve children. It scans the site and
+  shows a preview of each area, from "In place" to "Needs work": the website's scoring of their
+  answers, made worse wherever the scan found a gap. Never a control name, a finding, the report or a download; report pages and download
   routes refuse them. Their own earlier checks are listed. `DPDPA_GUEST_DAILY_LIMIT` a day.
   Without a scanner the preview rests on the answers and says so.
 - **Clients (full scanner, own history):** New Scan for any site they are authorised to assess,

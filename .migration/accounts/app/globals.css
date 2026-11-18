@@ -213,6 +213,13 @@ ul.svc-body { padding-left: 38px; display: flex; flex-direction: column; gap: 4p
 .question legend { float: left; flex: 1 1 320px; padding: 0; display: flex; flex-direction: column; gap: 2px; font: 500 14px/20px var(--font-sans); color: var(--ink); }
 .question legend small { font: 400 13px/20px var(--font-sans); color: var(--text-muted); }
 .question { margin: 0; border-left: 0; border-right: 0; border-bottom: 0; padding-left: 0; padding-right: 0; padding-bottom: 0; }
+/* The guest readiness form: numbered groups, and the Children's data area only once the guest says they serve children. */
+.dp-group { display: flex; flex-direction: column; gap: 16px; margin: 0; padding: 16px 0 0; border: 0; border-top: 2px solid var(--edge); }
+.dp-group > legend { float: left; width: 100%; padding: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; font: 600 16px/24px var(--font-display); color: var(--ink); }
+.dp-group .question { padding-top: 12px; }
+.dp-num { font: 500 13px/20px var(--font-mono); color: var(--accent-text); }
+.dp-weight { margin-left: auto; font: 400 12px/16px var(--font-mono); color: var(--text-muted); }
+.dp-form:has(input[name="kids"][value="no"]:checked) .dp-kids { display: none; }
 .dp-cols { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 24px; }
 .dp-main { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }
 .dp-side { flex: 1 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 24px; }

@@ -79,17 +79,19 @@ export const SOLUTIONS: Solution[] = [
   },
 ];
 
-export type Area = { name: string; weight: number; questions: string[]; fix: string; children?: true };
+export type Area = { key: string; name: string; weight: number; questions: string[]; fix: string; children?: true };
 
 /** The weights are the share each area carries in the readiness score. */
 export const READINESS_AREAS: Area[] = [
   {
+    key: "notice",
     name: "Notice",
     weight: 8,
     questions: ["A plain-language notice is shown wherever personal data is collected", "The notice is offered in the languages your users use"],
     fix: "Add itemised notices at every form, in English and local languages",
   },
   {
+    key: "consent",
     name: "Consent",
     weight: 14,
     questions: [
@@ -99,18 +101,21 @@ export const READINESS_AREAS: Area[] = [
     fix: "Implement a consent record and withdrawal that reaches every system",
   },
   {
+    key: "purpose",
     name: "Purpose and minimisation",
     weight: 8,
     questions: ["Every data field collected is mapped to a stated purpose", "Data is used only for the purpose notified"],
     fix: "Build a data map and remove fields with no purpose",
   },
   {
+    key: "retention",
     name: "Retention and erasure",
     weight: 10,
     questions: ["Retention periods are defined for each data type", "Data is deleted automatically when the purpose ends, backups included"],
     fix: "Set retention rules and automate deletion, including backups",
   },
   {
+    key: "rights",
     name: "People's rights",
     weight: 10,
     questions: [
@@ -120,6 +125,7 @@ export const READINESS_AREAS: Area[] = [
     fix: "Launch a rights-request workflow with identity checks, timers and a named grievance contact",
   },
   {
+    key: "security",
     name: "Security safeguards",
     weight: 16,
     questions: [
@@ -130,12 +136,14 @@ export const READINESS_AREAS: Area[] = [
     fix: "Encrypt data, enforce MFA and roles, test and fix vulnerabilities",
   },
   {
+    key: "logging",
     name: "Logging and breach",
     weight: 10,
     questions: ["Access and change logs are kept for at least one year and monitored", "A tested breach plan exists (Board, affected people, CERT-In)"],
     fix: "Centralise logs with alerts and run a breach drill",
   },
   {
+    key: "children",
     name: "Children's data",
     weight: 6,
     children: true,
@@ -143,12 +151,14 @@ export const READINESS_AREAS: Area[] = [
     fix: "Add age checks and parental consent; switch off tracking for minors",
   },
   {
+    key: "vendors",
     name: "Vendors and processors",
     weight: 8,
     questions: ["A register lists every vendor handling personal data and what they receive", "Vendor contracts include data-protection and deletion terms"],
     fix: "Build a vendor register and update contracts",
   },
   {
+    key: "governance",
     name: "Governance",
     weight: 10,
     questions: ["A named owner or DPO and a grievance contact are published", "Management gets regular privacy reports and staff are trained"],
