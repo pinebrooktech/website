@@ -1,7 +1,7 @@
 import { Button } from "@/components/Button";
 import { Denied, Flash, Page } from "@/components/Page";
 import { card, h2, muted } from "@/components/parts";
-import { ROLES, ROLE_NAME, ROLE_NOTE, STAFF_DOMAIN } from "@/lib/access";
+import { ROLES, ROLE_NAME, ROLE_NOTE, STAFF_DOMAIN, isSuperadmin } from "@/lib/access";
 import { listOrganisations, listUsers, type Organisation, type User } from "@/lib/iam";
 import { pageAccess } from "@/lib/session";
 import { addPerson, changeAccess, removePerson, setSuspended } from "./actions";
@@ -50,7 +50,7 @@ function Person({ user, me, organisations }: { user: User; me: string; organisat
       </td>
       <td data-label="Access">
         {locked ? (
-          <span className="badge badge--admin">Admin · ADMIN_EMAILS</span>
+          <span className="badge badge--admin">{isSuperadmin(user.email) ? "Superadmin" : "Admin · ADMIN_EMAILS"}</span>
         ) : (
           <form action={changeAccess} className="inline-form">
             <input type="hidden" name="email" value={user.email} />

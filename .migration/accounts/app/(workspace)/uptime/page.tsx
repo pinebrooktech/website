@@ -97,7 +97,7 @@ export default async function UptimePage({
           </h1>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-          <Link href="/status" style={{ font: "var(--text-button)", padding: "12px 0" }}>
+          <Link href="/status" className="link-action">
             Service status
           </Link>
           <form action={checkNow}>

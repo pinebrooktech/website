@@ -35,9 +35,10 @@ label input:focus-visible { outline: 0; }
 .shell { display: flex; flex-wrap: wrap; min-height: 100dvh; font-family: var(--font-sans); }
 .shell__side { flex: 1 0 240px; background: var(--surface); }
 .shell__nav { min-height: 100%; padding: 24px 16px; background: var(--surface); color: var(--text); display: flex; flex-direction: column; gap: 20px; }
+/* On wide screens the sidebar is exactly one viewport tall and stays put while the page scrolls; a long menu scrolls inside it. */
 @media (min-width: 801px) {
-  .shell__side { max-width: 240px; }
-  .shell__nav { position: sticky; top: 0; height: 100dvh; overflow-y: auto; }
+  .shell__side { max-width: 240px; position: sticky; top: 0; align-self: flex-start; height: 100dvh; z-index: 30; }
+  .shell__nav { height: 100%; min-height: 0; overflow-y: auto; overscroll-behavior: contain; box-sizing: border-box; }
 }
 .shell__body { flex-grow: 1; display: flex; flex-direction: column; gap: 20px; }
 .shell__toggle { display: none; align-items: center; gap: 8px; min-height: 44px; padding: 0 12px; background: transparent; border: 1px solid var(--edge); border-radius: var(--radius-lg); color: var(--ink); font: 500 14px/20px var(--font-sans); cursor: pointer; }
@@ -62,7 +63,7 @@ label input:focus-visible { outline: 0; }
 .shell__collapse:hover { color: var(--ink); background: var(--surface-raised); }
 @media (min-width: 801px) {
   .shell__collapse { display: inline-flex; }
-  .shell__side:has(.shell__nav[data-collapsed="true"]) { flex-basis: 76px; max-width: 76px; position: relative; z-index: 30; }
+  .shell__side:has(.shell__nav[data-collapsed="true"]) { flex-basis: 76px; max-width: 76px; }
   .shell__nav[data-collapsed="true"] { width: 76px; padding-inline: 12px; overflow-x: hidden; transition: width 150ms ease, box-shadow 150ms ease; }
   .shell__nav[data-collapsed="true"]:hover,
   .shell__nav[data-collapsed="true"]:focus-within { width: 240px; box-shadow: 8px 0 24px rgb(0 0 0 / 0.25); }
@@ -195,7 +196,7 @@ textarea.input { padding: 8px 12px; resize: vertical; }
 .svc-card[open] .svc-more { display: none; }
 .svc-body { margin: 0; padding: 0 20px 12px; font: var(--text-body-sm); color: var(--text); }
 ul.svc-body { padding-left: 38px; display: flex; flex-direction: column; gap: 4px; }
-.svc-link { display: inline-block; margin: 0 20px 20px; font: var(--text-button); }
+.svc-link { margin: 0 20px 12px; font: var(--text-button); }
 @media print {
   .print-blocked > * { display: none !important; }
   .print-blocked::before { content: "This summary is for viewing only. Ask your PineBrook contact for the full report."; font: var(--text-body); }
@@ -233,4 +234,6 @@ ul.svc-body { padding-left: 38px; display: flex; flex-direction: column; gap: 4p
 .module-roles { display: flex; flex-wrap: wrap; gap: 8px 16px; }
 .module-roles label { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font: var(--text-body-sm); color: var(--ink); cursor: pointer; }
 .module-roles input { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); }
+.link-action { display: inline-flex; align-items: center; min-height: 44px; font: var(--text-button); }
+.inline-form a, .svc-link { display: inline-flex; align-items: center; min-height: 44px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }

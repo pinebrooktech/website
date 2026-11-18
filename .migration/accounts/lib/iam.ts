@@ -1,5 +1,5 @@
 import "server-only";
-import { STAFF_DOMAIN, domainOf, isFixedAdmin, isRole, isRoleSwitcher, type Role } from "@/lib/access";
+import { STAFF_DOMAIN, SUPERADMIN_EMAIL, domainOf, isFixedAdmin, isRole, isRoleSwitcher, type Role } from "@/lib/access";
 import { database } from "@/lib/db";
 
 // People who have signed in (or been added by an admin), their role, and the organisation a client belongs to.
@@ -37,7 +37,7 @@ export type User = {
   suspended: boolean;
   createdAt: Date;
   lastSeenAt: Date | null;
-  /** Set by ADMIN_EMAILS: always an admin, and the app cannot change that. */
+  /** Set by ADMIN_EMAILS, or the superadmin: always an admin, and the app cannot change that. */
   fixed: boolean;
 };
 
@@ -140,6 +140,7 @@ export async function countActiveAdmins() {
   const rows = await db.query<{ email: string }>("select email from iam_users where role = 'admin' and not suspended");
   const emails = new Set(rows.map((row) => row.email));
   for (const email of (process.env.ADMIN_EMAILS ?? "").split(",")) if (email.trim()) emails.add(email.trim().toLowerCase());
+  emails.add(SUPERADMIN_EMAIL);
   return emails.size;
 }
 

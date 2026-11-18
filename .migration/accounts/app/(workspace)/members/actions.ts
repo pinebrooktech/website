@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ROLE_NAME, isFixedAdmin, isRole, type Role } from "@/lib/access";
+import { ROLE_NAME, isFixedAdmin, isRole, isSuperadmin, type Role } from "@/lib/access";
 import { record } from "@/lib/audit";
 import { addUser, countActiveAdmins, getOrganisation, getUser, removeUser, updateUser, type User } from "@/lib/iam";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
@@ -26,7 +26,7 @@ const admin = () => requirePermission("members", "Only admins can change people 
 
 /** Changes that would leave someone unable to manage access are refused. */
 async function guard(target: User, me: User, losesAdmin: boolean) {
-  if (target.fixed) throw new Refusal(`${target.email} is an admin through ADMIN_EMAILS, which the app cannot change.`);
+  if (target.fixed) throw new Refusal(isSuperadmin(target.email) ? `${target.email} is the superadmin, which the app cannot change.` : `${target.email} is an admin through ADMIN_EMAILS, which the app cannot change.`);
   if (losesAdmin && target.email === me.email) throw new Refusal("You cannot take away your own admin access. Ask another admin.");
   if (losesAdmin && target.role === "admin" && !target.suspended && (await countActiveAdmins()) <= 1) {
     throw new Refusal("There must always be at least one admin.");
@@ -97,7 +97,7 @@ export async function removePerson(form: FormData) {
     const target = await getUser(String(form.get("email") ?? ""));
     if (!target) throw new Refusal("That person no longer has an account.");
     await guard(target, me, true);
-    if (isFixedAdmin(target.email)) throw new Refusal("That account is set by ADMIN_EMAILS.");
+    if (isFixedAdmin(target.email)) throw new Refusal(isSuperadmin(target.email) ? "That account is the superadmin." : "That account is set by ADMIN_EMAILS.");
     await removeUser(target.email);
     await record(actorOf(me), "iam.user_removed", target.email, { role: target.role });
     return `Removed ${target.email}. If they sign in again they start over with the default role.`;
