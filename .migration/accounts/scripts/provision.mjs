@@ -140,10 +140,19 @@ for (const key of [
   "MAIL_FROM",
   "ACCESS_BLOCKED_EMAILS",
   "ROLE_SWITCH_EMAILS",
+  "SUPERADMIN_EMAILS",
+  "DPDPA_GUEST_DAILY_LIMIT",
+  "DPDPA_CLIENT_DAILY_LIMIT",
   "ALERT_WEBHOOK_URL",
   "UPTIME_TIMEZONE",
   "UPTIME_SAVE_MINUTES",
   "ADMIN_EMAILS",
+  "APP_URL",
+  "DPDP_API_URL",
+  "DPDP_API_AUTH_SECRET",
+  "DPDP_STAFF_EMAIL_DOMAIN",
+  "NEON_REALTIME_URL",
+  "NEON_REALTIME_SECRET",
 ]) {
   if (env[key]) wanted.push({ key, value: env[key], target: everywhere });
 }

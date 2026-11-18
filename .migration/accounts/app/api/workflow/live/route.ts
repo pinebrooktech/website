@@ -1,5 +1,4 @@
-import { can } from "@/lib/access";
-import { currentUser } from "@/lib/session";
+import { allows, currentUser } from "@/lib/session";
 import { DONE_WINDOW_DAYS } from "@/lib/workflow/types";
 import { doneCutoff } from "@/lib/workflow/rows";
 import { realtimeUrl, sealCards } from "@/lib/workflow/live";
@@ -13,7 +12,7 @@ export async function POST(request: Request) {
   if (!realtimeUrl) return Response.json({ error: "Realtime is not configured" }, { status: 503 });
 
   const user = await currentUser();
-  const email = user && !user.blocked && can(user.role, "workflow") ? user.email : null;
+  const email = user && allows(user, "workflow") ? user.email : null;
   const body = (await request.json().catch(() => null)) as { email?: unknown; cutoff?: unknown } | null;
   // A different person signed in on another tab: the page must reload rather than renew someone else's query.
   if (!email || body?.email !== email) return Response.json({ error: "Signed out" }, { status: 401 });
