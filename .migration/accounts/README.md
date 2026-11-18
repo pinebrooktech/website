@@ -26,14 +26,13 @@ npm run dev
 | `AUTH_SECRET` | Session signing key (`npx auth secret`). Changing it signs everyone out |
 | `ADMIN_EMAILS` | Addresses that are always admins. Set at least one |
 | `ACCESS_BLOCKED_EMAILS` | Addresses locked out at once, whatever their role |
-| `ROLE_SWITCH_EMAILS` | Optional. Addresses that may switch their own role from the sidebar. Default `yashvardhan.singh@pinebrooktechnologies.com`; set it empty for nobody |
+| `ROLE_SWITCH_EMAILS` | Optional. Addresses that may switch their own role from the sidebar. Nobody by default |
 | `DATABASE_URL` | Neon Postgres, pooled connection string |
 | `DPDP_API_URL` | For the scanner. The hosted DPDPA scanner API, e.g. `https://dpdp-api.onrender.com`, no trailing slash |
 | `DPDP_API_AUTH_SECRET` | For the scanner. 32+ characters, the same value as `DPDP_API_AUTH_SECRET` on the scanner API |
 | `DPDP_STAFF_EMAIL_DOMAIN` | Optional. Default `pinebrooktechnologies.com`; must match the scanner API's |
 | `DPDPA_GUEST_DAILY_LIMIT` | Optional. Readiness checks a guest may run a day, default `3` |
 | `DPDPA_CLIENT_DAILY_LIMIT` | Optional. Scans a client organisation may run a day, default `10`. The team has no limit |
-| `SUPERADMIN_EMAILS` | Optional. Who owns Settings (module switches), while their role is Admin. Default `yashvardhan.singh@pinebrooktechnologies.com` |
 | `CRON_SECRET` | Bearer token the scheduler sends to `/api/cron/ping` |
 | `ALERT_WEBHOOK_URL` | Optional. Gets a JSON POST when an incident opens or resolves |
 | `UPTIME_TIMEZONE` | Optional. Display time zone, default `Asia/Kolkata` |
@@ -68,7 +67,7 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 | Client | Their organisation, Service status, Services, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
 | Employee | Workflow, Uptime, Organisations, Data, Service status, Services and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
-| Superadmin | An admin whose address is in `SUPERADMIN_EMAILS`: also Settings, where modules are turned on and off |
+| Superadmin | `cloud@pinebrooktechnologies.com` only: everything admins do, plus Settings, where modules are turned on and off |
 
 - **Archive, then delete:** the team (employees and admins) archives workflow cards,
   uptime monitors and organisations, and can restore them. Only admins delete, and only
@@ -80,11 +79,13 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
   domain start as its clients, and everyone else outside PineBrook starts as a guest.
   `pinebrooktechnologies.com` addresses do not join on their own: an admin adds each one
   in People and access, with its role, before that person can sign in.
-- **Role switch:** people in `ROLE_SWITCH_EMAILS` get Guest, Client, Employee and Admin
+- **Role switch:** off for everyone unless `ROLE_SWITCH_EMAILS` lists an address. Those people get Guest, Client, Employee and Admin
   buttons at the top of the sidebar. One click changes their real role, so every screen
   and action behaves as it does for that role, and each switch is in the audit log. It
   makes them an admin whenever they choose, so keep the list short. `ADMIN_EMAILS` does
   not pin the role of someone on it.
+- **Sidebar:** exactly one screen tall on wide screens and fixed in place while the page scrolls;
+  a long menu scrolls inside it. On phones it folds behind a Menu button.
 - **Sign Out** is at the foot of the sidebar on every screen, and on the account page.
 - **People and access** (`/members`, admins): change roles and organisations, suspend,
   reinstate, remove, or add someone with a role before they first sign in. Admins cannot
@@ -98,8 +99,8 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 
 `/audit` (admins) lists every sign-in, sign-out, refused code, account creation, role,
 organisation and suspension change, workflow and uptime change, database opened or queried in Data, and every refused page or
-action, with the person, their role at the time, the target, the details and the IP
-address. Filter by kind or by email, page back through older entries, or download the
+action, with the person, their role at the time, the target and the details. IP addresses
+are not recorded. Filter by kind or by email, page back through older entries, or download the
 filtered list as CSV (`/api/audit/export`, which is itself logged). Entries live in the
 `audit_log` table and are kept 400 days.
 
@@ -125,9 +126,10 @@ employees and admins can see or change it.
 
 ## Settings and modules
 
-`/settings` belongs to the superadmin (`SUPERADMIN_EMAILS`), and shows only while their role is
-Admin, so viewing the app as another role through the role switch stays faithful. Other admins
-are told Settings belong to the superadmin.
+`/settings` belongs to the one superadmin, `cloud@pinebrooktechnologies.com`, set in code
+(`SUPERADMIN_EMAIL` in `lib/access.ts`) so no environment variable can add another. The superadmin
+signs in without being added, is always an admin, and cannot be changed, suspended or removed from
+the app. Other admins are told Settings belong to the superadmin.
 
 Each module (Workflow, Uptime, Organisations, Data view, DPDPA scanner, Services, Service status)
 has an on/off switch and a tick per role. A module only narrows what a role may do: unticking

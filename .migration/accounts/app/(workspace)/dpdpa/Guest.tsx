@@ -196,7 +196,7 @@ export async function GuestReadiness({ viewer, search }: { viewer: DpdpaViewer; 
                 key={run.jobId}
                 href={`/dpdpa?${new URLSearchParams({ check: run.jobId })}`}
                 aria-current={chosen?.jobId === run.jobId && !search.new ? "true" : undefined}
-                style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 16px", textDecoration: "none", ...row }}
+                style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "4px 16px", minHeight: 44, textDecoration: "none", ...row }}
               >
                 <span style={{ ...strong, fontFamily: "var(--font-mono)", overflowWrap: "anywhere" }}>{run.site}</span>
                 <span style={muted}>

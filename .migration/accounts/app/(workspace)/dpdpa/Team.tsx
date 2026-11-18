@@ -211,7 +211,7 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
           );
         })}
         {next ? (
-          <Link href={`/dpdpa?${new URLSearchParams({ ...(site ? { site } : {}), cursor: next })}`} style={{ font: "var(--text-button)" }}>
+          <Link href={`/dpdpa?${new URLSearchParams({ ...(site ? { site } : {}), cursor: next })}`} className="link-action">
             Older reports
           </Link>
         ) : null}

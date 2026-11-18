@@ -17,7 +17,7 @@ const COLUMN_NAME = Object.fromEntries(COLUMNS.map((column) => [column.key, colu
 
 const statCard: CSSProperties = { ...card, flex: "1 1 200px", minWidth: 0, gap: 4, textDecoration: "none" };
 const statValue: CSSProperties = { font: "var(--text-stat)", color: "var(--ink)" };
-const link: CSSProperties = { font: "var(--text-button)" };
+const link: CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 44, font: "var(--text-button)" };
 
 function today() {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, weekday: "long", day: "numeric", month: "long" }).formatToParts(
