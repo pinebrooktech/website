@@ -116,10 +116,24 @@ export const CATEGORY: Record<string, string> = {
   informational: "Website Security",
 };
 
+/** How Accounts names each result: the words in the readiness report design. */
 export const STATUS_NAME: Record<Status, string> = {
-  PASS: "Pass",
-  GAP: "Gap",
-  UNCLEAR: "Unclear",
-  NOT_ASSESSABLE: "Not assessable",
-  INFO: "Info",
+  GAP: "Action required",
+  PASS: "Met",
+  UNCLEAR: "Needs your confirmation",
+  NOT_ASSESSABLE: "Check by hand",
+  INFO: "Observation",
 };
+
+export const STATUS_ORDER: Status[] = ["GAP", "PASS", "UNCLEAR", "NOT_ASSESSABLE", "INFO"];
+
+/** The seven areas, in the order a report and a guest preview show them, with their usual number of checks. */
+export const AREAS: { key: string; name: string; checks: number }[] = [
+  { key: "consent_trackers", name: "Consent", checks: 8 },
+  { key: "notice", name: "Privacy notice", checks: 7 },
+  { key: "contact_grievance", name: "Grievance redressal", checks: 3 },
+  { key: "rights", name: "Your users' rights", checks: 2 },
+  { key: "children", name: "Children's data", checks: 2 },
+  { key: "informational", name: "Website security", checks: 2 },
+  { key: "retention", name: "Data retention", checks: 1 },
+];

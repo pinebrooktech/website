@@ -1,0 +1,79 @@
+import { Button } from "@/components/Button";
+import { Denied, Flash, Page } from "@/components/Page";
+import { card, h2, muted } from "@/components/parts";
+import { MODULES, MODULE_IDS, ROLE_NAME, isSuperadmin } from "@/lib/access";
+import { record } from "@/lib/audit";
+import { moduleHistory } from "@/lib/modules";
+import { actorOf, pageAccess } from "@/lib/session";
+import { saveModuleSettings } from "./actions";
+
+export const metadata = { title: "Settings" };
+export const dynamic = "force-dynamic";
+
+const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const stamp = (at: Date) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(at);
+
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
+  const { user, allowed } = await pageAccess("settings", "/settings");
+  if (!allowed) return <Denied title="Settings" />;
+  if (!isSuperadmin(user!.email)) {
+    await record(actorOf(user!), "access.denied", "/settings", { kind: "page", permission: "settings", reason: "not superadmin" });
+    return <Page title="Settings" lead="Settings belong to the superadmin. If something here needs changing, email it@pinebrooktechnologies.com." />;
+  }
+  const [{ saved, error }, history] = await Promise.all([searchParams, moduleHistory()]);
+  const modules = user!.modules;
+
+  return (
+    <Page
+      title="Settings"
+      lead="Turn parts of PineBrook Accounts on or off, for everyone or for some roles. A change applies on each person's next click, and is in the audit log. Home, your account, People and access, the Audit log and Settings are always on."
+    >
+      <Flash saved={saved} error={error} />
+      <form action={saveModuleSettings} style={card} aria-labelledby="modules">
+        <h2 id="modules" style={h2}>
+          Modules
+        </h2>
+        <p style={{ margin: 0, ...muted }}>
+          A module that is off leaves the menu and its pages say so. Untick a role to hide a module from that role only. A role can never get more than it has
+          today: guests never see Workflow, for example.
+        </p>
+        {MODULE_IDS.map((id) => {
+          const info = MODULES[id];
+          const setting = modules[id];
+          const changed = history.get(id);
+          return (
+            <div key={id} className="module-row" data-module={id} data-off={!setting.enabled}>
+              <div style={{ flex: "1 1 280px", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                <label className="switch">
+                  <input type="checkbox" name={`${id}.enabled`} defaultChecked={setting.enabled} role="switch" />
+                  <i aria-hidden="true" />
+                  {info.name}
+                </label>
+                <span style={muted}>{info.note}</span>
+                {changed ? (
+                  <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>
+                    Changed {stamp(changed.at)}
+                    {changed.by ? ` by ${changed.by}` : ""}
+                  </span>
+                ) : null}
+              </div>
+              <fieldset className="module-roles" style={{ flex: "1 1 320px", margin: 0, padding: 0, border: 0 }}>
+                <legend className="sr-only">Roles that use {info.name}</legend>
+                {info.roles.map((role) => (
+                  <label key={role}>
+                    <input type="checkbox" name={`${id}.${role}`} defaultChecked={setting.roles.includes(role)} />
+                    {id === "dpdpa" ? { guest: "Guests: readiness", client: "Clients: scanner", employee: "Employees: all scans", admin: "Admins: all scans" }[role] : ROLE_NAME[role]}
+                  </label>
+                ))}
+              </fieldset>
+            </div>
+          );
+        })}
+        <div>
+          <Button type="submit">Save Modules</Button>
+        </div>
+      </form>
+    </Page>
+  );
+}

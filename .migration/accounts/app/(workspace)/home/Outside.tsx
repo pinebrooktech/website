@@ -48,7 +48,33 @@ async function PublicServices() {
   );
 }
 
-export function GuestHome({ name }: { name: string }) {
+/** The DPDPA scanner's way in from Home, worded for what the role gets there. */
+function Readiness({ guest }: { guest: boolean }) {
+  return (
+    <section style={card} aria-labelledby="readiness-check">
+      <div style={cardHead}>
+        <h2 id="readiness-check" style={h2}>
+          DPDP readiness
+        </h2>
+        <Link href={guest ? "/dpdpa" : "/dpdpa/new"} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          {guest ? "Check My Website" : "New Scan"}
+        </Link>
+      </div>
+      <p style={{ margin: 0, ...muted }}>
+        {guest
+          ? "Answer five questions about your website and we check its public pages against the DPDP Act, 2023 and Rules, 2025. You get a preview of the seven areas."
+          : "Scan your websites against 25 controls from the DPDP Act, 2023 and Rules, 2025. Every scan your organisation runs, and every report, stays here."}
+      </p>
+      {guest ? null : (
+        <Link href="/dpdpa" style={{ font: "var(--text-button)" }}>
+          Your scans
+        </Link>
+      )}
+    </section>
+  );
+}
+
+export function GuestHome({ name, services, readiness }: { name: string; services: boolean; readiness: boolean }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
       <section style={cardSelected} aria-labelledby="welcome">
@@ -60,12 +86,13 @@ export function GuestHome({ name }: { name: string }) {
           it@pinebrooktechnologies.com from this address and ask for access.
         </p>
       </section>
-      <Services />
+      {readiness ? <Readiness guest /> : null}
+      {services ? <Services /> : null}
     </div>
   );
 }
 
-export async function ClientHome({ user }: { user: Viewer }) {
+export async function ClientHome({ user, status, scanner }: { user: Viewer; status: boolean; scanner: boolean }) {
   const [organisation, people] = user.organisationId
     ? await Promise.all([getOrganisation(user.organisationId), listOrganisationUsers(user.organisationId)])
     : [null, []];
@@ -94,6 +121,7 @@ export async function ClientHome({ user }: { user: Viewer }) {
           )}
           {organisation?.notes ? <p style={{ margin: 0, ...row, ...muted, whiteSpace: "pre-wrap" }}>{organisation.notes}</p> : null}
         </section>
+        {scanner ? <Readiness guest={false} /> : null}
         <section style={card} aria-labelledby="people">
           <h2 id="people" style={h2}>
             People with access
@@ -106,7 +134,7 @@ export async function ClientHome({ user }: { user: Viewer }) {
           ))}
         </section>
       </div>
-      <PublicServices />
+      {status ? <PublicServices /> : null}
     </div>
   );
 }

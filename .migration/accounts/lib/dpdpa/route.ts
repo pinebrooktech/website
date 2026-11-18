@@ -1,15 +1,18 @@
 import "server-only";
-import { can } from "@/lib/access";
 import { record } from "@/lib/audit";
 import { actorOf, currentUser } from "@/lib/session";
-import type { Caller } from "./client";
+import { dpdpaViewer, mayOpenScan, type DpdpaViewer } from "./access";
 
-/** For download routes: the team only. Clients get no file of any kind, and the refusal is logged. */
-export async function fullAccess(path: string): Promise<{ caller: Caller; email: string; role: string } | Response> {
+/**
+ * For download routes: the team for any scan, a client for scans in their own history. Guests and
+ * everyone else get a 403, and the refusal is logged.
+ */
+export async function scanAccess(path: string, scanId: string): Promise<{ viewer: DpdpaViewer } | Response> {
   const user = await currentUser();
-  if (!user || user.blocked || !can(user.role, "dpdpa.full")) {
-    await record(actorOf(user), "access.denied", path, { kind: "download", permission: "dpdpa.full" });
+  const viewer = user && !user.blocked ? dpdpaViewer(user) : null;
+  if (!viewer || viewer.tier === "guest" || !(await mayOpenScan(viewer, scanId))) {
+    await record(actorOf(user), "access.denied", path, { kind: "download", permission: "dpdpa.scan" });
     return new Response("Not allowed", { status: 403 });
   }
-  return { caller: { email: user.email, admin: user.role === "admin" }, email: user.email, role: user.role };
+  return { viewer };
 }
