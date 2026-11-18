@@ -838,9 +838,17 @@ test("DPDPA: guests get a preview by area, clients their own scans in full, the 
   assert.match(await text(guest.locator("main")), /Readiness form/);
   await guest.fill("input[name=url]", "other.example");
   await guest.fill("input[name=organisation]", "Elsewhere Ltd");
-  for (const [question, answer] of [["children", "no"], ["banner", "yes"], ["notice", "yes"], ["contact", "no"], ["rights", "unsure"]]) {
-    await guest.locator(`input[name=${question}][value=${answer}]`).check({ force: true });
-  }
+  await guest.selectOption("select[name=sector]", "Retail / E-commerce");
+  await guest.locator("input[name=size][value=M]").check({ force: true });
+  // The Children's data area leaves the form once the guest says they do not serve children.
+  assert.equal(await guest.locator('[data-area-form="children"]').isVisible(), true);
+  await guest.locator("input[name=kids][value=no]").check({ force: true });
+  assert.equal(await guest.locator('[data-area-form="children"]').isVisible(), false);
+  // The website's assessment: nine areas apply, 19 questions. Yes throughout, except Purpose partly and Governance no.
+  assert.equal(await guest.locator("[data-area-form]:not(.dp-kids) .seg input[value=yes]").count(), 19);
+  for (const input of await guest.locator("[data-area-form]:not(.dp-kids) .seg input[value=yes]").all()) await input.check({ force: true });
+  for (const name of ["purpose.0", "purpose.1"]) await guest.locator(`input[name="${name}"][value=partly]`).check({ force: true });
+  for (const name of ["governance.0", "governance.1"]) await guest.locator(`input[name="${name}"][value=no]`).check({ force: true });
   await guest.check("input[name=attest]");
   await guest.getByRole("button", { name: "See My Preview" }).click();
   await guest.waitForURL(/\/dpdpa\?check=job-1/);
@@ -848,9 +856,13 @@ test("DPDPA: guests get a preview by area, clients their own scans in full, the 
   finishJob("job-1", "scan-other");
   await guest.reload();
   const preview = await text(guest.locator("main"));
-  assert.match(preview, /Preview: \d of 7 areas need work/);
-  assert.match(await text(guest.locator('[data-area="consent_trackers"]')), /Consent .*Needs work/);
-  assert.match(await text(guest.locator('[data-area="children"]')), /In place/);
+  // Consent answered yes, but the scan saw trackers before consent; Governance answered no.
+  assert.match(preview, /Preview: 2 of 9 areas need work/);
+  assert.match(await text(guest.locator('[data-area="consent"]')), /Consent .*Needs work/);
+  assert.match(await text(guest.locator('[data-area="governance"]')), /Needs work/);
+  assert.match(await text(guest.locator('[data-area="purpose"]')), /Mostly in place/);
+  assert.match(await text(guest.locator('[data-area="notice"]')), /In place/);
+  assert.equal(await guest.locator('[data-area="children"]').count(), 0);
   assert.doesNotMatch(preview, /No non-essential trackers|Google Analytics|Load analytics|Privacy notice is published/);
   await guest.goto(`${base}/dpdpa/scans/scan-other`);
   assert.match(await text(guest.locator("main")), /Your role does not include this screen/);

@@ -111,7 +111,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
     <Page
       title="Audit"
       accent="log."
-      lead={`Every sign-in, access change and edit, with who did it and from where. Entries are kept ${AUDIT_RETENTION_DAYS} days.`}
+      lead={`Every sign-in, access change and edit, with who did it and their role at the time. Entries are kept ${AUDIT_RETENTION_DAYS} days.`}
       actions={
         <a href={`/api/audit/export?${new URLSearchParams({ group, q: actor })}`} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
           Download CSV

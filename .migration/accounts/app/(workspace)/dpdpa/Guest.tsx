@@ -5,14 +5,13 @@ import { Flash, Page } from "@/components/Page";
 import { StatusDot, card, cardHead, h2, row } from "@/components/parts";
 import { Refresh } from "@/components/Refresh";
 import { GUEST_DAILY_LIMIT, owns, type DpdpaViewer } from "@/lib/dpdpa/access";
-import { QUESTIONS, bandsOf } from "@/lib/dpdpa/readiness";
+import { ANSWERS, SECTORS, SIZES, areasFor, bandsOf, previewSummary, questionKey, scannedChecks } from "@/lib/dpdpa/readiness";
 import { isRunning, listRuns, runByJob, syncRuns, type Run } from "@/lib/dpdpa/runs";
-import { AREAS } from "@/lib/dpdpa/types";
+import { READINESS_AREAS } from "@/lib/services/catalogue";
 import { startReadinessCheck } from "./actions";
 import type { DpdpaSearch } from "./page";
 import { Notes, kicker, muted, strong } from "./parts";
 
-const SECTORS = ["Retail and e-commerce", "Healthcare", "Education", "Financial services", "Software and technology", "Other"];
 const ACCESS_MAIL = "mailto:it@pinebrooktechnologies.com?subject=DPDP%20readiness%20access";
 
 function Lock() {
@@ -24,49 +23,90 @@ function Lock() {
 }
 
 
+/** One question, answered with a row of buttons that are really radios. */
+function Choice({ name, text, help, options, required = true }: { name: string; text: string; help?: string; options: string[][]; required?: boolean }) {
+  return (
+    <fieldset className="question">
+      <legend>
+        {text}
+        {help ? <small>{help}</small> : null}
+      </legend>
+      <div className="seg">
+        {options.map(([value, label]) => (
+          <label key={value}>
+            <input type="radio" name={name} value={value} required={required} />
+            <span>{label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
 function Form({ limitReached }: { limitReached: boolean }) {
   return (
     <div className="dp-cols">
-      <form action={startReadinessCheck} className="dp-main" style={{ ...card, gap: 20 }} aria-labelledby="form-title">
-        <h2 id="form-title" style={h2}>
-          Readiness form
-        </h2>
-        <div className="form-grid">
-          <label className="form-field">
-            Website address
-            <input name="url" type="text" required inputMode="url" placeholder="https://www.example.com" className="input" style={{ minHeight: 44, fontFamily: "var(--font-mono)" }} />
-          </label>
-          <label className="form-field">
-            Organisation
-            <input name="organisation" type="text" maxLength={120} className="input" style={{ minHeight: 44 }} />
-          </label>
-          <label className="form-field">
-            Sector
-            <select name="sector" className="input" style={{ minHeight: 44 }} defaultValue={SECTORS[0]}>
-              {SECTORS.map((sector) => (
-                <option key={sector}>{sector}</option>
-              ))}
-            </select>
-          </label>
+      <form action={startReadinessCheck} className="dp-main dp-form" style={{ ...card, gap: 20 }} aria-labelledby="form-title">
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <h2 id="form-title" style={h2}>
+            Readiness form
+          </h2>
+          <span style={muted}>Four details about you, then ten areas of the Act. Answer each for how things stand today.</span>
         </div>
-        {QUESTIONS.map((question) => (
-          <fieldset key={question.key} className="question">
+        <fieldset className="dp-group">
+          <legend>
+            <span className="dp-num">00</span>About you
+          </legend>
+          <div className="form-grid">
+            <label className="form-field">
+              Website address
+              <input name="url" type="text" required inputMode="url" placeholder="https://www.example.com" className="input" style={{ minHeight: 44, fontFamily: "var(--font-mono)" }} />
+            </label>
+            <label className="form-field">
+              Organisation (optional)
+              <input name="organisation" type="text" maxLength={120} className="input" style={{ minHeight: 44 }} />
+            </label>
+            <label className="form-field">
+              Sector
+              <select name="sector" required className="input" style={{ minHeight: 44 }} defaultValue="">
+                <option value="" disabled>
+                  Choose one
+                </option>
+                {SECTORS.map((sector) => (
+                  <option key={sector}>{sector}</option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <Choice name="size" text="People whose data you hold" options={SIZES.map((size) => [size.value, size.label])} />
+          <Choice
+            name="kids"
+            text="Do you serve children (under 18)?"
+            help="Yes adds the Children's data area."
+            options={[
+              ["no", "No"],
+              ["yes", "Yes"],
+            ]}
+          />
+        </fieldset>
+        {READINESS_AREAS.map((area, index) => (
+          <fieldset key={area.key} className={area.children ? "dp-group dp-kids" : "dp-group"} data-area-form={area.key}>
             <legend>
-              {question.text}
-              <small>{question.help}</small>
+              <span className="dp-num">{String(index + 1).padStart(2, "0")}</span>
+              {area.name}
+              <span className="dp-weight">
+                {area.weight}% of the score{area.children ? ", only if you serve children" : ""}
+              </span>
             </legend>
-            <div className="seg">
-              {[
-                ["yes", "Yes"],
-                ["no", "No"],
-                ["unsure", "Not sure"],
-              ].map(([value, text]) => (
-                <label key={value}>
-                  <input type="radio" name={question.key} value={value} required />
-                  <span>{text}</span>
-                </label>
-              ))}
-            </div>
+            {area.questions.map((question, number) => (
+              <Choice
+                key={question}
+                name={questionKey(area, number)}
+                text={question}
+                options={ANSWERS.map((answer) => [answer.value, answer.label])}
+                required={!area.children}
+              />
+            ))}
           </fieldset>
         ))}
         <label style={{ display: "flex", alignItems: "flex-start", gap: 12, minHeight: 44, ...row, font: "500 14px/20px var(--font-sans)", color: "var(--ink)", cursor: "pointer" }}>
@@ -93,7 +133,7 @@ function Form({ limitReached }: { limitReached: boolean }) {
           title="What a guest gets"
           selected
           lines={[
-            "A preview: how each of the seven areas looks, from “In place” to “Needs work”.",
+            "A preview: how each of the ten areas looks, from “In place” to “Needs work”, from your answers and a scan of your public pages.",
             "Not included: the report, which controls failed, the evidence, and what to fix first.",
             <>
               For the full report, email <a href={ACCESS_MAIL}>it@pinebrooktechnologies.com</a> from this address and ask for access.
@@ -109,7 +149,7 @@ function Preview({ run }: { run: Run }) {
   const running = isRunning(run);
   const failed = run.status === "failed" || run.status === "cancelled";
   const bands = bandsOf(run);
-  const work = AREAS.filter((area) => bands[area.key] === "work").length;
+  const areas = areasFor(run.answers);
   return (
     <div className="dp-cols">
       <section className="dp-main" style={card} aria-labelledby="preview-title" data-preview={run.jobId}>
@@ -117,9 +157,10 @@ function Preview({ run }: { run: Run }) {
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <span style={kicker}>{run.url}</span>
           <h2 id="preview-title" style={h2}>
-            {running ? "Checking your website" : failed ? "The check did not finish" : `Preview: ${work} of ${AREAS.length} areas need work`}
+            {running ? "Checking your website" : failed ? "The check did not finish" : `Preview: ${previewSummary(run)}`}
           </h2>
           {running ? <span style={muted}>Three visits, then the privacy notice. This page updates by itself.</span> : null}
+          {!running && !failed ? <span style={muted}>Each area takes the worse of your answers and what the scan found on your public pages.</span> : null}
           {failed ? (
             <span style={muted}>
               {run.failure === "url_rejected" ? "The scanner could not use that address." : "The site could not be checked just now."} Check the address and try again.
@@ -127,16 +168,16 @@ function Preview({ run }: { run: Run }) {
           ) : null}
           {run.jobId.startsWith("answers-") ? <span style={muted}>The scanner was not connected, so this preview rests on your answers.</span> : null}
         </div>
-        {AREAS.map((area) => {
+        {areas.map((area) => {
           const band = BAND[bands[area.key]];
-          const checks = run.areas?.[area.key]?.checks || area.checks;
+          const checks = scannedChecks(area, run);
           return (
             <div key={area.key} data-area={area.key} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", ...row }}>
               <span style={{ flex: "1 1 220px", display: "flex", flexDirection: "column", gap: 2 }}>
                 <span style={strong}>{area.name}</span>
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 6, ...muted }}>
                   <Lock />
-                  {checks} {checks === 1 ? "check" : "checks"} · details in the full report
+                  {area.questions.length} answers{checks ? ` · ${checks} scan ${checks === 1 ? "check" : "checks"}` : ""} · details in the full report
                 </span>
               </span>
               <span style={{ flex: "0 0 170px" }}>
@@ -190,7 +231,6 @@ export async function GuestReadiness({ viewer, search }: { viewer: DpdpaViewer; 
             </h2>
           </div>
           {runs.map((run) => {
-            const work = AREAS.filter((area) => bandsOf(run)[area.key] === "work").length;
             return (
               <Link
                 key={run.jobId}
@@ -200,7 +240,7 @@ export async function GuestReadiness({ viewer, search }: { viewer: DpdpaViewer; 
               >
                 <span style={{ ...strong, fontFamily: "var(--font-mono)", overflowWrap: "anywhere" }}>{run.site}</span>
                 <span style={muted}>
-                  {when(run.createdAt)} · {isRunning(run) ? "Checking" : run.status === "complete" ? `${work} of ${AREAS.length} areas need work` : "Did not finish"}
+                  {when(run.createdAt)} · {isRunning(run) ? "Checking" : run.status === "complete" ? previewSummary(run) : "Did not finish"}
                 </span>
               </Link>
             );

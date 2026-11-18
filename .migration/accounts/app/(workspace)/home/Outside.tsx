@@ -62,7 +62,7 @@ function Readiness({ guest }: { guest: boolean }) {
       </div>
       <p style={{ margin: 0, ...muted }}>
         {guest
-          ? "Answer five questions about your website and we check its public pages against the DPDP Act, 2023 and Rules, 2025. You get a preview of the seven areas."
+          ? "Answer the readiness assessment, ten areas of the DPDP Act, 2023 and Rules, 2025, and we check your website's public pages too. You get a preview of each area."
           : "Scan your websites against 25 controls from the DPDP Act, 2023 and Rules, 2025. Every scan your organisation runs, and every report, stays here."}
       </p>
       {guest ? null : (
