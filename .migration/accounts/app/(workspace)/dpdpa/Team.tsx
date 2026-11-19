@@ -70,9 +70,14 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
       accent="readiness."
       lead="Each scan visits a site three times as a first-time visitor from India and checks it against 25 controls from the DPDP Act, 2023 and Rules, 2025. The team sees every scan and every report."
       actions={
-        <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
-          New Scan
+        <>
+        <Link href="/dpdpa/law" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+          What We Check
         </Link>
+          <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+            New Scan
+          </Link>
+        </>
       }
     >
       {runs.some(isRunning) ? <Refresh every={8000} /> : null}

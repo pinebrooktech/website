@@ -6,6 +6,7 @@ import { Refresh } from "@/components/Refresh";
 import { StatusDot, card, h2, label, muted, row } from "@/components/parts";
 import { can } from "@/lib/access";
 import { QUERY_SOURCES, QUERY_STATUSES, WEBSITE_RETENTION_DAYS, countQueries, isSource, listQueries, purgeIfDue, statusLabel, type Query, type QueryFilter } from "@/lib/queries";
+import { hrefOf } from "@/lib/queries-links";
 import { pageAccess } from "@/lib/session";
 import { archiveQuery, removeQuery, restoreQuery, saveQuery } from "./actions";
 
@@ -73,7 +74,7 @@ function Hidden({ filter }: { filter: Search }) {
   );
 }
 
-function Item({ query, filter, canDelete }: { query: Query; filter: Search; canDelete: boolean }) {
+function Item({ query, filter, canDelete, href }: { query: Query; filter: Search; canDelete: boolean; href: string | null }) {
   const from = [query.name, query.email, query.organisation, query.phone].filter(Boolean).join(" · ");
   return (
     <article style={{ ...row, display: "flex", flexDirection: "column", gap: 8 }} aria-label={query.ref} data-query={query.ref}>
@@ -82,6 +83,7 @@ function Item({ query, filter, canDelete }: { query: Query; filter: Search; canD
         <span style={{ flex: "1 1 240px", minWidth: 0, font: "600 15px/22px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
           {query.topic || "No topic"}
         </span>
+        {query.requestedAt ? <span className="q-tag">Help requested</span> : null}
         <StatusDot color={STATUS_DOT[query.status]}>{statusLabel(query.status)}</StatusDot>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 24px", paddingLeft: 80 }} className="q-meta">
@@ -91,6 +93,11 @@ function Item({ query, filter, canDelete }: { query: Query; filter: Search; canD
           {query.owner ? ` · ${query.owner}` : ""}
         </span>
       </div>
+      {href ? (
+        <a href={href} className="q-meta link-action" style={{ paddingLeft: 80, minHeight: 0 }}>
+          Open the {query.link?.startsWith("scan:") ? "report" : "check"} ›
+        </a>
+      ) : null}
       {query.message ? (
         <p className="q-meta" style={{ margin: 0, paddingLeft: 80, font: "var(--text-body-sm)", color: "var(--text)", whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>
           {query.message}
@@ -140,7 +147,11 @@ function Item({ query, filter, canDelete }: { query: Query; filter: Search; canD
                   <input name="owner" type="email" className="input" defaultValue={query.owner} placeholder="name@pinebrooktechnologies.com" autoComplete="off" />
                 </label>
                 <label className="form-field" style={{ gridColumn: "1 / -1" }}>
-                  Team notes
+                  {query.submittedBy ? "Reply, which the requester sees" : "Reply, kept here (the requester is not signed in)"}
+                  <textarea name="reply" rows={2} maxLength={5000} className="input" defaultValue={query.reply} />
+                </label>
+                <label className="form-field" style={{ gridColumn: "1 / -1" }}>
+                  Team notes, for the team only
                   <textarea name="notes" rows={2} maxLength={5000} className="input" defaultValue={query.notes} />
                 </label>
                 <div className="inline-form">
@@ -191,6 +202,7 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
   await purgeIfDue();
   const [queries, counts] = await Promise.all([listQueries({ view, source, search: q }), countQueries()]);
   const canDelete = can(user!.role, "delete", user!.modules);
+  const hrefs = await Promise.all(queries.map((query) => hrefOf(query.link, "team")));
   const hrefFor = (next: string) => {
     const params = new URLSearchParams({ ...(next !== "open" ? { view: next } : {}), ...(source ? { source } : {}), ...(q ? { q } : {}) });
     return `/queries${params.size ? `?${params}` : ""}`;
@@ -200,7 +212,7 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
     <Page
       title="Queries"
       accent="and requests."
-      lead="Every form that reaches PineBrook: Connect and Share a Requirement on Home, guests' DPDPA readiness forms and the website's forms. The whole submission is kept here and never shared with a third party. New ones appear on their own."
+      lead="Every form that reaches PineBrook: requests from Services, DPDPA readiness forms and one-click help requests from checks and reports, and the website's forms. A reply you write here is what the requester sees. The whole submission is kept here and never shared with a third party. New ones appear on their own."
     >
       <Refresh every={20000} />
       <Flash saved={search.saved} error={search.error} />
@@ -242,8 +254,8 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
             {view === "open" && !source && !q ? "Nothing open. New requests and forms show up here." : "No queries match."}
           </p>
         ) : null}
-        {queries.map((query) => (
-          <Item key={query.id} query={query} filter={filter} canDelete={canDelete} />
+        {queries.map((query, index) => (
+          <Item key={query.id} query={query} filter={filter} canDelete={canDelete} href={hrefs[index]} />
         ))}
       </section>
 

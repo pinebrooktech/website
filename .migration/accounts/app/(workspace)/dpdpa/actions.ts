@@ -1,15 +1,19 @@
 "use server";
 
 import { randomUUID } from "node:crypto";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { BAND } from "@/components/dpdpa";
 import { record } from "@/lib/audit";
-import { CLIENT_DAILY_LIMIT, GUEST_DAILY_LIMIT, dpdpaViewer, owns } from "@/lib/dpdpa/access";
-import { ScannerError, cancelJob, dpdpaConfigured, scansEnabled, startScan } from "@/lib/dpdpa/client";
-import { ANSWERS, SECTORS, SIZES, areasFor, isAnswer, questionKey } from "@/lib/dpdpa/readiness";
+import { CLIENT_DAILY_LIMIT, GUEST_DAILY_LIMIT, dpdpaViewer, mayOpenScan, owns } from "@/lib/dpdpa/access";
+import { ScannerError, cancelJob, dpdpaConfigured, getScan, scansEnabled, startScan } from "@/lib/dpdpa/client";
+import { ANSWERS, SECTORS, SIZES, areasFor, bandsOf, isAnswer, previewSummary, questionKey } from "@/lib/dpdpa/readiness";
 import { addRun, runByJob, runsToday, saveAreas } from "@/lib/dpdpa/runs";
 import type { ChildrenData } from "@/lib/dpdpa/types";
 import { getOrganisation } from "@/lib/iam";
-import { addQuery } from "@/lib/queries";
+import { addQuery, requestHelp } from "@/lib/queries";
+import { checkLink, scanLink } from "@/lib/queries-links";
+import { READINESS_AREAS } from "@/lib/services/catalogue";
 import { actorOf, requirePermission, Refusal } from "@/lib/session";
 
 const back = (path: string, query: Record<string, string>): never => redirect(`${path}?${new URLSearchParams(query)}`);
@@ -155,6 +159,7 @@ export async function startReadinessCheck(form: FormData) {
       },
       submittedBy: user.email,
       submittedRole: user.role,
+      link: checkLink(jobId),
     });
     await record(actorOf(user), "queries.sent", query.ref, { topic: query.topic });
   } catch (error) {
@@ -178,4 +183,95 @@ export async function cancelDpdpaScan(form: FormData) {
     throw error;
   }
   redirect(path);
+}
+
+/**
+ * One click from a readiness check or a full report: the team gets a help request in Queries with
+ * the results attached, and the person follows its status and the reply on the same screen.
+ */
+export async function askForHelp(form: FormData) {
+  const kind = form.get("kind") === "scan" ? "scan" : "check";
+  const id = String(form.get("id") ?? "");
+  if (kind === "check") {
+    const path = `/dpdpa?${new URLSearchParams({ check: id })}`;
+    const user = await permitted("dpdpa", path, "The DPDPA readiness check is not available to you.");
+    const viewer = dpdpaViewer(user);
+    const run = await runByJob(id);
+    if (!run || !owns(viewer, run)) back("/dpdpa", { error: "That check is not one of yours." });
+    if (run!.status !== "complete") back("/dpdpa", { check: id, error: "Ask once the check has finished." });
+    const bands = bandsOf(run!);
+    const { query, created } = await requestHelp({
+      source: "readiness",
+      link: checkLink(id),
+      topic: `Help with DPDPA readiness: ${run!.site}`,
+      message: `Asked for help from the readiness preview. ${previewSummary(run!)}.`,
+      name: user.name,
+      email: user.email,
+      organisation: run!.organisationName ?? "",
+      data: {
+        website: run!.url,
+        preview: previewSummary(run!),
+        areas: Object.fromEntries(READINESS_AREAS.filter((area) => bands[area.key]).map((area) => [area.name, BAND[bands[area.key]].name])),
+        check: id,
+      },
+      submittedBy: user.email,
+      submittedRole: user.role,
+    });
+    await record(actorOf(user), "queries.help_requested", query.ref, { check: id, site: run!.site, created });
+    revalidatePath("/queries");
+    back("/dpdpa", { check: id, saved: `Sent. ${query.ref} is with the PineBrook team; its status shows here and in Services.` });
+  }
+
+  const path = `/dpdpa/scans/${encodeURIComponent(id)}`;
+  const user = await permitted("dpdpa.scan", path, "Only clients and the PineBrook team can ask about a report.");
+  const viewer = dpdpaViewer(user);
+  if (!(await mayOpenScan(viewer, id))) back("/dpdpa", { error: "There is no report with that id." });
+  let view;
+  try {
+    view = await getScan(viewer.caller, id);
+  } catch (error) {
+    if (error instanceof ScannerError) back(path, { error: error.message });
+    throw error;
+  }
+  const gaps = view!.report.results.filter((result) => result.status === "GAP");
+  const { query, created } = await requestHelp({
+    source: "report",
+    link: scanLink(id),
+    topic: `Help fixing DPDPA gaps: ${view!.site}`,
+    message: `Asked for help from the report. ${gaps.length} ${gaps.length === 1 ? "control needs" : "controls need"} action; score ${view!.report.overall_score ?? "n/a"} / 100.`,
+    name: user.name,
+    email: user.email,
+    organisation: user.organisationName ?? "",
+    data: {
+      website: view!.report.url,
+      score: view!.report.overall_score,
+      band: view!.band,
+      actionRequired: gaps.map((result) => `${view!.controls[result.control_id]?.title ?? result.control_id} (${result.control_id})`),
+      scan: id,
+    },
+    submittedBy: user.email,
+    submittedRole: user.role,
+  });
+  await record(actorOf(user), "queries.help_requested", query.ref, { scan: id, site: view!.site, created });
+  revalidatePath("/queries");
+  back(path, { saved: `Sent. ${query.ref} is with the PineBrook team; its status shows here and in Services.` });
+}
+
+/** A guest asks for client access in one click, instead of writing an email. */
+export async function askForAccess() {
+  const user = await permitted("dpdpa", "/dpdpa", "The DPDPA readiness check is not available to you.");
+  const { query, created } = await requestHelp({
+    source: "readiness",
+    link: `access:${user.email}`,
+    topic: "Client access for the full DPDPA report",
+    message: "Asked from the readiness preview for client access: the full report, findings and fixes.",
+    name: user.name,
+    email: user.email,
+    data: { asked: "Client access", role: user.role },
+    submittedBy: user.email,
+    submittedRole: user.role,
+  });
+  await record(actorOf(user), "queries.help_requested", query.ref, { access: true, created });
+  revalidatePath("/queries");
+  back("/dpdpa", { saved: `Sent. ${query.ref} asks for client access; an admin will set you up.` });
 }
