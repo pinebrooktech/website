@@ -1,4 +1,5 @@
 import "server-only";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { database } from "@/lib/db";
 
 // Every form that reaches PineBrook lands here: requests from the Services hub, DPDPA readiness forms
@@ -30,6 +31,8 @@ const db = database(`
   -- help with it in one click, and the team's reply, which the person sees.
   alter table queries add column if not exists link text;
   alter table queries add column if not exists requested_at timestamptz;
+  -- Website visitors are not signed in: they follow their enquiry with this token, which only they hold.
+  alter table queries add column if not exists track text;
   alter table queries add column if not exists reply text not null default '';
   alter table queries add column if not exists replied_at timestamptz;
   alter table queries add column if not exists replied_by text;
@@ -79,6 +82,8 @@ export type Query = {
   archivedAt: Date | null;
   /** The check or report inside Accounts this is about. */
   link: string | null;
+  /** The token a website visitor follows their enquiry with. Never shown to the team. */
+  track: string | null;
   /** When the person asked for help in one click. */
   requestedAt: Date | null;
   /** The team's answer, which the person sees with the status. */
@@ -107,6 +112,7 @@ type Row = {
   updated_by: string | null;
   archived_at: Date | null;
   link: string | null;
+  track: string | null;
   requested_at: Date | null;
   reply: string | null;
   replied_at: Date | null;
@@ -141,6 +147,7 @@ const fromRow = (row: Row): Query => ({
   updatedBy: row.updated_by,
   archivedAt: row.archived_at,
   link: row.link,
+  track: row.track,
   requestedAt: row.requested_at,
   reply: row.reply ?? "",
   repliedAt: row.replied_at,
@@ -160,14 +167,16 @@ export type NewQuery = {
   submittedRole?: string | null;
   link?: string | null;
   requested?: boolean;
+  /** Give the enquiry a tracking token, for people who are not signed in. */
+  tracked?: boolean;
 };
 
 const clip = (value: string | undefined, max: number) => (value ?? "").trim().slice(0, max);
 
 export async function addQuery(input: NewQuery) {
   const [row] = await db.query<Row>(
-    `insert into queries (source, topic, name, email, organisation, phone, message, data, submitted_by, submitted_role, link, requested_at)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, ${input.requested ? "now()" : "null"}) returning *`,
+    `insert into queries (source, topic, name, email, organisation, phone, message, data, submitted_by, submitted_role, link, track, requested_at)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, ${input.requested ? "now()" : "null"}) returning *`,
     [
       input.source,
       clip(input.topic, 200),
@@ -180,6 +189,7 @@ export async function addQuery(input: NewQuery) {
       input.submittedBy ?? null,
       input.submittedRole ?? null,
       input.link ?? null,
+      input.tracked ? randomBytes(18).toString("base64url") : null,
     ],
   );
   return fromRow(row);
@@ -324,4 +334,13 @@ export async function requestHelp(input: NewQuery & { link: string; submittedBy:
     [existing.id, clip(input.topic, 200), clip(input.message, 5000), JSON.stringify(data), input.submittedBy],
   );
   return { query: fromRow(row), created: false };
+}
+
+/** A website visitor's own enquiry, found by its reference and the token they were given. */
+export async function trackedQuery(ref: string, track: string) {
+  const id = idOf(ref);
+  if (!id || !track) return null;
+  const query = await getQuery(id);
+  if (!query?.track || query.track.length !== track.length) return null;
+  return timingSafeEqual(Buffer.from(query.track), Buffer.from(track)) ? query : null;
 }
