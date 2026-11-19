@@ -1,4 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
+import { record } from "@/lib/audit";
+import { WEBSITE_RETENTION_DAYS, purgeExpired } from "@/lib/queries";
 import { configured } from "@/lib/uptime/db";
 import { runScheduledChecks } from "@/lib/uptime/engine";
 
@@ -18,5 +20,12 @@ function authorised(request: Request) {
 export async function GET(request: Request) {
   if (!authorised(request)) return Response.json({ error: "Unauthorised" }, { status: 401 });
   if (!configured) return Response.json({ error: "DATABASE_URL is not set" }, { status: 503 });
-  return Response.json(await runScheduledChecks());
+  const result = await runScheduledChecks();
+  // Once a day, website enquiries past their retention are deleted, even if nobody opens Queries.
+  // The hour is fixed so the database wakes for it once, not on every five-minute run.
+  if (new Date().getUTCHours() === 21 && new Date().getUTCMinutes() < 5) {
+    const deleted = await purgeExpired();
+    if (deleted) await record(null, "queries.expired", null, { deleted, olderThanDays: WEBSITE_RETENTION_DAYS });
+  }
+  return Response.json(result);
 }

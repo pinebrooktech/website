@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { record } from "@/lib/audit";
-import { addQuery } from "@/lib/queries";
+import { addQuery, purgeIfDue } from "@/lib/queries";
 
 // Where the website's forms send their submissions, server to server. The website's server sends
 // `Authorization: Bearer $QUERIES_INTAKE_SECRET`, so the secret never reaches a browser. The whole
@@ -83,5 +83,7 @@ export async function POST(request: Request) {
     data,
   });
   await record(null, "queries.received", query.ref, { source: "website", form: form || null, topic: query.topic });
+  const expired = await purgeIfDue();
+  if (expired) await record(null, "queries.expired", null, { deleted: expired, olderThanDays: 90 });
   return Response.json({ ok: true, ref: query.ref }, { status: 201 });
 }
