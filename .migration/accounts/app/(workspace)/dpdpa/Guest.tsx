@@ -8,11 +8,13 @@ import { GUEST_DAILY_LIMIT, owns, type DpdpaViewer } from "@/lib/dpdpa/access";
 import { ANSWERS, SECTORS, SIZES, areasFor, bandsOf, previewSummary, questionKey, scannedChecks } from "@/lib/dpdpa/readiness";
 import { isRunning, listRuns, runByJob, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import { READINESS_AREAS } from "@/lib/services/catalogue";
+import { HelpRequest } from "@/components/HelpRequest";
+import { queryFor } from "@/lib/queries";
+import { checkLink } from "@/lib/queries-links";
 import { startReadinessCheck } from "./actions";
 import type { DpdpaSearch } from "./page";
 import { Notes, kicker, muted, strong } from "./parts";
 
-const ACCESS_MAIL = "mailto:it@pinebrooktechnologies.com?subject=DPDP%20readiness%20access";
 
 function Lock() {
   return (
@@ -135,9 +137,7 @@ function Form({ limitReached }: { limitReached: boolean }) {
           lines={[
             "A preview: how each of the ten areas looks, from “In place” to “Needs work”, from your answers and a scan of your public pages.",
             "Not included: the report, which controls failed, the evidence, and what to fix first.",
-            <>
-              For the full report, email <a href={ACCESS_MAIL}>it@pinebrooktechnologies.com</a> from this address and ask for access.
-            </>,
+            "After the check, ask PineBrook for help or for client access in one click, and follow the answer here.",
           ]}
         />
       </div>
@@ -145,11 +145,12 @@ function Form({ limitReached }: { limitReached: boolean }) {
   );
 }
 
-function Preview({ run }: { run: Run }) {
+async function Preview({ run, email }: { run: Run; email: string }) {
   const running = isRunning(run);
   const failed = run.status === "failed" || run.status === "cancelled";
   const bands = bandsOf(run);
   const areas = areasFor(run.answers);
+  const [help, access] = await Promise.all([queryFor(checkLink(run.jobId), email), queryFor(`access:${email}`, email)]);
   return (
     <div className="dp-cols">
       <section className="dp-main" style={card} aria-labelledby="preview-title" data-preview={run.jobId}>
@@ -193,16 +194,24 @@ function Preview({ run }: { run: Run }) {
         </div>
       </section>
       <div className="dp-side">
-        <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby="for-clients">
-          <h2 id="for-clients" style={h2}>
-            The full report is for clients
-          </h2>
-          <span style={muted}>It names each of the 25 controls, shows what the scan found on your site, and lists what to fix first.</span>
-          <a href={ACCESS_MAIL} className="pb-btn pb-btn--primary pb-btn--md" style={{ alignSelf: "flex-start", textDecoration: "none" }}>
-            Ask for Access
-          </a>
-          <span style={muted}>Send it from the address you signed in with. An admin will set you up as a client.</span>
-        </section>
+        {run.status === "complete" ? (
+          <HelpRequest
+            kind="check"
+            id={run.jobId}
+            query={help}
+            title="Want help with this?"
+            lead="Send this preview to PineBrook in one click. The team sees your answers and the scan, and replies here."
+            button="Ask PineBrook to Help"
+          />
+        ) : null}
+        <HelpRequest
+          kind="access"
+          id=""
+          query={access}
+          title="The full report is for clients"
+          lead="It names each of the 25 controls, shows what the scan found on your site, and lists what to fix first. Ask in one click; an admin sets you up as a client."
+          button="Ask for Client Access"
+        />
       </div>
     </div>
   );
@@ -222,7 +231,7 @@ export async function GuestReadiness({ viewer, search }: { viewer: DpdpaViewer; 
       lead="Tell us about your website and we will check its public pages against India's DPDP Act, 2023 and Rules, 2025. As a guest you get a preview by area. The full report, with findings and fixes, is for PineBrook clients."
     >
       <Flash error={search.error} saved={search.saved} />
-      {chosen && !search.new ? <Preview run={chosen} /> : <Form limitReached={today >= GUEST_DAILY_LIMIT} />}
+      {chosen && !search.new ? <Preview run={chosen} email={viewer.email} /> : <Form limitReached={today >= GUEST_DAILY_LIMIT} />}
       {runs.length ? (
         <section style={card} aria-labelledby="your-checks">
           <div style={cardHead}>

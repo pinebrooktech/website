@@ -1,9 +1,12 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import type { CSSProperties } from "react";
 import { ClientHome, GuestHome, type HomeSearch } from "./Outside";
 import { COLUMN_DOT, Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
 import { listUsers } from "@/lib/iam";
-import { countQueries } from "@/lib/queries";
+import { runResult, when } from "@/components/dpdpa";
+import { listRuns } from "@/lib/dpdpa/runs";
+import { QUERY_SOURCES, countQueries, listQueries, statusLabel } from "@/lib/queries";
 import { allows, currentUser } from "@/lib/session";
 import { readSnapshot } from "@/lib/uptime/engine";
 import { inSentence, incidentTitle, startedLabel, stateOf } from "@/lib/uptime/view";
@@ -55,7 +58,9 @@ function Stat({ href, title, value, note }: { href: string; title: string; value
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<HomeSearch> }) {
   const user = (await currentUser())!;
-  const search = await searchParams;
+  // Requests moved to Services; old Connect links land there with the service chosen.
+  const { connect } = await searchParams;
+  if (connect) redirect(`/services?${new URLSearchParams({ request: connect })}#request`);
   const name = user.name || user.email.split("@")[0];
   const email = user.email;
   const staff = allows(user, "workflow");
@@ -105,17 +110,20 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     </main>
   );
 
-  if (user.role === "guest") return shell(<GuestHome user={user} search={search} services={allows(user, "services")} readiness={allows(user, "dpdpa")} />);
+  if (user.role === "guest") return shell(<GuestHome user={user} services={allows(user, "services")} readiness={allows(user, "dpdpa")} />);
   if (user.role === "client")
-    return shell(<ClientHome user={user} search={search} status={allows(user, "status")} scanner={allows(user, "dpdpa.scan")} services={allows(user, "services")} />);
+    return shell(<ClientHome user={user} status={allows(user, "status")} scanner={allows(user, "dpdpa.scan")} services={allows(user, "services")} />);
 
   const queriesOn = allows(user, "queries");
-  const [uptime, board, activity, people, queries] = await Promise.all([
+  const scansOn = allows(user, "dpdpa.all");
+  const [uptime, board, activity, people, queries, openQueries, scans] = await Promise.all([
     uptimeOn ? readSnapshot() : Promise.resolve({ monitors: [], incidents: [] }),
     staff ? listCards() : Promise.resolve(null),
     staff ? recentCards() : Promise.resolve([]),
     admin ? listUsers() : Promise.resolve([]),
     queriesOn ? countQueries() : Promise.resolve(null),
+    queriesOn ? listQueries({ view: "open" }).then((list) => list.slice(0, 5)) : Promise.resolve([]),
+    scansOn ? listRuns({ limit: 4 }) : Promise.resolve([]),
   ]);
   const waiting = people.filter((person) => person.role === "guest" && !person.suspended);
 
@@ -274,6 +282,38 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               )}
             </section>
           ) : null}
+
+          {scansOn ? (
+            <section style={card} aria-labelledby="recent-scans">
+              <div style={cardHead}>
+                <h2 id="recent-scans" style={h2}>
+                  DPDPA scans
+                </h2>
+                <Link href="/dpdpa" style={link}>
+                  All scans
+                </Link>
+              </div>
+              {scans.length === 0 ? <p style={{ margin: 0, ...row, ...muted }}>No scans yet.</p> : null}
+              {scans.map((run) => {
+                const result = runResult(run);
+                return (
+                  <Link
+                    key={run.jobId}
+                    href={run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`}
+                    style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "4px 16px", textDecoration: "none", ...row }}
+                  >
+                    <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+                      <span style={{ font: "600 14px/20px var(--font-mono)", color: "var(--ink)", overflowWrap: "anywhere" }}>{run.site}</span>
+                      <span style={muted}>
+                        {when(run.createdAt)} · {run.organisationName ?? run.startedBy}
+                      </span>
+                    </span>
+                    <StatusDot color={result.colour}>{run.kind === "scan" && run.score !== null ? `${run.score} / 100` : result.text}</StatusDot>
+                  </Link>
+                );
+              })}
+            </section>
+          ) : null}
         </div>
 
         <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
@@ -307,6 +347,33 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               ))
             )}
           </section>
+
+          {queriesOn ? (
+            <section style={card} aria-labelledby="open-queries">
+              <div style={cardHead}>
+                <h2 id="open-queries" style={h2}>
+                  Open queries
+                </h2>
+                <Link href="/queries" style={link}>
+                  Queries
+                </Link>
+              </div>
+              {openQueries.length === 0 ? <p style={{ margin: 0, ...row, ...muted }}>Nothing open.</p> : null}
+              {openQueries.map((query) => (
+                <Link key={query.id} href={`/queries?${new URLSearchParams({ q: query.ref })}`} style={{ display: "flex", flexDirection: "column", gap: 2, textDecoration: "none", ...row }}>
+                  <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 12px" }}>
+                    <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
+                      {query.ref} {query.topic}
+                    </span>
+                    <span style={{ font: "500 13px/20px var(--font-sans)", color: "var(--text-muted)" }}>{query.requestedAt ? "Help requested" : statusLabel(query.status)}</span>
+                  </span>
+                  <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)", overflowWrap: "anywhere" }}>
+                    {query.name || query.email || "Website visitor"} · {QUERY_SOURCES[query.source]}
+                  </span>
+                </Link>
+              ))}
+            </section>
+          ) : null}
 
           {uptimeOn ? (
           <section style={card} aria-labelledby="services">
