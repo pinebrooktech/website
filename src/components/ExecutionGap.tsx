@@ -194,7 +194,11 @@ export function ExecutionGap() {
           phoneExtension,
           phoneNumber,
           companyName,
-          location: location || `Solution Info: ${selectedChallenge?.title}`
+          location,
+          topic: selectedChallenge?.title ?? "",
+          form: "solution",
+          page: window.location.pathname,
+          consent: true,
         })
       });
 
@@ -383,7 +387,7 @@ export function ExecutionGap() {
                 </div>
               </div>
 
-              {/* Right Side: Integrated Inquiry Component (Connected to Google Sheets Webhook) */}
+              {/* Right Side: Integrated Inquiry Component (sent to PineBrook Accounts) */}
               <div className="w-full md:w-[350px] p-8 sm:p-10 bg-[#080b11]/60 flex flex-col justify-center overflow-y-auto shrink-0">
                 <h4 className="text-lg font-display font-semibold text-white mb-2">Submit to Take This Forward</h4>
 
