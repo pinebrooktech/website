@@ -1356,6 +1356,30 @@ test("the audit log records who did what, for admins only", async () => {
   await admin.context().close();
 });
 
+test("an open tab on an older build is told to refresh", async () => {
+  const page = await signIn(ACCOUNTS.staff);
+  // The app reports the build it is serving, without a session, and the tab that loaded it is current.
+  const version = await fetch(`${base}/api/version`);
+  assert.equal(version.status, 200);
+  assert.equal(version.headers.get("cache-control"), "no-store");
+  assert.equal(typeof (await version.json()).build, "string");
+  await page.goto(`${base}/home`);
+  await page.waitForLoadState("networkidle");
+  assert.equal(await page.locator("[data-update-toast]").count(), 0, "a current tab was told to refresh");
+  // A deploy changes the build; the tab notices when it comes back into view, and Refresh reloads it.
+  await page.route("**/api/version", (route) => route.fulfill({ json: { build: "a-newer-build" } }));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const toast = page.locator("[data-update-toast]");
+  await toast.waitFor();
+  assert.equal(await text(toast.locator("span")), "Refresh for latest update");
+  await toast.getByRole("button", { name: "Dismiss" }).click();
+  assert.equal(await toast.count(), 0);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  assert.equal(await toast.count(), 0, "a dismissed toast came back");
+  await page.unroute("**/api/version");
+  await page.context().close();
+});
+
 test("pages fit a phone screen", async () => {
   const page = await signIn(ACCOUNTS.staff);
   await page.setViewportSize({ width: 390, height: 844 });

@@ -282,6 +282,14 @@ timeout and a slow threshold.
   running a query are in the audit log with the host and database name, never the
   password. A read-only database user is still the safest thing to paste.
 
+## Updates
+
+Every deployment has its own build id (`NEXT_PUBLIC_BUILD_ID`, from `VERCEL_DEPLOYMENT_ID`, set in
+`next.config.ts`; `local` off Vercel). `/api/version` reports the build being served, without a session.
+A tab left open on an older build asks it when the tab comes back into view and every five minutes, and
+shows a toast at the top of the screen, "Refresh for latest update", with a Refresh button and a
+dismiss. A failed check says nothing.
+
 ## Branches and releases
 
 Work happens on the dev branch. `main` is production: Vercel deploys only `main`
