@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
 import { useInquiryModal } from "../../contexts/InquiryModalContext";
 import { DPDPA_DEADLINE } from "../../lib/dpdpa";
+import { SendResults, TrackedRequest } from "./SendResults";
 
 /*
   DPDPA readiness assessor. Rules as data: each area has a weight, its questions and a fix.
@@ -77,7 +78,7 @@ function score(active: number[], answers: Record<string, number>) {
 
 export function ReadinessCheck() {
   const { openModal } = useInquiryModal();
-  const [org, setOrg] = useState({ name: "", sector: SECTORS[0], size: "S", kids: false });
+  const [org, setOrg] = useState({ name: "", person: "", email: "", sector: SECTORS[0], size: "S", kids: false });
   const [answers, setAnswers] = useState<Record<string, number>>({});
   // step 0 is the intake; 1..active.length are areas; past that is the dashboard.
   const [step, setStep] = useState(0);
@@ -133,6 +134,8 @@ export function ReadinessCheck() {
             transition={{ duration: 0.2 }}
           >
             {step === 0 ? (
+              <div className="flex flex-col gap-6">
+              <TrackedRequest />
               <form
                 className={panel}
                 onSubmit={(e) => {
@@ -146,6 +149,14 @@ export function ReadinessCheck() {
                   <label className="flex flex-col gap-2 text-base text-[#374662]">
                     Organisation (optional)
                     <input className={field} value={org.name} placeholder="e.g. City Hospital" onChange={(e) => setOrg({ ...org, name: e.target.value })} />
+                  </label>
+                  <label className="flex flex-col gap-2 text-base text-[#374662]">
+                    Your name (optional)
+                    <input className={field} value={org.person} autoComplete="name" onChange={(e) => setOrg({ ...org, person: e.target.value })} />
+                  </label>
+                  <label className="flex flex-col gap-2 text-base text-[#374662]">
+                    Work email (optional)
+                    <input type="email" className={field} value={org.email} placeholder="to send results to us in one click" autoComplete="email" onChange={(e) => setOrg({ ...org, email: e.target.value })} />
                   </label>
                   <label className="flex flex-col gap-2 text-base text-[#374662]">
                     Sector
@@ -173,6 +184,7 @@ export function ReadinessCheck() {
                   </button>
                 </div>
               </form>
+              </div>
             ) : area ? (
               <div className={panel}>
                 <div className="flex justify-between gap-4 font-mono text-sm text-[#566485]">
@@ -222,6 +234,7 @@ export function ReadinessCheck() {
                 active={active}
                 answers={answers}
                 onBook={() => openModal("DPDPA readiness check", readinessDetails(org, active, answers))}
+                details={readinessDetails(org, active, answers)}
                 onReset={reset}
               />
             )}
@@ -252,12 +265,14 @@ function Dashboard({
   active,
   answers,
   onBook,
+  details,
   onReset,
 }: {
-  org: { name: string; sector: string; size: string };
+  org: { name: string; person: string; email: string; sector: string; size: string };
   active: number[];
   answers: Record<string, number>;
   onBook: () => void;
+  details: Record<string, unknown>;
   onReset: () => void;
 }) {
   const r = score(active, answers);
@@ -377,9 +392,11 @@ function Dashboard({
         Method: Yes 2, Partly 1, No or Not sure 0. Area score = points / max; overall = weighted average of areas. Red under 40, Amber under 70. Effort is illustrative.
       </p>
 
+      <SendResults org={org} details={details} />
+
       <div className="flex flex-wrap gap-4">
-        <button type="button" onClick={onBook} className={primaryBtn}>
-          Book a findings walkthrough <ArrowRight className="w-5 h-5" aria-hidden="true" />
+        <button type="button" onClick={onBook} className={ghostBtn}>
+          Book a findings walkthrough instead
         </button>
         <button type="button" onClick={onReset} className={ghostBtn}>Start again</button>
       </div>

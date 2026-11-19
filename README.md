@@ -19,6 +19,12 @@ unless the visitor sends them with a call request.
 
 Accounts deletes website enquiries 90 days after they arrive, as the privacy notice promises.
 
+**Readiness check:** the dashboard's "Send my results to PineBrook" is one click (the email comes from
+the intake, or is asked once). It sends the answers and scores through `/api/inquire`, and keeps the
+reference and tracking token Accounts returns in this browser. The visitor sees the request's status
+and the team's reply on the readiness page, fetched through `api/inquire-status.ts`, which asks
+Accounts with the shared secret. The team sees the same enquiry, marked "Help requested", in Queries.
+
 ## Third parties
 
 None receive visitor data. There is no analytics, Speed Insights, embedded map or calendar widget;
