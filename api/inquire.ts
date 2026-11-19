@@ -110,8 +110,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) throw new Error(`Accounts answered ${response.status}`);
-    const result = (await response.json().catch(() => ({}))) as { ref?: string };
-    return res.status(200).json({ success: true, ref: result.ref ?? null });
+    const result = (await response.json().catch(() => ({}))) as { ref?: string; track?: string };
+    // The reference and tracking token let this visitor's browser follow the enquiry (api/inquire-status.ts).
+    return res.status(200).json({ success: true, ref: result.ref ?? null, track: result.track ?? null });
   } catch (error) {
     console.error("Enquiry not delivered to Accounts:", error instanceof Error ? error.message : error);
     return res.status(502).json({ message: "We could not send your enquiry. Please try again, or email info@pinebrooktechnologies.com." });
