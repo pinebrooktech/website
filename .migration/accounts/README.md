@@ -200,6 +200,13 @@ each answer next to its question), and the website's forms. The whole submission
   `email`, `organisation` (or `company`), `phone`, `topic` (or `subject`, `service`) and `message`
   fill the columns; `form` names the form; every field is kept. It needs an email or a phone, and
   answers `201 {"ok": true, "ref": "Q-0012"}`.
+- **Retention:** website enquiries are deleted 90 days after they arrive, as the website's privacy
+  notice promises: whenever one arrives or someone opens Queries (at most hourly), and once a day from
+  the cron at 21:00 UTC. Each deletion is in the audit log as `queries.expired`. Requests from Home and
+  readiness forms are kept until the team deletes them.
+- **The website** ([pinebrooktech/website](https://github.com/pinebrooktech/website)) sends every form
+  through its own `/api/inquire`: contact, the enquiry modal, solution cards, DPDPA guide requests,
+  and call requests from its readiness check with the answers and scores.
 - Sending, receiving, every change, archive and delete are in the audit log, by reference, not content.
 
 ## Uptime monitor

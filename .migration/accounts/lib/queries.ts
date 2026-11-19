@@ -241,3 +241,24 @@ export async function sentToday(email: string) {
   );
   return row.n;
 }
+
+/** The website's privacy notice promises enquiries are deleted 90 days after they arrive. */
+export const WEBSITE_RETENTION_DAYS = 90;
+
+/** Deletes website enquiries past their retention period. Returns how many went. */
+export async function purgeExpired() {
+  const rows = await db.query<{ id: string }>(
+    "delete from queries where source = 'website' and created_at < now() - make_interval(days => $1) returning id",
+    [WEBSITE_RETENTION_DAYS],
+  );
+  return rows.length;
+}
+
+let lastPurge = 0;
+
+/** At most once an hour per server instance: the pages and the intake call it, and the daily cron. */
+export async function purgeIfDue(force = false) {
+  if (!force && Date.now() - lastPurge < 60 * 60 * 1000) return 0;
+  lastPurge = Date.now();
+  return purgeExpired();
+}
