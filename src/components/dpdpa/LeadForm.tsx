@@ -60,6 +60,9 @@ export function LeadForm({
           email: email.trim(),
           sector: sec.trim(),
           topic,
+          form: "dpdpa-lead",
+          page: window.location.pathname,
+          consent: true,
         }),
       });
       if (!res.ok) {
