@@ -41,16 +41,18 @@ export async function saveQuery(form: FormData) {
     const owner = ownerInput ? normaliseEmail(ownerInput) : "";
     if (owner === null) throw new Refusal("The owner should be an email address, or left empty.");
     const notes = String(form.get("notes") ?? "").trim().slice(0, 5000);
-    await updateQuery(id, { status, owner, notes }, me.email);
+    const reply = String(form.get("reply") ?? "").trim().slice(0, 5000);
+    await updateQuery(id, { status, owner, notes, reply }, me.email);
     const changed = Object.fromEntries(
       (
         [
           ["status", before.status, status],
           ["owner", before.owner, owner],
           ["notes", before.notes ? "set" : "", notes ? "set" : ""],
+          ["reply", before.reply ? "set" : "", reply ? "set" : ""],
         ] as const
       )
-        .filter(([key, from, to]) => (key === "notes" ? before.notes !== notes : from !== to))
+        .filter(([key, from, to]) => (key === "notes" ? before.notes !== notes : key === "reply" ? before.reply !== reply : from !== to))
         .map(([key, from, to]) => [key, { from, to }]),
     );
     await record(actorOf(me), "queries.updated", before.ref, changed);

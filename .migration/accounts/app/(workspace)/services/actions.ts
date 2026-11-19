@@ -9,26 +9,26 @@ import { Refusal, actorOf, requirePermission } from "@/lib/session";
 
 const DAILY_LIMIT = 10;
 
-const back = (query: Record<string, string>): never => redirect(`/home?${new URLSearchParams(query)}#share`);
+const back = (query: Record<string, string>, hash = "request"): never => redirect(`/services?${new URLSearchParams(query)}#${hash}`);
 
-/** Connect or Share a Requirement, from the Services pane on Home. It lands in Queries and nowhere else. */
+/** A request from the Services hub. It lands in Queries and nowhere else. */
 export async function sendRequest(form: FormData) {
   let user;
   try {
-    user = await requirePermission("services", "Requests from Home are not available to you.");
+    user = await requirePermission("services", "Requests are not available to you.");
   } catch (error) {
     if (error instanceof Refusal) back({ error: error.message });
     throw error;
   }
   const slug = String(form.get("service") ?? "");
   const service = SOLUTIONS.find((item) => slugOf(item.title) === slug);
-  const connect = service ? slug : GENERAL;
+  const request = service ? slug : GENERAL;
   const message = String(form.get("message") ?? "").trim().slice(0, 5000);
   const organisation = String(form.get("organisation") ?? "").trim().slice(0, 160);
   const phone = String(form.get("phone") ?? "").trim().slice(0, 40);
-  if (!message) back({ connect, error: "Tell us what you need before sending." });
-  if (phone && !/^[+\d][\d\s()-]{5,}$/.test(phone)) back({ connect, error: "The phone number should be digits, with an optional + and spaces." });
-  if ((await sentToday(user!.email)) >= DAILY_LIMIT) back({ connect, error: `You have sent ${DAILY_LIMIT} requests today, the daily limit. Try again tomorrow.` });
+  if (!message) back({ request, error: "Tell us what you need before sending." });
+  if (phone && !/^[+\d][\d\s()-]{5,}$/.test(phone)) back({ request, error: "The phone number should be digits, with an optional + and spaces." });
+  if ((await sentToday(user!.email)) >= DAILY_LIMIT) back({ request, error: `You have sent ${DAILY_LIMIT} requests today, the daily limit. Try again tomorrow.` });
 
   const topic = service?.title ?? "Something else";
   const query = await addQuery({
@@ -45,5 +45,5 @@ export async function sendRequest(form: FormData) {
   });
   await record(actorOf(user!), "queries.sent", query.ref, { topic });
   revalidatePath("/queries");
-  back({ sent: query.ref });
+  back({ sent: query.ref }, "requests");
 }

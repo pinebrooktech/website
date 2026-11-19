@@ -97,6 +97,10 @@ const SCANS = {
   "scan-doon": scanReport("scan-doon", "www.doonretail.example", 55),
   "scan-other": scanReport("scan-other", "other.example", 90),
 };
+// An earlier scan of the same site: N-01 was a gap then, and the score lower.
+SCANS["scan-doon-old"] = structuredClone(SCANS["scan-doon"]);
+Object.assign(SCANS["scan-doon-old"].report, { scan_id: "scan-doon-old", scanned_at: "2026-10-01T06:00:00Z", overall_score: 40 });
+SCANS["scan-doon-old"].report.results[1].status = "GAP";
 const summary = (view) => ({
   scan_id: view.report.scan_id,
   url: view.report.url,
@@ -138,6 +142,15 @@ function dpdpApi(request, response, path) {
   if ((match = url.pathname.match(/^\/api\/scans\/([^/]+)\/evidence\/file$/))) {
     response.writeHead(200, { "content-type": "image/png", "x-evidence-verified": "match" });
     return response.end(Buffer.from("89504e470d0a1a0a", "hex"));
+  }
+  if (url.pathname === "/api/controls") return send(200, Object.values(SCANS["scan-doon"].controls));
+  if (url.pathname === "/api/law") {
+    return send(200, url.searchParams.getAll("ref").map((ref) => ({ ref, instrument: "act", number: "6", heading: null, text: `Text of ${ref}: consent must be free, specific, informed and unambiguous.` })));
+  }
+  if ((match = url.pathname.match(/^\/api\/scans\/([^/]+)\/pdf$/))) {
+    if (!SCANS[match[1]]) return send(404, { error: { code: "scan_not_found", message: "No such scan" } });
+    response.writeHead(200, { "content-type": "application/pdf", "content-disposition": `attachment; filename="report-${match[1]}.pdf"` });
+    return response.end("%PDF-1.4 stand-in");
   }
   if (url.pathname === "/api/jobs" && request.method === "POST") {
     let body = "";
@@ -619,32 +632,40 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   assert.match(await text(page.locator("main")), /You are signed in as a guest/);
   assert.doesNotMatch(await text(page.locator("main")), /Customer portal/);
   assert.match(await text(page.locator("nav")), /Guest/i);
-  // PineBrook's ten services sit on Home; the old Services page leads there, and the readiness areas are gone.
-  assert.equal(await page.locator("#services .svc-tile").count(), 10);
+  // Home previews the guest's work: four services, their requests and checks, and the way to the Services hub.
+  assert.equal(await page.locator("[aria-labelledby=services-preview] .svc-tile").count(), 4);
+  assert.match(await text(page.locator("[aria-labelledby=requests-preview]")), /None yet/);
+  assert.match(await text(page.locator("[aria-labelledby=dpdpa-preview]")), /Your readiness checks/);
   assert.doesNotMatch(await text(page.locator("main")), /DPDPA readiness, ten areas/);
-  assert.equal(await page.locator('nav a[href="/services"]').count(), 0);
-  await page.goto(`${base}/services`);
-  assert.equal(new URL(page.url()).pathname, "/home");
-  // Connect opens the form with the service chosen; the request lands in Queries and the guest sees its status.
-  await page.locator(".svc-tile", { hasText: "Manual Processes" }).getByRole("link", { name: /Connect/ }).click();
-  await page.waitForURL(/connect=manual-processes/);
-  assert.equal(await page.inputValue("#share select[name=service]"), "manual-processes");
+  // Old Home links with ?connect= land on the hub with the service chosen.
+  await page.goto(`${base}/home?connect=manual-processes`);
+  assert.equal(new URL(page.url()).pathname, "/services");
+  // The hub is in the menu and shows all ten services with how each is solved.
+  assert.equal(await page.locator('nav a[href="/services"][aria-current="page"]').count(), 1);
+  assert.equal(await page.locator("section[aria-label=Services] .svc-tile").count(), 10);
+  await page.locator(".svc-tile", { hasText: "Manual Processes" }).locator("summary").click();
+  assert.match(await text(page.locator(".svc-tile", { hasText: "Manual Processes" })), /secure local LLM processing pipelines/);
+  // Request opens the form with the service chosen; the request lands in Queries and the guest tracks it.
+  assert.equal(await page.inputValue("#request-form select[name=service]"), "manual-processes");
   await page.getByRole("button", { name: "Send Request" }).click();
-  assert.equal(await page.locator("#share textarea[name=message]").evaluate((element) => element.validity.valueMissing), true);
-  await page.fill("#share input[name=organisation]", "Doon Valley Retail");
-  await page.fill("#share input[name=phone]", "+91 98765 43210");
-  await page.fill("#share textarea[name=message]", "Our invoices are keyed in by hand from email.");
+  assert.equal(await page.locator("#request-form textarea[name=message]").evaluate((element) => element.validity.valueMissing), true);
+  await page.fill("#request-form input[name=organisation]", "Doon Valley Retail");
+  await page.fill("#request-form input[name=phone]", "+91 98765 43210");
+  await page.fill("#request-form textarea[name=message]", "Our invoices are keyed in by hand from email.");
   await page.getByRole("button", { name: "Send Request" }).click();
   await page.waitForURL(/sent=Q-0001/);
-  assert.match(await text(page.locator("#share p[role=status]")), /Sent\. Q-0001 is with the PineBrook team/);
-  assert.match(await text(page.locator('[aria-label="Your requests"]')), /Q-0001 Manual Processes .*New/);
+  assert.match(await text(page.locator("#requests p[role=status]")), /Sent\. Q-0001 is with the PineBrook team/);
+  assert.match(await text(page.locator('[data-request="Q-0001"]')), /Q-0001 Manual Processes .*New .*Received/);
   // Share a Requirement, for something that fits no service.
   await page.getByRole("link", { name: "Share a Requirement" }).click();
-  await page.waitForURL(/connect=something-else/);
-  assert.equal(await page.inputValue("#share select[name=service]"), "something-else");
-  await page.fill("#share textarea[name=message]", "A warehouse app for six sites.");
+  await page.waitForURL(/request=something-else/);
+  assert.equal(await page.inputValue("#request-form select[name=service]"), "something-else");
+  await page.fill("#request-form textarea[name=message]", "A warehouse app for six sites.");
   await page.getByRole("button", { name: "Send Request" }).click();
   await page.waitForURL(/sent=Q-0002/);
+  // Home now previews both requests.
+  await page.goto(`${base}/home`);
+  assert.match(await text(page.locator("[aria-labelledby=requests-preview]")), /Q-0002 Something else .*Q-0001 Manual Processes/);
   const { rows: sent } = await db.query("select source, topic, email, organisation, phone, message, data, submitted_role from queries order by id");
   assert.deepEqual(
     sent.map((entry) => [entry.source, entry.topic, entry.email, entry.submitted_role]),
@@ -674,24 +695,76 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.equal((await fetch(`${base}/api/queries`, { method: "POST", body: "{}" })).status, 401);
   assert.equal((await intake("[1]")).status, 400);
   assert.equal((await intake(JSON.stringify({ message: "No way to reach me" }))).status, 422);
+  // An enquiry past the website's 90-day promise goes when the next one arrives.
+  await db.query("insert into queries (id, source, topic, email, created_at) values (9999, 'website', 'Old enquiry', 'old@past.example', now() - interval '91 days')");
   const website = await intake(
     JSON.stringify({ form: "contact", name: "Meera Joshi", email: "Meera@Hillside.example", company: "Hillside Schools", subject: "DPDPA Compliance", message: "We run three schools.", students: 1200, consent: true }),
   );
   assert.equal(website.status, 201);
-  assert.deepEqual(await website.json(), { ok: true, ref: "Q-0003" });
+  const sentBody = await website.json();
+  assert.equal(sentBody.ref, "Q-0003");
+  assert.match(sentBody.track, /^[\w-]{20,}$/);
+  // The visitor follows their enquiry with the token; nobody else can, and the team never sees it.
+  const status = (ref, track, secret = INTAKE_SECRET) => fetch(`${base}/api/queries/status?${new URLSearchParams({ ref, track })}`, { headers: { authorization: `Bearer ${secret}` } });
+  assert.equal((await status("Q-0003", sentBody.track, "wrong-secret-wrong-secret-wrong")).status, 401);
+  assert.equal((await fetch(`${base}/api/queries/status?ref=Q-0003&track=${sentBody.track}`)).status, 401);
+  assert.equal((await status("Q-0003", "not-the-token-not-the-token")).status, 404);
+  assert.equal((await status("Q-0001", sentBody.track)).status, 404, "a token opened someone else's request");
+  const initial = await (await status("Q-0003", sentBody.track)).json();
+  assert.deepEqual(Object.keys(initial).sort(), ["label", "receivedAt", "ref", "repliedAt", "reply", "status"]);
+  assert.equal(initial.label, "New");
+  assert.equal((await db.query("select count(*)::int as n from queries where id = 9999")).rows[0].n, 0, "an expired enquiry was kept");
+  // What the website's own /api/inquire sends: its columns, the original fields and readiness results.
+  const booking = await intake(
+    JSON.stringify({
+      form: "readiness-booking",
+      name: "Kavya Rawat",
+      email: "kavya@clinic.example",
+      organisation: "Doon Clinic",
+      phone: "+91 98111 22233",
+      topic: "DPDPA readiness check",
+      firstname: "Kavya",
+      lastname: "Rawat",
+      page: "/dpdpa/readiness",
+      kind: "inquiry",
+      consent: "Given on the form, per pinebrooktechnologies.com/privacy",
+      readiness: { overallScore: "48%", areaScores: { Notice: "50% (Amber)", Consent: "25% (Red)" }, answers: { "Notice: The notice is offered in the languages your users use": "Partly" } },
+    }),
+  );
+  assert.equal(booking.status, 201);
+  const bookingBody = await booking.json();
   const posted = await intake(new URLSearchParams({ name: "Arjun", phone: "+91 90000 00000", interest: "Talent Constraints" }).toString(), INTAKE_SECRET, "application/x-www-form-urlencoded");
   assert.equal(posted.status, 201);
 
   const team = await signIn(ACCOUNTS.colleague);
-  assert.match(await text(team.locator("section", { hasText: "Needs attention" })), /4 new queries/);
+  assert.match(await text(team.locator("section", { hasText: "Needs attention" })), /5 new queries/);
   assert.equal(await team.locator('nav a[href="/queries"]').count(), 1);
   await team.goto(`${base}/queries`);
-  assert.match(await text(team.locator("h2#list")), /4 queries/);
+  assert.match(await text(team.locator("h2#list")), /5 queries/);
   const meera = team.locator('[data-query="Q-0003"]');
   assert.match(await text(meera), /DPDPA Compliance .*New .*Meera Joshi · meera@hillside\.example · Hillside Schools .*Website form/);
   await meera.locator("summary").click();
   // Every field the form sent, not just the ones with columns.
   for (const field of [/Students 1200/, /Consent true/, /Form contact/]) assert.match(await text(meera), field);
+  // The team answers the first website enquiry; the visitor's token now shows the reply and status.
+  await meera.locator("textarea[name=reply]").fill("Thanks Meera, we will call on Monday.");
+  await meera.locator("select[name=status]").selectOption("progress");
+  await meera.getByRole("button", { name: "Save" }).click();
+  assert.match(await text(team.locator("p[role=status]")), /Saved Q-0003/);
+  const answeredVisitor = await (await status("Q-0003", sentBody.track)).json();
+  assert.equal(answeredVisitor.label, "In progress");
+  assert.equal(answeredVisitor.reply, "Thanks Meera, we will call on Monday.");
+  assert.ok(answeredVisitor.repliedAt);
+  assert.equal((await db.query("select track from queries where id = 3")).rows[0].track, sentBody.track);
+  assert.doesNotMatch(await text(team.locator("main")), new RegExp(sentBody.track), "the token is on a team page");
+  // A readiness booking from the website is marked as a help request and linked to nothing inside Accounts.
+  await team.goto(`${base}/queries`);
+  assert.match(await text(team.locator('[data-query="Q-0004"]')), /Help requested/);
+  assert.equal(typeof bookingBody.track, "string");
+  // The readiness results the website sent with a booking, nested as sent.
+  const kavya = team.locator('[data-query="Q-0004"]');
+  await kavya.locator("summary").click();
+  assert.match(await text(kavya), /Readiness Overall score 48% .*Area scores Notice 50% \(Amber\) Consent 25% \(Red\)/);
   await team.goto(`${base}/queries?q=invoices`);
   const first = team.locator('[data-query="Q-0001"]');
   assert.equal(await team.locator("[data-query]").count(), 1);
@@ -699,7 +772,8 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.match(await text(first), /Signed in as ananya@doonretail\.example \(guest\)/);
   await first.locator("select[name=status]").selectOption("answered");
   await first.locator("input[name=owner]").fill(ACCOUNTS.colleague.email);
-  await first.locator("textarea[name=notes]").fill("Called them; proposal on Friday.");
+  await first.locator("textarea[name=reply]").fill("Called them; proposal on Friday.");
+  await first.locator("textarea[name=notes]").fill("Internal: budget is tight.");
   await first.getByRole("button", { name: "Save" }).click();
   assert.match(await text(team.locator("p[role=status]")), /Saved Q-0001/);
   assert.match(new URL(team.url()).search, /q=invoices/);
@@ -709,28 +783,29 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   await team.goto(`${base}/queries?view=answered`);
   assert.equal(await team.locator('[data-query="Q-0001"]').count(), 1);
   await team.goto(`${base}/queries`);
-  const arjun = team.locator('[data-query="Q-0004"]');
+  const arjun = team.locator('[data-query="Q-0005"]');
   await arjun.locator("summary").click();
   assert.equal(await arjun.getByRole("button", { name: "Delete" }).count(), 0);
-  await arjun.getByRole("button", { name: "Archive Q-0004" }).click();
-  assert.match(await text(team.locator("p[role=status]")), /Archived Q-0004/);
+  await arjun.getByRole("button", { name: "Archive Q-0005" }).click();
+  assert.match(await text(team.locator("p[role=status]")), /Archived Q-0005/);
   await team.context().close();
 
   // The requester sees the new status on Home.
   const guest = await signIn(ACCOUNTS.outsider);
-  assert.match(await text(guest.locator('[aria-label="Your requests"]')), /Q-0001 Manual Processes .*Answered/);
+  await guest.goto(`${base}/services`);
+  assert.match(await text(guest.locator('[data-request="Q-0001"]')), /Q-0001 Manual Processes .*Answered .*PineBrook replied on .* Called them; proposal on Friday\./);
   await guest.context().close();
 
   // Admins delete. Every step is in the audit log; no query went to the alert webhook or by email.
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}/queries?view=archived`);
-  const archived = admin.locator('[data-query="Q-0004"]');
+  const archived = admin.locator('[data-query="Q-0005"]');
   await archived.locator("summary").click();
   await archived.getByRole("button", { name: "Delete" }).click();
-  assert.match(await text(admin.locator("p[role=status]")), /Deleted Q-0004/);
+  assert.match(await text(admin.locator("p[role=status]")), /Deleted Q-0005/);
   await admin.context().close();
   const { rows } = await db.query("select action from audit_log where action like 'queries.%' order by id");
-  assert.deepEqual([...new Set(rows.map((row) => row.action))], ["queries.sent", "queries.received", "queries.updated", "queries.archived", "queries.deleted"]);
+  assert.deepEqual([...new Set(rows.map((row) => row.action))], ["queries.sent", "queries.received", "queries.expired", "queries.updated", "queries.archived", "queries.deleted"]);
   const outbound = JSON.stringify([hooks, mail]);
   for (const words of ["invoices are keyed", "warehouse app", "three schools", "Hillside"]) assert.ok(!outbound.includes(words), `"${words}" left the app`);
 });
@@ -963,17 +1038,37 @@ test("DPDPA: guests get a preview by area, clients their own scans in full, the 
   assert.match(await text(guest.locator('[data-area="notice"]')), /In place/);
   assert.equal(await guest.locator('[data-area="children"]').count(), 0);
   assert.doesNotMatch(preview, /No non-essential trackers|Google Analytics|Load analytics|Privacy notice is published/);
+  // One click sends the preview to the team, and the guest tracks it on the same screen.
+  assert.equal(await guest.locator("[aria-labelledby=help-check] [data-help]").count(), 0);
+  await guest.getByRole("button", { name: "Ask PineBrook to Help" }).click();
+  await guest.waitForURL(/saved=/);
+  assert.match(await text(guest.locator("[aria-labelledby=help-check] [data-help]")), /Q-\d+ New .*Received/);
+  assert.equal(await guest.getByRole("button", { name: "Ask PineBrook to Help" }).count(), 0, "the button stayed after the request");
+  await guest.getByRole("button", { name: "Ask for Client Access" }).click();
+  await guest.waitForURL(/saved=.*client\+access/);
+  assert.match(await text(guest.locator("[aria-labelledby=help-access] [data-help]")), /Q-\d+ New/);
+  // Home previews the check and both requests.
+  await guest.goto(`${base}/home`);
+  assert.match(await text(guest.locator("[aria-labelledby=dpdpa-preview]")), /other\.example .*Preview/);
+  assert.match(await text(guest.locator("[aria-labelledby=requests-preview]")), /Client access for the full DPDPA report .*Help with DPDPA readiness: other\.example/);
   await guest.goto(`${base}/dpdpa/scans/scan-other`);
   assert.match(await text(guest.locator("main")), /Your role does not include this screen/);
   await guest.goto(`${base}/dpdpa/new`);
   await guest.waitForURL(/\/dpdpa$/);
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/report`)).status(), 403);
+  assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/pdf`)).status(), 403);
+  await guest.goto(`${base}/dpdpa/law`);
+  assert.match(await text(guest.locator("main")), /Your role does not include this screen/);
   await guest.context().close();
 
   // The whole readiness form reaches Queries, each answer with its question.
-  const { rows: forms } = await db.query("select topic, email, organisation, data from queries where source = 'readiness'");
+  const { rows: forms } = await db.query("select topic, email, organisation, data, link, requested_at from queries where source = 'readiness' and link like 'check:%'");
   assert.equal(forms.length, 1);
-  assert.equal(forms[0].topic, "DPDPA readiness: other.example");
+  assert.equal(forms[0].topic, "Help with DPDPA readiness: other.example");
+  assert.equal(forms[0].link, "check:job-1");
+  assert.ok(forms[0].requested_at, "the one-click request was not marked");
+  assert.match(forms[0].data.preview, /2 of 9 areas need work/);
+  assert.equal(forms[0].data.areas.Consent, "Needs work");
   assert.equal(forms[0].email, ACCOUNTS.visitor.email);
   assert.equal(forms[0].organisation, "Elsewhere Ltd");
   assert.equal(forms[0].data.sector, "Retail / E-commerce");
@@ -984,7 +1079,7 @@ test("DPDPA: guests get a preview by area, clients their own scans in full, the 
   const team = await signIn(ACCOUNTS.colleague);
   await team.goto(`${base}/dpdpa`);
   assert.match(await text(team.locator('tr[data-run="job-1"]')), /other\.example .*visitor@elsewhere\.example Guest .*Preview only/);
-  assert.equal(await team.locator("a[data-scan]").count(), 2);
+  assert.equal(await team.locator("a[data-scan]").count(), 3);
   await team.getByRole("link", { name: "New Scan" }).click();
   await team.fill("input[name=url]", "www.doonretail.example");
   await team.locator("select[name=organisation]").selectOption({ label: "Doon Valley Retail" });
@@ -1000,7 +1095,7 @@ test("DPDPA: guests get a preview by area, clients their own scans in full, the 
   assert.match(full, /55 \/ 100/);
   assert.match(full, /Fix first .*No non-essential trackers before consent/);
   assert.match(full, /Trackers seen in each visit/);
-  await team.locator('details[data-control="C-01"] summary').click();
+  await team.locator('details[data-control="C-01"] > summary').click();
   assert.match(await text(team.locator('details[data-control="C-01"]')), /Load analytics only after the visitor accepts/);
   assert.equal(await team.getByRole("button", { name: "Print or Save PDF" }).count(), 1);
   const json = await team.request.get(`${base}/api/dpdpa/scans/scan-doon/report`);
@@ -1009,7 +1104,53 @@ test("DPDPA: guests get a preview by area, clients their own scans in full, the 
   assert.equal((await json.json()).report.overall_score, 55);
   await team.goto(`${base}/dpdpa?${new URLSearchParams({ result: "preview" })}`);
   assert.deepEqual(await team.locator("tr[data-run]").evaluateAll((rows) => rows.map((row) => row.dataset.run)), ["job-1"]);
+
+  // The scan against the previous one of the same site, the controls filtered, the law behind each, and the PDF.
+  await team.goto(`${base}/dpdpa/scans/scan-doon`);
+  assert.match(await text(team.locator("[data-compare-score]")), /Score 40 → 55 \(\+15\)\. 1 control changed/);
+  assert.match(await text(team.locator('[data-changed="N-01"]')), /Privacy notice is published .*Action required .*Met/);
+  await team.goto(`${base}/dpdpa/scans/scan-doon?status=GAP`);
+  assert.match(await text(team.locator("[data-showing]")), /Showing 1 of 2 controls/);
+  assert.equal(await team.locator('details[data-control="C-01"]').count(), 1);
+  assert.equal(await team.locator('details[data-control="N-01"]').count(), 0);
+  await team.goto(`${base}/dpdpa/scans/scan-doon`);
+  await team.locator('details[data-control="C-01"] > summary').click();
+  const c01 = team.locator('details[data-control="C-01"]');
+  assert.equal(await c01.locator('img[alt^="Screenshot"]').count(), 1, "evidence screenshots are not shown inline");
+  await c01.locator(".dp-law summary").first().click();
+  assert.match(await text(c01), /WHAT THE LAW SAYS DPDP Act s\.6\(1\) Text of DPDP Act s\.6\(1\): consent must be free/);
+  const pdf = await team.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf`);
+  assert.equal(pdf.status(), 200);
+  assert.equal(pdf.headers()["content-type"], "application/pdf");
+  assert.match(pdf.headers()["content-disposition"], /report-scan-doon\.pdf/);
+  assert.match((await pdf.body()).toString(), /^%PDF/);
+  assert.equal((await team.request.get(`${base}/api/dpdpa/scans/nothing/pdf`)).status(), 404);
+  await team.goto(`${base}/dpdpa/law`);
+  assert.match(await text(team.locator('[data-control="C-01"]')), /No non-essential trackers before consent/);
+  await team.locator('[data-control="C-01"] .dp-law summary').first().click();
+  assert.match(await text(team.locator('[data-control="C-01"]')), /Text of DPDP Act s\.6\(1\)/);
+
+  // The guest's one-click request is in Queries, tagged and linked to the check; the reply goes back to the guest.
+  await team.goto(`${base}/queries?q=other.example`);
+  const asked = team.locator("[data-query]", { hasText: "Help with DPDPA readiness: other.example" });
+  assert.match(await text(asked), /Help requested .*New .*Open the check/);
+  await asked.locator("summary").click();
+  assert.match(await text(asked), /Preview 2 of 9 areas need work .*Consent Needs work/);
+  await asked.locator("textarea[name=reply]").fill("We will call you tomorrow about Consent.");
+  await asked.locator("select[name=status]").selectOption("progress");
+  await asked.getByRole("button", { name: "Save" }).click();
+  assert.match(await text(team.locator("p[role=status]")), /Saved Q-\d+/);
+  await team.goto(`${base}/home`);
+  assert.match(await text(team.locator("[aria-labelledby=open-queries]")), /Help with DPDPA readiness: other\.example .*Help requested/);
+  assert.match(await text(team.locator("[aria-labelledby=recent-scans]")), /other\.example/);
   await team.context().close();
+
+  const answered = await signIn(ACCOUNTS.visitor);
+  await answered.goto(`${base}/dpdpa?check=job-1`);
+  assert.match(await text(answered.locator("[aria-labelledby=help-check] [data-help]")), /In progress .*PineBrook replied on .* We will call you tomorrow about Consent\./);
+  await answered.goto(`${base}/services`);
+  assert.match(await text(answered.locator("#requests")), /Help with DPDPA readiness: other\.example .*In progress .*Open the check/);
+  await answered.context().close();
 
   // A client scans from their own organisation, and sees its history only: the team's scan for it and their own.
   const client = await signIn(ACCOUNTS.outsider);
@@ -1028,9 +1169,18 @@ test("DPDPA: guests get a preview by area, clients their own scans in full, the 
   assert.match(await text(client.locator('[data-run="job-3"]')), /shop\.doonretail\.example .*ananya@doonretail\.example .*Running/);
   // The full report of their organisation's scan, with its details and downloads.
   await client.goto(`${base}/dpdpa/scans/scan-doon`);
-  await client.locator('details[data-control="C-01"] summary').click();
+  await client.locator('details[data-control="C-01"] > summary').click();
   assert.match(await text(client.locator('details[data-control="C-01"]')), /Load analytics only after the visitor accepts/);
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/report`)).status(), 200);
+  assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf`)).status(), 200);
+  // The client's own organisation has no earlier scan on file, so no comparison; a one-click request is tracked on the report.
+  assert.equal(await client.locator("[data-compare-score]").count(), 0);
+  await client.getByRole("button", { name: "Ask PineBrook to Help" }).click();
+  await client.waitForURL(/saved=/);
+  assert.match(await text(client.locator("[aria-labelledby=help-scan] [data-help]")), /Q-\d+ New .*Received/);
+  await client.goto(`${base}/dpdpa/law`);
+  assert.match(await text(client.locator('[data-control="N-01"]')), /Privacy notice is published/);
+  await client.goto(`${base}/dpdpa/scans/scan-doon`);
   const shot = await client.request.get(`${base}/api/dpdpa/scans/scan-doon/evidence?path=S1/screenshot.png`);
   assert.equal(shot.status(), 200);
   assert.equal(shot.headers()["content-type"], "image/png");
@@ -1038,19 +1188,34 @@ test("DPDPA: guests get a preview by area, clients their own scans in full, the 
   await client.goto(`${base}/dpdpa/scans/scan-other`);
   assert.match(await text(client.locator("main")), /There is no report with that id/);
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-other/report`)).status(), 403);
+  assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-other/pdf`)).status(), 403);
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-other/evidence?path=S1/screenshot.png`)).status(), 403);
   await client.goto(`${base}/dpdpa/jobs/job-1`);
   assert.match(await text(client.locator("main")), /That scan is not known/);
   await client.context().close();
 
+  // The team sees who asked for help on the report, and the request in Queries has the gaps attached.
+  const reviewer = await signIn(ACCOUNTS.colleague);
+  await reviewer.goto(`${base}/dpdpa/scans/scan-doon`);
+  assert.match(await text(reviewer.locator("[aria-labelledby=help-scan]")), /Help requested by Ananya .*Answer it in Queries/);
+  await reviewer.context().close();
+  const { rows: reportHelp } = await db.query("select source, topic, data, requested_at from queries where link = 'scan:scan-doon'");
+  assert.equal(reportHelp.length, 1);
+  assert.equal(reportHelp[0].source, "report");
+  assert.ok(reportHelp[0].requested_at);
+  assert.deepEqual(reportHelp[0].data.actionRequired, ["No non-essential trackers before consent (C-01)"]);
+  assert.equal(reportHelp[0].data.score, 55);
+
   // Every call carried a valid token naming the person.
   for (const account of [ACCOUNTS.visitor, ACCOUNTS.colleague, ACCOUNTS.outsider]) {
     assert.ok(dpdpCalls.some((call) => call.sub === account.email), `no scanner call for ${account.email}`);
   }
-  const { rows } = await db.query("select action, actor_role from audit_log where action like 'dpdpa.%' or (action = 'access.denied' and target like '%dpdpa%')");
+  const { rows } = await db.query("select action, actor_role from audit_log where action like 'dpdpa.%' or action like 'queries.help%' or (action = 'access.denied' and target like '%dpdpa%')");
   const seen = rows.map((row) => `${row.action}:${row.actor_role}`);
   for (const entry of [
     "dpdpa.check_started:guest",
+    "queries.help_requested:guest",
+    "queries.help_requested:client",
     "dpdpa.scan_started:employee",
     "dpdpa.scan_started:client",
     "dpdpa.report_downloaded:employee",
@@ -1191,10 +1356,34 @@ test("the audit log records who did what, for admins only", async () => {
   await admin.context().close();
 });
 
+test("an open tab on an older build is told to refresh", async () => {
+  const page = await signIn(ACCOUNTS.staff);
+  // The app reports the build it is serving, without a session, and the tab that loaded it is current.
+  const version = await fetch(`${base}/api/version`);
+  assert.equal(version.status, 200);
+  assert.equal(version.headers.get("cache-control"), "no-store");
+  assert.equal(typeof (await version.json()).build, "string");
+  await page.goto(`${base}/home`);
+  await page.waitForLoadState("networkidle");
+  assert.equal(await page.locator("[data-update-toast]").count(), 0, "a current tab was told to refresh");
+  // A deploy changes the build; the tab notices when it comes back into view, and Refresh reloads it.
+  await page.route("**/api/version", (route) => route.fulfill({ json: { build: "a-newer-build" } }));
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  const toast = page.locator("[data-update-toast]");
+  await toast.waitFor();
+  assert.equal(await text(toast.locator("span")), "Refresh for latest update");
+  await toast.getByRole("button", { name: "Dismiss" }).click();
+  assert.equal(await toast.count(), 0);
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  assert.equal(await toast.count(), 0, "a dismissed toast came back");
+  await page.unroute("**/api/version");
+  await page.context().close();
+});
+
 test("pages fit a phone screen", async () => {
   const page = await signIn(ACCOUNTS.staff);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/home", "/workflow", "/workflow/archived", "/uptime", "/organisations", "/members", "/audit", "/account", "/status", "/data", "/dpdpa", "/dpdpa/new", "/dpdpa/scans/scan-doon", "/queries", "/settings"]) {
+  for (const path of ["/home", "/workflow", "/workflow/archived", "/uptime", "/organisations", "/members", "/audit", "/account", "/status", "/data", "/dpdpa", "/dpdpa/new", "/dpdpa/scans/scan-doon", "/dpdpa/law", "/queries", "/services", "/settings"]) {
     await page.goto(`${base}${path}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways`);
   }
