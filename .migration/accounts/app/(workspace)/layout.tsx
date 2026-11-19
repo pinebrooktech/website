@@ -2,6 +2,7 @@ import { signOut } from "@/auth";
 import { Button } from "@/components/Button";
 import { Page } from "@/components/Page";
 import { Sidebar } from "@/components/Sidebar";
+import { UpdateToast } from "@/components/UpdateToast";
 import { initials, isRoleSwitcher, isSuperadmin } from "@/lib/access";
 import { configured } from "@/lib/db";
 import { currentUser } from "@/lib/session";
@@ -39,6 +40,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
   }
   return (
     <div className="shell">
+      <UpdateToast />
       <div data-theme="dark" className="shell__side">
         <Sidebar
           name={user.name}

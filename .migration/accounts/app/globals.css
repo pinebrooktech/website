@@ -266,3 +266,7 @@ textarea.input { padding: 8px 12px; resize: vertical; }
 .link-action { display: inline-flex; align-items: center; min-height: 44px; font: var(--text-button); }
 .inline-form a { display: inline-flex; align-items: center; min-height: 44px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+.update-toast { position: fixed; z-index: 50; top: 12px; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; background: var(--surface-contrast); color: var(--white); border: 1px solid var(--primary); border-radius: var(--radius-full); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); font: 500 14px/20px var(--font-sans); }
+.update-toast__go { min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--radius-full); background: var(--primary); color: var(--white); font: 600 14px/20px var(--font-sans); cursor: pointer; }
+.update-toast__close { width: 36px; height: 36px; border: 0; border-radius: var(--radius-full); background: transparent; color: var(--white); font: 400 20px/20px var(--font-sans); cursor: pointer; }
