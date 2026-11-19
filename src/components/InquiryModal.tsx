@@ -72,7 +72,7 @@ function FormField({ label, type, name, value, error, onChange, onBlur, onKeyDow
 }
 
 export function InquiryModal() {
-  const { isOpen, closeModal, hasSubmitted, setSubmitted, showToast, topic } = useInquiryModal();
+  const { isOpen, closeModal, hasSubmitted, setSubmitted, showToast, topic, details } = useInquiryModal();
   const [formData, setFormData] = useState({ firstName: "", lastName: "", company: "", location: "", email: "", phone: "" });
   const [errors, setErrors] = useState({ firstName: "", lastName: "", company: "", location: "", email: "", phone: "", global: "" });
   const [touched, setTouched] = useState({ firstName: false, lastName: false, company: false, location: false, email: false, phone: false });
@@ -279,6 +279,10 @@ export function InquiryModal() {
         phoneExtension: selectedCountry.dialCode,
         phoneNumber: formData.phone.trim(),
         topic,
+        form: details ? "readiness-booking" : "inquiry",
+        page: window.location.pathname,
+        consent: true,
+        ...(details ? { details } : {}),
       };
 
       const response = await fetch("/api/inquire", {
@@ -552,6 +556,9 @@ export function InquiryModal() {
                   />
 
                   <div className="mb-5">
+                    {details ? (
+                      <p className="mb-3 text-xs leading-relaxed text-white/80">Your readiness answers and scores are sent with this request, so we can prepare for the call.</p>
+                    ) : null}
                     <ConsentNotice id="inq-consent" checked={consent} onChange={(v) => { setConsent(v); if (v) setConsentError(false); }} error={consentError} />
                   </div>
 
