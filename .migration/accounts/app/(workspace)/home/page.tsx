@@ -1,8 +1,9 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { ClientHome, GuestHome } from "./Outside";
+import { ClientHome, GuestHome, type HomeSearch } from "./Outside";
 import { COLUMN_DOT, Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
 import { listUsers } from "@/lib/iam";
+import { countQueries } from "@/lib/queries";
 import { allows, currentUser } from "@/lib/session";
 import { readSnapshot } from "@/lib/uptime/engine";
 import { inSentence, incidentTitle, startedLabel, stateOf } from "@/lib/uptime/view";
@@ -52,8 +53,9 @@ function Stat({ href, title, value, note }: { href: string; title: string; value
   );
 }
 
-export default async function HomePage() {
+export default async function HomePage({ searchParams }: { searchParams: Promise<HomeSearch> }) {
   const user = (await currentUser())!;
+  const search = await searchParams;
   const name = user.name || user.email.split("@")[0];
   const email = user.email;
   const staff = allows(user, "workflow");
@@ -103,14 +105,17 @@ export default async function HomePage() {
     </main>
   );
 
-  if (user.role === "guest") return shell(<GuestHome name={first} services={allows(user, "services")} readiness={allows(user, "dpdpa")} />);
-  if (user.role === "client") return shell(<ClientHome user={user} status={allows(user, "status")} scanner={allows(user, "dpdpa.scan")} />);
+  if (user.role === "guest") return shell(<GuestHome user={user} search={search} services={allows(user, "services")} readiness={allows(user, "dpdpa")} />);
+  if (user.role === "client")
+    return shell(<ClientHome user={user} search={search} status={allows(user, "status")} scanner={allows(user, "dpdpa.scan")} services={allows(user, "services")} />);
 
-  const [uptime, board, activity, people] = await Promise.all([
+  const queriesOn = allows(user, "queries");
+  const [uptime, board, activity, people, queries] = await Promise.all([
     uptimeOn ? readSnapshot() : Promise.resolve({ monitors: [], incidents: [] }),
     staff ? listCards() : Promise.resolve(null),
     staff ? recentCards() : Promise.resolve([]),
     admin ? listUsers() : Promise.resolve([]),
+    queriesOn ? countQueries() : Promise.resolve(null),
   ]);
   const waiting = people.filter((person) => person.role === "guest" && !person.suspended);
 
@@ -126,6 +131,17 @@ export default async function HomePage() {
   const doneCount = cards.filter((entry) => entry.col === "done").length;
 
   const attention = [
+    ...(queries?.fresh
+      ? [
+          {
+            key: "queries",
+            title: `${queries.fresh} new ${queries.fresh === 1 ? "query" : "queries"}`,
+            note: `${queries.open} open in all`,
+            href: "/queries",
+            action: "Open Queries",
+          },
+        ]
+      : []),
     ...(waiting.length
       ? [
           {

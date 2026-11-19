@@ -17,6 +17,7 @@ import { chromium } from "playwright";
 const DATABASE_URL = process.env.E2E_DATABASE_URL;
 const CRON_SECRET = randomBytes(12).toString("hex");
 const DPDP_SECRET = randomBytes(32).toString("hex");
+const INTAKE_SECRET = randomBytes(24).toString("hex");
 
 const ACCOUNTS = {
   // Admin through ADMIN_EMAILS. The colleague is staff an admin adds as an employee.
@@ -248,7 +249,7 @@ before(async () => {
 
   db = new pg.Pool({ connectionString: DATABASE_URL });
   await db.query(
-    "drop table if exists dpdpa_runs, app_modules, uptime_events, uptime_incidents, uptime_checks, uptime_days, uptime_monitors, workflow_cards, signin_codes, audit_log, iam_users, organisations cascade",
+    "drop table if exists queries, dpdpa_runs, app_modules, uptime_events, uptime_incidents, uptime_checks, uptime_days, uptime_monitors, workflow_cards, signin_codes, audit_log, iam_users, organisations cascade",
   );
 
   target = await startTarget();
@@ -262,6 +263,7 @@ before(async () => {
     ACCESS_BLOCKED_EMAILS: ACCOUNTS.blocked.email,
     ROLE_SWITCH_EMAILS: ACCOUNTS.switcher.email,
     CRON_SECRET,
+    QUERIES_INTAKE_SECRET: INTAKE_SECRET,
     ALERT_WEBHOOK_URL: `${target.url}/hook`,
     RESEND_API_KEY: "e2e-resend-key",
     RESEND_API_URL: `${target.url}/mail`,
@@ -617,16 +619,44 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   assert.match(await text(page.locator("main")), /You are signed in as a guest/);
   assert.doesNotMatch(await text(page.locator("main")), /Customer portal/);
   assert.match(await text(page.locator("nav")), /Guest/i);
-  // PineBrook's services, both grids, on Home and on /services.
-  for (const path of ["/home", "/services"]) {
-    await page.goto(`${base}${path}`);
-    assert.equal(await page.locator("section:has(#solutions) .svc-card").count(), 10, `${path} solution cards`);
-    assert.equal(await page.locator("section:has(#readiness) .svc-card").count(), 10, `${path} readiness areas`);
-  }
-  await page.locator("section:has(#solutions) .svc-card", { hasText: "Manual Processes" }).locator("summary").click();
-  assert.match(await text(page.locator("section:has(#solutions) .svc-card[open]")), /secure local LLM processing pipelines/);
+  // PineBrook's ten services sit on Home; the old Services page leads there, and the readiness areas are gone.
+  assert.equal(await page.locator("#services .svc-tile").count(), 10);
+  assert.doesNotMatch(await text(page.locator("main")), /DPDPA readiness, ten areas/);
+  assert.equal(await page.locator('nav a[href="/services"]').count(), 0);
+  await page.goto(`${base}/services`);
+  assert.equal(new URL(page.url()).pathname, "/home");
+  // Connect opens the form with the service chosen; the request lands in Queries and the guest sees its status.
+  await page.locator(".svc-tile", { hasText: "Manual Processes" }).getByRole("link", { name: /Connect/ }).click();
+  await page.waitForURL(/connect=manual-processes/);
+  assert.equal(await page.inputValue("#share select[name=service]"), "manual-processes");
+  await page.getByRole("button", { name: "Send Request" }).click();
+  assert.equal(await page.locator("#share textarea[name=message]").evaluate((element) => element.validity.valueMissing), true);
+  await page.fill("#share input[name=organisation]", "Doon Valley Retail");
+  await page.fill("#share input[name=phone]", "+91 98765 43210");
+  await page.fill("#share textarea[name=message]", "Our invoices are keyed in by hand from email.");
+  await page.getByRole("button", { name: "Send Request" }).click();
+  await page.waitForURL(/sent=Q-0001/);
+  assert.match(await text(page.locator("#share p[role=status]")), /Sent\. Q-0001 is with the PineBrook team/);
+  assert.match(await text(page.locator('[aria-label="Your requests"]')), /Q-0001 Manual Processes .*New/);
+  // Share a Requirement, for something that fits no service.
+  await page.getByRole("link", { name: "Share a Requirement" }).click();
+  await page.waitForURL(/connect=something-else/);
+  assert.equal(await page.inputValue("#share select[name=service]"), "something-else");
+  await page.fill("#share textarea[name=message]", "A warehouse app for six sites.");
+  await page.getByRole("button", { name: "Send Request" }).click();
+  await page.waitForURL(/sent=Q-0002/);
+  const { rows: sent } = await db.query("select source, topic, email, organisation, phone, message, data, submitted_role from queries order by id");
+  assert.deepEqual(
+    sent.map((entry) => [entry.source, entry.topic, entry.email, entry.submitted_role]),
+    [
+      ["services", "Manual Processes", ACCOUNTS.outsider.email, "guest"],
+      ["services", "Something else", ACCOUNTS.outsider.email, "guest"],
+    ],
+  );
+  assert.equal(sent[0].phone, "+91 98765 43210");
+  assert.equal(sent[0].data.message, "Our invoices are keyed in by hand from email.");
   assert.equal(await page.locator('nav a[href="/dpdpa"]').count(), 1, "guest misses the readiness check");
-  for (const path of ["/workflow", "/workflow/archived", "/uptime", "/organisations", "/status", "/members", "/audit", "/settings"]) {
+  for (const path of ["/workflow", "/workflow/archived", "/uptime", "/organisations", "/queries", "/status", "/members", "/audit", "/settings"]) {
     assert.equal(await page.locator(`nav a[href="${path}"]`).count(), 0, `guest sees ${path} in the menu`);
     await page.goto(`${base}${path}`);
     assert.match(await text(page.locator("main")), /Your role does not include this screen/, `guest reached ${path}`);
@@ -634,6 +664,75 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   const { rows } = await db.query("select role from iam_users where email = $1", [ACCOUNTS.outsider.email]);
   assert.equal(rows[0].role, "guest");
   await page.context().close();
+});
+
+test("queries: the team works on requests, the website sends its forms, nothing leaves", async () => {
+  // The website's server sends its forms with the intake secret; nobody else can.
+  const intake = (body, secret = INTAKE_SECRET, type = "application/json") =>
+    fetch(`${base}/api/queries`, { method: "POST", headers: { authorization: `Bearer ${secret}`, "content-type": type }, body });
+  assert.equal((await intake("{}", "wrong-secret-wrong-secret-wrong")).status, 401);
+  assert.equal((await fetch(`${base}/api/queries`, { method: "POST", body: "{}" })).status, 401);
+  assert.equal((await intake("[1]")).status, 400);
+  assert.equal((await intake(JSON.stringify({ message: "No way to reach me" }))).status, 422);
+  const website = await intake(
+    JSON.stringify({ form: "contact", name: "Meera Joshi", email: "Meera@Hillside.example", company: "Hillside Schools", subject: "DPDPA Compliance", message: "We run three schools.", students: 1200, consent: true }),
+  );
+  assert.equal(website.status, 201);
+  assert.deepEqual(await website.json(), { ok: true, ref: "Q-0003" });
+  const posted = await intake(new URLSearchParams({ name: "Arjun", phone: "+91 90000 00000", interest: "Talent Constraints" }).toString(), INTAKE_SECRET, "application/x-www-form-urlencoded");
+  assert.equal(posted.status, 201);
+
+  const team = await signIn(ACCOUNTS.colleague);
+  assert.match(await text(team.locator("section", { hasText: "Needs attention" })), /4 new queries/);
+  assert.equal(await team.locator('nav a[href="/queries"]').count(), 1);
+  await team.goto(`${base}/queries`);
+  assert.match(await text(team.locator("h2#list")), /4 queries/);
+  const meera = team.locator('[data-query="Q-0003"]');
+  assert.match(await text(meera), /DPDPA Compliance .*New .*Meera Joshi · meera@hillside\.example · Hillside Schools .*Website form/);
+  await meera.locator("summary").click();
+  // Every field the form sent, not just the ones with columns.
+  for (const field of [/Students 1200/, /Consent true/, /Form contact/]) assert.match(await text(meera), field);
+  await team.goto(`${base}/queries?q=invoices`);
+  const first = team.locator('[data-query="Q-0001"]');
+  assert.equal(await team.locator("[data-query]").count(), 1);
+  await first.locator("summary").click();
+  assert.match(await text(first), /Signed in as ananya@doonretail\.example \(guest\)/);
+  await first.locator("select[name=status]").selectOption("answered");
+  await first.locator("input[name=owner]").fill(ACCOUNTS.colleague.email);
+  await first.locator("textarea[name=notes]").fill("Called them; proposal on Friday.");
+  await first.getByRole("button", { name: "Save" }).click();
+  assert.match(await text(team.locator("p[role=status]")), /Saved Q-0001/);
+  assert.match(new URL(team.url()).search, /q=invoices/);
+  // Answered leaves Open; the employee archives one but cannot delete.
+  await team.goto(`${base}/queries`);
+  assert.equal(await team.locator('[data-query="Q-0001"]').count(), 0);
+  await team.goto(`${base}/queries?view=answered`);
+  assert.equal(await team.locator('[data-query="Q-0001"]').count(), 1);
+  await team.goto(`${base}/queries`);
+  const arjun = team.locator('[data-query="Q-0004"]');
+  await arjun.locator("summary").click();
+  assert.equal(await arjun.getByRole("button", { name: "Delete" }).count(), 0);
+  await arjun.getByRole("button", { name: "Archive Q-0004" }).click();
+  assert.match(await text(team.locator("p[role=status]")), /Archived Q-0004/);
+  await team.context().close();
+
+  // The requester sees the new status on Home.
+  const guest = await signIn(ACCOUNTS.outsider);
+  assert.match(await text(guest.locator('[aria-label="Your requests"]')), /Q-0001 Manual Processes .*Answered/);
+  await guest.context().close();
+
+  // Admins delete. Every step is in the audit log; no query went to the alert webhook or by email.
+  const admin = await signIn(ACCOUNTS.staff);
+  await admin.goto(`${base}/queries?view=archived`);
+  const archived = admin.locator('[data-query="Q-0004"]');
+  await archived.locator("summary").click();
+  await archived.getByRole("button", { name: "Delete" }).click();
+  assert.match(await text(admin.locator("p[role=status]")), /Deleted Q-0004/);
+  await admin.context().close();
+  const { rows } = await db.query("select action from audit_log where action like 'queries.%' order by id");
+  assert.deepEqual([...new Set(rows.map((row) => row.action))], ["queries.sent", "queries.received", "queries.updated", "queries.archived", "queries.deleted"]);
+  const outbound = JSON.stringify([hooks, mail]);
+  for (const words of ["invoices are keyed", "warehouse app", "three schools", "Hillside"]) assert.ok(!outbound.includes(words), `"${words}" left the app`);
 });
 
 test("an admin adds organisations, and people from their domains become clients", async () => {
@@ -871,6 +970,16 @@ test("DPDPA: guests get a preview by area, clients their own scans in full, the 
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/report`)).status(), 403);
   await guest.context().close();
 
+  // The whole readiness form reaches Queries, each answer with its question.
+  const { rows: forms } = await db.query("select topic, email, organisation, data from queries where source = 'readiness'");
+  assert.equal(forms.length, 1);
+  assert.equal(forms[0].topic, "DPDPA readiness: other.example");
+  assert.equal(forms[0].email, ACCOUNTS.visitor.email);
+  assert.equal(forms[0].organisation, "Elsewhere Ltd");
+  assert.equal(forms[0].data.sector, "Retail / E-commerce");
+  assert.equal(Object.keys(forms[0].data.answers).length, 19);
+  assert.equal(forms[0].data.answers["Governance: Management gets regular privacy reports and staff are trained"], "No");
+
   // The team sees every scan, the guest's preview included, scans for any organisation, and reads full reports.
   const team = await signIn(ACCOUNTS.colleague);
   await team.goto(`${base}/dpdpa`);
@@ -1085,7 +1194,7 @@ test("the audit log records who did what, for admins only", async () => {
 test("pages fit a phone screen", async () => {
   const page = await signIn(ACCOUNTS.staff);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/home", "/workflow", "/workflow/archived", "/uptime", "/organisations", "/members", "/audit", "/account", "/status", "/data", "/dpdpa", "/dpdpa/new", "/dpdpa/scans/scan-doon", "/services", "/settings"]) {
+  for (const path of ["/home", "/workflow", "/workflow/archived", "/uptime", "/organisations", "/members", "/audit", "/account", "/status", "/data", "/dpdpa", "/dpdpa/new", "/dpdpa/scans/scan-doon", "/queries", "/settings"]) {
     await page.goto(`${base}${path}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways`);
   }

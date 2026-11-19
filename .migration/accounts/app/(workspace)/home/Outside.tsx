@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Services } from "@/components/Services";
 import { Status, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
 import { getOrganisation, listOrganisationUsers } from "@/lib/iam";
+import { listMine } from "@/lib/queries";
 import type { Viewer } from "@/lib/session";
 import { readSnapshot } from "@/lib/uptime/engine";
 import { incidentTitle, stateOf } from "@/lib/uptime/view";
@@ -15,9 +16,9 @@ async function PublicServices() {
   const ids = new Set(shown.map(({ config }) => config.id));
   const open = incidents.filter((incident) => incident.resolvedAt === null && ids.has(incident.monitorId));
   return (
-    <section style={{ ...(open.length ? cardSelected : card), flex: "1 1 320px", minWidth: 0 }} aria-labelledby="services">
+    <section style={{ ...(open.length ? cardSelected : card), flex: "1 1 320px", minWidth: 0 }} aria-labelledby="service-status">
       <div style={cardHead}>
-        <h2 id="services" style={h2}>
+        <h2 id="service-status" style={h2}>
           Services
         </h2>
         <Link href="/status" className="link-action">
@@ -74,7 +75,16 @@ function Readiness({ guest }: { guest: boolean }) {
   );
 }
 
-export function GuestHome({ name, services, readiness }: { name: string; services: boolean; readiness: boolean }) {
+/** What Home's address carries: the service whose Connect was clicked, and a request's result. */
+export type HomeSearch = { connect?: string; sent?: string; error?: string };
+
+async function ServicesFor({ user, search }: { user: Viewer; search: HomeSearch }) {
+  const mine = await listMine(user.email);
+  return <Services connect={search.connect} sent={search.sent} error={search.error} organisation={user.organisationName ?? ""} mine={mine} />;
+}
+
+export function GuestHome({ user, search, services, readiness }: { user: Viewer; search: HomeSearch; services: boolean; readiness: boolean }) {
+  const name = (user.name || user.email.split("@")[0]).split(/\s+/)[0];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 32 }}>
       <section style={cardSelected} aria-labelledby="welcome">
@@ -82,17 +92,17 @@ export function GuestHome({ name, services, readiness }: { name: string; service
           Welcome, {name}. You are signed in as a guest.
         </h2>
         <p style={{ margin: 0, ...muted }}>
-          An admin decides what each account can see. Until then, here is what PineBrook does. If you work with PineBrook, email
-          it@pinebrooktechnologies.com from this address and ask for access.
+          An admin decides what each account can see. Until then, here is what PineBrook does: connect with us on any of it below. If
+          you already work with PineBrook, email it@pinebrooktechnologies.com from this address and ask for access.
         </p>
       </section>
+      {services ? <ServicesFor user={user} search={search} /> : null}
       {readiness ? <Readiness guest /> : null}
-      {services ? <Services /> : null}
     </div>
   );
 }
 
-export async function ClientHome({ user, status, scanner }: { user: Viewer; status: boolean; scanner: boolean }) {
+export async function ClientHome({ user, search, status, scanner, services }: { user: Viewer; search: HomeSearch; status: boolean; scanner: boolean; services: boolean }) {
   const [organisation, people] = user.organisationId
     ? await Promise.all([getOrganisation(user.organisationId), listOrganisationUsers(user.organisationId)])
     : [null, []];
@@ -135,6 +145,11 @@ export async function ClientHome({ user, status, scanner }: { user: Viewer; stat
         </section>
       </div>
       {status ? <PublicServices /> : null}
+      {services ? (
+        <div style={{ flex: "1 1 100%", minWidth: 0 }}>
+          <ServicesFor user={user} search={search} />
+        </div>
+      ) : null}
     </div>
   );
 }

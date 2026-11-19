@@ -12,9 +12,9 @@ export const ROLE_NAME: Record<Role, string> = {
 };
 
 export const ROLE_NOTE: Record<Role, string> = {
-  guest: "Signed in, waiting for access. Sees PineBrook's services and a DPDPA readiness preview of their own website.",
-  client: "Sees their organisation and the service status; runs DPDPA scans and opens full reports of their own organisation's scans.",
-  employee: "Adds, edits and archives cards, monitors and organisations; runs DPDPA scans and sees every scan. Cannot delete.",
+  guest: "Signed in, waiting for access. Sees PineBrook's services on Home and sends requests; runs a DPDPA readiness preview of their own website.",
+  client: "Sees their organisation and the service status; sends requests; runs DPDPA scans and opens full reports of their own organisation's scans.",
+  employee: "Adds, edits and archives cards, monitors, organisations and queries; runs DPDPA scans and sees every scan. Cannot delete.",
   admin: "Everything employees do, plus deleting, people and roles, and the audit log.",
 };
 
@@ -35,6 +35,7 @@ const PERMISSIONS = {
   "dpdpa.scan": ["client", "employee", "admin"],
   "dpdpa.all": ["employee", "admin"],
   services: ["guest", "client", "employee", "admin"],
+  queries: ["employee", "admin"],
   delete: ["admin"],
   members: ["admin"],
   audit: ["admin"],
@@ -57,7 +58,16 @@ export const MODULES = {
     note: "Guests: readiness form and a preview by area. Clients: scans and full reports of their own organisation. Team: every scan.",
     roles: ["guest", "client", "employee", "admin"],
   },
-  services: { name: "Services", note: "PineBrook's solutions and the DPDPA readiness areas.", roles: ["guest", "client", "employee", "admin"] },
+  services: {
+    name: "Services",
+    note: "PineBrook's ten services on Home, with Connect and Share a Requirement. Requests land in Queries.",
+    roles: ["guest", "client", "employee", "admin"],
+  },
+  queries: {
+    name: "Queries",
+    note: "Every request and form: Services on Home, readiness forms and the website. Kept here, never shared.",
+    roles: ["employee", "admin"],
+  },
   status: { name: "Service status", note: "Published monitors and incidents, for clients and the team.", roles: ["client", "employee", "admin"] },
 } as const satisfies Record<string, { name: string; note: string; roles: readonly Role[] }>;
 
@@ -83,6 +93,7 @@ const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
   "dpdpa.scan": "dpdpa",
   "dpdpa.all": "dpdpa",
   services: "services",
+  queries: "queries",
   status: "status",
 };
 

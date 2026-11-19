@@ -33,6 +33,7 @@ npm run dev
 | `DPDP_STAFF_EMAIL_DOMAIN` | Optional. Default `pinebrooktechnologies.com`; must match the scanner API's |
 | `DPDPA_GUEST_DAILY_LIMIT` | Optional. Readiness checks a guest may run a day, default `3` |
 | `DPDPA_CLIENT_DAILY_LIMIT` | Optional. Scans a client organisation may run a day, default `10`. The team has no limit |
+| `QUERIES_INTAKE_SECRET` | 24+ characters. The website's server sends it as a bearer token to `POST /api/queries`. Unset, the website cannot send forms |
 | `CRON_SECRET` | Bearer token the scheduler sends to `/api/cron/ping` |
 | `ALERT_WEBHOOK_URL` | Optional. Gets a JSON POST when an incident opens or resolves |
 | `UPTIME_TIMEZONE` | Optional. Display time zone, default `Asia/Kolkata` |
@@ -63,9 +64,9 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 
 | Role | Sees and does |
 | --- | --- |
-| Guest (default) | Home, Services, and the DPDPA readiness check: a form and a preview by area |
-| Client | Their organisation, Service status, Services, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
-| Employee | Workflow, Uptime, Organisations, Data, Service status, Services and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
+| Guest (default) | Home with PineBrook's services and requests to the team, and the DPDPA readiness check: a form and a preview by area |
+| Client | Their organisation, Service status, services and requests on Home, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
+| Employee | Workflow, Uptime, Organisations, Queries, Data, Service status and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
 | Superadmin | `cloud@pinebrooktechnologies.com` only: everything admins do, plus Settings, where modules are turned on and off |
 
@@ -131,7 +132,7 @@ employees and admins can see or change it.
 signs in without being added, is always an admin, and cannot be changed, suspended or removed from
 the app. Other admins are told Settings belong to the superadmin.
 
-Each module (Workflow, Uptime, Organisations, Data view, DPDPA scanner, Services, Service status)
+Each module (Workflow, Uptime, Organisations, Data view, DPDPA scanner, Services, Queries, Service status)
 has an on/off switch and a tick per role. A module only narrows what a role may do: unticking
 Guests on the DPDPA scanner removes the readiness check from guests, but ticking a role can never
 give it more than the table above. Home, your account, People and access, the Audit log and
@@ -173,12 +174,33 @@ whose history a scan belongs to; the scanner keeps the reports.
   They scan for any organisation, with no limit.
 - Starting, cancelling, readiness checks, viewing and downloading are in the audit log.
 
-## Services
+## Services on Home
 
-`/services`, and a guest's Home, show PineBrook's services in two grids, copied from
-[pinebrooktech/website](https://github.com/pinebrooktech/website): the landing page's nine
-solution cards plus DPDPA compliance, and the ten areas the DPDPA readiness assessment scores.
-The copy lives in `lib/services/catalogue.ts`; update it when the website changes.
+Guests' and clients' Home shows PineBrook's ten services (the website's nine solution cards plus DPDPA
+compliance, copied from [pinebrooktech/website](https://github.com/pinebrooktech/website) into
+`lib/services/catalogue.ts`; update it when the website changes). Each has **Connect**, which opens
+the request form with that service chosen; **Share a Requirement** opens it for anything else.
+Requests go to Queries, ten a day per person, and the person sees each one's status under the form.
+`/services` now leads to Home. The ten DPDPA readiness areas are no longer listed; the readiness form
+still asks them.
+
+## Queries
+
+`/queries` (employees and admins) is where every form lands, instead of a spreadsheet: Connect and
+Share a Requirement on Home, every guest DPDPA readiness form (website, organisation, sector, size and
+each answer next to its question), and the website's forms. The whole submission is kept in the
+`queries` table (`lib/queries.ts`) and is sent nowhere else: no email, webhook or third-party service.
+
+- **Working on them:** filter by status (Open is New and In progress) or source, search any field or
+  a reference like `Q-0012`, open the full submission, set the status, an owner and team notes. The
+  page refreshes itself every 20 seconds, and the team's Home lists new queries under Needs attention.
+- **Archive, then delete:** the team archives and restores; only admins delete.
+- **From the website:** its server (never the browser) posts each form to `POST /api/queries` with
+  `Authorization: Bearer $QUERIES_INTAKE_SECRET`, as JSON or form fields, up to 64 KB. `name`,
+  `email`, `organisation` (or `company`), `phone`, `topic` (or `subject`, `service`) and `message`
+  fill the columns; `form` names the form; every field is kept. It needs an email or a phone, and
+  answers `201 {"ok": true, "ref": "Q-0012"}`.
+- Sending, receiving, every change, archive and delete are in the audit log, by reference, not content.
 
 ## Uptime monitor
 
@@ -295,7 +317,7 @@ neon deploy --env .env.local
 
 `npm run e2e` runs the built app end to end against a real Postgres: sign-in with
 codes caught at a stand-in Resend endpoint (`RESEND_API_URL`), the roles and what each one sees, the audit log, the dashboard, the workflow board, the
-uptime cron and incidents, the status page, the three DPDPA tiers against a stand-in scanner, module switches in Settings, phone widths and sign-out.
+uptime cron and incidents, the status page, requests from Home and the website in Queries, the three DPDPA tiers against a stand-in scanner, module switches in Settings, phone widths and sign-out.
 
 ```bash
 npm run build
