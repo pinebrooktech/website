@@ -12,8 +12,10 @@ interface ToastMessage {
 
 interface InquiryModalContextType {
   isOpen: boolean;
-  openModal: (topic?: unknown) => void;
+  /** Opens the enquiry form. `details` travel with the enquiry, for example readiness results. */
+  openModal: (topic?: unknown, details?: Record<string, unknown>) => void;
   topic: string;
+  details: Record<string, unknown> | null;
   closeModal: () => void;
   toast: ToastMessage | null;
   showToast: (message: string) => void;
@@ -28,6 +30,7 @@ export function InquiryModalProvider({ children }: { children: React.ReactNode }
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [hasSubmitted, setHasSubmitted] = useState(false);
   const [topic, setTopic] = useState("");
+  const [details, setDetails] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
     if (typeof window !== "undefined") {
@@ -46,8 +49,9 @@ export function InquiryModalProvider({ children }: { children: React.ReactNode }
   }, []);
 
   // Callers sometimes pass openModal straight to onClick, so ignore anything that is not a string.
-  const openModal = (t?: unknown) => {
+  const openModal = (t?: unknown, d?: Record<string, unknown>) => {
     setTopic(typeof t === "string" ? t : "");
+    setDetails(typeof t === "string" && d ? d : null);
     setIsOpen(true);
   };
   const closeModal = () => setIsOpen(false);
@@ -73,6 +77,7 @@ export function InquiryModalProvider({ children }: { children: React.ReactNode }
         isOpen,
         openModal,
         topic,
+        details,
         closeModal,
         toast,
         showToast,

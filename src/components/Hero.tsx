@@ -4,9 +4,10 @@ import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "./Button";
-import { openCal } from "../hooks/useCal";
+import { useInquiryModal } from "../contexts/InquiryModalContext";
 
 export function Hero() {
+  const { openModal } = useInquiryModal();
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -54,9 +55,7 @@ export function Hero() {
             data-hero-schedule="true"
             size="lg"
             variant="primary"
-            onClick={openCal}
-            data-cal-link="pinebrook"
-            data-cal-config='{"layout":"month_view"}'
+            onClick={() => openModal("Discovery call")}
             className="h-auto bg-[#0066D6] hover:bg-[#0053b0] text-white shadow-[0_4px_20px_rgba(0,102,214,0.4)] hover:shadow-[0_6px_28px_rgba(0,102,214,0.6)] hover:-translate-y-0.5 transition-all duration-200 cursor-pointer px-8 py-4 text-base font-semibold rounded-[10px] focus-visible:ring-2 focus-visible:ring-[#0066D6] focus-visible:ring-offset-2 border-0"
           >
             Find your delivery bottleneck

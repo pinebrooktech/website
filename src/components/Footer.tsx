@@ -87,20 +87,14 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Map Col */}
+          {/* Office: a plain link, so no map loads from a third party until someone asks for directions */}
           <div className="lg:col-span-1 flex lg:justify-end">
-            <div className="w-full lg:w-[300px] aspect-[4/3] lg:aspect-auto lg:h-[220px] overflow-hidden rounded-xl border border-[color:var(--f-edge)] bg-[color:var(--f-card)]">
-              <iframe
-                src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d539.9770747203743!2d78.0880842!3d30.3653618!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3908d76678504689%3A0x2568cd7dfedfd167!2sPineBrook%20Technologies!5e1!3m2!1sen!2sin!4v1783490942652!5m2!1sen!2sin"
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                allowFullScreen={true}
-                loading="lazy"
-                referrerPolicy="strict-origin-when-cross-origin"
-                title="PineBrook Technologies Office Map"
-                className="w-full h-full block"
-              ></iframe>
+            <div className="w-full lg:w-[300px] rounded-xl border border-[color:var(--f-edge)] bg-[color:var(--f-card)] p-5 flex flex-col gap-2 text-[13px] text-[color:var(--f-muted)]">
+              <strong className="font-semibold text-[#0b1326]">Visit us</strong>
+              <span>518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, Uttarakhand 248001</span>
+              <a href="https://www.google.com/maps/search/?api=1&query=PineBrook+Technologies%2C+IT+Park%2C+Dehradun" target="_blank" rel="noopener noreferrer" className={linkClass}>
+                Get directions ›
+              </a>
             </div>
           </div>
 
