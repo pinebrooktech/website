@@ -14,103 +14,106 @@ export interface VercelResponse extends ServerResponse {
 }
 
 /**
- * Google Apps Script Web App Template for Google Sheets:
- * 
- * ```javascript
- * function doPost(e) {
- *   try {
- *     var data = JSON.parse(e.postData.contents);
- *     
- *     // Open spreadsheet by ID or use active
- *     var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
- *     
- *     // Add headers if sheet is empty
- *     if (sheet.getLastRow() === 0) {
- *       sheet.appendRow(["Timestamp", "Full Name", "Email", "Phone Number"]);
- *     }
- *     
- *     // Append the new inquiry row
- *     sheet.appendRow([
- *       new Date().toISOString(),
- *       data.name || "",
- *       data.email || "",
- *       data.phone || ""
- *     ]);
- *     
- *     return ContentService.createTextOutput(JSON.stringify({ success: true }))
- *       .setMimeType(ContentService.MimeType.JSON);
- *   } catch (error) {
- *     return ContentService.createTextOutput(JSON.stringify({ success: false, error: error.toString() }))
- *       .setMimeType(ContentService.MimeType.JSON);
- *   }
- * }
- * ```
+ * Every form on the site posts here, and this sends it on to PineBrook Accounts, where the team
+ * reads it under Queries. Nothing else receives it: no spreadsheet, email or third-party service.
+ * The secret stays on the server; the browser only ever talks to this site.
+ *
+ * Environment: QUERIES_INTAKE_SECRET (the same value as on Accounts) and, optionally,
+ * ACCOUNTS_QUERIES_URL (default https://accounts.pinebrooktechnologies.com/api/queries).
  */
 
+const ACCOUNTS_QUERIES_URL = process.env.ACCOUNTS_QUERIES_URL || "https://accounts.pinebrooktechnologies.com/api/queries";
+const FORMS = ["contact", "inquiry", "readiness-booking", "dpdpa-lead", "solution"];
+
+const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
+
+/** The readiness results sent with a booking: plain strings in plain objects, two levels deep. */
+function cleanDetails(value: unknown, depth = 0): Record<string, unknown> | undefined {
+  if (!value || typeof value !== "object" || Array.isArray(value) || depth > 1) return undefined;
+  const out: Record<string, unknown> = {};
+  for (const [key, entry] of Object.entries(value).slice(0, 60)) {
+    if (typeof entry === "string") out[key.slice(0, 200)] = entry.slice(0, 500);
+    else if (typeof entry === "number" || typeof entry === "boolean") out[key.slice(0, 200)] = entry;
+    else {
+      const nested = cleanDetails(entry, depth + 1);
+      if (nested) out[key.slice(0, 200)] = nested;
+    }
+  }
+  return out;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // CORS Headers
-  res.setHeader("Access-Control-Allow-Credentials", "true");
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "POST,OPTIONS");
-  res.setHeader(
-    "Access-Control-Allow-Headers",
-    "X-CSRF-Token, X-Requested-With, Accept, Accept-Version, Content-Length, Content-MD5, Content-Type, Date, X-Api-Version"
-  );
-
-  if (req.method === "OPTIONS") {
-    return res.status(200).end();
-  }
-
+  // Same-origin only: the site's own forms call this, so no CORS headers are sent.
   if (req.method !== "POST") {
-    return res.status(451).json({ message: "Method Not Allowed" });
+    res.setHeader("Allow", "POST");
+    return res.status(405).json({ message: "Method Not Allowed" });
   }
 
-  const body = req.body || {};
-  const { firstname, lastname, companyName, location, email, phoneExtension, phoneNumber } = body;
-  const topic = typeof body.topic === "string" ? body.topic.slice(0, 80) : "";
-  const sector = typeof body.sector === "string" ? body.sector.slice(0, 80) : "";
+  const body = req.body && typeof req.body === "object" ? req.body : {};
+  const firstname = text(body.firstname, 80);
+  const lastname = text(body.lastname, 80);
+  const companyName = text(body.companyName, 160);
+  const location = text(body.location, 120);
+  const email = text(body.email, 254);
+  const phoneExtension = text(body.phoneExtension, 8);
+  const phoneNumber = text(body.phoneNumber, 20);
+  const topic = text(body.topic, 120);
+  const sector = text(body.sector, 80);
+  const page = text(body.page, 200);
   const isLead = body.kind === "lead";
+  const form = FORMS.includes(body.form) ? body.form : isLead ? "dpdpa-lead" : "inquiry";
 
-  // Validate request body. A "lead" is a checklist or guide request from a DPDPA page:
-  // a work email is required, and name, organisation and sector are optional. No phone number.
+  // A "lead" is a checklist or guide request from a DPDPA page: a work email is required, and name,
+  // organisation and sector are optional. No phone number.
   if (isLead) {
-    if (typeof email !== "string" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ message: "A valid work email is required." });
     }
   } else if (!firstname || !companyName || !phoneExtension || !phoneNumber) {
     return res.status(400).json({ message: "First name, Company, and Phone number are required." });
   }
+  if (body.consent !== true) {
+    return res.status(400).json({ message: "Please tick the consent box so we can use your details to reply." });
+  }
 
-  const webhookUrl = process.env.GOOGLE_SHEETS_WEBHOOK_URL;
-
-  if (!webhookUrl) {
+  const secret = process.env.QUERIES_INTAKE_SECRET;
+  if (!secret) {
+    console.error("QUERIES_INTAKE_SECRET is not set; the enquiry was not sent.");
     return res.status(500).json({ message: "We ran into an issue! Try again in some time." });
   }
 
+  const details = cleanDetails(body.details);
+  const name = [firstname, lastname].filter(Boolean).join(" ");
+  const payload = {
+    form,
+    name,
+    email,
+    organisation: companyName,
+    phone: phoneNumber ? `${phoneExtension} ${phoneNumber}`.trim() : "",
+    topic: topic || (isLead ? "DPDPA guide request" : "Website enquiry"),
+    // Everything the form sent, as sent, for the full record in Accounts.
+    firstname,
+    lastname,
+    location,
+    sector,
+    page,
+    kind: isLead ? "lead" : "inquiry",
+    consent: "Given on the form, per pinebrooktechnologies.com/privacy",
+    ...(details ? { readiness: details } : {}),
+  };
+
   try {
-    const response = await fetch(webhookUrl, {
+    const response = await fetch(ACCOUNTS_QUERIES_URL, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ firstname, lastname, companyName, location, email, phoneExtension, phoneNumber, topic, sector, kind: isLead ? "lead" : "inquiry" }),
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${secret}` },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
     });
-
-    if (!response.ok) {
-      throw new Error(`Google Script returned status ${response.status}`);
-    }
-
-    const result = await response.json();
-    if (result.success === false) {
-      throw new Error(result.error || "Google Script execution failed");
-    }
-
-    return res.status(200).json({ success: true, message: "Inquiry saved to Google Sheets" });
-  } catch (error: any) {
-    console.error("Error submitting to Google Sheets:", error);
-    return res.status(500).json({
-      message: "Failed to save inquiry to database.",
-      error: error.message || error.toString(),
-    });
+    if (!response.ok) throw new Error(`Accounts answered ${response.status}`);
+    const result = (await response.json().catch(() => ({}))) as { ref?: string };
+    return res.status(200).json({ success: true, ref: result.ref ?? null });
+  } catch (error) {
+    console.error("Enquiry not delivered to Accounts:", error instanceof Error ? error.message : error);
+    return res.status(502).json({ message: "We could not send your enquiry. Please try again, or email info@pinebrooktechnologies.com." });
   }
 }

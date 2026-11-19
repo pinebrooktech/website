@@ -217,13 +217,34 @@ export function ReadinessCheck() {
                 </div>
               </div>
             ) : (
-              <Dashboard org={org} active={active} answers={answers} onBook={openModal} onReset={reset} />
+              <Dashboard
+                org={org}
+                active={active}
+                answers={answers}
+                onBook={() => openModal("DPDPA readiness check", readinessDetails(org, active, answers))}
+                onReset={reset}
+              />
             )}
           </motion.div>
         </AnimatePresence>
       </div>
     </div>
   );
+}
+
+/** What a booking from the dashboard sends with the enquiry: the intake, each answer and the scores. */
+function readinessDetails(org: { name: string; sector: string; size: string; kids: boolean }, active: number[], answers: Record<string, number>) {
+  const r = score(active, answers);
+  const label = (v: number | undefined) => OPTS.find((o) => o.v === v)?.l ?? "";
+  return {
+    organisation: org.name,
+    sector: org.sector,
+    peopleData: SIZES.find((s) => s.v === org.size)?.l ?? org.size,
+    servesChildren: org.kids ? "Yes" : "No",
+    overallScore: `${r.total}%`,
+    areaScores: Object.fromEntries(r.areas.map((a) => [AREAS[a.i].n, `${Math.round(a.p)}% (${RAG_NAME[rag(a.p)]})`])),
+    answers: Object.fromEntries(active.flatMap((i) => AREAS[i].q.map((q, j) => [`${AREAS[i].n}: ${q}`, label(answers[`${i}-${j}`])]))),
+  };
 }
 
 function Dashboard({

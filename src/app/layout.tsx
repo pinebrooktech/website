@@ -7,8 +7,6 @@ import { InquiryModal } from "../components/InquiryModal";
 import { ScaleOperationsBot } from "../components/ScaleOperationsBot";
 import { Toast } from "../components/Toast";
 import { InquiryModalProvider } from "../contexts/InquiryModalContext";
-import { Analytics } from "@vercel/analytics/next";
-import { SpeedInsights } from "@vercel/speed-insights/next";
 import "../index.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
@@ -142,8 +140,6 @@ export default function RootLayout({
             <InquiryModal />
             <ScaleOperationsBot />
             <Toast />
-            <Analytics />
-            <SpeedInsights />
           </div>
         </InquiryModalProvider>
       </body>

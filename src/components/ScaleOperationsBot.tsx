@@ -3,7 +3,6 @@
 import React, { useState, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Calendar, X, MessageSquare } from "lucide-react";
-import { openCal } from "../hooks/useCal";
 import { useInquiryModal } from "../contexts/InquiryModalContext";
 
 export function ScaleOperationsBot() {
@@ -112,9 +111,7 @@ export function ScaleOperationsBot() {
             <div className="space-y-2">
               <button
                 type="button"
-                onClick={openCal}
-                data-cal-link="pinebrook"
-                data-cal-config='{"layout":"month_view"}'
+                onClick={() => openModal("Discovery call")}
                 className="w-full flex items-center justify-center gap-2 bg-[#0066D6] hover:bg-[#0053b0] text-white font-medium py-3 px-4 rounded-xl text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0066D6] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1326]"
               >
                 <Calendar className="w-4 h-4" />
