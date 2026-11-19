@@ -674,24 +674,49 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.equal((await fetch(`${base}/api/queries`, { method: "POST", body: "{}" })).status, 401);
   assert.equal((await intake("[1]")).status, 400);
   assert.equal((await intake(JSON.stringify({ message: "No way to reach me" }))).status, 422);
+  // An enquiry past the website's 90-day promise goes when the next one arrives.
+  await db.query("insert into queries (id, source, topic, email, created_at) values (9999, 'website', 'Old enquiry', 'old@past.example', now() - interval '91 days')");
   const website = await intake(
     JSON.stringify({ form: "contact", name: "Meera Joshi", email: "Meera@Hillside.example", company: "Hillside Schools", subject: "DPDPA Compliance", message: "We run three schools.", students: 1200, consent: true }),
   );
   assert.equal(website.status, 201);
   assert.deepEqual(await website.json(), { ok: true, ref: "Q-0003" });
+  assert.equal((await db.query("select count(*)::int as n from queries where id = 9999")).rows[0].n, 0, "an expired enquiry was kept");
+  // What the website's own /api/inquire sends: its columns, the original fields and readiness results.
+  const booking = await intake(
+    JSON.stringify({
+      form: "readiness-booking",
+      name: "Kavya Rawat",
+      email: "kavya@clinic.example",
+      organisation: "Doon Clinic",
+      phone: "+91 98111 22233",
+      topic: "DPDPA readiness check",
+      firstname: "Kavya",
+      lastname: "Rawat",
+      page: "/dpdpa/readiness",
+      kind: "inquiry",
+      consent: "Given on the form, per pinebrooktechnologies.com/privacy",
+      readiness: { overallScore: "48%", areaScores: { Notice: "50% (Amber)", Consent: "25% (Red)" }, answers: { "Notice: The notice is offered in the languages your users use": "Partly" } },
+    }),
+  );
+  assert.equal(booking.status, 201);
   const posted = await intake(new URLSearchParams({ name: "Arjun", phone: "+91 90000 00000", interest: "Talent Constraints" }).toString(), INTAKE_SECRET, "application/x-www-form-urlencoded");
   assert.equal(posted.status, 201);
 
   const team = await signIn(ACCOUNTS.colleague);
-  assert.match(await text(team.locator("section", { hasText: "Needs attention" })), /4 new queries/);
+  assert.match(await text(team.locator("section", { hasText: "Needs attention" })), /5 new queries/);
   assert.equal(await team.locator('nav a[href="/queries"]').count(), 1);
   await team.goto(`${base}/queries`);
-  assert.match(await text(team.locator("h2#list")), /4 queries/);
+  assert.match(await text(team.locator("h2#list")), /5 queries/);
   const meera = team.locator('[data-query="Q-0003"]');
   assert.match(await text(meera), /DPDPA Compliance .*New .*Meera Joshi · meera@hillside\.example · Hillside Schools .*Website form/);
   await meera.locator("summary").click();
   // Every field the form sent, not just the ones with columns.
   for (const field of [/Students 1200/, /Consent true/, /Form contact/]) assert.match(await text(meera), field);
+  // The readiness results the website sent with a booking, nested as sent.
+  const kavya = team.locator('[data-query="Q-0004"]');
+  await kavya.locator("summary").click();
+  assert.match(await text(kavya), /Readiness Overall score 48% .*Area scores Notice 50% \(Amber\) Consent 25% \(Red\)/);
   await team.goto(`${base}/queries?q=invoices`);
   const first = team.locator('[data-query="Q-0001"]');
   assert.equal(await team.locator("[data-query]").count(), 1);
@@ -709,11 +734,11 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   await team.goto(`${base}/queries?view=answered`);
   assert.equal(await team.locator('[data-query="Q-0001"]').count(), 1);
   await team.goto(`${base}/queries`);
-  const arjun = team.locator('[data-query="Q-0004"]');
+  const arjun = team.locator('[data-query="Q-0005"]');
   await arjun.locator("summary").click();
   assert.equal(await arjun.getByRole("button", { name: "Delete" }).count(), 0);
-  await arjun.getByRole("button", { name: "Archive Q-0004" }).click();
-  assert.match(await text(team.locator("p[role=status]")), /Archived Q-0004/);
+  await arjun.getByRole("button", { name: "Archive Q-0005" }).click();
+  assert.match(await text(team.locator("p[role=status]")), /Archived Q-0005/);
   await team.context().close();
 
   // The requester sees the new status on Home.
@@ -724,13 +749,13 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   // Admins delete. Every step is in the audit log; no query went to the alert webhook or by email.
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}/queries?view=archived`);
-  const archived = admin.locator('[data-query="Q-0004"]');
+  const archived = admin.locator('[data-query="Q-0005"]');
   await archived.locator("summary").click();
   await archived.getByRole("button", { name: "Delete" }).click();
-  assert.match(await text(admin.locator("p[role=status]")), /Deleted Q-0004/);
+  assert.match(await text(admin.locator("p[role=status]")), /Deleted Q-0005/);
   await admin.context().close();
   const { rows } = await db.query("select action from audit_log where action like 'queries.%' order by id");
-  assert.deepEqual([...new Set(rows.map((row) => row.action))], ["queries.sent", "queries.received", "queries.updated", "queries.archived", "queries.deleted"]);
+  assert.deepEqual([...new Set(rows.map((row) => row.action))], ["queries.sent", "queries.received", "queries.expired", "queries.updated", "queries.archived", "queries.deleted"]);
   const outbound = JSON.stringify([hooks, mail]);
   for (const words of ["invoices are keyed", "warehouse app", "three schools", "Hillside"]) assert.ok(!outbound.includes(words), `"${words}" left the app`);
 });
