@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { Button } from "@/components/Button";
 import { codeStep, type CodeState } from "./actions";
+import { CODE_LENGTH, CodeBoxes } from "./CodeBoxes";
 
 const input = {
   width: "100%",
@@ -18,6 +19,7 @@ const fieldLabel = { display: "flex", flexDirection: "column", gap: 8, font: "va
 
 export function EmailCodeForm({ divider = true }: { divider?: boolean }) {
   const [state, action, pending] = useActionState<CodeState, FormData>(codeStep, { step: "email" });
+  const [code, setCode] = useState("");
 
   return (
     <form action={action} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
@@ -53,18 +55,9 @@ export function EmailCodeForm({ divider = true }: { divider?: boolean }) {
           <input type="hidden" name="email" value={state.email} />
           <label className="field" style={fieldLabel}>
             Sign-in code
-            <input
-              name="code"
-              required
-              autoFocus
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              pattern="[0-9 ]{6,7}"
-              maxLength={7}
-              style={{ ...input, font: "500 20px/24px var(--font-mono)", letterSpacing: "0.2em" }}
-            />
+            <CodeBoxes value={code} onChange={setCode} resetKey={state} />
           </label>
-          <Button type="submit" name="intent" value="verify" size="lg" disabled={pending}>
+          <Button type="submit" name="intent" value="verify" size="lg" disabled={pending || code.length < CODE_LENGTH}>
             Sign In
           </Button>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
