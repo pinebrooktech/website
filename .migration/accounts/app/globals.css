@@ -127,6 +127,15 @@ label input:focus-visible { outline: 0; }
 .field:has(input:focus-visible) { outline: none; }
 .field input:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
 
+/* Sign-in code: six boxes drawn under one real input, so paste, autofill and the keyboard all work. */
+.code-boxes { position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+.code-boxes__cell { display: flex; align-items: center; justify-content: center; position: relative; height: 56px; min-width: 0; background: var(--surface-raised); border: 1px solid var(--edge); border-radius: var(--radius-lg); color: var(--ink); font: 500 24px/28px var(--font-mono); transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease; }
+.code-boxes__cell[data-filled="true"] { border-color: var(--text-muted); }
+.code-boxes:focus-within .code-boxes__cell[data-active="true"] { border-color: var(--focus-ring); box-shadow: 0 0 0 1px var(--focus-ring); }
+.code-boxes:focus-within .code-boxes__cell[data-active="true"][data-filled="false"]::after { content: ""; position: absolute; width: 1.5px; height: 24px; background: var(--ink); }
+.code-boxes__input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; border: 0; cursor: text; font-size: 16px; }
+.field .code-boxes__input:focus-visible { outline: none; }
+
 .page { flex: 999 1 560px; min-width: 0; padding: 32px; background: var(--surface); color: var(--text); display: flex; flex-direction: column; gap: 24px; }
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
 .page-title { margin: 0; font: var(--text-h3); color: var(--ink); }

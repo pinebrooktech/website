@@ -42,7 +42,7 @@ npm run dev
 
 ## Sign-in
 
-- **Emailed code, the only method:** a six-digit code sent to the address (`lib/signin.ts`). It works
+- **Emailed code, the only method:** a six-digit code sent to the address (`lib/signin.ts`), entered in six boxes that take typing or a paste. It works
   once, for 10 minutes and 5 tries. Anyone outside PineBrook may sign in; suspended and blocked
   addresses get no code, and the form answers the same either way. A `pinebrooktechnologies.com`
   address that no admin has added (and is not in `ADMIN_EMAILS`) gets no code: the form says
