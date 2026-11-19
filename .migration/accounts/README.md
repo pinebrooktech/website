@@ -30,6 +30,7 @@ npm run dev
 | `DATABASE_URL` | Neon Postgres, pooled connection string |
 | `DPDP_API_URL` | For the scanner. The hosted DPDPA scanner API, e.g. `https://dpdp-api.onrender.com`, no trailing slash |
 | `DPDP_API_AUTH_SECRET` | For the scanner. 32+ characters, the same value as `DPDP_API_AUTH_SECRET` on the scanner API |
+| `DPDP_REPORT_ORIGIN` | Optional. The scanner web app's origin, e.g. `https://dpdpa-scanner.vercel.app`. The scanner builds the customer report PDF by opening that app's `/report/<scan>` page, so the PDF button needs it unless the scanner API's own frontend URL already points there |
 | `DPDP_STAFF_EMAIL_DOMAIN` | Optional. Default `pinebrooktechnologies.com`; must match the scanner API's |
 | `DPDPA_GUEST_DAILY_LIMIT` | Optional. Readiness checks a guest may run a day, default `3` |
 | `DPDPA_CLIENT_DAILY_LIMIT` | Optional. Scans a client organisation may run a day, default `10`. The team has no limit |
@@ -64,8 +65,8 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 
 | Role | Sees and does |
 | --- | --- |
-| Guest (default) | Home with PineBrook's services and requests to the team, and the DPDPA readiness check: a form and a preview by area |
-| Client | Their organisation, Service status, services and requests on Home, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
+| Guest (default) | Home (their requests and checks), the Services hub, and the DPDPA readiness check: a form and a preview by area |
+| Client | Home, their organisation, Service status, the Services hub, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
 | Employee | Workflow, Uptime, Organisations, Queries, Data, Service status and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
 | Superadmin | `cloud@pinebrooktechnologies.com` only: everything admins do, plus Settings, where modules are turned on and off |
@@ -172,17 +173,28 @@ whose history a scan belongs to; the scanner keeps the reports.
   it, their role, the organisation and the result, filtered by organisation, result or website;
   monthly counts; and every report the scanner holds, including scans started outside Accounts.
   They scan for any organisation, with no limit.
-- Starting, cancelling, readiness checks, viewing and downloading are in the audit log.
+- **Reports** carry everything the scanner's own web app (dpdpa-scanner.vercel.app) shows: the fix-first
+  list, all 25 controls filterable by result, severity and area, why and how to fix each with the text
+  of the Act or Rules behind it (`/api/law`), evidence with screenshots shown inline, the tracker grid,
+  website-security observations with every third party the site sent data to, a comparison with the
+  previous scan of the same site, the customer report as a PDF (made by the scanner, needs
+  `DPDP_REPORT_ORIGIN`), and **What We Check** (`/dpdpa/law`) listing every control and its law. Not
+  ported: the scanner app's request-level evidence viewer and its printable customer report page itself.
+- Starting, cancelling, readiness checks, help requests, viewing and downloading are in the audit log.
 
-## Services on Home
+## Services hub and Home
 
-Guests' and clients' Home shows PineBrook's ten services (the website's nine solution cards plus DPDPA
-compliance, copied from [pinebrooktech/website](https://github.com/pinebrooktech/website) into
-`lib/services/catalogue.ts`; update it when the website changes). Each has **Connect**, which opens
-the request form with that service chosen; **Share a Requirement** opens it for anything else.
-Requests go to Queries, ten a day per person, and the person sees each one's status under the form.
-`/services` now leads to Home. The ten DPDPA readiness areas are no longer listed; the readiness form
-still asks them.
+`/services` is PineBrook's ten services (the website's nine solution cards plus DPDPA compliance,
+copied from [pinebrooktech/website](https://github.com/pinebrooktech/website) into
+`lib/services/catalogue.ts`; update it when the website changes), each with how it is solved and a
+**Request** button that opens the form with that service chosen; **Share a Requirement** is for
+anything else. Below are the person's own requests with their status (New, In progress, Answered,
+Closed), the team's reply and a link to the check or report a request is about. Requests are limited
+to ten a day per person and land in Queries.
+
+Home previews each role's own work instead of listing services: guests and clients see their latest
+requests, their checks or scans and four services; the team sees its cards, open queries, recent
+DPDPA scans and the usual monitors. Old `/home?connect=` links lead to the hub.
 
 ## Queries
 
@@ -194,12 +206,28 @@ each answer next to its question), and the website's forms. The whole submission
 - **Working on them:** filter by status (Open is New and In progress) or source, search any field or
   a reference like `Q-0012`, open the full submission, set the status, an owner and team notes. The
   page refreshes itself every 20 seconds, and the team's Home lists new queries under Needs attention.
+- **Replies:** the team writes a reply in Queries; the requester reads it with the status on the screen
+  they asked from, in the Services hub, and (website visitors) on the website. Team notes stay private.
+- **One-click help:** a guest's readiness preview and a client's or the team's report each have a button
+  that sends a help request to Queries with the results attached (the preview's areas, or the score and
+  every control needing action), and one for guests to ask for client access. The record is the same one
+  the readiness form made, now marked "Help requested". The button becomes the request's status and reply.
 - **Archive, then delete:** the team archives and restores; only admins delete.
 - **From the website:** its server (never the browser) posts each form to `POST /api/queries` with
   `Authorization: Bearer $QUERIES_INTAKE_SECRET`, as JSON or form fields, up to 64 KB. `name`,
   `email`, `organisation` (or `company`), `phone`, `topic` (or `subject`, `service`) and `message`
   fill the columns; `form` names the form; every field is kept. It needs an email or a phone, and
-  answers `201 {"ok": true, "ref": "Q-0012"}`.
+  answers `201 {"ok": true, "ref": "Q-0012", "track": "…"}`. `form: "readiness-booking"` marks it as a help
+  request. The visitor follows it with the reference and `track` token: the website's server calls
+  `GET /api/queries/status?ref=…&track=…` with the same bearer secret and gets the status and the team's
+  reply, nothing else. The token is never shown to the team.
+- **Retention:** website enquiries are deleted 90 days after they arrive, as the website's privacy
+  notice promises: whenever one arrives or someone opens Queries (at most hourly), and once a day from
+  the cron at 21:00 UTC. Each deletion is in the audit log as `queries.expired`. Requests from Home and
+  readiness forms are kept until the team deletes them.
+- **The website** ([pinebrooktech/website](https://github.com/pinebrooktech/website)) sends every form
+  through its own `/api/inquire`: contact, the enquiry modal, solution cards, DPDPA guide requests,
+  and call requests from its readiness check with the answers and scores.
 - Sending, receiving, every change, archive and delete are in the audit log, by reference, not content.
 
 ## Uptime monitor
@@ -253,6 +281,14 @@ timeout and a slow threshold.
   local addresses are refused unless `UPTIME_ALLOW_PRIVATE=1`. Opening a database and
   running a query are in the audit log with the host and database name, never the
   password. A read-only database user is still the safest thing to paste.
+
+## Updates
+
+Every deployment has its own build id (`NEXT_PUBLIC_BUILD_ID`, from `VERCEL_DEPLOYMENT_ID`, set in
+`next.config.ts`; `local` off Vercel). `/api/version` reports the build being served, without a session.
+A tab left open on an older build asks it when the tab comes back into view and every five minutes, and
+shows a toast at the top of the screen, "Refresh for latest update", with a Refresh button and a
+dismiss. A failed check says nothing.
 
 ## Branches and releases
 

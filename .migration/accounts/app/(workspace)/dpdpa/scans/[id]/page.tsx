@@ -1,13 +1,29 @@
 import Link from "next/link";
 import { Disclaimer, StatusTag, scoreColour, when } from "@/components/dpdpa";
-import { Denied, Page } from "@/components/Page";
+import { HelpRequest, RequestStatus } from "@/components/HelpRequest";
+import { Denied, Flash, Page } from "@/components/Page";
 import { card, h2, label, muted, row } from "@/components/parts";
 import { PrintButton } from "@/components/PrintButton";
 import { record } from "@/lib/audit";
 import { dpdpaViewer, mayOpenScan } from "@/lib/dpdpa/access";
-import { ScannerError, getScan, getTrackers } from "@/lib/dpdpa/client";
+import { ScannerError, getLaw, getScan, getTrackers, listScans } from "@/lib/dpdpa/client";
 import { runsByScan } from "@/lib/dpdpa/runs";
-import { AREAS, CATEGORY, STATUS_ORDER, type ControlResult, type EvidenceRef, type ReportView, type Status, type TrackerGrid } from "@/lib/dpdpa/types";
+import {
+  AREAS,
+  CATEGORY,
+  STATUS_NAME,
+  STATUS_ORDER,
+  type ControlResult,
+  type EvidenceRef,
+  type LawExcerpt,
+  type ReportView,
+  type Status,
+  type ThirdParty,
+  type TrackerGrid,
+} from "@/lib/dpdpa/types";
+import { queriesForLinks, queryFor } from "@/lib/queries";
+import { scanLink } from "@/lib/queries-links";
+import type { DpdpaViewer } from "@/lib/dpdpa/access";
 import { actorOf, pageAccess } from "@/lib/session";
 
 export const metadata = { title: "DPDPA report" };
@@ -32,16 +48,42 @@ function Evidence({ scanId, item }: { scanId: string; item: EvidenceRef }) {
         {item.t_ms !== null && item.t_ms !== undefined ? ` · ${(item.t_ms / 1000).toFixed(1)} s` : ""}
       </span>
       {text ? <span style={{ font: "var(--text-body-sm)", color: "var(--text)", overflowWrap: "anywhere", whiteSpace: "pre-wrap" }}>{text}</span> : null}
-      {item.kind === "screenshot" || item.kind === "text_quote" || item.kind === "dom_excerpt" ? (
+      {item.kind === "screenshot" ? (
+        <a href={evidenceLink(scanId, item.path)} target="_blank" rel="noopener noreferrer" className="dp-shot" aria-label="Open the screenshot">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={evidenceLink(scanId, item.path)} alt="Screenshot the scanner took as evidence" loading="lazy" />
+        </a>
+      ) : null}
+      {item.kind === "text_quote" || item.kind === "dom_excerpt" ? (
         <a href={evidenceLink(scanId, item.span?.path ?? item.path)} target="_blank" rel="noopener noreferrer" className="link-action" style={{ font: "var(--text-body-sm)" }}>
-          Open {item.kind === "screenshot" ? "screenshot" : "saved file"}
+          Open the saved file
         </a>
       ) : null}
     </li>
   );
 }
 
-function Control({ view, result }: { view: ReportView; result: ControlResult }) {
+/** The text of each reference, folded, as the scanner's citations show it. */
+function Law({ refs, law }: { refs: string[]; law: Map<string, LawExcerpt> }) {
+  const found = refs.map((ref) => law.get(ref)).filter((excerpt): excerpt is LawExcerpt => Boolean(excerpt?.text));
+  if (!found.length) return null;
+  return (
+    <div>
+      <span style={label}>What the law says</span>
+      {found.map((excerpt) => (
+        <details key={excerpt.ref} className="dp-law">
+          <summary>
+            {excerpt.ref}
+            {excerpt.heading ? `: ${excerpt.heading}` : ""}
+          </summary>
+          <p>{excerpt.text}</p>
+        </details>
+      ))}
+    </div>
+  );
+}
+
+function Control({ view, result, law }: { view: ReportView; result: ControlResult; law: Map<string, LawExcerpt> }) {
   const control = view.controls[result.control_id];
   return (
     <details className="dp-control" data-control={result.control_id} style={{ padding: "12px 0", borderBottom: "1px solid var(--rule)" }}>
@@ -65,8 +107,9 @@ function Control({ view, result }: { view: ReportView; result: ControlResult }) 
               <span style={label}>How to fix it</span>
               <p style={{ margin: 0, ...muted }}>{control.fix}</p>
             </div>
+            <Law refs={control.references} law={law} />
             <p style={{ margin: 0, ...muted }}>
-              {result.control_id} · confidence {result.confidence}
+              {result.control_id} · confidence {result.confidence} · applies from {control.in_force_from}
             </p>
             {result.status === "NOT_ASSESSABLE" && control.manual_review_note ? (
               <p style={{ margin: 0, ...muted }}>Check by hand: {control.manual_review_note}</p>
@@ -120,8 +163,110 @@ function Trackers({ grid }: { grid: TrackerGrid }) {
   );
 }
 
-export default async function ReportPage({ params }: { params: Promise<{ id: string }> }) {
+type Search = { status?: string; severity?: string; area?: string; saved?: string; error?: string };
+
+/** The scan of the same site just before this one, if this person may open it. */
+async function previousScan(viewer: DpdpaViewer, view: ReportView): Promise<ReportView | null> {
+  const page = await listScans(viewer.caller, { site: view.site, limit: 25 }).catch(() => null);
+  const older = (page?.items ?? [])
+    .filter((item) => item.site === view.site && item.scan_id !== view.report.scan_id && item.scanned_at < view.report.scanned_at)
+    .sort((a, b) => b.scanned_at.localeCompare(a.scanned_at));
+  for (const item of older.slice(0, 5)) if (await mayOpenScan(viewer, item.scan_id)) return getScan(viewer.caller, item.scan_id).catch(() => null);
+  return null;
+}
+
+/** What changed since the previous scan: the score, and each control whose result moved. */
+function Compare({ view, previous }: { view: ReportView; previous: ReportView }) {
+  const before = new Map(previous.report.results.map((result) => [result.control_id, result.status]));
+  const changed = view.report.results.filter((result) => before.has(result.control_id) && before.get(result.control_id) !== result.status);
+  const added = view.report.results.filter((result) => !before.has(result.control_id));
+  const delta = view.report.overall_score !== null && previous.report.overall_score !== null ? view.report.overall_score - previous.report.overall_score : null;
+  return (
+    <section style={card} aria-labelledby="compare">
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", gap: "4px 16px" }}>
+        <h2 id="compare" style={h2}>
+          Since the last scan
+        </h2>
+        <Link href={`/dpdpa/scans/${encodeURIComponent(previous.report.scan_id)}`} className="link-action">
+          {when(previous.report.scanned_at)}
+        </Link>
+      </div>
+      <p style={{ margin: 0, ...muted }} data-compare-score>
+        Score {previous.report.overall_score ?? "n/a"} → {view.report.overall_score ?? "n/a"}
+        {delta !== null ? ` (${delta > 0 ? "+" : ""}${delta})` : ""}. {changed.length ? `${changed.length} ${changed.length === 1 ? "control changed" : "controls changed"}.` : "No control changed."}
+        {added.length ? ` ${added.length} new ${added.length === 1 ? "control" : "controls"}.` : ""}
+      </p>
+      {changed.map((result) => (
+        <div key={result.control_id} data-changed={result.control_id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "4px 16px", ...row }}>
+          <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)", flex: "1 1 240px" }}>{view.controls[result.control_id]?.title ?? result.control_id}</span>
+          <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
+            <StatusTag status={before.get(result.control_id)!} /> → <StatusTag status={result.status} />
+          </span>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+/** Who the site sends data to, from the unscored Website security observations. */
+function SiteSecurity({ view }: { view: ReportView }) {
+  const observations = view.report.results.filter((result) => view.controls[result.control_id]?.category === "informational");
+  if (!observations.length) return null;
+  return (
+    <section style={card} aria-labelledby="site-security">
+      <h2 id="site-security" style={h2}>
+        Website security and third parties
+      </h2>
+      <p style={{ margin: 0, ...muted }}>Observations about how the site is served and who it sends data to. Not scored, but they inform the safeguards and processor records the Act expects.</p>
+      {observations.map((result) => {
+        const domains = (Array.isArray(result.details?.third_party_domains) ? result.details.third_party_domains : []) as ThirdParty[];
+        return (
+          <div key={result.control_id} style={{ display: "flex", flexDirection: "column", gap: 8, ...row }}>
+            <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px" }}>
+              <StatusTag status={result.status} />
+              <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{view.controls[result.control_id]?.title ?? result.control_id}</span>
+            </span>
+            <span style={muted}>{result.summary}</span>
+            {domains.length ? (
+              <div className="table-wrap">
+                <table className="table table--stack">
+                  <thead>
+                    <tr>
+                      <th>Domain</th>
+                      <th>Vendor</th>
+                      <th>Kind</th>
+                      <th>Requests</th>
+                      <th>Visits</th>
+                      <th>Hosted</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {domains.slice(0, 40).map((domain) => (
+                      <tr key={domain.domain}>
+                        <td data-label="Domain" style={{ fontFamily: "var(--font-mono)", overflowWrap: "anywhere" }}>
+                          {domain.domain}
+                        </td>
+                        <td data-label="Vendor">{domain.vendor ?? "Unknown"}</td>
+                        <td data-label="Kind">{domain.category ?? "Other"}</td>
+                        <td data-label="Requests">{domain.requests}</td>
+                        <td data-label="Visits">{domain.scenarios.map((scenario) => ({ S1: "Ignore", S2: "Accept", S3: "Reject" })[scenario]).join(", ")}</td>
+                        <td data-label="Hosted">{domain.hosting_region_inferred ?? "Not known"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            ) : null}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+export default async function ReportPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Search> }) {
   const { id } = await params;
+  const search = await searchParams;
   const path = `/dpdpa/scans/${id}`;
   const { user, allowed } = await pageAccess("dpdpa.scan", path);
   if (!allowed) return <Denied title="DPDPA" accent="report." />;
@@ -141,7 +286,13 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     if (!(failure instanceof ScannerError)) throw failure;
     return <Page title="DPDPA" accent="report." lead={failure.status === 404 ? "There is no report with that id." : failure.message} />;
   }
-  const run = (await runsByScan([id])).get(id);
+  const allRefs = Object.values(view.controls).flatMap((control) => control.references);
+  const [run, law, previous, help] = await Promise.all([
+    runsByScan([id]).then((runs) => runs.get(id)),
+    getLaw(viewer.caller, allRefs).catch(() => new Map<string, LawExcerpt>()),
+    previousScan(viewer, view),
+    viewer.tier === "team" ? queriesForLinks([scanLink(id)]).then((found) => found.get(scanLink(id)) ?? null) : queryFor(scanLink(id), viewer.email),
+  ]);
   await record(actorOf(user), "dpdpa.report_viewed", id, { site: view.site, tier: viewer.tier });
 
   const { report } = view;
@@ -153,7 +304,16 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
     .sort((a, b) => severityRank[view.controls[a.control_id]?.severity ?? "low"] - severityRank[view.controls[b.control_id]?.severity ?? "low"])
     .slice(0, 3);
   const byHand = report.results.filter((result) => result.status === "NOT_ASSESSABLE" || result.status === "UNCLEAR").slice(0, 4);
-  const areas = [
+  const filter = {
+    status: STATUS_ORDER.includes(search.status as Status) ? (search.status as Status) : null,
+    severity: search.severity === "high" || search.severity === "medium" || search.severity === "low" ? search.severity : null,
+    area: search.area ?? null,
+  };
+  const shown = (result: ControlResult) =>
+    (!filter.status || result.status === filter.status) &&
+    (!filter.severity || view.controls[result.control_id]?.severity === filter.severity) &&
+    (!filter.area || (view.controls[result.control_id]?.category ?? "other") === filter.area);
+  const allAreas = [
     ...view.category_order,
     ...new Set(report.results.map((result) => view.controls[result.control_id]?.category ?? "other").filter((category) => !view.category_order.includes(category))),
   ]
@@ -165,6 +325,8 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         .sort((a, b) => ORDER[a.status] - ORDER[b.status]),
     }))
     .filter((area) => area.rows.length);
+  const areas = allAreas.map((area) => ({ ...area, rows: area.rows.filter(shown) })).filter((area) => area.rows.length);
+  const showing = areas.reduce((sum, area) => sum + area.rows.length, 0);
   const pages = Object.keys(view.discovered_pages).length;
   const scanAgain = `/dpdpa/new?${new URLSearchParams({ url: report.url, ...(run?.organisationId && viewer.tier === "team" ? { organisation: run.organisationId } : {}) })}`;
 
@@ -187,6 +349,9 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <a href={`/api/dpdpa/scans/${encodeURIComponent(id)}/report`} className="pb-btn pb-btn--outline pb-btn--md no-print" style={{ textDecoration: "none" }}>
             Download JSON
           </a>
+          <a href={`/api/dpdpa/scans/${encodeURIComponent(id)}/pdf`} className="pb-btn pb-btn--outline pb-btn--md no-print" style={{ textDecoration: "none" }}>
+            Customer Report (PDF)
+          </a>
           <PrintButton />
           <Link href={scanAgain} className="pb-btn pb-btn--primary pb-btn--md no-print" style={{ textDecoration: "none" }}>
             Scan Again
@@ -194,6 +359,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </>
       }
     >
+      <Flash saved={search.saved} error={search.error} />
       <section style={{ display: "flex", flexWrap: "wrap", gap: 16 }} aria-label="Results">
         <div style={{ ...card, flex: "1 1 180px", minWidth: 0, gap: 4, padding: "20px 24px" }}>
           <span style={{ font: "500 13px/20px var(--font-sans)", color: "var(--ink)" }}>Readiness score</span>
@@ -257,11 +423,73 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
         </section>
       </div>
 
+      {viewer.tier === "team" ? (
+        help?.requestedAt ? (
+          <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby="help-scan" className="no-print">
+            <h2 id="help-scan" style={h2}>
+              Help requested by {help.name || help.email}
+            </h2>
+            <RequestStatus query={help} />
+            <Link href={`/queries?${new URLSearchParams({ q: help.ref })}`} className="link-action">
+              Answer it in Queries
+            </Link>
+          </section>
+        ) : null
+      ) : (
+        <HelpRequest
+          kind="scan"
+          id={id}
+          query={help}
+          title="Want PineBrook to fix these?"
+          lead="Send this report to the team in one click, with every control that needs action. The team replies here."
+          button="Ask PineBrook to Help"
+        />
+      )}
+
+      {previous ? <Compare view={view} previous={previous} /> : null}
+
       <section style={{ ...card, gap: 8 }} aria-labelledby="checks">
         <h2 id="checks" style={h2}>
           All {report.results.length} controls
         </h2>
-        <p style={{ margin: 0, ...muted }}>Open a control for why it matters, how to fix it, and the evidence.</p>
+        <p style={{ margin: 0, ...muted }}>
+          Open a control for why it matters, how to fix it, the law behind it, and the evidence. <Link href="/dpdpa/law">What we check</Link>
+        </p>
+        <form method="get" className="inline-form no-print" aria-label="Filter controls">
+          <select name="status" defaultValue={filter.status ?? ""} className="input" aria-label="Result">
+            <option value="">Every result</option>
+            {STATUS_ORDER.map((status) => (
+              <option key={status} value={status}>
+                {STATUS_NAME[status]} ({counts[status] ?? 0})
+              </option>
+            ))}
+          </select>
+          <select name="severity" defaultValue={filter.severity ?? ""} className="input" aria-label="Severity">
+            <option value="">Every severity</option>
+            <option value="high">High</option>
+            <option value="medium">Medium</option>
+            <option value="low">Low</option>
+          </select>
+          <select name="area" defaultValue={filter.area ?? ""} className="input" aria-label="Area">
+            <option value="">Every area</option>
+            {allAreas.map((area) => (
+              <option key={area.category} value={area.category}>
+                {area.name}
+              </option>
+            ))}
+          </select>
+          <button type="submit" className="pb-btn pb-btn--outline pb-btn--md">
+            Filter
+          </button>
+          {filter.status || filter.severity || filter.area ? (
+            <Link href={`/dpdpa/scans/${encodeURIComponent(id)}#checks`}>Clear</Link>
+          ) : null}
+        </form>
+        {filter.status || filter.severity || filter.area ? (
+          <p style={{ margin: 0, ...muted }} data-showing>
+            Showing {showing} of {report.results.length} controls.
+          </p>
+        ) : null}
         {areas.map((area) => {
           const action = area.rows.filter((result) => result.status === "GAP").length;
           return (
@@ -275,7 +503,7 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
                 </span>
               </div>
               {area.rows.map((result) => (
-                <Control key={result.control_id} view={view} result={result} />
+                <Control key={result.control_id} view={view} result={result} law={law} />
               ))}
             </div>
           );
@@ -290,6 +518,8 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           <Trackers grid={trackers} />
         </section>
       ) : null}
+
+      <SiteSecurity view={view} />
 
       <section style={card} aria-labelledby="visits">
         <h2 id="visits" style={h2}>

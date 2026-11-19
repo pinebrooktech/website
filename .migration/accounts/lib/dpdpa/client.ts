@@ -1,6 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
-import type { ChildrenData, ControlDefinition, JobView, ReportView, ScanPage, ScanSummary, TrackerGrid } from "./types";
+import type { ChildrenData, ControlDefinition, JobView, LawExcerpt, ReportView, ScanPage, ScanSummary, TrackerGrid } from "./types";
 
 // The scanner runs as its own service (Python and Chromium, which Vercel cannot host). Only this
 // server talks to it; browsers never see DPDP_API_URL or the secret.
@@ -40,12 +40,12 @@ export class ScannerError extends Error {
 
 export type Caller = { email: string; admin: boolean };
 
-async function call(caller: Caller, path: string, init: RequestInit = {}): Promise<Response> {
+async function call(caller: Caller, path: string, init: RequestInit = {}, timeoutMs = 20_000): Promise<Response> {
   if (!API_URL) throw new ScannerError(503, "not_configured", "The DPDPA scanner is not connected.", "Set DPDP_API_URL.");
   const headers = new Headers(init.headers);
   if (SECRET) headers.set("authorization", `Bearer ${token(caller.email, caller.admin ? "admin" : "staff")}`);
   try {
-    return await fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store", signal: AbortSignal.timeout(20_000) });
+    return await fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
   } catch {
     throw new ScannerError(503, "unreachable", "The DPDPA scanner could not be reached.", "Try again in a minute.");
   }
@@ -101,6 +101,24 @@ export const getJob = (caller: Caller, id: string) => json<JobView>(caller, `/ap
 export const listJobs = (caller: Caller, limit = 10) => json<JobView[]>(caller, `/api/jobs?limit=${limit}`);
 export const cancelJob = (caller: Caller, id: string) =>
   json<JobView>(caller, `/api/jobs/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+
+/** The text of the Act and Rules behind each reference, as the scanner's own "What we check" shows it. */
+export async function getLaw(caller: Caller, refs: string[]): Promise<Map<string, LawExcerpt>> {
+  const unique = [...new Set(refs)].slice(0, 50);
+  if (!unique.length) return new Map();
+  const params = new URLSearchParams(unique.map((ref) => ["ref", ref]));
+  const excerpts = await json<LawExcerpt[]>(caller, `/api/law?${params}`);
+  return new Map(excerpts.map((excerpt) => [excerpt.ref, excerpt]));
+}
+
+/**
+ * The customer report as a PDF, which the scanner renders from its own report page and keeps once
+ * made. The first one for a scan can take most of a minute.
+ */
+export function scanPdf(caller: Caller, id: string) {
+  const origin = process.env.DPDP_REPORT_ORIGIN;
+  return call(caller, `/api/scans/${encodeURIComponent(id)}/pdf`, origin ? { headers: { "X-Frontend-Origin": origin } } : {}, 58_000);
+}
 
 export function startScan(caller: Caller, url: string, attest: boolean, childrenData: ChildrenData) {
   return json<JobView>(caller, "/api/jobs", {

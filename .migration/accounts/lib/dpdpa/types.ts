@@ -137,3 +137,16 @@ export const AREAS: { key: string; name: string; checks: number }[] = [
   { key: "informational", name: "Website security", checks: 2 },
   { key: "retention", name: "Data retention", checks: 1 },
 ];
+
+/** One reference's text from the Act or Rules (the scanner's docs/dpdpa-rules.md). */
+export type LawExcerpt = { ref: string; instrument: "act" | "rules" | null; number: string | null; heading: string | null; text: string | null };
+
+/** A third-party domain the site sent data to, from the Website security observations. */
+export type ThirdParty = {
+  domain: string;
+  category: string | null;
+  vendor: string | null;
+  requests: number;
+  scenarios: ScenarioId[];
+  hosting_region_inferred: string | null;
+};

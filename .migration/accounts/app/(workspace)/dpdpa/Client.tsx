@@ -31,9 +31,14 @@ export async function ClientScans({ viewer, search }: { viewer: DpdpaViewer; sea
         </>
       }
       actions={
-        <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
-          New Scan
+        <>
+        <Link href="/dpdpa/law" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+          What We Check
         </Link>
+          <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+            New Scan
+          </Link>
+        </>
       }
     >
       {runs.some(isRunning) ? <Refresh every={8000} /> : null}
