@@ -1,10 +1,17 @@
 // PineBrook's services, copied from pinebrooktech/website: the landing page's solution cards
-// (src/components/ExecutionGap.tsx), its DPDPA band (src/components/DpdpaBand.tsx) and the ten areas
-// the DPDPA readiness assessment scores (src/components/dpdpa/ReadinessCheck.tsx). Update them together.
+// (src/components/ExecutionGap.tsx) and its DPDPA band (src/components/DpdpaBand.tsx), shown on Home;
+// and the ten areas the DPDPA readiness assessment scores (src/components/dpdpa/ReadinessCheck.tsx),
+// which the guest readiness form asks. Update them together.
 
 export const SITE = "https://pinebrooktechnologies.com";
 
 export type Solution = { title: string; description: string; solution: string; icon: string; href?: string };
+
+/** A service's key in links like /home?connect=manual-processes. */
+/** The choice for a requirement that fits none of the services. */
+export const GENERAL = "something-else";
+
+export const slugOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export const SOLUTIONS: Solution[] = [
   {
