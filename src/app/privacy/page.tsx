@@ -121,7 +121,8 @@ export default function PrivacyPage() {
                 <li>Contact details: full name, work email address and telephone number.</li>
                 <li>Professional details: company name, role and city or location.</li>
                 <li>Enquiry content: project requirements, operational problems, team size needs and anything you write in a message field.</li>
-                <li>Technical data: browser details, IP address and anonymised aggregate usage logs, used only for performance, security monitoring and site stability.</li>
+                <li>DPDPA readiness answers and scores, only if you send them with a call request from the readiness check. Otherwise they stay in your browser.</li>
+                <li>Technical data: browser details and IP address in our hosting provider&apos;s server logs, used only for security monitoring and site stability. This website uses no analytics, advertising or tracking tools, and loads no third-party maps or calendars.</li>
               </ul>
             </section>
 
@@ -139,7 +140,7 @@ export default function PrivacyPage() {
                 <li>Assess possible technical, GCC and engineering partnership scopes.</li>
               </ul>
               <p className="text-[#374662] leading-relaxed">
-                We do not sell, rent or trade your personal information, and we do not use your contact details for unsolicited third-party marketing.
+                We do not sell, rent or trade your personal information, and we do not use your contact details for unsolicited third-party marketing. Enquiries go straight into PineBrook&apos;s own systems; no spreadsheet, CRM or other third-party service receives them.
               </p>
             </section>
 

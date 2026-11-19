@@ -6,14 +6,13 @@ import React, { useState, useRef, useEffect, useMemo } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { Mail, MapPin, Calendar, Check, Loader2, ChevronDown, Search, ArrowRight, Clock } from "lucide-react";
 import { COUNTRIES, Country } from "../lib/countries";
-import { openCal } from "../hooks/useCal";
 import { useInquiryModal } from "../contexts/InquiryModalContext";
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const PHONE_CHARS_REGEX = /^[0-9\s\-()]+$/;
 
 export function ContactSection() {
-  const { showToast } = useInquiryModal();
+  const { showToast, openModal } = useInquiryModal();
   const [formData, setFormData] = useState({ firstName: "", lastName: "", company: "", location: "", email: "", phone: "", message: "" });
   const [errors, setErrors] = useState({ firstName: "", lastName: "", company: "", location: "", email: "", phone: "" });
   const [touched, setTouched] = useState({ firstName: false, lastName: false, company: false, location: false, email: false, phone: false });
@@ -141,6 +140,9 @@ export function ContactSection() {
         email: formData.email.trim(),
         phoneExtension: selectedCountry.dialCode,
         phoneNumber: formData.phone.trim(),
+        form: "contact",
+        page: window.location.pathname,
+        consent: true,
       };
 
       const response = await fetch("/api/inquire", {
@@ -203,9 +205,7 @@ export function ContactSection() {
                 </p>
                 <button
                   type="button"
-                  onClick={openCal}
-                  data-cal-link="pinebrook"
-                  data-cal-config='{"layout":"month_view"}'
+                  onClick={() => openModal("Discovery call")}
                   className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-brand-primary px-6 py-4 text-base font-semibold text-white transition-colors hover:bg-lt-link focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary"
                 >
                   Schedule Discovery Call
@@ -253,19 +253,15 @@ export function ContactSection() {
                 </div>
               </div>
 
-              <div className="h-56 overflow-hidden rounded-3xl border border-lt-rule bg-lt-alt">
-                <iframe
-                  src="https://www.google.com/maps/embed?pb=!1m14!1m8!1m3!1d539.9770747203743!2d78.0880842!3d30.3653618!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x3908d76678504689%3A0x2568cd7dfedfd167!2sPineBrook%20Technologies!5e1!3m2!1sen!2sin!4v1783490942652!5m2!1sen!2sin"
-                  width="100%"
-                  height="100%"
-                  style={{ border: 0 }}
-                  allowFullScreen={true}
-                  loading="lazy"
-                  referrerPolicy="strict-origin-when-cross-origin"
-                  title="PineBrook Technologies Office Map"
-                  className="block h-full w-full"
-                />
-              </div>
+              <a
+                href="https://www.google.com/maps/search/?api=1&query=PineBrook+Technologies%2C+IT+Park%2C+Dehradun"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 text-base font-semibold text-lt-link hover:text-brand-primary"
+              >
+                <MapPin className="h-5 w-5" aria-hidden="true" />
+                Get directions to our Dehradun office
+              </a>
             </div>
 
             {/* Right column: form */}
