@@ -5,10 +5,11 @@ import { redirect } from "next/navigation";
 import { record } from "@/lib/audit";
 import { CLIENT_DAILY_LIMIT, GUEST_DAILY_LIMIT, dpdpaViewer, owns } from "@/lib/dpdpa/access";
 import { ScannerError, cancelJob, dpdpaConfigured, scansEnabled, startScan } from "@/lib/dpdpa/client";
-import { SECTORS, SIZES, areasFor, isAnswer, questionKey } from "@/lib/dpdpa/readiness";
+import { ANSWERS, SECTORS, SIZES, areasFor, isAnswer, questionKey } from "@/lib/dpdpa/readiness";
 import { addRun, runByJob, runsToday, saveAreas } from "@/lib/dpdpa/runs";
 import type { ChildrenData } from "@/lib/dpdpa/types";
 import { getOrganisation } from "@/lib/iam";
+import { addQuery } from "@/lib/queries";
 import { actorOf, requirePermission, Refusal } from "@/lib/session";
 
 const back = (path: string, query: Record<string, string>): never => redirect(`${path}?${new URLSearchParams(query)}`);
@@ -133,6 +134,29 @@ export async function startReadinessCheck(form: FormData) {
       await saveAreas(jobId, {});
     }
     await record(actorOf(user), "dpdpa.check_started", url, { job: jobId, ...about });
+    // The whole form, with each question's own words, goes to Queries for the team.
+    const answerLabel = (value: string) => ANSWERS.find((answer) => answer.value === value)?.label ?? value;
+    const query = await addQuery({
+      source: "readiness",
+      topic: `DPDPA readiness: ${new URL(url!).hostname}`,
+      name: user.name,
+      email: user.email,
+      organisation,
+      data: {
+        website: url,
+        organisation: organisation || null,
+        sector,
+        peopleData: SIZES.find((entry) => entry.value === size)?.label ?? size,
+        servesChildren: kids === "yes" ? "Yes" : "No",
+        answers: Object.fromEntries(
+          areasFor({ kids }).flatMap((area) => area.questions.map((question, index) => [`${area.name}: ${question}`, answerLabel(answers[questionKey(area, index)])])),
+        ),
+        check: jobId,
+      },
+      submittedBy: user.email,
+      submittedRole: user.role,
+    });
+    await record(actorOf(user), "queries.sent", query.ref, { topic: query.topic });
   } catch (error) {
     if (error instanceof ScannerError) back(path, { new: "1", error: error.hint ? `${error.message} ${error.hint}` : error.message });
     throw error;
