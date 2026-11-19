@@ -701,7 +701,18 @@ test("queries: the team works on requests, the website sends its forms, nothing 
     JSON.stringify({ form: "contact", name: "Meera Joshi", email: "Meera@Hillside.example", company: "Hillside Schools", subject: "DPDPA Compliance", message: "We run three schools.", students: 1200, consent: true }),
   );
   assert.equal(website.status, 201);
-  assert.deepEqual(await website.json(), { ok: true, ref: "Q-0003" });
+  const sentBody = await website.json();
+  assert.equal(sentBody.ref, "Q-0003");
+  assert.match(sentBody.track, /^[\w-]{20,}$/);
+  // The visitor follows their enquiry with the token; nobody else can, and the team never sees it.
+  const status = (ref, track, secret = INTAKE_SECRET) => fetch(`${base}/api/queries/status?${new URLSearchParams({ ref, track })}`, { headers: { authorization: `Bearer ${secret}` } });
+  assert.equal((await status("Q-0003", sentBody.track, "wrong-secret-wrong-secret-wrong")).status, 401);
+  assert.equal((await fetch(`${base}/api/queries/status?ref=Q-0003&track=${sentBody.track}`)).status, 401);
+  assert.equal((await status("Q-0003", "not-the-token-not-the-token")).status, 404);
+  assert.equal((await status("Q-0001", sentBody.track)).status, 404, "a token opened someone else's request");
+  const initial = await (await status("Q-0003", sentBody.track)).json();
+  assert.deepEqual(Object.keys(initial).sort(), ["label", "receivedAt", "ref", "repliedAt", "reply", "status"]);
+  assert.equal(initial.label, "New");
   assert.equal((await db.query("select count(*)::int as n from queries where id = 9999")).rows[0].n, 0, "an expired enquiry was kept");
   // What the website's own /api/inquire sends: its columns, the original fields and readiness results.
   const booking = await intake(
@@ -721,6 +732,7 @@ test("queries: the team works on requests, the website sends its forms, nothing 
     }),
   );
   assert.equal(booking.status, 201);
+  const bookingBody = await booking.json();
   const posted = await intake(new URLSearchParams({ name: "Arjun", phone: "+91 90000 00000", interest: "Talent Constraints" }).toString(), INTAKE_SECRET, "application/x-www-form-urlencoded");
   assert.equal(posted.status, 201);
 
@@ -734,6 +746,21 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   await meera.locator("summary").click();
   // Every field the form sent, not just the ones with columns.
   for (const field of [/Students 1200/, /Consent true/, /Form contact/]) assert.match(await text(meera), field);
+  // The team answers the first website enquiry; the visitor's token now shows the reply and status.
+  await meera.locator("textarea[name=reply]").fill("Thanks Meera, we will call on Monday.");
+  await meera.locator("select[name=status]").selectOption("progress");
+  await meera.getByRole("button", { name: "Save" }).click();
+  assert.match(await text(team.locator("p[role=status]")), /Saved Q-0003/);
+  const answeredVisitor = await (await status("Q-0003", sentBody.track)).json();
+  assert.equal(answeredVisitor.label, "In progress");
+  assert.equal(answeredVisitor.reply, "Thanks Meera, we will call on Monday.");
+  assert.ok(answeredVisitor.repliedAt);
+  assert.equal((await db.query("select track from queries where id = 3")).rows[0].track, sentBody.track);
+  assert.doesNotMatch(await text(team.locator("main")), new RegExp(sentBody.track), "the token is on a team page");
+  // A readiness booking from the website is marked as a help request and linked to nothing inside Accounts.
+  await team.goto(`${base}/queries`);
+  assert.match(await text(team.locator('[data-query="Q-0004"]')), /Help requested/);
+  assert.equal(typeof bookingBody.track, "string");
   // The readiness results the website sent with a booking, nested as sent.
   const kavya = team.locator('[data-query="Q-0004"]');
   await kavya.locator("summary").click();

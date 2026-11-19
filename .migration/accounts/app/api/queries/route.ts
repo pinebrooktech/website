@@ -74,6 +74,8 @@ export async function POST(request: Request) {
 
   const query = await addQuery({
     source: "website",
+    tracked: true,
+    requested: form === "readiness-booking",
     topic: pick(FIELDS.topic) || form || "Website enquiry",
     name: pick(FIELDS.name),
     email,
@@ -85,5 +87,5 @@ export async function POST(request: Request) {
   await record(null, "queries.received", query.ref, { source: "website", form: form || null, topic: query.topic });
   const expired = await purgeIfDue();
   if (expired) await record(null, "queries.expired", null, { deleted: expired, olderThanDays: 90 });
-  return Response.json({ ok: true, ref: query.ref }, { status: 201 });
+  return Response.json({ ok: true, ref: query.ref, track: query.track }, { status: 201 });
 }
