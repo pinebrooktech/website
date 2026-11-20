@@ -68,7 +68,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
     <Page
       title="Scanning"
       accent={`${new URL(job.url).hostname}.`}
-      lead={`Started ${when(job.created_at)}${run?.organisationName ? ` for ${run.organisationName}` : ""}. ${running ? "This page updates by itself, and the report opens here when the scan finishes." : ""}`}
+      lead={`Started ${when(job.created_at)}${run?.organisationName ? ` for ${run.organisationName}` : ""}.`}
       actions={<Link href="/dpdpa" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>{viewer.tier === "team" ? "All Scans" : "Your Scans"}</Link>}
     >
       {running ? <Refresh /> : null}

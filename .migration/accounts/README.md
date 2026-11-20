@@ -28,11 +28,11 @@ npm run dev
 | `ACCESS_BLOCKED_EMAILS` | Addresses locked out at once, whatever their role |
 | `ROLE_SWITCH_EMAILS` | Optional. Addresses that may switch their own role from the sidebar. Nobody by default |
 | `DATABASE_URL` | Neon Postgres, pooled connection string |
-| `DPDP_API_URL` | For the scanner. The hosted DPDPA scanner API, e.g. `https://dpdp-api.onrender.com`, no trailing slash |
-| `DPDP_API_AUTH_SECRET` | For the scanner. 32+ characters, the same value as `DPDP_API_AUTH_SECRET` on the scanner API |
+| `DPDP_API_URL` | For the DPDPA scanner. The hosted DPDPA scanner API, e.g. `https://dpdp-api.onrender.com`, no trailing slash |
+| `DPDP_API_AUTH_SECRET` | For the DPDPA scanner. 32+ characters, the same value as `DPDP_API_AUTH_SECRET` on the scanner API |
 | `DPDP_REPORT_ORIGIN` | Optional. The scanner web app's origin, e.g. `https://dpdpa-scanner.vercel.app`. The scanner builds the customer report PDF by opening that app's `/report/<scan>` page, so the PDF button needs it unless the scanner API's own frontend URL already points there |
 | `DPDP_STAFF_EMAIL_DOMAIN` | Optional. Default `pinebrooktechnologies.com`; must match the scanner API's |
-| `DPDPA_GUEST_DAILY_LIMIT` | Optional. Readiness checks a guest may run a day, default `3` |
+| `DPDPA_GUEST_DAILY_LIMIT` | Optional. Readiness checks a person may run a day, default `3` (keeps its old name) |
 | `DPDPA_CLIENT_DAILY_LIMIT` | Optional. Scans a client organisation may run a day, default `10`. The team has no limit |
 | `QUERIES_INTAKE_SECRET` | 24+ characters. The website's server sends it as a bearer token to `POST /api/queries`. Unset, the website cannot send forms |
 | `CRON_SECRET` | Bearer token the scheduler sends to `/api/cron/ping` |
@@ -42,7 +42,8 @@ npm run dev
 
 ## Sign-in
 
-- **Emailed code, the only method:** a six-digit code sent to the address (`lib/signin.ts`), entered in six boxes that take typing or a paste. It works
+- **Emailed code, the only method:** a six-digit code sent to the address (`lib/signin.ts`) in an email titled
+  "PineBrook Accounts sign-in code" (the code is in the body, never the subject), entered in six boxes that take typing or a paste. It works
   once, for 10 minutes and 5 tries. Anyone outside PineBrook may sign in; suspended and blocked
   addresses get no code, and the form answers the same either way. A `pinebrooktechnologies.com`
   address that no admin has added (and is not in `ADMIN_EMAILS`) gets no code: the form says
@@ -65,9 +66,9 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 
 | Role | Sees and does |
 | --- | --- |
-| Guest (default) | Home (their requests and checks), the Services hub, and the DPDPA readiness check: a form and a preview by area |
-| Client | Home, their organisation, Service status, the Services hub, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
-| Employee | Workflow, Uptime, Organisations, Queries, Data, Service status and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
+| Guest (default) | Home (their requests and checks), the Services hub, and Readiness: a form and a preview by area, with Connect |
+| Client | Home, their organisation, Service status, the Services hub, Readiness, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
+| Employee | Workflow, Uptime, Organisations, Queries (where readiness checks arrive), Data, Service status and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
 | Superadmin | `cloud@pinebrooktechnologies.com` only: everything admins do, plus Settings, where modules are turned on and off |
 
@@ -133,9 +134,9 @@ employees and admins can see or change it.
 signs in without being added, is always an admin, and cannot be changed, suspended or removed from
 the app. Other admins are told Settings belong to the superadmin.
 
-Each module (Workflow, Uptime, Organisations, Data view, DPDPA scanner, Services, Queries, Service status)
+Each module (Workflow, Uptime, Organisations, Data view, Readiness, DPDPA scanner, Services, Queries, Service status)
 has an on/off switch and a tick per role. A module only narrows what a role may do: unticking
-Guests on the DPDPA scanner removes the readiness check from guests, but ticking a role can never
+Guests on Readiness removes the readiness check from guests, but ticking a role can never
 give it more than the table above. Home, your account, People and access, the Audit log and
 Settings are always on. Switches live in the `app_modules` table (`lib/modules.ts`), are checked
 with the role on every page, action and download (`can` in `lib/access.ts`, `allows` in
@@ -143,43 +144,60 @@ with the role on every page, action and download (`can` in `lib/access.ts`, `all
 whose module is off says so instead of "your role does not include this screen". Uptime's
 scheduled checks keep running while its module is off.
 
+## Readiness
+
+`/readiness` is the DPDPA readiness check, a service of its own: guests and clients answer a questionnaire and
+get a preview by area. It never scans a website; the website scan is the DPDPA scanner, below.
+
+- **The form** is the assessment on
+  [pinebrooktechnologies.com/dpdpa/readiness](https://pinebrooktechnologies.com/dpdpa/readiness):
+  website, organisation, sector, how many people's data they hold, whether they serve children,
+  then 21 questions across the ten areas (Yes, Partly, No or Not sure). Children's data is asked only of
+  those who serve children (`lib/services/catalogue.ts`, `lib/dpdpa/readiness.ts`).
+- **The preview** scores each area from the answers, from "In place" to "Needs work". Never a control name, a
+  finding, a report or a download. Their earlier checks are listed. `DPDPA_GUEST_DAILY_LIMIT` a day.
+- **Connect** is the call to action under the preview. One click sends the check, with its preview by area, to
+  [Queries](#queries); the button becomes the request's status and the team's reply. The whole form, each answer
+  beside its question, reaches Queries when the check is made, so the team reads it there.
+- Checks made before readiness and the scanner were separated were also scanned; they keep their results.
+  `/dpdpa?check=…` links from those days lead to `/readiness`.
+
 ## DPDPA scanner
 
-`/dpdpa` runs website readiness checks for the DPDP Act, 2023 and DPDP Rules, 2025 through the
+`/dpdpa` is the website scanner: it checks a site against the DPDP Act, 2023 and DPDP Rules, 2025 through the
 scanner in [pinebrooktech/DPDPA-scanner](https://github.com/pinebrooktech/DPDPA-scanner). Its
 Python API (Playwright and Chromium) runs on its own host; Vercel cannot run it. Only this server
 calls it (`lib/dpdpa/client.ts`), with a two-minute HS256 token signed with
-`DPDP_API_AUTH_SECRET`, so browsers never see the API or the secret.
+`DPDP_API_AUTH_SECRET`, so browsers never see the API or the secret. Guests do not have it.
 
 Every scan started from Accounts is a row in `dpdpa_runs` (`lib/dpdpa/runs.ts`): who ran it, their
 role, the organisation it is for, and, once it finishes, its score and counts. That table decides
 whose history a scan belongs to; the scanner keeps the reports.
 
-- **Guests (readiness):** the readiness form is the assessment on
-  [pinebrooktechnologies.com/dpdpa/readiness](https://pinebrooktechnologies.com/dpdpa/readiness):
-  website, organisation, sector, how many people's data they hold, whether they serve children,
-  then 21 questions across the ten areas (Yes, Partly, No or Not sure), and that they are
-  authorised. Children's data is asked only of those who serve children. It scans the site and
-  shows a preview of each area, from "In place" to "Needs work": the website's scoring of their
-  answers, made worse wherever the scan found a gap. Never a control name, a finding, the report or a download; report pages and download
-  routes refuse them. Their own earlier checks are listed. `DPDPA_GUEST_DAILY_LIMIT` a day.
-  Without a scanner the preview rests on the answers and says so.
-- **Clients (full scanner, own history):** New Scan for any site they are authorised to assess,
+- **Clients (own history):** New Scan for any site they are authorised to assess,
   `DPDPA_CLIENT_DAILY_LIMIT` a day per organisation. Their history is their organisation's scans,
   including ones the team ran for it, and any they ran themselves. Full reports, with fixes,
-  evidence, trackers, Download JSON and Print or Save PDF. Another organisation's scan reads as
+  evidence, trackers, Download JSON, Gap Report (PDF) and Print Results. Another organisation's scan reads as
   missing, and its downloads answer 403.
-- **Employees and admins (full scanner, all history):** every scan started in Accounts with who ran
+- **Employees and admins (all history):** every scan started in Accounts with who ran
   it, their role, the organisation and the result, filtered by organisation, result or website;
   monthly counts; and every report the scanner holds, including scans started outside Accounts.
   They scan for any organisation, with no limit.
-- **Reports** carry everything the scanner's own web app (dpdpa-scanner.vercel.app) shows: the fix-first
-  list, all 25 controls filterable by result, severity and area, why and how to fix each with the text
-  of the Act or Rules behind it (`/api/law`), evidence with screenshots shown inline, the tracker grid,
-  website-security observations with every third party the site sent data to, a comparison with the
-  previous scan of the same site, the customer report as a PDF (made by the scanner, needs
-  `DPDP_REPORT_ORIGIN`), and **What We Check** (`/dpdpa/law`) listing every control and its law. Not
-  ported: the scanner app's request-level evidence viewer and its printable customer report page itself.
+- **The results page** (`/dpdpa/scans/<id>`) is laid out like the scanner's own results page, and prints the
+  same way: the site and when it was scanned; a score ring with one segment per requirement; the verdict and
+  four numbers (Action required, Needs your confirmation, Met, Days left to 13 May 2027); the
+  domain-by-domain scorecard with every requirement and its result; what a first-time visitor saw on
+  each of the three visits; the change since the last scan of the site, with the scores it has had; the action
+  plan (Action required, Needs your confirmation, Met), each with what was found, what to do, why it
+  matters and the law; and what the assessment covers (`lib/dpdpa/report.ts`, `app/(workspace)/dpdpa/scans/[id]/`).
+  "Not evident on website" is a control the scan tried and could not see; "Needs your confirmation" depends on
+  internal processes. Neither is scored. On screen, each plan item also opens its evidence, screenshots and the
+  text of the Act or Rules behind it (`/api/law`), and a closing section lists the trackers of each visit and
+  every third party the site sent data to. None of that, nor the buttons, prints.
+- **Print Results** prints the page as it is. **Gap Report (PDF)** is the scanner's own customer report, the
+  "DPDPA Compliance Gap Assessment Report" with its brief summary, remediation plan with sample wording and
+  roadmap (made by the scanner, needs `DPDP_REPORT_ORIGIN`). **What We Check** (`/dpdpa/law`) lists every control
+  and its law. Not ported: the scanner app's request-level evidence viewer.
 - Starting, cancelling, readiness checks, help requests, viewing and downloading are in the audit log.
 
 ## Services hub and Home
@@ -189,17 +207,18 @@ copied from [pinebrooktech/website](https://github.com/pinebrooktech/website) in
 `lib/services/catalogue.ts`; update it when the website changes), each with how it is solved and a
 **Request** button that opens the form with that service chosen; **Share a Requirement** is for
 anything else. Below are the person's own requests with their status (New, In progress, Answered,
-Closed), the team's reply and a link to the check or report a request is about. Requests are limited
+Closed), the team's reply and a link to the check or report a request is about. Guest and client screens say
+as little as they can: a title, the controls, and the answer. Requests are limited
 to ten a day per person and land in Queries.
 
 Home previews each role's own work instead of listing services: guests and clients see their latest
-requests, their checks or scans and four services; the team sees its cards, open queries, recent
+requests, their readiness checks (and, for clients, DPDPA scans) and four services; the team sees its cards, open queries, recent
 DPDPA scans and the usual monitors. Old `/home?connect=` links lead to the hub.
 
 ## Queries
 
 `/queries` (employees and admins) is where every form lands, instead of a spreadsheet: Connect and
-Share a Requirement on Home, every guest DPDPA readiness form (website, organisation, sector, size and
+Share a Requirement on Home, every DPDPA readiness form (website, organisation, sector, size and
 each answer next to its question), and the website's forms. The whole submission is kept in the
 `queries` table (`lib/queries.ts`) and is sent nowhere else: no email, webhook or third-party service.
 
@@ -208,10 +227,10 @@ each answer next to its question), and the website's forms. The whole submission
   page refreshes itself every 20 seconds, and the team's Home lists new queries under Needs attention.
 - **Replies:** the team writes a reply in Queries; the requester reads it with the status on the screen
   they asked from, in the Services hub, and (website visitors) on the website. Team notes stay private.
-- **One-click help:** a guest's readiness preview and a client's or the team's report each have a button
-  that sends a help request to Queries with the results attached (the preview's areas, or the score and
-  every control needing action), and one for guests to ask for client access. The record is the same one
-  the readiness form made, now marked "Help requested". The button becomes the request's status and reply.
+- **One-click help:** Connect on a readiness preview and Ask PineBrook to Help on a report each send a
+  help request to Queries with the results attached (the preview's areas, or the score and every control
+  needing action). The record is the same one the readiness form made, now marked "Help requested". The
+  button becomes the request's status and reply.
 - **Archive, then delete:** the team archives and restores; only admins delete.
 - **From the website:** its server (never the browser) posts each form to `POST /api/queries` with
   `Authorization: Bearer $QUERIES_INTAKE_SECRET`, as JSON or form fields, up to 64 KB. `name`,
@@ -353,7 +372,7 @@ neon deploy --env .env.local
 
 `npm run e2e` runs the built app end to end against a real Postgres: sign-in with
 codes caught at a stand-in Resend endpoint (`RESEND_API_URL`), the roles and what each one sees, the audit log, the dashboard, the workflow board, the
-uptime cron and incidents, the status page, requests from Home and the website in Queries, the three DPDPA tiers against a stand-in scanner, module switches in Settings, phone widths and sign-out.
+uptime cron and incidents, the status page, requests from Home and the website in Queries, readiness and the DPDPA scanner as separate services against a stand-in scanner, module switches in Settings, phone widths and sign-out.
 
 ```bash
 npm run build

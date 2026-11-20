@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { askForAccess, askForHelp } from "@/app/(workspace)/dpdpa/actions";
+import { askForHelp } from "@/app/(workspace)/dpdpa/actions";
+import { connectReadiness } from "@/app/(workspace)/readiness/actions";
 import { Button } from "@/components/Button";
 import { STATUS_DOT } from "@/components/Services";
 import { StatusDot, card, h2, muted } from "@/components/parts";
@@ -24,9 +25,7 @@ export function RequestStatus({ query }: { query: Query }) {
           </span>
           {query.reply}
         </p>
-      ) : (
-        <span style={muted}>{query.status === "new" ? "Received. The team picks it up within a working day." : "No reply yet."}</span>
-      )}
+      ) : null}
       <Link href="/services#requests" className="link-action" style={{ minHeight: 0 }}>
         All your requests
       </Link>
@@ -35,43 +34,43 @@ export function RequestStatus({ query }: { query: Query }) {
 }
 
 /**
- * One click sends a help request about this check or report, with its results, to Queries. Once
- * sent, the card shows its status and the team's reply instead of the button.
+ * The readiness check's call to action. One click sends the check to Queries; once sent, the card shows
+ * the request's status and the team's reply instead of the button.
  */
-export function HelpRequest({
-  kind,
-  id,
-  query,
-  title,
-  lead,
-  button,
-}: {
-  kind: "check" | "scan" | "access";
-  id: string;
-  query: Query | null;
-  title: string;
-  lead: string;
-  button: string;
-}) {
-  // Help already asked for. A readiness form's own record exists before anyone asks, so it does not count.
-  const asked = query && (kind === "access" || query.requestedAt) ? query : null;
+export function Connect({ id, query }: { id: string; query: Query | null }) {
+  // A check's own record exists before anyone connects, so only a request that was sent counts.
+  const asked = query?.requestedAt ? query : null;
   return (
-    <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby={`help-${kind}`} className="no-print">
-      <h2 id={`help-${kind}`} style={h2}>
-        {title}
+    <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby="connect" className="no-print">
+      <h2 id="connect" style={h2}>
+        Connect with PineBrook
       </h2>
       {asked ? (
         <RequestStatus query={asked} />
       ) : (
-        <>
-          <span style={muted}>{lead}</span>
-          <form action={kind === "access" ? askForAccess : askForHelp}>
-            <input type="hidden" name="kind" value={kind} />
-            <input type="hidden" name="id" value={id} />
-            <Button type="submit">{button}</Button>
-          </form>
-          <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>One click. It goes to the PineBrook team only, with these results.</span>
-        </>
+        <form action={connectReadiness}>
+          <input type="hidden" name="id" value={id} />
+          <Button type="submit">Connect</Button>
+        </form>
+      )}
+    </section>
+  );
+}
+
+/** Asks PineBrook for help with a DPDPA report. Once sent, the card shows its status and the team's reply. */
+export function HelpRequest({ id, query }: { id: string; query: Query | null }) {
+  return (
+    <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby="help-scan" className="no-print">
+      <h2 id="help-scan" style={h2}>
+        Need help fixing these?
+      </h2>
+      {query?.requestedAt ? (
+        <RequestStatus query={query} />
+      ) : (
+        <form action={askForHelp}>
+          <input type="hidden" name="id" value={id} />
+          <Button type="submit">Ask PineBrook to Help</Button>
+        </form>
       )}
     </section>
   );

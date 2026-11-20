@@ -108,7 +108,8 @@ export async function sendCode(email: string, code: string) {
     body: JSON.stringify({
       from: process.env.MAIL_FROM ?? "PineBrook Accounts <accounts@pinebrooktechnologies.com>",
       to: [email],
-      subject: `${code} is your PineBrook Accounts sign-in code`,
+      // The code stays out of the subject: a subject shows in notifications and on lock screens.
+      subject: "PineBrook Accounts sign-in code",
       text: [
         `Your PineBrook Accounts sign-in code is ${code}`,
         "",

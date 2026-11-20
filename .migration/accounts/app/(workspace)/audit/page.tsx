@@ -61,6 +61,7 @@ const ACTION: Record<string, string> = {
   "uptime.incident_update": "Posted an incident update",
   "dpdpa.scan_started": "Started a DPDPA scan",
   "dpdpa.check_started": "Ran a DPDPA readiness check",
+  "readiness.check_started": "Ran a DPDPA readiness check",
   "settings.module_changed": "Changed a module in Settings",
   "dpdpa.scan_cancelled": "Cancelled a DPDPA scan",
   "dpdpa.report_viewed": "Viewed a DPDPA report",
