@@ -370,12 +370,31 @@ test("staff sign in with a code emailed to them", async () => {
   await page.waitForLoadState("networkidle");
   assert.equal(mail.length, sentBefore + 1);
 
+  // The code is six boxes over one input: typing drops anything but digits and stops at six, and Sign In waits for all six.
+  const field = page.locator("input[name=code]");
+  assert.equal(await page.locator(".code-boxes__cell").count(), 6);
+  await field.pressSequentially("12a3-4");
+  assert.equal(await field.inputValue(), "1234");
+  assert.equal(await page.getByRole("button", { name: "Sign In" }).isDisabled(), true);
+  await field.pressSequentially("5678");
+  assert.equal(await field.inputValue(), "123456");
+  assert.equal(await page.locator(".code-boxes__cell").allTextContents().then((cells) => cells.join("")), "123456");
+  assert.equal(await page.getByRole("button", { name: "Sign In" }).isDisabled(), false);
+
   const wrong = code === "000000" ? "111111" : "000000";
   await page.fill("input[name=code]", wrong);
   await page.getByRole("button", { name: "Sign In" }).click();
   assert.match(await text(page.locator("p[role=alert]")), /wrong or has expired/);
+  // A refused code empties the boxes for the next try.
+  assert.equal(await field.inputValue(), "");
 
-  await page.fill("input[name=code]", code);
+  // Pasting a whole line from the email gives its six-digit code, however it is spaced.
+  await field.evaluate((el, pasted) => {
+    const data = new DataTransfer();
+    data.setData("text", pasted);
+    el.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  }, `Your code is ${code.slice(0, 3)} ${code.slice(3)}, valid for 10 minutes`);
+  assert.equal(await field.inputValue(), code);
   await page.getByRole("button", { name: "Sign In" }).click();
   await page.waitForURL(`${base}/home`);
   assert.match(await text(page.locator("nav")), /Rahul/);
