@@ -18,7 +18,6 @@ const RESULTS: [string, string][] = [
   ["", "Any result"],
   ["action", "Action required"],
   ["running", "Running"],
-  ["preview", "Guest previews"],
 ];
 
 function Stat({ title, value, note, href }: { title: string; value: number; note: string; href: string }) {
@@ -39,12 +38,10 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
   const [counts, organisations, all] = await Promise.all([
     monthCounts(),
     listOrganisations(),
-    listRuns({ organisation: organisation || undefined, site: site || undefined, kind: result === "preview" ? "preview" : undefined, limit: 100 }),
+    listRuns({ organisation: organisation || undefined, site: site || undefined, kind: "scan", limit: 100 }),
   ]);
   await syncRuns(viewer.caller, all);
-  const runs = all
-    .filter((run) => (result === "action" ? run.kind === "scan" && (run.counts?.GAP ?? 0) > 0 : result === "running" ? isRunning(run) : true))
-    .slice(0, 50);
+  const runs = all.filter((run) => (result === "action" ? (run.counts?.GAP ?? 0) > 0 : result === "running" ? isRunning(run) : true)).slice(0, 50);
 
   let archive: ScanSummary[] = [];
   let next: string | null = null;
@@ -59,16 +56,15 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
       problem = `${failure.message}${failure.hint ? ` ${failure.hint}` : ""}`;
     }
   } else {
-    problem = "The scanner is not connected. Set DPDP_API_URL and DPDP_API_AUTH_SECRET; until then guests get previews from their answers only.";
+    problem = "The scanner is not connected. Set DPDP_API_URL and DPDP_API_AUTH_SECRET.";
   }
   const known = await runsByScan(archive.map((scan) => scan.scan_id));
   const month = new Intl.DateTimeFormat("en-GB", { month: "long" }).format(new Date());
 
   return (
     <Page
-      title="DPDP"
-      accent="readiness."
-      lead="Each scan visits a site three times as a first-time visitor from India and checks it against 25 controls from the DPDP Act, 2023 and Rules, 2025. The team sees every scan and every report."
+      title="DPDPA"
+      accent="scanner."
       actions={
         <>
         <Link href="/dpdpa/law" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
@@ -87,7 +83,6 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
         <Stat title={`Scans, ${month}`} value={counts.scans} note={`${counts.running} running now`} href="/dpdpa?result=running" />
         <Stat title="Client scans" value={counts.client} note={`Run by clients in ${month}`} href="/dpdpa" />
         <Stat title="Team scans" value={counts.team} note={`Run by the team in ${month}`} href="/dpdpa" />
-        <Stat title="Guest previews" value={counts.previews} note={`Readiness checks in ${month}`} href="/dpdpa?result=preview" />
       </section>
 
       <form method="get" action="/dpdpa" className="inline-form" role="search" aria-label="Filter scans">
@@ -138,13 +133,12 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
               <tbody>
                 {runs.map((run) => {
                   const outcome = runResult(run);
-                  const preview = run.kind === "preview";
                   return (
                     <tr key={run.jobId} data-run={run.jobId}>
                       <td data-label="Website" style={{ font: "500 13px/20px var(--font-mono)", color: "var(--ink)" }}>
                         {run.site}
                       </td>
-                      <td data-label="Organisation">{preview ? (run.organisationName ? `${run.organisationName} (as typed)` : "No organisation") : (run.organisationName ?? "No organisation")}</td>
+                      <td data-label="Organisation">{run.organisationName ?? "No organisation"}</td>
                       <td data-label="Run by">
                         <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           <span style={{ overflowWrap: "anywhere" }}>{run.startedBy}</span>
@@ -161,11 +155,9 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
                         </span>
                       </td>
                       <td data-label="Open">
-                        {run.scanId || !preview ? (
-                          <Link href={runLink(run)} aria-label={`Open ${run.site}, ${when(run.createdAt)}`}>
-                            Open
-                          </Link>
-                        ) : null}
+                        <Link href={runLink(run)} aria-label={`Open ${run.site}, ${when(run.createdAt)}`}>
+                          Open
+                        </Link>
                       </td>
                     </tr>
                   );
@@ -222,23 +214,6 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
         ) : null}
       </section>
 
-      <section style={card} aria-labelledby="who-sees">
-        <h2 id="who-sees" style={h2}>
-          Who sees what
-        </h2>
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: 16 }}>
-          {[
-            ["Employees and admins", "Scan any site for any organisation, open every report, download JSON and PDFs."],
-            ["Clients", "Scan their own websites and open full reports, of their own organisation's scans only."],
-            ["Guests", "Fill in the readiness form and get a preview by area. No report, no findings, no control names."],
-          ].map(([who, what]) => (
-            <div key={who} style={{ display: "flex", flexDirection: "column", gap: 4, ...row }}>
-              <span style={strong}>{who}</span>
-              <span style={muted}>{what}</span>
-            </div>
-          ))}
-        </div>
-      </section>
       <Disclaimer />
     </Page>
   );

@@ -34,7 +34,7 @@ export default async function LawPage() {
     <Page
       title="What we"
       accent="check."
-      lead="Each control maps one obligation in the DPDP Act, 2023 or the DPDP Rules, 2025 to something the scanner can observe on a website. Open a reference to read the law."
+      lead="Each control and the law behind it."
       actions={
         <Link href="/dpdpa" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
           {viewer.tier === "team" ? "All Scans" : "Your Scans"}

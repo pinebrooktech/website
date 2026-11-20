@@ -2,8 +2,9 @@ import { READINESS_AREAS, type Area } from "@/lib/services/catalogue";
 import type { AreaBand, Run } from "./runs";
 
 /**
- * The guest readiness form: the assessment on pinebrooktechnologies.com/dpdpa/readiness, four details
- * about the organisation, then the ten areas of the Act. Its questions live in lib/services/catalogue.ts.
+ * The readiness form: the assessment on pinebrooktechnologies.com/dpdpa/readiness, four details about the
+ * organisation, then the ten areas of the Act. Its questions live in lib/services/catalogue.ts. It scores
+ * the answers alone; the website scan is the DPDPA scanner, a separate service.
  */
 
 export const SECTORS = ["Healthcare", "BFSI", "EdTech", "Retail / E-commerce", "Other"] as const;
@@ -26,8 +27,8 @@ export type Answer = (typeof ANSWERS)[number]["value"];
 export const isAnswer = (value: unknown): value is Answer => ANSWERS.some((answer) => answer.value === value);
 
 /**
- * The scanner's areas that speak to each assessment area. The scan can tell where a public page shows
- * it; everything else rests on the guest's answers.
+ * The scanner's areas that speak to each assessment area. Only checks made before readiness and the
+ * scanner were separated carry a scan; a check now rests on the answers alone.
  */
 const SCANNED: Record<string, string[]> = {
   notice: ["notice"],
@@ -72,11 +73,6 @@ function scannedBand(area: Area, run: Pick<Run, "areas">): AreaBand {
     if (found && found !== "ask" && found !== "none" && RANK[found] > RANK[band]) band = found;
   }
   return band;
-}
-
-/** How many scanner checks speak to an area. */
-export function scannedChecks(area: Area, run: Pick<Run, "areas">) {
-  return (SCANNED[area.key] ?? []).reduce((sum, key) => sum + (run.areas?.[key]?.checks ?? 0), 0);
 }
 
 /**

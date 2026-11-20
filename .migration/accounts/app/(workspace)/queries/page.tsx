@@ -202,7 +202,7 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
   await purgeIfDue();
   const [queries, counts] = await Promise.all([listQueries({ view, source, search: q }), countQueries()]);
   const canDelete = can(user!.role, "delete", user!.modules);
-  const hrefs = await Promise.all(queries.map((query) => hrefOf(query.link, "team")));
+  const hrefs = queries.map((query) => hrefOf(query.link, "team"));
   const hrefFor = (next: string) => {
     const params = new URLSearchParams({ ...(next !== "open" ? { view: next } : {}), ...(source ? { source } : {}), ...(q ? { q } : {}) });
     return `/queries${params.size ? `?${params}` : ""}`;
