@@ -34,10 +34,16 @@ const GROUPS: { label: string; items: Item[] }[] = [
         permission: "data",
       },
       {
+        href: "/readiness",
+        label: "Readiness",
+        icon: "M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
+        permission: "readiness",
+      },
+      {
         href: "/dpdpa",
         label: "DPDPA scanner",
         icon: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4",
-        permission: "dpdpa",
+        permission: "dpdpa.scan",
       },
       { href: "/services", label: "Services", icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z", permission: "services" },
       { href: "/status", label: "Service status", icon: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2", permission: "status" },

@@ -73,7 +73,7 @@ async function RequestsPreview({ user }: { user: Viewer }) {
       {mine.length ? (
         <RequestList queries={mine} compact />
       ) : (
-        <p style={{ margin: 0, ...muted }}>None yet. Ask for any of PineBrook&apos;s services and follow it here.</p>
+        <p style={{ margin: 0, ...muted }}>No requests yet.</p>
       )}
       <Link href="/services#request" className="pb-btn pb-btn--outline pb-btn--md" style={{ alignSelf: "flex-start", textDecoration: "none" }}>
         Send a Request
@@ -91,7 +91,7 @@ function ServicesPreview() {
           Services
         </h2>
         <Link href="/services" className="link-action">
-          All ten services
+          All services
         </Link>
       </div>
       <ServiceTiles compact limit={4} />
@@ -115,60 +115,70 @@ function RunRow({ run, href }: { run: Run; href: string }) {
   );
 }
 
-/** A guest's checks, or a client's scans: the latest three, with the way to run another. */
-async function DpdpaPreview({ user, guest }: { user: Viewer; guest: boolean }) {
-  const runs = await listRuns(
-    guest ? { kind: "preview", email: user.email, limit: 3 } : { kind: "scan", email: user.email, organisationId: user.organisationId, limit: 3 },
-  );
+type PreviewProps = { id: string; title: string; action: string; href: string; allHref: string; empty: string; runs: Run[]; open: (run: Run) => string; all: string };
+
+function PreviewCard({ id, title, action, href, allHref, empty, runs, open, all }: PreviewProps) {
   return (
-    <section style={{ ...card, flex: "1 1 320px", minWidth: 0 }} aria-labelledby="dpdpa-preview">
+    <section style={{ ...card, flex: "1 1 320px", minWidth: 0 }} aria-labelledby={id}>
       <div style={cardHead}>
-        <h2 id="dpdpa-preview" style={h2}>
-          {guest ? "Your readiness checks" : "Your DPDPA scans"}
+        <h2 id={id} style={h2}>
+          {title}
         </h2>
-        <Link href={guest ? "/dpdpa?new=1" : "/dpdpa/new"} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
-          {guest ? "Check My Website" : "New Scan"}
+        <Link href={href} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          {action}
         </Link>
       </div>
+      {runs.length ? runs.map((run) => <RunRow key={run.jobId} run={run} href={open(run)} />) : <p style={{ margin: 0, ...muted }}>{empty}</p>}
       {runs.length ? (
-        runs.map((run) => (
-          <RunRow
-            key={run.jobId}
-            run={run}
-            href={guest ? `/dpdpa?${new URLSearchParams({ check: run.jobId })}` : run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`}
-          />
-        ))
-      ) : (
-        <p style={{ margin: 0, ...muted }}>
-          {guest
-            ? "Answer the readiness assessment, ten areas of the DPDP Act, 2023 and Rules, 2025, and we check your website's public pages too."
-            : "Scan your websites against 25 controls from the DPDP Act, 2023 and Rules, 2025. Every report stays here."}
-        </p>
-      )}
-      {runs.length ? (
-        <Link href="/dpdpa" className="link-action">
-          {guest ? "All your checks" : "All your scans"}
+        <Link href={allHref} className="link-action">
+          {all}
         </Link>
       ) : null}
     </section>
   );
 }
 
+/** The person's latest readiness checks, with the way to take another. */
+async function ReadinessPreview({ user }: { user: Viewer }) {
+  const runs = await listRuns({ kind: "preview", email: user.email, limit: 3 });
+  return (
+    <PreviewCard
+      id="readiness-preview"
+      title="Your readiness checks"
+      action="New Check"
+      href="/readiness?new=1"
+      allHref="/readiness"
+      empty="No checks yet."
+      runs={runs}
+      open={(run) => `/readiness?${new URLSearchParams({ check: run.jobId })}`}
+      all="All your checks"
+    />
+  );
+}
+
+/** A client's latest DPDPA scans, with the way to run another. */
+async function ScannerPreview({ user }: { user: Viewer }) {
+  const runs = await listRuns({ kind: "scan", email: user.email, organisationId: user.organisationId, limit: 3 });
+  return (
+    <PreviewCard
+      id="dpdpa-preview"
+      title="Your DPDPA scans"
+      action="New Scan"
+      href="/dpdpa/new"
+      allHref="/dpdpa"
+      empty="No scans yet."
+      runs={runs}
+      open={(run) => (run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`)}
+      all="All your scans"
+    />
+  );
+}
+
 export function GuestHome({ user, services, readiness }: { user: Viewer; services: boolean; readiness: boolean }) {
-  const name = (user.name || user.email.split("@")[0]).split(/\s+/)[0];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <section style={cardSelected} aria-labelledby="welcome">
-        <h2 id="welcome" style={h2}>
-          Welcome, {name}. You are signed in as a guest.
-        </h2>
-        <p style={{ margin: 0, ...muted }}>
-          Here is your work with PineBrook so far. Ask for any service and follow it here; an admin can give you more access. If you already work with
-          PineBrook, ask for access from Services.
-        </p>
-      </section>
       <div style={columns}>
-        {readiness ? <DpdpaPreview user={user} guest /> : null}
+        {readiness ? <ReadinessPreview user={user} /> : null}
         {services ? <RequestsPreview user={user} /> : null}
       </div>
       {services ? <ServicesPreview /> : null}
@@ -176,14 +186,15 @@ export function GuestHome({ user, services, readiness }: { user: Viewer; service
   );
 }
 
-export async function ClientHome({ user, status, scanner, services }: { user: Viewer; status: boolean; scanner: boolean; services: boolean }) {
+export async function ClientHome({ user, status, scanner, readiness, services }: { user: Viewer; status: boolean; scanner: boolean; readiness: boolean; services: boolean }) {
   const [organisation, people] = user.organisationId
     ? await Promise.all([getOrganisation(user.organisationId), listOrganisationUsers(user.organisationId)])
     : [null, []];
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
       <div style={columns}>
-        {scanner ? <DpdpaPreview user={user} guest={false} /> : null}
+        {scanner ? <ScannerPreview user={user} /> : null}
+        {readiness ? <ReadinessPreview user={user} /> : null}
         {services ? <RequestsPreview user={user} /> : null}
       </div>
       <div style={columns}>
@@ -206,7 +217,7 @@ export async function ClientHome({ user, status, scanner, services }: { user: Vi
                 </div>
               </dl>
             ) : (
-              <p style={{ margin: 0, ...muted }}>Your account is not linked to an organisation yet. Ask your PineBrook contact to link it.</p>
+              <p style={{ margin: 0, ...muted }}>Not linked to an organisation yet.</p>
             )}
             {organisation?.notes ? <p style={{ margin: 0, ...row, ...muted, whiteSpace: "pre-wrap" }}>{organisation.notes}</p> : null}
           </section>
