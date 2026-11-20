@@ -116,12 +116,16 @@ export const CATEGORY: Record<string, string> = {
   informational: "Website Security",
 };
 
-/** How Accounts names each result: the words in the readiness report design. */
+/**
+ * How Accounts names each result, as the scanner's results page does. "Not evident" is a control the scan
+ * tried and could not see on the website; "Needs your confirmation" depends on internal processes, so it
+ * is checked by hand. Neither is scored.
+ */
 export const STATUS_NAME: Record<Status, string> = {
   GAP: "Action required",
   PASS: "Met",
-  UNCLEAR: "Needs your confirmation",
-  NOT_ASSESSABLE: "Check by hand",
+  UNCLEAR: "Not evident on website",
+  NOT_ASSESSABLE: "Needs your confirmation",
   INFO: "Observation",
 };
 

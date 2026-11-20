@@ -63,7 +63,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 {info.roles.map((role) => (
                   <label key={role}>
                     <input type="checkbox" name={`${id}.${role}`} defaultChecked={setting.roles.includes(role)} />
-                    {id === "dpdpa" ? { guest: "Guests: readiness", client: "Clients: scanner", employee: "Employees: all scans", admin: "Admins: all scans" }[role] : ROLE_NAME[role]}
+                    {id === "dpdpa" ? ({ client: "Clients: own scans", employee: "Employees: all scans", admin: "Admins: all scans" } as Record<string, string>)[role] ?? ROLE_NAME[role] : ROLE_NAME[role]}
                   </label>
                 ))}
               </fieldset>

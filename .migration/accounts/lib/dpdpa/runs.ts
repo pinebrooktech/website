@@ -36,7 +36,7 @@ const db = database(`
 
 export type RunKind = "scan" | "preview";
 
-/** One area's state in a guest preview. Never names a control or a finding. */
+/** One area's state in a readiness preview. Never names a control or a finding. */
 export type AreaBand = "work" | "mostly" | "ok" | "ask" | "none";
 export type Areas = Record<string, { band: AreaBand; checks: number }>;
 
@@ -211,16 +211,15 @@ export async function runsToday(kind: RunKind, who: { email: string; organisatio
 }
 
 export async function monthCounts() {
-  const [row] = await db.query<{ scans: number; running: number; client: number; previews: number; team: number }>(
+  const [row] = await db.query<{ scans: number; running: number; client: number; team: number }>(
     `select
        count(*) filter (where kind = 'scan')::int as scans,
        count(*) filter (where status in ('queued', 'running'))::int as running,
        count(*) filter (where kind = 'scan' and started_role = 'client')::int as client,
-       count(*) filter (where kind = 'scan' and started_role in ('employee', 'admin'))::int as team,
-       count(*) filter (where kind = 'preview')::int as previews
-     from dpdpa_runs where created_at >= date_trunc('month', now())`,
+       count(*) filter (where kind = 'scan' and started_role in ('employee', 'admin'))::int as team
+     from dpdpa_runs where kind = 'scan' and created_at >= date_trunc('month', now())`,
   );
-  return row ?? { scans: 0, running: 0, client: 0, previews: 0, team: 0 };
+  return row ?? { scans: 0, running: 0, client: 0, team: 0 };
 }
 
 /** The areas of a guest preview, from the report and the guest's answers. Nothing finer than an area leaves here. */

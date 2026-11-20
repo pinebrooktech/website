@@ -12,9 +12,9 @@ export const ROLE_NAME: Record<Role, string> = {
 };
 
 export const ROLE_NOTE: Record<Role, string> = {
-  guest: "Signed in, waiting for access. Sees PineBrook's services on Home and sends requests; runs a DPDPA readiness preview of their own website.",
-  client: "Sees their organisation and the service status; sends requests; runs DPDPA scans and opens full reports of their own organisation's scans.",
-  employee: "Adds, edits and archives cards, monitors, organisations and queries; runs DPDPA scans and sees every scan. Cannot delete.",
+  guest: "Sees PineBrook's services, sends requests and takes the DPDPA readiness check.",
+  client: "Sees their organisation and the service status, sends requests, takes the readiness check and runs the DPDPA scanner on their own organisation's websites.",
+  employee: "Adds, edits and archives cards, monitors, organisations and queries; runs the DPDPA scanner and sees every scan. Cannot delete.",
   admin: "Everything employees do, plus deleting, people and roles, and the audit log.",
 };
 
@@ -29,9 +29,10 @@ const PERMISSIONS = {
   "organisations.edit": ["employee", "admin"],
   status: ["client", "employee", "admin"],
   data: ["employee", "admin"],
-  // DPDPA readiness, in three tiers: guests get the readiness form and a preview by area; clients
-  // scan and open full reports of their own organisation's scans; the team sees every scan.
-  dpdpa: ["guest", "client", "employee", "admin"],
+  // Two separate services. Readiness: a questionnaire and a preview by area, for guests and clients; the
+  // team reads the answers in Queries. The DPDPA scanner: clients scan and open full reports of their
+  // own organisation's scans; the team sees every scan.
+  readiness: ["guest", "client"],
   "dpdpa.scan": ["client", "employee", "admin"],
   "dpdpa.all": ["employee", "admin"],
   services: ["guest", "client", "employee", "admin"],
@@ -53,10 +54,15 @@ export const MODULES = {
   uptime: { name: "Uptime", note: "Monitors, checks and incidents. Scheduled checks keep running while it is off.", roles: ["employee", "admin"] },
   organisations: { name: "Organisations", note: "Client organisations and their email domains.", roles: ["employee", "admin"] },
   data: { name: "Data view", note: "Read-only views of Postgres databases and CSV files.", roles: ["employee", "admin"] },
+  readiness: {
+    name: "Readiness",
+    note: "The DPDPA readiness check: a questionnaire, a preview by area and Connect, which sends it to Queries.",
+    roles: ["guest", "client"],
+  },
   dpdpa: {
     name: "DPDPA scanner",
-    note: "Guests: readiness form and a preview by area. Clients: scans and full reports of their own organisation. Team: every scan.",
-    roles: ["guest", "client", "employee", "admin"],
+    note: "Website scans and full reports. Clients: their own organisation's. Team: every scan.",
+    roles: ["client", "employee", "admin"],
   },
   services: {
     name: "Services",
@@ -65,7 +71,7 @@ export const MODULES = {
   },
   queries: {
     name: "Queries",
-    note: "Every request and form: Services on Home, readiness forms and the website. Kept here, never shared.",
+    note: "Every request and form: Services, readiness checks and the website. Kept here, never shared.",
     roles: ["employee", "admin"],
   },
   status: { name: "Service status", note: "Published monitors and incidents, for clients and the team.", roles: ["client", "employee", "admin"] },
@@ -89,7 +95,7 @@ const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
   "organisations.view": "organisations",
   "organisations.edit": "organisations",
   data: "data",
-  dpdpa: "dpdpa",
+  readiness: "readiness",
   "dpdpa.scan": "dpdpa",
   "dpdpa.all": "dpdpa",
   services: "services",

@@ -3,7 +3,7 @@ import { Button } from "@/components/Button";
 import { StatusDot, muted, row } from "@/components/parts";
 import { sendRequest } from "@/app/(workspace)/services/actions";
 import { statusLabel, type Query } from "@/lib/queries";
-import { GENERAL, SOLUTIONS, SITE, slugOf } from "@/lib/services/catalogue";
+import { GENERAL, SOLUTIONS, slugOf } from "@/lib/services/catalogue";
 
 const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
 
@@ -12,14 +12,6 @@ export const STATUS_DOT: Record<string, string> = {
   progress: "var(--primary)",
   answered: "var(--status-ok)",
   closed: "var(--text-muted)",
-};
-
-/** What the requester reads for each status. */
-const STATUS_NOTE: Record<string, string> = {
-  new: "Received. The team picks it up within a working day.",
-  progress: "The team is working on it.",
-  answered: "The team has answered.",
-  closed: "Closed.",
 };
 
 const day = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short" }).format(at);
@@ -96,13 +88,6 @@ export function RequestForm({ chosen, organisation }: { chosen?: string; organis
       </label>
       <div style={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px" }}>
         <Button type="submit">Send Request</Button>
-        <span style={muted}>
-          Goes to the PineBrook team only, never to a third party. More about us on{" "}
-          <a href={SITE} target="_blank" rel="noopener noreferrer">
-            pinebrooktechnologies.com
-          </a>
-          .
-        </span>
       </div>
     </form>
   );
@@ -124,10 +109,7 @@ export function RequestList({ queries, hrefs, compact = false }: { queries: Quer
           </div>
           {compact ? null : (
             <div className="q-meta" style={{ paddingLeft: 80, display: "flex", flexDirection: "column", gap: 4 }}>
-              <span style={muted}>
-                {STATUS_NOTE[query.status]}
-                {query.requestedAt ? ` Help requested ${day(query.requestedAt)}.` : ""}
-              </span>
+              {query.requestedAt ? <span style={muted}>Help requested {day(query.requestedAt)}.</span> : null}
               {query.reply ? (
                 <p className="svc-reply">
                   <span style={{ font: "600 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>

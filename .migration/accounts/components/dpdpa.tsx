@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { bandsOf, previewSummary } from "@/lib/dpdpa/readiness";
 import type { AreaBand, Run } from "@/lib/dpdpa/runs";
 import { STATUS_NAME, type Status } from "@/lib/dpdpa/types";
@@ -28,7 +27,7 @@ export function runResult(run: Run): { colour: string; text: string; sub: string
   if (run.status === "cancelled") return { colour: "var(--text-muted)", text: "Cancelled", sub: "" };
   if (run.kind === "preview") {
     const work = Object.values(bandsOf(run)).filter((band) => band === "work").length;
-    return { colour: work ? "var(--danger)" : "var(--status-ok)", text: "Preview only", sub: previewSummary(run) };
+    return { colour: work ? "var(--danger)" : "var(--status-ok)", text: "Preview", sub: previewSummary(run) };
   }
   const counts = run.counts ?? {};
   const gaps = counts.GAP ?? 0;
@@ -39,15 +38,6 @@ export function runResult(run: Run): { colour: string; text: string; sub: string
     text: gaps ? `${gaps} action required` : "Nothing to fix",
     sub: `${met} met · ${other} other${run.score === null ? "" : ` · ${run.score}/100`}`,
   };
-}
-
-export function StatusTag({ status }: { status: Status }) {
-  return (
-    <span style={{ display: "inline-flex", alignItems: "center", gap: 8, font: "500 13px/20px var(--font-sans)", color: "var(--ink)", whiteSpace: "nowrap" }}>
-      <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: "var(--radius-full)", background: STATUS_COLOUR[status] }} />
-      {STATUS_NAME[status]}
-    </span>
-  );
 }
 
 /** One mark per control, in catalogue order: the scanner's "control strip". */
@@ -64,15 +54,6 @@ export function Strip({ strip }: { strip: [string, Status][] }) {
 export function scoreColour(score: number | null) {
   if (score === null) return "var(--text-muted)";
   return score > 75 ? "var(--status-ok)" : score > 40 ? "var(--status-warn)" : "var(--danger)";
-}
-
-export function Bar({ value, label }: { value: number | null; label: string }) {
-  const style: CSSProperties = { flex: "1 1 160px", minWidth: 0, height: 8, borderRadius: "var(--radius-full)", background: "var(--surface-alt)", overflow: "hidden" };
-  return (
-    <span role="img" aria-label={label} style={style}>
-      <span style={{ display: "block", height: "100%", width: `${value ?? 0}%`, background: scoreColour(value) }} />
-    </span>
-  );
 }
 
 const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
@@ -93,7 +74,7 @@ export function Disclaimer({ preview = false }: { preview?: boolean }) {
   return (
     <p style={{ margin: 0, maxWidth: "60rem", font: "400 13px/20px var(--font-sans)", color: "var(--text-muted)" }}>
       {preview
-        ? "A preview reflects information publicly visible on the website and the answers given here. It is not legal advice or a certification of compliance."
+        ? "A preview reflects the answers given here. It is not legal advice or a certification of compliance."
         : "This assessment reflects information publicly visible on the website at the time of the assessment. It is not legal advice or a certification of compliance. Please review the findings with your legal counsel."}
     </p>
   );

@@ -110,9 +110,17 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     </main>
   );
 
-  if (user.role === "guest") return shell(<GuestHome user={user} services={allows(user, "services")} readiness={allows(user, "dpdpa")} />);
+  if (user.role === "guest") return shell(<GuestHome user={user} services={allows(user, "services")} readiness={allows(user, "readiness")} />);
   if (user.role === "client")
-    return shell(<ClientHome user={user} status={allows(user, "status")} scanner={allows(user, "dpdpa.scan")} services={allows(user, "services")} />);
+    return shell(
+      <ClientHome
+        user={user}
+        status={allows(user, "status")}
+        scanner={allows(user, "dpdpa.scan")}
+        readiness={allows(user, "readiness")}
+        services={allows(user, "services")}
+      />,
+    );
 
   const queriesOn = allows(user, "queries");
   const scansOn = allows(user, "dpdpa.all");
@@ -123,7 +131,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     admin ? listUsers() : Promise.resolve([]),
     queriesOn ? countQueries() : Promise.resolve(null),
     queriesOn ? listQueries({ view: "open" }).then((list) => list.slice(0, 5)) : Promise.resolve([]),
-    scansOn ? listRuns({ limit: 4 }) : Promise.resolve([]),
+    scansOn ? listRuns({ kind: "scan", limit: 4 }) : Promise.resolve([]),
   ]);
   const waiting = people.filter((person) => person.role === "guest" && !person.suspended);
 
@@ -308,7 +316,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                         {when(run.createdAt)} · {run.organisationName ?? run.startedBy}
                       </span>
                     </span>
-                    <StatusDot color={result.colour}>{run.kind === "scan" && run.score !== null ? `${run.score} / 100` : result.text}</StatusDot>
+                    <StatusDot color={result.colour}>{run.score !== null ? `${run.score} / 100` : result.text}</StatusDot>
                   </Link>
                 );
               })}

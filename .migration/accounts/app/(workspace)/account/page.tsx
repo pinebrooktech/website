@@ -73,7 +73,6 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               </div>
             ) : null}
           </dl>
-          <p style={{ margin: 0, ...muted }}>Only an admin can change your role. You stay signed in on this device until you sign out.</p>
         </section>
       </div>
     </Page>

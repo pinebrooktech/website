@@ -1,31 +1,33 @@
+import { redirect } from "next/navigation";
 import { Denied } from "@/components/Page";
 import { dpdpaViewer } from "@/lib/dpdpa/access";
-import { pageAccess } from "@/lib/session";
+import { allows, currentUser, pageAccess } from "@/lib/session";
 import { ClientScans } from "./Client";
-import { GuestReadiness } from "./Guest";
 import { TeamScans } from "./Team";
 
-export const metadata = { title: "DPDP readiness" };
+export const metadata = { title: "DPDPA scanner" };
 export const dynamic = "force-dynamic";
 
 export type DpdpaSearch = {
   error?: string;
   saved?: string;
-  check?: string;
-  new?: string;
   organisation?: string;
   result?: string;
   site?: string;
   cursor?: string;
+  /** Left by old links to a guest's readiness check, which has its own address now. */
+  check?: string;
 };
 
-/** One address, three screens: the guest readiness check, a client's own scans, or every scan for the team. */
+/** The DPDPA scanner: a client's own scans, or every scan for the team. Readiness is a separate service at /readiness. */
 export default async function DpdpaPage({ searchParams }: { searchParams: Promise<DpdpaSearch> }) {
-  const { user, allowed } = await pageAccess("dpdpa", "/dpdpa");
-  if (!allowed) return <Denied title="DPDP" accent="readiness." />;
-  const viewer = dpdpaViewer(user!);
   const search = await searchParams;
-  if (viewer.tier === "team") return <TeamScans viewer={viewer} search={search} />;
-  if (viewer.tier === "client") return <ClientScans viewer={viewer} search={search} />;
-  return <GuestReadiness viewer={viewer} search={search} />;
+  const person = await currentUser();
+  if (person && !allows(person, "dpdpa.scan") && allows(person, "readiness")) {
+    redirect(search.check ? `/readiness?${new URLSearchParams({ check: search.check })}` : "/readiness");
+  }
+  const { user, allowed } = await pageAccess("dpdpa.scan", "/dpdpa");
+  if (!allowed) return <Denied title="DPDPA" accent="scanner." />;
+  const viewer = dpdpaViewer(user!);
+  return viewer.tier === "team" ? <TeamScans viewer={viewer} search={search} /> : <ClientScans viewer={viewer} search={search} />;
 }
