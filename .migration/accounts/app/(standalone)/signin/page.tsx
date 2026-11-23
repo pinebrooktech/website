@@ -19,10 +19,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   return (
     <div
       data-theme="dark"
+      className="auth"
       style={{
         minHeight: "100dvh",
         boxSizing: "border-box",
-        background: "var(--surface)",
         color: "var(--text)",
         fontFamily: "var(--font-sans)",
         display: "flex",
@@ -40,7 +40,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-          <img src="/logo.png" alt="PineBrook" style={{ width: "44px", height: "44px" }} />
+          <img src="/logo.webp" alt="PineBrook" width={44} height={44} style={{ width: "44px", height: "44px" }} />
           <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: "20px", color: "var(--ink)" }}>
             PineBrook Accounts
           </span>
@@ -67,18 +67,18 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           <SectionHeading as="h1" title="One account for your PineBrook" accent="workspace" align="start" />
         </section>
         <section
+          className="auth__card"
           style={{
             flex: "1 1 400px",
             maxWidth: "460px",
             minWidth: "0",
             boxSizing: "border-box",
-            border: "1px solid var(--edge)",
+            border: "1px solid transparent",
             borderRadius: "var(--radius-3xl)",
             padding: "48px",
             display: "flex",
             flexDirection: "column",
             gap: "24px",
-            background: "var(--surface)",
           }}
         >
           <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
