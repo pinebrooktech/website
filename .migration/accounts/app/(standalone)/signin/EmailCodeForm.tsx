@@ -14,13 +14,13 @@ export function EmailCodeForm() {
       {state.step === "email" ? (
         <>
           <label className="field signin__label">
-            Work email
+            Email
             <input
               name="email"
               type="email"
               required
               autoComplete="email"
-              placeholder="name@pinebrooktechnologies.com"
+              placeholder="name@example.com"
               defaultValue={state.email}
               className="signin__input"
             />
