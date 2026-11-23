@@ -8,8 +8,11 @@ export const card: CSSProperties = {
   gap: 16,
   padding: 24,
   background: "var(--surface-raised)",
-  border: "1px solid var(--edge)",
+  border: "1px solid transparent",
   borderRadius: "var(--radius-2xl)",
+  boxShadow: "var(--shadow-glass)",
+  WebkitBackdropFilter: "var(--glass-filter)",
+  backdropFilter: "var(--glass-filter)",
 };
 export const cardSelected: CSSProperties = { ...card, border: "1.5px solid var(--primary)" };
 export const cardHead: CSSProperties = {
