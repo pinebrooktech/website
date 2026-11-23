@@ -5,44 +5,25 @@ import { Button } from "@/components/Button";
 import { codeStep, type CodeState } from "./actions";
 import { CODE_LENGTH, CodeBoxes } from "./CodeBoxes";
 
-const input = {
-  width: "100%",
-  minHeight: 48,
-  padding: "0 16px",
-  background: "var(--field)",
-  border: "1px solid transparent",
-  borderRadius: "var(--radius-lg)",
-  boxShadow: "var(--neu-inset)",
-  color: "var(--ink)",
-  font: "var(--text-body)",
-} as const;
-const fieldLabel = { display: "flex", flexDirection: "column", gap: 8, font: "var(--text-button)", color: "var(--text)" } as const;
-
-export function EmailCodeForm({ divider = true }: { divider?: boolean }) {
+export function EmailCodeForm() {
   const [state, action, pending] = useActionState<CodeState, FormData>(codeStep, { step: "email" });
   const [code, setCode] = useState("");
 
   return (
-    <form action={action} style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <div aria-hidden="true" style={{ display: divider ? "flex" : "none", alignItems: "center", gap: 12 }}>
-        <span style={{ flexGrow: 1, height: 1, background: "var(--rule)" }} />
-        <span
-          style={{
-            font: "500 12px/16px var(--font-sans)",
-            letterSpacing: "0.05em",
-            textTransform: "uppercase",
-            color: "var(--text-muted)",
-          }}
-        >
-          Or with a code
-        </span>
-        <span style={{ flexGrow: 1, height: 1, background: "var(--rule)" }} />
-      </div>
+    <form action={action} className="signin__form">
       {state.step === "email" ? (
         <>
-          <label className="field" style={fieldLabel}>
+          <label className="field signin__label">
             Work email
-            <input name="email" type="email" required autoComplete="email" defaultValue={state.email} style={input} />
+            <input
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="name@pinebrooktechnologies.com"
+              defaultValue={state.email}
+              className="signin__input"
+            />
           </label>
           <Button type="submit" name="intent" value="send" variant="primary" size="lg" disabled={pending}>
             Email Me a Code
@@ -50,39 +31,29 @@ export function EmailCodeForm({ divider = true }: { divider?: boolean }) {
         </>
       ) : (
         <>
-          <p role="status" style={{ margin: 0, font: "var(--text-body-sm)", color: "var(--text-muted)" }}>
+          <p role="status" className="signin__status">
             {state.message ?? `Enter the code sent to ${state.email}.`}
           </p>
           <input type="hidden" name="email" value={state.email} />
-          <label className="field" style={fieldLabel}>
+          <label className="field signin__label">
             Sign-in code
             <CodeBoxes value={code} onChange={setCode} resetKey={state} />
           </label>
           <Button type="submit" name="intent" value="verify" size="lg" disabled={pending || code.length < CODE_LENGTH}>
             Sign In
           </Button>
-          <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: 8 }}>
-            <Button type="submit" name="intent" value="send" variant="ghost" formNoValidate disabled={pending} style={{ padding: 0 }}>
+          <div className="signin__links">
+            <Button type="submit" name="intent" value="send" variant="ghost" formNoValidate disabled={pending}>
               Send a New Code
             </Button>
-            <Button type="submit" name="intent" value="restart" variant="ghost" formNoValidate disabled={pending} style={{ padding: 0 }}>
+            <Button type="submit" name="intent" value="restart" variant="ghost" formNoValidate disabled={pending}>
               Use a Different Email
             </Button>
           </div>
         </>
       )}
       {state.error ? (
-        <p
-          role="alert"
-          style={{
-            margin: 0,
-            font: "var(--text-body-sm)",
-            color: "var(--white)",
-            background: "var(--danger)",
-            padding: "12px 16px",
-            borderRadius: "var(--radius-xl)",
-          }}
-        >
+        <p role="alert" className="notice notice--bad">
           {state.error}
         </p>
       ) : null}
