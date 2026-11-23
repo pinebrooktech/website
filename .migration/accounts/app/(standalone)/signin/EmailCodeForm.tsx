@@ -9,9 +9,10 @@ const input = {
   width: "100%",
   minHeight: 48,
   padding: "0 16px",
-  background: "var(--surface-raised)",
-  border: "1px solid var(--edge)",
+  background: "var(--field)",
+  border: "1px solid transparent",
   borderRadius: "var(--radius-lg)",
+  boxShadow: "var(--neu-inset)",
   color: "var(--ink)",
   font: "var(--text-body)",
 } as const;
