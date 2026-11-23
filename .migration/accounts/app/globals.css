@@ -476,7 +476,47 @@ textarea.input { padding: 8px 12px; resize: vertical; }
   .rp-card, .rp-items, .data-scroll { box-shadow: none; border-color: var(--slate-300); }
 }
 
-/* The sign-in screen: dark slate with soft blue light, and the form on a dark glass card. */
-.auth { position: relative; isolation: isolate; background: radial-gradient(52rem 38rem at 12% -10%, rgb(0 102 214 / 0.34), transparent 62%), radial-gradient(44rem 34rem at 100% 8%, rgb(90 200 250 / 0.2), transparent 58%), radial-gradient(48rem 40rem at 60% 115%, rgb(71 85 105 / 0.5), transparent 62%), linear-gradient(165deg, var(--slate-900), var(--slate-950)); }
-.auth__card { background: var(--surface-raised); box-shadow: var(--shadow-glass); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
-@media print { .auth { background: #fff; } }
+/* The sign-in page: dark slate with soft blue light. Spacing scales with the viewport so the page sits on one screen without scrolling. */
+.auth { position: relative; isolation: isolate; min-height: 100vh; min-height: 100dvh; background: radial-gradient(52rem 38rem at 12% -10%, rgb(0 102 214 / 0.3), transparent 62%), radial-gradient(44rem 34rem at 100% 0%, rgb(90 200 250 / 0.14), transparent 58%), linear-gradient(165deg, var(--slate-900), var(--slate-950)); }
+.signin { display: flex; flex-direction: column; box-sizing: border-box; color: var(--text); font-family: var(--font-sans); }
+.signin__bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: clamp(12px, 2.5vh, 24px) clamp(16px, 5vw, 64px); }
+.signin__brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.signin__brand img { flex: none; width: 44px; height: 44px; }
+.signin__brand span { font: 700 20px/24px var(--font-display); color: var(--ink); }
+.signin__help { flex: none; padding: 12px 0; font-size: 14px; line-height: 20px; white-space: nowrap; }
+.signin__main { flex: 1 0 auto; display: flex; flex-wrap: wrap; align-items: center; align-content: center; gap: clamp(20px, 4vh, 56px) clamp(32px, 6vw, 96px); box-sizing: border-box; width: 100%; max-width: 80rem; margin: 0 auto; padding: 0 clamp(16px, 5vw, 64px) clamp(16px, 4vh, 48px); }
+.signin__intro { position: relative; flex: 1 1 420px; min-width: 0; }
+/* A fine dot texture on the left that fades out before the card. */
+.signin__intro::before { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background-image: radial-gradient(rgb(255 255 255 / 0.09) 1px, transparent 1.5px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.6) 40%, transparent 88%); mask-image: linear-gradient(90deg, #000 0%, rgb(0 0 0 / 0.6) 40%, transparent 88%); }
+.signin__card { flex: 1 1 400px; max-width: 460px; min-width: 0; box-sizing: border-box; display: flex; flex-direction: column; gap: clamp(12px, 2.4vh, 20px); padding: clamp(20px, 4vh, 40px) clamp(20px, 3.5vw, 40px); border: 1px solid transparent; border-radius: var(--radius-3xl); background: var(--surface-raised); box-shadow: var(--shadow-glass); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
+.signin__title { margin: 0; font: 700 30px/36px var(--font-display); color: var(--ink); }
+.signin__form { display: flex; flex-direction: column; gap: clamp(10px, 2vh, 14px); margin: 0; }
+.signin__label { display: flex; flex-direction: column; gap: 8px; font: var(--text-button); color: var(--text); }
+.signin__input { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 16px; background: var(--field); border: 1px solid transparent; border-radius: var(--radius-lg); box-shadow: var(--neu-inset); color: var(--ink); font: var(--text-body); }
+.signin__input::placeholder { color: var(--text-muted); opacity: 0.6; }
+.signin__status { margin: 0; font: var(--text-body-sm); color: var(--text-muted); }
+.signin__links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
+.signin__links .pb-btn { padding: 0; }
+.signin__note { margin: 0; font: 400 12px/16px var(--font-sans); color: var(--text-muted); }
+/* The primary button lifts slightly on hover; pressed, it sinks as elsewhere in the app. */
+.auth .pb-btn--primary:hover { border-color: rgb(255 255 255 / 0.32); filter: brightness(1.06) saturate(1.1); box-shadow: 5px 7px 16px rgb(0 60 140 / 0.44), -4px -4px 10px var(--neu-hi), inset 0 1px 0 rgb(255 255 255 / 0.34); }
+.auth .pb-btn--primary:active { filter: none; box-shadow: inset 3px 3px 8px rgb(0 40 100 / 0.5), inset -2px -2px 6px rgb(255 255 255 / 0.16); }
+/* Phones: the wordmark stacks on two lines so the bar stays one row, and the spacing is tighter so the code step fits. */
+@media (max-width: 720px) {
+  .signin__bar { padding: 12px 16px; gap: 12px; }
+  .signin__brand { gap: 10px; }
+  .signin__brand img { width: 36px; height: 36px; }
+  .signin__brand span { font-size: 18px; line-height: 22px; }
+  .signin__main { gap: 16px; padding: 0 16px 12px; }
+  .signin .pb-heading { gap: 12px; }
+  .signin .pb-heading__title { font-size: 28px; }
+  .signin .pb-heading__lead { font-size: 16px; line-height: 24px; }
+  .signin__card { flex-basis: 100%; gap: 12px; padding: 18px; border-radius: var(--radius-2xl); }
+  .signin__form { gap: 12px; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .signin__main { flex-wrap: nowrap; }
+  .signin__intro { flex: 1 1 0; }
+  .signin__card { flex: 0 1 360px; max-width: 360px; }
+}
+@media print { .auth { background: #fff; } .signin__intro::before { display: none; } }
