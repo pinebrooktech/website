@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { leave, switchRole } from "@/app/(workspace)/account/actions";
 import { ROLES, ROLE_NAME, can, type ModuleState, type Permission, type Role } from "@/lib/access";
 
@@ -75,13 +75,6 @@ const GROUPS: { label: string; items: Item[] }[] = [
   },
 ];
 
-const label = {
-  font: "600 12px/16px var(--font-sans)",
-  letterSpacing: "0.05em",
-  textTransform: "uppercase",
-  color: "var(--text-muted)",
-} as const;
-
 function Icon({ d, size }: { d: string; size: number }) {
   return (
     <svg
@@ -124,16 +117,23 @@ export function Sidebar({
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  // On wide screens the sidebar can shrink to an icon rail; hovering or focusing it reveals the whole menu.
+  // On wide screens the sidebar can shrink to an icon rail. The rail itself is drawn from html[data-sidebar], which lib/boot.ts sets before
+  // the first paint, so a saved choice never flashes the wide sidebar; this state only mirrors it for the toggle's icon and label.
   const [collapsed, setCollapsed] = useState(false);
+  // While the rail is open over the page (the pointer rests on it, or keyboard focus is inside it).
+  const [peek, setPeek] = useState(false);
+  // After the toggle is used the pointer is still over the sidebar: hold the rail shut until the pointer has left, or it would reopen at once.
+  const held = useRef(false);
   useEffect(() => {
-    try {
-      setCollapsed(localStorage.getItem("sidebar") === "collapsed");
-    } catch {}
+    setCollapsed(document.documentElement.dataset.sidebar === "collapsed");
   }, []);
-  const toggleCollapsed = () => {
+  const toggleCollapsed = (event: MouseEvent<HTMLButtonElement>) => {
     const next = !collapsed;
     setCollapsed(next);
+    setPeek(false);
+    // Only a click with the pointer over the sidebar needs holding; a keyboard toggle leaves the pointer free to open the rail later.
+    held.current = event.currentTarget.matches(":hover");
+    document.documentElement.dataset.sidebar = next ? "collapsed" : "open";
     try {
       localStorage.setItem("sidebar", next ? "collapsed" : "open");
     } catch {}
@@ -141,24 +141,49 @@ export function Sidebar({
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
   return (
-    <nav aria-label="Workspace" className="shell__nav" data-collapsed={collapsed}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <Link href="/home" style={{ display: "flex", alignItems: "center", gap: 12, padding: "0 8px", textDecoration: "none" }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="PineBrook" width={36} height={36} />
-          <span className="shell__hide" style={{ font: "700 16px/20px var(--font-display)", color: "var(--ink)", whiteSpace: "nowrap" }}>
-            PineBrook Accounts
+    <nav
+      aria-label="Workspace"
+      className="shell__nav"
+      data-collapsed={collapsed}
+      data-peek={peek}
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse" && !held.current) setPeek(true);
+      }}
+      onPointerLeave={() => {
+        held.current = false;
+        setPeek(false);
+      }}
+      onFocus={(event) => {
+        if (event.target.matches(":focus-visible")) setPeek(true);
+      }}
+      onBlur={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setPeek(false);
+      }}
+    >
+      <div className="shell__head">
+        <Link href="/home" className="shell__brand">
+          <img src="/logo.webp" alt="PineBrook" width={36} height={36} />
+          <span className="shell__wordmark shell__hide">
+            <span>PineBrook</span>
+            <span>Accounts</span>
           </span>
         </Link>
         <button
           type="button"
-          className="shell__collapse shell__hide"
-          aria-pressed={collapsed}
-          aria-label={collapsed ? "Keep sidebar open" : "Collapse sidebar"}
-          title={collapsed ? "Keep sidebar open" : "Collapse sidebar"}
+          className="shell__collapse"
+          aria-expanded={!collapsed}
+          aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+          title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
           onClick={toggleCollapsed}
         >
-          <Icon d={collapsed ? "m13 17 5-5-5-5 M6 17l5-5-5-5" : "m11 17-5-5 5-5 M18 17l-5-5 5-5"} size={16} />
+          <Icon
+            d={
+              collapsed
+                ? "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M9 3v18 M14 9l3 3-3 3"
+                : "M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M9 3v18 M16 15l-3-3 3-3"
+            }
+            size={18}
+          />
         </button>
         <button type="button" className="shell__toggle" aria-expanded={open} aria-controls="shell-menu" onClick={() => setOpen(!open)}>
           Menu
@@ -174,102 +199,57 @@ export function Sidebar({
           if ((event.target as HTMLElement).closest("a")) setOpen(false);
         }}
       >
-        <div
-          className="shell__hide"
-          style={{
-            display: "flex",
-            flexDirection: "column",
-            gap: 2,
-            padding: "8px 12px",
-            background: "var(--surface-raised)",
-            border: "1px solid var(--edge)",
-            borderRadius: "var(--radius-xl)",
-          }}
-        >
-          <span style={{ ...label, font: "500 11px/14px var(--font-sans)" }}>{ROLE_NAME[role]}</span>
-          <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{organisation ?? "PineBrook Technologies"}</span>
+        <div className="shell__items">
+          <div className="shell__who shell__hide">
+            <small>{ROLE_NAME[role]}</small>
+            <strong>{organisation ?? "PineBrook Technologies"}</strong>
+          </div>
+
+          {canSwitchRole ? (
+            <form action={switchRole} role="group" aria-label="Switch role" className="shell__roles shell__hide">
+              {ROLES.map((option) => (
+                <button key={option} type="submit" name="role" value={option} aria-pressed={option === role} className="shell__role">
+                  {ROLE_NAME[option]}
+                </button>
+              ))}
+            </form>
+          ) : null}
+
+          {GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => (!item.permission || can(role, item.permission, modules)) && (!item.superadmin || superadmin)) }))
+            .filter((group) => group.items.length)
+            .map((group) => (
+              <div key={group.label} className="shell__group">
+                <span className="shell__label shell__hide">{group.label}</span>
+                {group.items.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    aria-current={isCurrent(item.href) ? "page" : undefined}
+                    className="shell__link"
+                    title={collapsed ? item.label : undefined}
+                  >
+                    <Icon d={item.icon} size={18} />
+                    <span className="shell__hide">{item.label}</span>
+                  </Link>
+                ))}
+              </div>
+            ))}
         </div>
 
-        {canSwitchRole ? (
-          <form action={switchRole} role="group" aria-label="Switch role" className="shell__roles shell__hide">
-            {ROLES.map((option) => (
-              <button key={option} type="submit" name="role" value={option} aria-pressed={option === role} className="shell__role">
-                {ROLE_NAME[option]}
-              </button>
-            ))}
-          </form>
-        ) : null}
-
-        {GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => (!item.permission || can(role, item.permission, modules)) && (!item.superadmin || superadmin)) }))
-          .filter((group) => group.items.length)
-          .map((group) => (
-          <div key={group.label} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-            <span className="shell__hide" style={{ ...label, padding: "0 12px" }}>{group.label}</span>
-            {group.items
-              .map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  aria-current={isCurrent(item.href) ? "page" : undefined}
-                  className="shell__link"
-                  title={collapsed ? item.label : undefined}
-                >
-                  <Icon d={item.icon} size={18} />
-                  <span className="shell__hide" style={{ flexGrow: 1 }}>{item.label}</span>
-                </Link>
-              ))}
-          </div>
-        ))}
-
-        <div style={{ marginTop: "auto", display: "flex", flexDirection: "column", gap: 4, borderTop: "1px solid var(--rule)" }}>
-        <Link
-          href="/account"
-          style={{
-            display: "flex",
-            alignItems: "center",
-            gap: 12,
-            minHeight: 44,
-            padding: "12px 12px 0",
-            textDecoration: "none",
-          }}
-        >
-          <span
-            style={{
-              width: 36,
-              height: 36,
-              flexShrink: 0,
-              borderRadius: "var(--radius-full)",
-              background: "var(--surface-contrast)",
-              color: "var(--white)",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              font: "600 12px/16px var(--font-sans)",
-            }}
-          >
-            {initials}
-          </span>
-          <span className="shell__hide" style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-            <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{name}</span>
-            <span
-              style={{
-                font: "400 12px/16px var(--font-sans)",
-                color: "var(--text-muted)",
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {email}
+        <div className="shell__foot">
+          <Link href="/account" className="shell__account" title={collapsed ? name : undefined}>
+            <span className="shell__avatar">{initials}</span>
+            <span className="shell__me shell__hide">
+              <strong>{name}</strong>
+              <span>{email}</span>
             </span>
-          </span>
-        </Link>
-        <form action={leave}>
-          <button type="submit" className="shell__link shell__signout">
-            <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9" size={18} />
-            <span className="shell__hide">Sign Out</span>
-          </button>
-        </form>
+          </Link>
+          <form action={leave}>
+            <button type="submit" className="shell__link shell__signout" title={collapsed ? "Sign Out" : undefined}>
+              <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9" size={18} />
+              <span className="shell__hide">Sign Out</span>
+            </button>
+          </form>
         </div>
       </div>
     </nav>
