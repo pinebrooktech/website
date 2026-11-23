@@ -87,8 +87,11 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
   and action behaves as it does for that role, and each switch is in the audit log. It
   makes them an admin whenever they choose, so keep the list short. `ADMIN_EMAILS` does
   not pin the role of someone on it.
-- **Sidebar:** exactly one screen tall on wide screens and fixed in place while the page scrolls;
-  a long menu scrolls inside it. On phones it folds behind a Menu button.
+- **Sidebar:** exactly one screen tall on wide screens and fixed in place while the page scrolls. It never
+  scrolls or overflows itself: the header and the account footer stay put, and only the menu between them
+  scrolls, with its scrollbar hidden. The toggle in its header collapses it to an icon rail and back, and the
+  choice is remembered in the browser. While it is collapsed, resting the pointer on it, or tabbing into it,
+  opens it over the page. On phones it folds behind a Menu button.
 - **Sign Out** is at the foot of the sidebar on every screen, and on the account page.
 - **People and access** (`/members`, admins): change roles and organisations, suspend,
   reinstate, remove, or add someone with a role before they first sign in. Admins cannot
@@ -309,6 +312,33 @@ A tab left open on an older build asks it when the tab comes back into view and 
 shows a toast at the top of the screen, "Refresh for latest update", with a Refresh button and a
 dismiss. A failed check says nothing.
 
+## Look
+
+The design is 60% liquid glass, 30% slate and 10% neumorphism, from `app/tokens.css` and `app/globals.css`.
+
+- **Glass (60%)** is every surface that holds content: cards, panels, tables, toasts, the sidebar and the sign-in card.
+  Translucent, blurred and lit at the edge. A glass fill is `--surface-raised`; its edge is `--shadow-glass` and its blur `--glass-filter`.
+- **Slate (30%)** is the colour under it: `--slate-50` to `--slate-950`, the backdrop the glass blurs (`body::before`), text, rules and the sidebar.
+- **Neumorphism (10%)** is for controls only: buttons, fields, switches, choice buttons and the sidebar toggle. `--neu-fill` with
+  `--neu-raised-sm` is a key that presses in; `--field` with `--neu-inset` is a well.
+
+Glass turns into plain slate for people who ask for less transparency (`prefers-reduced-transparency`), where `backdrop-filter` is
+missing, and in print. Scrollbars follow the design too (`::-webkit-scrollbar`, with `scrollbar-color` for Firefox).
+
+## Console
+
+The browser console is silent. `lib/boot.ts` runs first in every page: each console method does nothing and cannot be reassigned, and
+uncaught errors and unhandled rejections are marked handled so the browser prints nothing. The only output is the PineBrook banner,
+once per page load. Server logs are untouched, and the browser's own report of a failed request cannot be hidden. To debug locally,
+take the muting out of `lib/boot.ts`.
+
+## First paint
+
+Vercel's CDN answers with Brotli for HTML, RSC payloads, JavaScript and CSS, so the render-blocking bytes are already small.
+`npm run check:brotli -- <page url>` shows what a deployment really sends; `next start` has gzip only, so check a deployment, not a
+local run. The logo in the sidebar and on sign-in is `public/logo.webp` (128 px, 6 KB) instead of the 65 KB `logo.png`, which stays
+as the tab icon. Both are cached for a day.
+
 ## Branches and releases
 
 Work happens on the dev branch. `main` is production: Vercel deploys only `main`
@@ -399,6 +429,7 @@ build and this suite on every push (`.github/workflows/ci.yml`).
 
 - `app/tokens.css`: PineBrook design tokens. `data-theme="light"` or `"dark"` on a
   container picks the theme.
+- `lib/boot.ts`: the script inlined at the top of every page's `<head>` (see Console).
 - `components/`: `Button` and `SectionHeading` from the design system, the `Page` frame, shared panel styles in `parts.tsx`, and the workspace `Sidebar`, which shows only what the role and the module switches allow.
 - `app/(workspace)/`: screens inside the sidebar shell.
 - `app/(standalone)/`: sign-in.
