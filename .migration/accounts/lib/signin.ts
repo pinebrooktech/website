@@ -1,5 +1,6 @@
 import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { database } from "@/lib/db";
+import { signinEmail } from "@/lib/signin-email";
 
 /** Minutes a sign-in code stays valid. */
 export const CODE_MINUTES = 10;
@@ -102,20 +103,17 @@ export async function sendCode(email: string, code: string) {
     console.log(`Sign-in code for ${email}: ${code}`);
     return;
   }
+  // The code stays out of the subject: a subject shows in notifications and on lock screens. See lib/signin-email.ts.
+  const { subject, text, html } = signinEmail(code, CODE_MINUTES);
   const response = await fetch(process.env.RESEND_API_URL ?? "https://api.resend.com/emails", {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
       from: process.env.MAIL_FROM ?? "PineBrook Accounts <accounts@pinebrooktechnologies.com>",
       to: [email],
-      // The code stays out of the subject: a subject shows in notifications and on lock screens.
-      subject: "PineBrook Accounts sign-in code",
-      text: [
-        `Your PineBrook Accounts sign-in code is ${code}`,
-        "",
-        `It works once and expires in ${CODE_MINUTES} minutes.`,
-        "If you did not ask for it, ignore this email. Nobody can sign in without the code.",
-      ].join("\n"),
+      subject,
+      text,
+      html,
     }),
     signal: AbortSignal.timeout(10_000),
   });

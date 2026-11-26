@@ -2,9 +2,9 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ROLE_NAME, isFixedAdmin, isRole, isSuperadmin, type Role } from "@/lib/access";
+import { ROLE_NAME, fixedRole, isAdmin, isRole, type Role } from "@/lib/access";
 import { record } from "@/lib/audit";
-import { addUser, countActiveAdmins, getOrganisation, getUser, removeUser, updateUser, type User } from "@/lib/iam";
+import { addUser, countActiveAdmins, countActiveSupers, getOrganisation, getUser, removeUser, updateUser, type User } from "@/lib/iam";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
 import { nameFromEmail, normaliseEmail } from "@/lib/signin";
 
@@ -24,13 +24,36 @@ async function run(work: () => Promise<string>) {
 
 const admin = () => requirePermission("members", "Only admins can change people and access.");
 
-/** Changes that would leave someone unable to manage access are refused. */
-async function guard(target: User, me: User, losesAdmin: boolean) {
-  if (target.fixed) throw new Refusal(isSuperadmin(target.email) ? `${target.email} is the superadmin, which the app cannot change.` : `${target.email} is an admin through ADMIN_EMAILS, which the app cannot change.`);
-  if (losesAdmin && target.email === me.email) throw new Refusal("You cannot take away your own admin access. Ask another admin.");
-  if (losesAdmin && target.role === "admin" && !target.suspended && (await countActiveAdmins()) <= 1) {
-    throw new Refusal("There must always be at least one admin.");
+/** Only a super makes a super. The form never offers it to an admin, so a request for it is a doctored form, and is logged. */
+async function mayGrant(me: User, role: Role, who: string) {
+  if (role !== "super" || me.role === "super") return;
+  await record(actorOf(me), "access.denied", who, { kind: "action", permission: "super role" });
+  throw new Refusal("Only a super can make someone super.");
+}
+
+/** Only a super changes, suspends, reinstates or removes a super. Admins manage everyone below. */
+function mayManage(target: User, me: User) {
+  if (target.role === "super" && me.role !== "super") throw new Refusal("Only a super can change a super.");
+}
+
+/**
+ * Changes that would leave the workspace without someone to manage it are refused. `next` is the role the
+ * person ends up with, or null when they are suspended or removed.
+ */
+async function guard(target: User, me: User, next: Role | null) {
+  if (target.fixed) {
+    const by = fixedRole(target.email) === "super" ? "SUPER_EMAILS" : "ADMIN_EMAILS";
+    throw new Refusal(`${target.email} is ${ROLE_NAME[target.role].toLowerCase()} through ${by}, which the app cannot change.`);
   }
+  mayManage(target, me);
+  const losesSuper = target.role === "super" && next !== "super";
+  const losesAdmin = isAdmin(target.role) && (next === null || !isAdmin(next));
+  if ((losesSuper || losesAdmin) && target.email === me.email) {
+    const held = losesSuper ? "super" : "admin";
+    throw new Refusal(`You cannot take away your own ${held} access. Ask another ${held}.`);
+  }
+  if (losesSuper && !target.suspended && (await countActiveSupers()) <= 1) throw new Refusal("There must always be at least one super.");
+  if (losesAdmin && !target.suspended && (await countActiveAdmins()) <= 1) throw new Refusal("There must always be at least one admin.");
 }
 
 async function organisationFor(role: Role, value: FormDataEntryValue | null) {
@@ -48,6 +71,7 @@ export async function addPerson(form: FormData) {
     const role = form.get("role");
     if (!email) throw new Refusal("Enter a valid email address.");
     if (!isRole(role)) throw new Refusal("Choose a role.");
+    await mayGrant(me, role, email);
     const name =
       String(form.get("name") ?? "")
         .trim()
@@ -66,7 +90,8 @@ export async function changeAccess(form: FormData) {
     const role = form.get("role");
     if (!target) throw new Refusal("That person no longer has an account.");
     if (!isRole(role)) throw new Refusal("Choose a role.");
-    await guard(target, me, target.role === "admin" && role !== "admin");
+    await mayGrant(me, role, target.email);
+    await guard(target, me, role);
     const organisationId = await organisationFor(role, form.get("organisation"));
     if (role === target.role && organisationId === target.organisationId) return `No change for ${target.email}.`;
     await updateUser(target.email, { role, organisationId }, me.email);
@@ -84,7 +109,9 @@ export async function setSuspended(form: FormData) {
     const target = await getUser(String(form.get("email") ?? ""));
     const suspend = form.get("suspend") === "true";
     if (!target) throw new Refusal("That person no longer has an account.");
-    if (suspend) await guard(target, me, true);
+    // Reinstating is as much a change to a super as suspending is.
+    mayManage(target, me);
+    if (suspend) await guard(target, me, null);
     await updateUser(target.email, { suspended: suspend }, me.email);
     await record(actorOf(me), suspend ? "iam.suspended" : "iam.reinstated", target.email);
     return suspend ? `${target.email} is suspended and locked out at once.` : `${target.email} can sign in again.`;
@@ -96,8 +123,9 @@ export async function removePerson(form: FormData) {
     const me = await admin();
     const target = await getUser(String(form.get("email") ?? ""));
     if (!target) throw new Refusal("That person no longer has an account.");
-    await guard(target, me, true);
-    if (isFixedAdmin(target.email)) throw new Refusal(isSuperadmin(target.email) ? "That account is the superadmin." : "That account is set by ADMIN_EMAILS.");
+    await guard(target, me, null);
+    // A role switcher pinned by ADMIN_EMAILS is not "fixed", but the address is still set by the environment.
+    if (fixedRole(target.email)) throw new Refusal(`That account is set by ${fixedRole(target.email) === "super" ? "SUPER_EMAILS" : "ADMIN_EMAILS"}.`);
     await removeUser(target.email);
     await record(actorOf(me), "iam.user_removed", target.email, { role: target.role });
     return `Removed ${target.email}. If they sign in again they start over with the default role.`;

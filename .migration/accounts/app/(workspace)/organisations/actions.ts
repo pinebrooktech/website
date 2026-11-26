@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { STAFF_DOMAIN, domainOf } from "@/lib/access";
+import { domainOf, staffDomain } from "@/lib/access";
 import { record } from "@/lib/audit";
 import {
   createOrganisation,
@@ -48,7 +48,7 @@ async function details(form: FormData, except?: string) {
   if (!domain) domain = null;
   else {
     if (!/^(?=.{3,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,}$/.test(domain)) throw new Refusal("The email domain should look like example.com.");
-    if (domain === STAFF_DOMAIN) throw new Refusal(`${STAFF_DOMAIN} is PineBrook's own domain. Its people are employees.`);
+    if (domain === staffDomain()) throw new Refusal(`${staffDomain()} is PineBrook's own domain. Its people are employees.`);
     const taken = await findOrganisationByDomain(domain, except);
     if (taken) throw new Refusal(`${domain} already belongs to ${taken.name}.`);
   }
