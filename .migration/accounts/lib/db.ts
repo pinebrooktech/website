@@ -26,21 +26,30 @@ function createPool() {
 type Cache = { pool?: Pool; ready: Map<string, Promise<unknown>> };
 const cache: Cache = ((globalThis as { __pinebrookDb?: Cache }).__pinebrookDb ??= { ready: new Map() });
 
-/** Query helpers for one feature. Its schema runs on first use, once per server instance. */
-export function database(schema: string) {
+/**
+ * Query helpers for one feature. Its schema runs on first use, once per server instance. Give a list to run it
+ * in steps, in order, each as its own transaction: a step that must take a heavy lock lets go of it before the
+ * next step takes others, so instances starting together cannot each hold what the other waits for.
+ */
+export function database(schema: string | readonly string[]) {
+  const steps = typeof schema === "string" ? [schema] : schema;
+  const key = steps.join("\n;;\n");
   async function pool() {
     if (!connectionString) throw new Error("DATABASE_URL is not set");
     cache.pool ??= createPool();
-    let ready = cache.ready.get(schema);
+    const pg = cache.pool;
+    let ready = cache.ready.get(key);
     if (!ready) {
-      ready = cache.pool.query(schema).catch((error) => {
-        cache.ready.delete(schema);
+      ready = (async () => {
+        for (const step of steps) await pg.query(step);
+      })().catch((error) => {
+        cache.ready.delete(key);
         throw error;
       });
-      cache.ready.set(schema, ready);
+      cache.ready.set(key, ready);
     }
     await ready;
-    return cache.pool;
+    return pg;
   }
 
   async function query<Row>(text: string, params: unknown[] = []): Promise<Row[]> {
