@@ -7,7 +7,7 @@
 // The run deletes the app's tables in that database, so it refuses anything but a local one
 // unless E2E_ALLOW_REMOTE_DB=1.
 import assert from "node:assert/strict";
-import { spawn } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import { after, before, test } from "node:test";
@@ -30,8 +30,12 @@ const ACCOUNTS = {
   partner: { email: "guest@partner.example" },
   // From no organisation's domain: stays a guest throughout.
   visitor: { email: "visitor@elsewhere.example" },
-  // The one superadmin: signs in without being added, always an admin, owns Settings.
-  superadmin: { email: "cloud@pinebrooktechnologies.com" },
+  // Pinned to super by SUPER_EMAILS: signs in without being added and owns Settings.
+  owner: { email: "owner@pinebrooktechnologies.com" },
+  // Made super by the owner in People and access, so it is the database that says so, not the environment.
+  deputy: { email: "deputy@pinebrooktechnologies.com" },
+  // The address that used to be the one hardcoded superadmin. It has no standing now: the code names nobody.
+  retired: { email: "cloud@pinebrooktechnologies.com" },
 };
 
 let target;
@@ -285,6 +289,7 @@ before(async () => {
     DATABASE_URL,
     AUTH_SECRET: randomBytes(32).toString("base64"),
     ADMIN_EMAILS: ACCOUNTS.staff.email,
+    SUPER_EMAILS: ACCOUNTS.owner.email,
     DPDP_API_URL: `${target.url}/dpdp`,
     DPDP_API_AUTH_SECRET: DPDP_SECRET,
     ACCESS_BLOCKED_EMAILS: ACCOUNTS.blocked.email,
@@ -340,8 +345,9 @@ test("a staff address nobody has added is told so, and the box is emptied", asyn
   const page = await browser.newPage();
   await page.goto(`${base}/signin`);
   const sentBefore = mail.length;
-  // Whatever the capitals, twice over: the second answer must empty the box as the first did.
-  for (const typed of ["Rahul@PineBrookTechnologies.COM", "NOBODY@PINEBROOKTECHNOLOGIES.COM"]) {
+  // Whatever the capitals, twice over: the second answer must empty the box as the first did. The address that
+  // used to be the hardcoded superadmin is one of them: nothing in the code names a person any more.
+  for (const typed of ["Rahul@PineBrookTechnologies.COM", "NOBODY@PINEBROOKTECHNOLOGIES.COM", ACCOUNTS.retired.email]) {
     await page.fill("input[name=email]", typed);
     await page.getByRole("button", { name: "Email Me a Code" }).click();
     await page.locator("p[role=alert]", { hasText: `There is no PineBrook account for ${typed.toLowerCase()}` }).waitFor();
@@ -379,6 +385,32 @@ test("staff sign in with a code emailed to them", async () => {
   assert.equal(sent.subject, "PineBrook Accounts sign-in code");
   const code = codeOf(sent);
   assert.ok(code, `no code in the email: ${sent.text}`);
+  assert.ok(!sent.subject.includes(code), "the code is in the subject");
+
+  // The email is plain text and HTML. The text part is the sentence Gmail's Copy code button already reads, word for word.
+  assert.equal(sent.text.split("\n")[0], `Your PineBrook Accounts sign-in code is ${code}`);
+  assert.ok(sent.html, "the email has no HTML part");
+  // The code is in six boxes, one digit each, in order, as adjacent elements with nothing between them so that the
+  // text of the boxes is the whole code and not "1 2 3 4 5 6".
+  assert.ok(/(?:<span class="digit"[^>]*>\d<\/span>){6}/.test(sent.html), "the six boxes are not adjacent");
+  assert.deepEqual([...sent.html.matchAll(/<span class="digit"[^>]*>(\d)<\/span>/g)].map((match) => match[1]), [...code]);
+  assert.ok(sent.html.includes(`>Your PineBrook Accounts sign-in code is ${code}</div>`), "the sentence is not in the preheader");
+  assert.ok(!/(?:src|href)=|url\(|https?:\/\//.test(sent.html), "opening the email fetches something");
+  // Drawn as a person sees it, on a phone: six boxes on one row, nothing wider than the screen, and the code reads as one number.
+  const view = await browser.newPage({ viewport: { width: 320, height: 640 } });
+  await view.setContent(sent.html);
+  const drawn = await view.evaluate(() => {
+    const boxes = [...document.querySelectorAll(".digit")].map((box) => box.getBoundingClientRect());
+    return {
+      boxes: boxes.length,
+      rows: new Set(boxes.map((box) => Math.round(box.top))).size,
+      sideways: document.documentElement.scrollWidth - innerWidth,
+      shown: document.body.innerText.replace(/\s+/g, " "),
+    };
+  });
+  await view.close();
+  assert.deepEqual({ boxes: drawn.boxes, rows: drawn.rows, sideways: drawn.sideways }, { boxes: 6, rows: 1, sideways: 0 });
+  assert.ok(drawn.shown.includes(`sign-in code is ${code}`), `the code does not read as one number: ${drawn.shown}`);
 
   // A second request within a minute keeps the first code instead of sending another.
   await page.getByRole("button", { name: "Send a New Code" }).click();
@@ -573,9 +605,24 @@ test("a role switcher signs in unadded and changes role from the sidebar", async
   const roles = nav.getByRole("group", { name: "Switch role" });
   assert.equal(await roles.getByRole("button", { name: "Employee" }).getAttribute("aria-pressed"), "true", "starts as an employee");
   assert.equal(await nav.locator('a[href="/members"]').count(), 0);
+  // The switch stops short of super.
+  assert.deepEqual(await roles.getByRole("button").allInnerTexts(), ["Guest", "Client", "Employee", "Admin"]);
 
   await roles.getByRole("button", { name: "Admin" }).click();
   await nav.locator('a[href="/members"]').waitFor();
+  // A doctored button cannot make the switcher super: the action refuses it and writes it down.
+  await roles.getByRole("button", { name: "Admin" }).evaluate((button) => (button.value = "super"));
+  // The action is a fetch, not a navigation: wait for its answer rather than for the page to settle.
+  await Promise.all([
+    switcher.waitForResponse((response) => response.request().method() === "POST" && response.url().startsWith(base)),
+    roles.getByRole("button", { name: "Admin" }).click(),
+  ]);
+  assert.equal((await db.query("select role from iam_users where email = $1", [ACCOUNTS.switcher.email])).rows[0].role, "admin");
+  const { rows: tried } = await db.query("select detail from audit_log where action = 'access.denied' and target = 'role switch' and actor_email = $1", [
+    ACCOUNTS.switcher.email,
+  ]);
+  assert.deepEqual(tried.map((row) => row.detail.asked), ["super"]);
+  await roles.getByRole("button", { name: "Admin" }).evaluate((button) => (button.value = "admin"));
   await roles.getByRole("button", { name: "Guest" }).click();
   await nav.locator('a[href="/workflow"]').waitFor({ state: "detached" });
   assert.equal(await roles.getByRole("button", { name: "Guest" }).getAttribute("aria-pressed"), "true");
@@ -713,8 +760,14 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   assert.equal(await page.locator('nav a[href="/dpdpa"]').count(), 0, "guest sees the scanner");
   for (const path of ["/workflow", "/workflow/archived", "/uptime", "/organisations", "/queries", "/status", "/members", "/audit", "/settings"]) {
     assert.equal(await page.locator(`nav a[href="${path}"]`).count(), 0, `guest sees ${path} in the menu`);
-    await page.goto(`${base}${path}`);
-    assert.match(await text(page.locator("main")), /Your role does not include this screen/, `guest reached ${path}`);
+    const response = await page.goto(`${base}${path}`);
+    // Settings is the one screen that is not there at all for anyone but a super; the others say the role does not include them.
+    if (path === "/settings") {
+      assert.equal(response.status(), 404);
+      assert.match(await text(page.locator("main")), /Page not found/);
+    } else {
+      assert.match(await text(page.locator("main")), /Your role does not include this screen/, `guest reached ${path}`);
+    }
   }
   const { rows } = await db.query("select role from iam_users where email = $1", [ACCOUNTS.outsider.email]);
   assert.equal(rows[0].role, "guest");
@@ -1307,29 +1360,34 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first, 
   );
 });
 
-test("the superadmin turns modules on and off in Settings", async () => {
-  // An admin who is not the superadmin has no Settings.
+test("only a super sees Settings, and turns modules on and off there", async () => {
+  // An admin has no Settings: not in the menu, and nothing at the address, not even a screen that says so.
   const admin = await signIn(ACCOUNTS.staff);
   assert.equal(await admin.locator('nav a[href="/settings"]').count(), 0);
-  await admin.goto(`${base}/settings`);
-  assert.match(await text(admin.locator("main")), /Settings belong to the superadmin/);
+  const refused = await admin.goto(`${base}/settings`);
+  assert.equal(refused.status(), 404);
+  assert.match(await text(admin.locator("main")), /Page not found/);
+  assert.doesNotMatch(await text(admin.locator("main")), /Modules|Settings|super/i);
   await admin.context().close();
+  const { rows: seen } = await db.query("select detail from audit_log where action = 'access.denied' and target = '/settings' and actor_email = $1", [ACCOUNTS.staff.email]);
+  assert.ok(seen.length >= 1, "the refusal was not logged");
 
   // Nor does the role switcher, even as an admin.
   const switcher = await signIn(ACCOUNTS.switcher);
   await switcher.locator("nav").getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Admin" }).click();
   await switcher.locator('nav a[href="/members"]').waitFor();
   assert.equal(await switcher.locator('nav a[href="/settings"]').count(), 0);
-  await switcher.goto(`${base}/settings`);
-  assert.match(await text(switcher.locator("main")), /Settings belong to the superadmin/);
+  assert.equal((await switcher.goto(`${base}/settings`)).status(), 404);
   await switcher.locator("nav").getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Employee" }).click();
   await switcher.locator('nav a[href="/members"]').waitFor({ state: "detached" });
   await switcher.context().close();
 
-  // The superadmin signs in without being added, as an admin with Settings.
-  const owner = await signIn(ACCOUNTS.superadmin);
+  // A super pinned by SUPER_EMAILS signs in without being added: everything an admin has, plus Settings, and no role switch.
+  const owner = await signIn(ACCOUNTS.owner);
   const nav = owner.locator("nav[aria-label=Workspace]");
-  assert.match(await text(nav), /Admin/i);
+  assert.match(await text(nav), /super PineBrook Technologies/i);
+  assert.equal(await nav.getByRole("group", { name: "Switch role" }).count(), 0);
+  for (const href of ["/members", "/audit", "/workflow", "/queries", "/dpdpa"]) assert.equal(await nav.locator(`a[href="${href}"]`).count(), 1, `a super lost ${href}`);
   await nav.locator('a[href="/settings"]').click();
   await owner.waitForURL(/\/settings/);
   await owner.locator('[data-module="data"] input[name="data.enabled"]').uncheck({ force: true });
@@ -1371,15 +1429,69 @@ test("the superadmin turns modules on and off in Settings", async () => {
   await owner.locator('[data-module="readiness"] input[name="readiness.guest"]').check();
   await owner.getByRole("button", { name: "Save Modules" }).click();
   await owner.locator("p[role=status]", { hasText: "Saved." }).waitFor();
-  await owner.context().close();
 
-  // The superadmin cannot be demoted from People and access.
-  const { rows: superRows } = await db.query("select role from iam_users where email = $1", [ACCOUNTS.superadmin.email]);
-  assert.equal(superRows[0].role, "admin");
+  // The pinned super is a super in the database too, and People and access offers no way to change it.
+  const { rows: superRows } = await db.query("select role from iam_users where email = $1", [ACCOUNTS.owner.email]);
+  assert.equal(superRows[0].role, "super");
   const staff = await signIn(ACCOUNTS.staff);
   await staff.goto(`${base}/members`);
-  assert.match(await text(staff.locator(`tr[data-email="${ACCOUNTS.superadmin.email}"]`)), /Superadmin/);
+  const ownerRow = staff.locator(`tr[data-email="${ACCOUNTS.owner.email}"]`);
+  assert.match(await text(ownerRow), /Super · SUPER_EMAILS/);
+  assert.equal(await ownerRow.locator("select, button").count(), 0);
+
+  // An admin cannot make a super: the role menus have no Super, and a doctored form is refused and logged.
+  const add = staff.locator("section", { hasText: "Add someone before they sign in" }).locator("form");
+  assert.deepEqual(await add.locator("select[name=role] option").allInnerTexts(), ["Guest", "Client", "Employee", "Admin"]);
+  await add.locator("input[name=email]").fill(ACCOUNTS.deputy.email);
+  await add.locator("select[name=role]").evaluate((select) => {
+    select.add(new Option("Super", "super"));
+    select.value = "super";
+  });
+  await add.getByRole("button", { name: "Add Person" }).click();
+  await staff.locator("p[role=alert]", { hasText: "Only a super can make someone super" }).waitFor();
+  assert.equal((await db.query("select 1 from iam_users where email = $1", [ACCOUNTS.deputy.email])).rowCount, 0);
   await staff.context().close();
+
+  // A super can: the owner adds the deputy as a super, who then has Settings like the owner.
+  await owner.goto(`${base}/members`);
+  const ownerAdd = owner.locator("section", { hasText: "Add someone before they sign in" }).locator("form");
+  assert.deepEqual(await ownerAdd.locator("select[name=role] option").allInnerTexts(), ["Guest", "Client", "Employee", "Admin", "Super"]);
+  await ownerAdd.locator("input[name=email]").fill(ACCOUNTS.deputy.email);
+  await ownerAdd.locator("select[name=role]").selectOption("super");
+  await ownerAdd.getByRole("button", { name: "Add Person" }).click();
+  await owner.locator("p[role=status]", { hasText: `Added ${ACCOUNTS.deputy.email} as super` }).waitFor();
+  const deputy = await signIn(ACCOUNTS.deputy);
+  assert.equal(await deputy.locator('nav a[href="/settings"]').count(), 1);
+  assert.equal((await deputy.goto(`${base}/settings`)).status(), 200);
+  await deputy.context().close();
+
+  // An admin cannot change, suspend or remove a super: the row is locked, and a doctored form is refused.
+  const admins = await signIn(ACCOUNTS.staff);
+  await admins.goto(`${base}/members`);
+  const deputyRow = admins.locator(`tr[data-email="${ACCOUNTS.deputy.email}"]`);
+  assert.match(await text(deputyRow), /Super/);
+  assert.equal(await deputyRow.locator("select, button").count(), 0);
+  const form = admins.locator(`tr[data-email="${ACCOUNTS.colleague.email}"] form`).first();
+  await form.locator("input[name=email]").evaluate((input, email) => (input.value = email), ACCOUNTS.deputy.email);
+  await form.locator("select[name=role]").selectOption("employee");
+  await form.getByRole("button", { name: "Save" }).click();
+  await admins.locator("p[role=alert]", { hasText: "Only a super can change a super" }).waitFor();
+  assert.equal((await db.query("select role from iam_users where email = $1", [ACCOUNTS.deputy.email])).rows[0].role, "super");
+  await admins.context().close();
+
+  // A super can take it away again, and the deputy loses Settings on their next click.
+  await owner.goto(`${base}/members`);
+  const ownersView = owner.locator(`tr[data-email="${ACCOUNTS.deputy.email}"]`);
+  await ownersView.locator("select[name=role]").selectOption("admin");
+  await ownersView.getByRole("button", { name: "Save" }).click();
+  await owner.locator("p[role=status]", { hasText: `${ACCOUNTS.deputy.email} is now admin` }).waitFor();
+  const stepped = await signIn(ACCOUNTS.deputy);
+  assert.equal(await stepped.locator('nav a[href="/settings"]').count(), 0);
+  assert.equal((await stepped.goto(`${base}/settings`)).status(), 404);
+  await stepped.context().close();
+  const { rows: moved } = await db.query("select detail from audit_log where action = 'iam.role_changed' and target = $1 order by id", [ACCOUNTS.deputy.email]);
+  assert.deepEqual(moved.map((row) => `${row.detail.from} to ${row.detail.to}`), ["super to admin"]);
+  await owner.context().close();
 });
 
 test("the audit log records who did what, for admins only", async () => {
@@ -1470,6 +1582,13 @@ test("pages fit a phone screen", async () => {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways`);
   }
   await page.context().close();
+  // Settings is a super's alone, so a super is who looks at it on a phone.
+  const owner = await signIn(ACCOUNTS.owner);
+  await owner.setViewportSize({ width: 390, height: 844 });
+  await owner.goto(`${base}/settings`);
+  assert.equal(await owner.locator('[data-module="workflow"]').count(), 1, "the owner did not get Settings");
+  assert.equal(await owner.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "/settings scrolls sideways");
+  await owner.context().close();
 });
 
 test("signing out ends the session", async () => {
@@ -1484,4 +1603,65 @@ test("signing out ends the session", async () => {
   await page.context().close();
   const { rows } = await db.query("select count(*)::int as n from audit_log where action = 'auth.signout' and actor_email = $1", [ACCOUNTS.staff.email]);
   assert.ok(rows[0].n >= 1, "sign-out was not logged");
+});
+
+// Last, because it empties the audit log the tests above read.
+test("flush-logs empties the logs, and only when told which database", async () => {
+  const script = new URL("../scripts/flush-logs.mjs", import.meta.url).pathname;
+  const flush = (...args) =>
+    new Promise((resolve) =>
+      execFile(process.execPath, [script, ...args], { env: { ...process.env, DATABASE_URL } }, (error, stdout, stderr) =>
+        resolve({ code: error ? error.code : 0, stdout, stderr }),
+      ),
+    );
+  const counts = async () =>
+    (
+      await db.query(
+        `select (select count(*) from audit_log)::int as audit, (select count(*) from uptime_checks)::int as checks,
+                (select count(*) from iam_users)::int as people, (select count(*) from queries)::int as queries,
+                (select count(*) from uptime_monitors)::int as monitors, (select count(*) from uptime_days)::int as days,
+                (select count(*) from workflow_cards)::int as cards, (select count(*) from app_modules)::int as modules`,
+      )
+    ).rows[0];
+  // The earlier tests deleted their monitors, and their checks with them: give the flush some checks to find.
+  await db.query("insert into uptime_monitors (id, name, url) values ('flush-probe', 'Flush probe', 'http://127.0.0.1:1/')");
+  await db.query("insert into uptime_checks (monitor_id, at, ms, result) select 'flush-probe', now() - make_interval(mins => g), 120, 'up' from generate_series(1, 25) g");
+  await db.query("insert into uptime_days (monitor_id, day, n) values ('flush-probe', current_date, 25)");
+  const before = await counts();
+  assert.ok(before.audit > 0 && before.checks === 25, `nothing to flush: ${JSON.stringify(before)}`);
+  const database = decodeURIComponent(new URL(DATABASE_URL).pathname.slice(1));
+
+  // Looking, and naming the wrong database, change nothing.
+  const look = await flush();
+  assert.equal(look.code, 0);
+  assert.match(look.stdout, /audit_log\s+[\d,]+ rows/);
+  assert.match(look.stdout, /Dry run: nothing was changed/);
+  const wrong = await flush("--confirm=somewhere_else");
+  assert.equal(wrong.code, 1);
+  assert.match(wrong.stderr, /Nothing was changed/);
+  assert.equal((await flush("--yes")).code, 1, "an unknown option was accepted");
+  assert.deepEqual(await counts(), before);
+
+  // Naming the right one flushes the logs and nothing else, and leaves one entry saying so.
+  const done = await flush(`--confirm=${database}`);
+  assert.equal(done.code, 0, done.stderr);
+  const after = await counts();
+  assert.deepEqual(after, { ...before, audit: 1, checks: 0 });
+  const { rows: trace } = await db.query("select actor_email, action, detail from audit_log");
+  assert.equal(trace.length, 1);
+  assert.equal(trace[0].action, "system.logs_flushed");
+  assert.equal(trace[0].detail.removed.audit_log, before.audit);
+  assert.equal(trace[0].detail.removed.uptime_checks, before.checks);
+
+  // Run again, it finds nothing to flush and keeps the record of the first.
+  const again = await flush(`--confirm=${database}`);
+  assert.equal(again.code, 0);
+  assert.match(again.stdout, /already empty/);
+  assert.equal((await db.query("select detail from audit_log")).rows[0].detail.removed.audit_log, before.audit);
+
+  // The app carries on, and an admin reads the entry in the audit log.
+  const admin = await signIn(ACCOUNTS.staff);
+  await admin.goto(`${base}/audit?group=system`);
+  assert.match(await text(admin.locator("table")), /Flushed the logs system\.logs_flushed/);
+  await admin.context().close();
 });

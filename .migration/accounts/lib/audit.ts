@@ -33,6 +33,7 @@ export const AUDIT_GROUPS = {
   queries: "Queries",
   settings: "Settings",
   access: "Access checks and exports",
+  system: "System",
 } as const;
 
 export type AuditActor = { email: string; role: string } | null;

@@ -3,6 +3,7 @@ import { Disclaimer, runResult, when } from "@/components/dpdpa";
 import { Flash, Page } from "@/components/Page";
 import { StatusDot, card, h2, row } from "@/components/parts";
 import { Refresh } from "@/components/Refresh";
+import { isTeam } from "@/lib/access";
 import type { DpdpaViewer } from "@/lib/dpdpa/access";
 import { isRunning, listRuns, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import type { DpdpaSearch } from "./page";
@@ -12,7 +13,7 @@ export function runLink(run: Run) {
   return run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`;
 }
 
-export const ranBy = (run: Run) => (run.startedRole === "employee" || run.startedRole === "admin" ? "PineBrook team" : run.startedBy);
+export const ranBy = (run: Run) => (isTeam(run.startedRole) ? "PineBrook team" : run.startedBy);
 
 /** A client's own history: every scan their organisation ran, and every scan the team ran for it. Nobody else's. */
 export async function ClientScans({ viewer, search }: { viewer: DpdpaViewer; search: DpdpaSearch }) {

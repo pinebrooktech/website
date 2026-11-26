@@ -10,7 +10,7 @@ import { nameFromEmail } from "@/lib/signin";
 
 export type Viewer = User & {
   blocked: boolean;
-  /** The superadmin's module settings, which narrow what each role may use. */
+  /** The module settings a super has made, which narrow what each role may use. */
   modules: ModuleState;
 };
 

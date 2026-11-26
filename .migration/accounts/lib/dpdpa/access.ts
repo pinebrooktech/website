@@ -1,4 +1,5 @@
 import "server-only";
+import { isAdmin } from "@/lib/access";
 import type { Viewer } from "@/lib/session";
 import { allows } from "@/lib/session";
 import type { Caller } from "./client";
@@ -23,7 +24,7 @@ export type DpdpaViewer = {
 export function dpdpaViewer(user: Viewer): DpdpaViewer {
   const tier: Tier = allows(user, "dpdpa.all") ? "team" : allows(user, "dpdpa.scan") ? "client" : "guest";
   return {
-    caller: { email: user.email, admin: user.role === "admin" },
+    caller: { email: user.email, admin: isAdmin(user.role) },
     tier,
     email: user.email,
     role: user.role,
