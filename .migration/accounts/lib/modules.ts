@@ -3,7 +3,7 @@ import { cache } from "react";
 import { DEFAULT_MODULES, MODULES, MODULE_IDS, isModule, isRole, type ModuleId, type ModuleSetting, type ModuleState } from "@/lib/access";
 import { database } from "@/lib/db";
 
-// One row per module the superadmin has changed. A module with no row is on for every role it supports.
+// One row per module a super has changed. A module with no row is on for every role it supports.
 const db = database(`
   create table if not exists app_modules (
     id text primary key,

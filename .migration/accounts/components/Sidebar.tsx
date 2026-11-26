@@ -4,9 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { leave, switchRole } from "@/app/(workspace)/account/actions";
-import { ROLES, ROLE_NAME, can, type ModuleState, type Permission, type Role } from "@/lib/access";
+import { SWITCH_ROLES, ROLE_NAME, can, type ModuleState, type Permission, type Role } from "@/lib/access";
 
-type Item = { href: string; label: string; icon: string; permission?: Permission; superadmin?: boolean };
+type Item = { href: string; label: string; icon: string; permission?: Permission };
 
 const GROUPS: { label: string; items: Item[] }[] = [
   {
@@ -69,7 +69,6 @@ const GROUPS: { label: string; items: Item[] }[] = [
         label: "Settings",
         icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
         permission: "settings",
-        superadmin: true,
       },
     ],
   },
@@ -101,19 +100,16 @@ export function Sidebar({
   organisation,
   canSwitchRole = false,
   modules,
-  superadmin = false,
 }: {
   name: string;
   email: string;
   initials: string;
   role: Role;
   organisation: string | null;
-  /** Shows the role switch. Only for people in ROLE_SWITCH_EMAILS. */
+  /** Shows the role switch. Only for people in ROLE_SWITCH_EMAILS, and never for a super. */
   canSwitchRole?: boolean;
   /** Module settings: items for modules that are off for this role are left out. */
   modules: ModuleState;
-  /** Shows Settings, for the superadmin while they are an admin. */
-  superadmin?: boolean;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
@@ -207,7 +203,7 @@ export function Sidebar({
 
           {canSwitchRole ? (
             <form action={switchRole} role="group" aria-label="Switch role" className="shell__roles shell__hide">
-              {ROLES.map((option) => (
+              {SWITCH_ROLES.map((option) => (
                 <button key={option} type="submit" name="role" value={option} aria-pressed={option === role} className="shell__role">
                   {ROLE_NAME[option]}
                 </button>
@@ -215,7 +211,7 @@ export function Sidebar({
             </form>
           ) : null}
 
-          {GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => (!item.permission || can(role, item.permission, modules)) && (!item.superadmin || superadmin)) }))
+          {GROUPS.map((group) => ({ ...group, items: group.items.filter((item) => !item.permission || can(role, item.permission, modules)) }))
             .filter((group) => group.items.length)
             .map((group) => (
               <div key={group.label} className="shell__group">

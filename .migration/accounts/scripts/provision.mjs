@@ -151,7 +151,9 @@ for (const key of [
   "ALERT_WEBHOOK_URL",
   "UPTIME_TIMEZONE",
   "UPTIME_SAVE_MINUTES",
+  "SUPER_EMAILS",
   "ADMIN_EMAILS",
+  "STAFF_EMAIL_DOMAIN",
   "APP_URL",
   "DPDP_API_URL",
   "DPDP_API_AUTH_SECRET",
@@ -163,6 +165,7 @@ for (const key of [
   if (env[key]) wanted.push({ key, value: env[key], target: everywhere });
 }
 if (!env.ADMIN_EMAILS && !existing.has("ADMIN_EMAILS")) note("ADMIN_EMAILS is not set. Set it to at least one address, or nobody can manage access.");
+if (!env.SUPER_EMAILS && !existing.has("SUPER_EMAILS")) note("SUPER_EMAILS is not set. Set it to at least one address, or nobody has Settings.");
 if (!env.RESEND_API_KEY && !existing.has("RESEND_API_KEY")) note("RESEND_API_KEY is not set yet. Nobody can sign in until it is.");
 for (const entry of wanted) note(`${DRY ? "Would set" : "Setting"} ${entry.key} for ${entry.target.join(" and ")}.`);
 for (const key of ["AUTH_SECRET", "CRON_SECRET"]) if (existing.has(key)) note(`Keeping the existing ${key}.`);

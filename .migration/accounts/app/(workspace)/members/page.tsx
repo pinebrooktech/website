@@ -1,7 +1,7 @@
 import { Button } from "@/components/Button";
 import { Denied, Flash, Page } from "@/components/Page";
 import { card, h2, muted } from "@/components/parts";
-import { ROLES, ROLE_NAME, ROLE_NOTE, STAFF_DOMAIN, isSuperadmin } from "@/lib/access";
+import { ROLES, ROLE_NAME, ROLE_NOTE, fixedRole, staffDomain, type Role } from "@/lib/access";
 import { listOrganisations, listUsers, type Organisation, type User } from "@/lib/iam";
 import { pageAccess } from "@/lib/session";
 import { addPerson, changeAccess, removePerson, setSuspended } from "./actions";
@@ -13,11 +13,12 @@ const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
 const when = (date: Date | null) =>
   date ? new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date) : "Never";
 
-function RoleFields({ user, organisations }: { user?: User; organisations: Organisation[] }) {
+/** Super is offered to supers only: an admin cannot make anyone super, so the choice is not on their form. */
+function RoleFields({ user, organisations, viewer }: { user?: User; organisations: Organisation[]; viewer: Role }) {
   return (
     <>
       <select name="role" defaultValue={user?.role ?? "guest"} className="input" aria-label="Role">
-        {ROLES.map((role) => (
+        {ROLES.filter((role) => role !== "super" || viewer === "super").map((role) => (
           <option key={role} value={role}>
             {ROLE_NAME[role]}
           </option>
@@ -38,23 +39,28 @@ function RoleFields({ user, organisations }: { user?: User; organisations: Organ
   );
 }
 
-function Person({ user, me, organisations }: { user: User; me: string; organisations: Organisation[] }) {
-  const locked = user.fixed;
+function Person({ user, me, organisations }: { user: User; me: User; organisations: Organisation[] }) {
+  // Pinned by the environment, or a super seen by an admin: only a super changes a super.
+  const locked = user.fixed || (user.role === "super" && me.role !== "super");
+  const pinned = fixedRole(user.email);
   return (
     <tr data-email={user.email}>
       <td data-label="Person">
         <div style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>
-          {user.name} {user.email === me ? <span className="badge">You</span> : null}
+          {user.name} {user.email === me.email ? <span className="badge">You</span> : null}
         </div>
         <div style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{user.email}</div>
       </td>
       <td data-label="Access">
         {locked ? (
-          <span className="badge badge--admin">{isSuperadmin(user.email) ? "Superadmin" : "Admin · ADMIN_EMAILS"}</span>
+          <span className="badge badge--admin">
+            {ROLE_NAME[user.role]}
+            {user.fixed && pinned ? ` · ${pinned === "super" ? "SUPER_EMAILS" : "ADMIN_EMAILS"}` : ""}
+          </span>
         ) : (
           <form action={changeAccess} className="inline-form">
             <input type="hidden" name="email" value={user.email} />
-            <RoleFields user={user} organisations={organisations} />
+            <RoleFields user={user} organisations={organisations} viewer={me.role} />
             <Button type="submit" variant="outline">
               Save
             </Button>
@@ -68,7 +74,7 @@ function Person({ user, me, organisations }: { user: User; me: string; organisat
         {when(user.lastSeenAt)}
       </td>
       <td>
-        {locked || user.email === me ? null : (
+        {locked || user.email === me.email ? null : (
           <div className="inline-form">
             <form action={setSuspended}>
               <input type="hidden" name="email" value={user.email} />
@@ -101,7 +107,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
     <Page
       title="People and"
       accent="access."
-      lead={`Everyone starts as a guest the first time they sign in, except ${STAFF_DOMAIN} addresses, which start as employees, and addresses on an organisation's domain, which start as its clients. Changes apply on the person's next click.`}
+      lead={`Everyone starts as a guest the first time they sign in, except addresses on an organisation's domain, which start as its clients. ${staffDomain()} addresses are PineBrook's own people: add each one here, with a role, before they sign in. Changes apply on the person's next click.`}
     >
       <Flash saved={saved} error={error} />
 
@@ -125,7 +131,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
             </thead>
             <tbody>
               {people.map((person) => (
-                <Person key={person.email} user={person} me={user!.email} organisations={organisations} />
+                <Person key={person.email} user={person} me={user!} organisations={organisations} />
               ))}
             </tbody>
           </table>
@@ -149,7 +155,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
             <div className="form-field">
               Role and organisation
               <div className="inline-form">
-                <RoleFields organisations={organisations} />
+                <RoleFields organisations={organisations} viewer={user!.role} />
               </div>
             </div>
             <div>
