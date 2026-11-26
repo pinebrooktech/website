@@ -24,9 +24,11 @@ npm run dev
 | `RESEND_API_KEY` | Resend API key that sends sign-in codes |
 | `MAIL_FROM` | Sender, on a domain verified in Resend |
 | `AUTH_SECRET` | Session signing key (`npx auth secret`). Changing it signs everyone out |
+| `SUPER_EMAILS` | Addresses that are always super: the first super, who then makes others in People and access. Set at least one, or nobody has Settings. Take an address out and it stops being super (it stays an admin) |
 | `ADMIN_EMAILS` | Addresses that are always admins. Set at least one |
 | `ACCESS_BLOCKED_EMAILS` | Addresses locked out at once, whatever their role |
-| `ROLE_SWITCH_EMAILS` | Optional. Addresses that may switch their own role from the sidebar. Nobody by default |
+| `ROLE_SWITCH_EMAILS` | Optional. Addresses that may switch their own role from the sidebar, to any role below super. Nobody by default |
+| `STAFF_EMAIL_DOMAIN` | Optional. The domain of PineBrook's own people, whom an admin adds before they can sign in. Default `pinebrooktechnologies.com`. Separate from `DPDP_STAFF_EMAIL_DOMAIN`, which is the scanner's |
 | `DATABASE_URL` | Neon Postgres, pooled connection string |
 | `DPDP_API_URL` | For the DPDPA scanner. The hosted DPDPA scanner API, e.g. `https://dpdp-api.onrender.com`, no trailing slash |
 | `DPDP_API_AUTH_SECRET` | For the DPDPA scanner. 32+ characters, the same value as `DPDP_API_AUTH_SECRET` on the scanner API |
@@ -45,12 +47,18 @@ npm run dev
 - **Emailed code, the only method:** a six-digit code sent to the address (`lib/signin.ts`) in an email titled
   "PineBrook Accounts sign-in code" (the code is in the body, never the subject), entered in six boxes that take typing or a paste. It works
   once, for 10 minutes and 5 tries. Anyone outside PineBrook may sign in; suspended and blocked
-  addresses get no code, and the form answers the same either way. A `pinebrooktechnologies.com`
-  address that no admin has added (and is not in `ADMIN_EMAILS`) gets no code: the form says
+  addresses get no code, and the form answers the same either way. An address on the staff domain
+  (`pinebrooktechnologies.com`, or `STAFF_EMAIL_DOMAIN`) that no admin has added (and is not in `SUPER_EMAILS` or `ADMIN_EMAILS`) gets no code: the form says
   there is no account for it and empties the box. Capitals do not matter. Addresses in
   `ROLE_SWITCH_EMAILS` are the exception and sign in without being added. Needs `RESEND_API_KEY` and a sending
   domain verified in Resend for `MAIL_FROM`. Without the key, production says sign-in is
   not set up, and development prints codes to the server log.
+- **The email** (`lib/signin-email.ts`) is plain text and HTML. The HTML shows the code in six boxes, drawn from adjacent inline
+  elements with nothing between them, so the text of the boxes is the whole code ("482913", not "4 8 2 9 1 3"). The plain-text part is the
+  sentence "Your PineBrook Accounts sign-in code is 482913", and the same sentence is the hidden preheader. That is what Gmail's "Copy code"
+  button and the phones' code suggestions read. Google does not publish how they decide, so the email keeps the code in the body as text, in
+  the sentence it has always used, and the boxes do not split it. It fetches nothing when opened: no images, fonts or tracking. To see the
+  button, send a code to a Gmail address and look in Gmail's mobile app.
 - **Sessions** last 400 days, the most a browser keeps a cookie. They end at sign-out,
   when `AUTH_SECRET` changes, or at once when an admin suspends the person or the address is in
   `ACCESS_BLOCKED_EMAILS`.
@@ -70,7 +78,7 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 | Client | Home, their organisation, Service status, the Services hub, Readiness, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
 | Employee | Workflow, Uptime, Organisations, Queries (where readiness checks arrive), Data, Service status and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
-| Superadmin | `cloud@pinebrooktechnologies.com` only: everything admins do, plus Settings, where modules are turned on and off |
+| Super | Everything admins do, plus Settings, where modules are turned on and off. The first super is an address in `SUPER_EMAILS`; after that only a super makes a super |
 
 - **Archive, then delete:** the team (employees and admins) archives workflow cards,
   uptime monitors and organisations, and can restore them. Only admins delete, and only
@@ -78,15 +86,16 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
   monitors and organisations at the bottom of their pages. An archived monitor is not
   checked and leaves the status page. An archived organisation keeps its clients, but new
   sign-ins from its domain start as guests.
-- **Starting role:** `ADMIN_EMAILS` are admins, addresses on an organisation's email
+- **Starting role:** `SUPER_EMAILS` are supers, `ADMIN_EMAILS` are admins, addresses on an organisation's email
   domain start as its clients, and everyone else outside PineBrook starts as a guest.
-  `pinebrooktechnologies.com` addresses do not join on their own: an admin adds each one
+  Staff-domain addresses do not join on their own: an admin adds each one
   in People and access, with its role, before that person can sign in.
 - **Role switch:** off for everyone unless `ROLE_SWITCH_EMAILS` lists an address. Those people get Guest, Client, Employee and Admin
   buttons at the top of the sidebar. One click changes their real role, so every screen
   and action behaves as it does for that role, and each switch is in the audit log. It
-  makes them an admin whenever they choose, so keep the list short. `ADMIN_EMAILS` does
-  not pin the role of someone on it.
+  makes them an admin whenever they choose, so keep the list short. It never reaches Super: the action refuses it, and logs the
+  attempt, whatever the form says, and a super gets no buttons, since a super who stepped down could not step back up.
+  `ADMIN_EMAILS` does not pin the role of someone on it; `SUPER_EMAILS` does.
 - **Sidebar:** exactly one screen tall on wide screens and fixed in place while the page scrolls. It never
   scrolls or overflows itself: the header and the account footer stay put, and only the menu between them
   scrolls, with its scrollbar hidden. The toggle in its header collapses it to an icon rail and back, and the
@@ -94,9 +103,10 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
   opens it over the page. On phones it folds behind a Menu button.
 - **Sign Out** is at the foot of the sidebar on every screen, and on the account page.
 - **People and access** (`/members`, admins): change roles and organisations, suspend,
-  reinstate, remove, or add someone with a role before they first sign in. Admins cannot
-  demote or suspend themselves, `ADMIN_EMAILS` accounts cannot be changed from the app,
-  and the last admin cannot be removed.
+  reinstate, remove, or add someone with a role before they first sign in. Admins and supers cannot
+  demote or suspend themselves, `SUPER_EMAILS` and `ADMIN_EMAILS` accounts cannot be changed from the app,
+  and the last admin and the last super cannot be removed. Super is not on an admin's role menus: only a super makes a super, or
+  changes, suspends or removes one, and a doctored form from an admin is refused and logged.
 - **Organisations** (`/organisations`): adding one with an email domain turns guests
   already signed in from that domain into its clients. Deleting one makes its clients
   guests again.
@@ -108,7 +118,25 @@ organisation and suspension change, workflow and uptime change, database opened 
 action, with the person, their role at the time, the target and the details. IP addresses
 are not recorded. Filter by kind or by email, page back through older entries, or download the
 filtered list as CSV (`/api/audit/export`, which is itself logged). Entries live in the
-`audit_log` table and are kept 400 days.
+`audit_log` table and are kept 400 days. [Flushing the logs](#flushing-the-logs) empties it, and says so there.
+
+## Flushing the logs
+
+`scripts/flush-logs.mjs` empties the database's logs: the audit log (`audit_log`) and the raw uptime check results (`uptime_checks`).
+Nothing else goes: people, organisations, cards, queries, scans, monitors, incidents, daily uptime totals, settings and sign-in codes are
+left alone. It runs against whichever database `DATABASE_URL` points at, so it can run from a laptop against production. Without
+`--confirm` it only counts and changes nothing, and prints the exact `--confirm` to use. With `--confirm=<database>@<host>` it flushes in
+one transaction and leaves a single audit entry, `system.logs_flushed`, with what was removed, so an empty audit log is never silent. The
+host is part of it because Neon calls the database the same on every branch, so the name alone would not tell production from a copy.
+Nothing undoes a flush but a restore from a backup.
+
+```bash
+node --env-file=.env.local scripts/flush-logs.mjs
+```
+
+```bash
+node --env-file=.env.local scripts/flush-logs.mjs --confirm=<database>@<host>
+```
 
 ## Delivery workflow
 
@@ -132,10 +160,14 @@ employees and admins can see or change it.
 
 ## Settings and modules
 
-`/settings` belongs to the one superadmin, `cloud@pinebrooktechnologies.com`, set in code
-(`SUPERADMIN_EMAIL` in `lib/access.ts`) so no environment variable can add another. The superadmin
-signs in without being added, is always an admin, and cannot be changed, suspended or removed from
-the app. Other admins are told Settings belong to the superadmin.
+`/settings` belongs to the Super role: `settings` in `lib/access.ts` lists no other. It is in nobody else's menu, and to everyone
+else the address is simply not found: the same 404, title and page that any address matching nothing gets inside the app
+(`app/(workspace)/[...missing]`), with the attempt in the audit log.
+(Admins can still read about it: the Roles list in People and access, and the audit log's module changes.) No address is written into the
+code. The first super comes from `SUPER_EMAILS`: they sign in without being added and cannot be changed, suspended or removed from the
+app. They are stored as an admin, so taking the address out of the variable takes super away. Supers then make more in People and
+access, and those are stored as super. (Once this version has run against the database, `update iam_users set role = 'super' where
+email = '…'` makes one too.) A super is an admin who also has Settings, so supers follow admins in the module ticks below.
 
 Each module (Workflow, Uptime, Organisations, Data view, Readiness, DPDPA scanner, Services, Queries, Service status)
 has an on/off switch and a tick per role. A module only narrows what a role may do: unticking
@@ -372,7 +404,8 @@ safe to run again: it reuses what exists and never rotates `AUTH_SECRET` or
 
 Optional inputs: `VERCEL_TEAM_ID` for a team account, `NEON_ORG_ID` if your Neon
 account belongs to an organisation, `DATABASE_URL` instead of `NEON_API_KEY`, and
-`ALERT_WEBHOOK_URL`, `UPTIME_TIMEZONE`, `ADMIN_EMAILS`, `ACCESS_BLOCKED_EMAILS` to pass through.
+`ALERT_WEBHOOK_URL`, `UPTIME_TIMEZONE`, `SUPER_EMAILS`, `ADMIN_EMAILS`, `ACCESS_BLOCKED_EMAILS`, `STAFF_EMAIL_DOMAIN` to pass through.
+Set `SUPER_EMAILS` before the first deploy: without it nobody has Settings.
 
 Functions run in Singapore (`sin1` in `vercel.json`) and the Neon database is
 created in `aws-ap-southeast-1` next to them. Set `NEON_REGION` and change
@@ -402,7 +435,7 @@ neon deploy --env .env.local
 
 `npm run e2e` runs the built app end to end against a real Postgres: sign-in with
 codes caught at a stand-in Resend endpoint (`RESEND_API_URL`), the roles and what each one sees, the audit log, the dashboard, the workflow board, the
-uptime cron and incidents, the status page, requests from Home and the website in Queries, readiness and the DPDPA scanner as separate services against a stand-in scanner, module switches in Settings, phone widths and sign-out.
+uptime cron and incidents, the status page, requests from Home and the website in Queries, readiness and the DPDPA scanner as separate services against a stand-in scanner, module switches in Settings and who can see them, the super role, the sign-in email's six boxes, the log flush, phone widths and sign-out.
 
 ```bash
 npm run build

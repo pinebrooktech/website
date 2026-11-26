@@ -68,6 +68,7 @@ const ACTION: Record<string, string> = {
   "dpdpa.report_downloaded": "Downloaded a DPDPA report",
   "access.denied": "Refused access",
   "access.audit_exported": "Downloaded the audit log",
+  "system.logs_flushed": "Flushed the logs",
 };
 
 function describe(detail: Record<string, unknown>) {

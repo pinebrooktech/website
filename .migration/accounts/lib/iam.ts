@@ -1,9 +1,33 @@
 import "server-only";
-import { STAFF_DOMAIN, SUPERADMIN_EMAIL, domainOf, isFixedAdmin, isRole, isRoleSwitcher, type Role } from "@/lib/access";
+import { ROLES, domainOf, fixedRole, isAdmin, isRole, isRoleSwitcher, pinnedEmails, staffDomain, type Role } from "@/lib/access";
 import { database } from "@/lib/db";
 
+const ROLE_VALUES = ROLES.map((role) => `'${role}'`).join(", ");
+// The constraint on a table made before a role existed does not name it. This is true when it names every role.
+const NAMES_EVERY_ROLE = ROLES.map((role) => `pg_get_constraintdef(oid) like '%''${role}''%'`).join(" and ");
+
+// A database made before the super role has a role check that rejects it. This widens it, once. It is a step of its
+// own, first, so its lock on iam_users is gone before the schema below takes locks on iam_users and organisations:
+// run inside that script, two instances starting together deadlocked, each holding one lock and waiting for the other.
+// The advisory lock lines up instances that start together; the check inside it makes the second a no-op.
+const WIDEN_ROLE_CHECK = `
+  do $$
+  begin
+    perform pg_advisory_xact_lock(hashtext('pinebrook.iam.schema'));
+    if to_regclass('iam_users') is not null and exists (
+      select 1 from pg_constraint
+      where conrelid = 'iam_users'::regclass and contype = 'c' and conname = 'iam_users_role_check' and not (${NAMES_EVERY_ROLE})
+    ) then
+      alter table iam_users drop constraint iam_users_role_check;
+      alter table iam_users add constraint iam_users_role_check check (role in (${ROLE_VALUES}));
+    end if;
+  end $$;
+`;
+
 // People who have signed in (or been added by an admin), their role, and the organisation a client belongs to.
-const db = database(`
+const db = database([
+  WIDEN_ROLE_CHECK,
+  `
   create table if not exists organisations (
     id text primary key,
     name text not null,
@@ -16,7 +40,7 @@ const db = database(`
   create table if not exists iam_users (
     email text primary key,
     name text not null,
-    role text not null default 'guest' check (role in ('guest', 'client', 'employee', 'admin')),
+    role text not null default 'guest' check (role in (${ROLE_VALUES})),
     organisation_id text references organisations (id) on delete set null,
     suspended boolean not null default false,
     created_at timestamptz not null default now(),
@@ -26,7 +50,8 @@ const db = database(`
   );
   create index if not exists iam_users_organisation on iam_users (organisation_id);
   alter table organisations add column if not exists archived_at timestamptz;
-`);
+`,
+]);
 
 export type User = {
   email: string;
@@ -37,7 +62,7 @@ export type User = {
   suspended: boolean;
   createdAt: Date;
   lastSeenAt: Date | null;
-  /** Set by ADMIN_EMAILS, or the superadmin: always an admin, and the app cannot change that. */
+  /** Pinned by SUPER_EMAILS or ADMIN_EMAILS: always that role, and the app cannot change it. */
   fixed: boolean;
 };
 
@@ -69,11 +94,13 @@ const USER_SELECT = `
   from iam_users u left join organisations o on o.id = u.organisation_id`;
 
 function toUser(row: UserRow): User {
-  const fixed = isFixedAdmin(row.email) && !isRoleSwitcher(row.email);
+  // A role switcher in ADMIN_EMAILS is not pinned: they move between roles. SUPER_EMAILS always pins, and a super never switches.
+  const pinned = fixedRole(row.email);
+  const fixed = pinned === "super" || (pinned === "admin" && !isRoleSwitcher(row.email));
   return {
     email: row.email,
     name: row.name,
-    role: fixed ? "admin" : isRole(row.role) ? row.role : "guest",
+    role: pinned && fixed ? pinned : isRole(row.role) ? row.role : "guest",
     organisationId: row.organisation_id,
     organisationName: row.organisation_name,
     suspended: fixed ? false : row.suspended,
@@ -89,19 +116,22 @@ export async function getUser(email: string) {
 }
 
 /**
- * True for a pinebrooktechnologies.com address nobody has added. Staff accounts are made by an admin
- * (People and access) or listed in ADMIN_EMAILS, so a mistyped staff address is told so at sign-in.
+ * True for an address on the staff domain that nobody has added. Staff accounts are made by an admin
+ * (People and access) or listed in SUPER_EMAILS or ADMIN_EMAILS, so a mistyped staff address is told so at sign-in.
  * Role switchers are the exception: they join as employees at first sign-in.
  */
 export async function isUnknownStaff(email: string) {
-  return domainOf(email) === STAFF_DOMAIN && !isFixedAdmin(email) && !isRoleSwitcher(email) && !(await getUser(email));
+  return domainOf(email) === staffDomain() && !fixedRole(email) && !isRoleSwitcher(email) && !(await getUser(email));
 }
 
 /** The role and organisation someone gets the first time they appear. Everyone else starts as a guest. */
 async function startingPoint(email: string): Promise<{ role: Role; organisationId: string | null }> {
-  if (isFixedAdmin(email)) return { role: "admin", organisationId: null };
+  const pinned = fixedRole(email);
+  // A pinned super is stored as an admin. SUPER_EMAILS makes them super for as long as it lists them (toUser), so
+  // taking the address out takes super away, and they stay an admin. A super made in People and access is stored as super.
+  if (pinned) return { role: pinned === "super" ? "admin" : pinned, organisationId: null };
   const domain = domainOf(email);
-  if (domain === STAFF_DOMAIN) return { role: "employee", organisationId: null };
+  if (domain === staffDomain()) return { role: "employee", organisationId: null };
   const [org] = await db.query<{ id: string }>("select id from organisations where domain = $1 and archived_at is null", [domain]);
   return org ? { role: "client", organisationId: org.id } : { role: "guest", organisationId: null };
 }
@@ -136,12 +166,16 @@ export async function listOrganisationUsers(organisationId: string) {
   return rows.map(toUser);
 }
 
+/** Admins and supers who can sign in, counting the addresses pinned by the environment. */
 export async function countActiveAdmins() {
-  const rows = await db.query<{ email: string }>("select email from iam_users where role = 'admin' and not suspended");
-  const emails = new Set(rows.map((row) => row.email));
-  for (const email of (process.env.ADMIN_EMAILS ?? "").split(",")) if (email.trim()) emails.add(email.trim().toLowerCase());
-  emails.add(SUPERADMIN_EMAIL);
-  return emails.size;
+  const rows = await db.query<{ email: string }>("select email from iam_users where role = any($1) and not suspended", [ROLES.filter(isAdmin)]);
+  return new Set([...rows.map((row) => row.email), ...pinnedEmails("admin"), ...pinnedEmails("super")]).size;
+}
+
+/** Supers who can sign in, counting the addresses in SUPER_EMAILS. */
+export async function countActiveSupers() {
+  const rows = await db.query<{ email: string }>("select email from iam_users where role = 'super' and not suspended");
+  return new Set([...rows.map((row) => row.email), ...pinnedEmails("super")]).size;
 }
 
 export async function addUser(input: { email: string; name: string; role: Role; organisationId: string | null; by: string }) {

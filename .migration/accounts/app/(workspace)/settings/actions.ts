@@ -2,25 +2,21 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { MODULES, MODULE_IDS, ROLE_NAME, isSuperadmin, type ModuleState } from "@/lib/access";
+import { MODULES, MODULE_IDS, ROLE_NAME, type ModuleState } from "@/lib/access";
 import { record } from "@/lib/audit";
 import { saveModules } from "@/lib/modules";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
 
 const back = (query: Record<string, string>): never => redirect(`/settings?${new URLSearchParams(query)}`);
 
-/** Saves every module's switch and roles at once. Only the superadmin, while an admin, may. */
+/** Saves every module's switch and roles at once. Only a super may; anyone else is refused and logged. */
 export async function saveModuleSettings(form: FormData) {
   let user;
   try {
-    user = await requirePermission("settings", "Only the superadmin can change settings.");
+    user = await requirePermission("settings", "Only a super can change settings.");
   } catch (error) {
     if (error instanceof Refusal) back({ error: error.message });
     throw error;
-  }
-  if (!isSuperadmin(user!.email)) {
-    await record(actorOf(user!), "access.denied", "settings", { kind: "action", reason: "not superadmin" });
-    back({ error: "Only the superadmin can change settings." });
   }
   const next = Object.fromEntries(
     MODULE_IDS.map((id) => [

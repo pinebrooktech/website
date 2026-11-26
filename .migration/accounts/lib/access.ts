@@ -1,7 +1,12 @@
-/** Accounts on this domain start as employees the first time they sign in. */
-export const STAFF_DOMAIN = "pinebrooktechnologies.com";
+/**
+ * The domain of PineBrook's own people. Nobody on it can sign in until an admin has added them, with a role.
+ * Set STAFF_EMAIL_DOMAIN to change it ("example.com", or "@example.com" as people write it). It is separate from
+ * DPDP_STAFF_EMAIL_DOMAIN, which the scanner API needs to see in the token and which must match the scanner's own setting.
+ */
+export const staffDomain = () => (process.env.STAFF_EMAIL_DOMAIN || "pinebrooktechnologies.com").trim().toLowerCase().replace(/^@/, "");
 
-export const ROLES = ["guest", "client", "employee", "admin"] as const;
+/** From least to most. Super is an admin who also owns Settings. */
+export const ROLES = ["guest", "client", "employee", "admin", "super"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_NAME: Record<Role, string> = {
@@ -9,6 +14,7 @@ export const ROLE_NAME: Record<Role, string> = {
   client: "Client",
   employee: "Employee",
   admin: "Admin",
+  super: "Super",
 };
 
 export const ROLE_NOTE: Record<Role, string> = {
@@ -16,9 +22,25 @@ export const ROLE_NOTE: Record<Role, string> = {
   client: "Sees their organisation and the service status, sends requests, takes the readiness check and runs the DPDPA scanner on their own organisation's websites.",
   employee: "Adds, edits and archives cards, monitors, organisations and queries; runs the DPDPA scanner and sees every scan. Cannot delete.",
   admin: "Everything employees do, plus deleting, people and roles, and the audit log.",
+  super: "Everything admins do, plus Settings, where modules are turned on and off. Only a super can make another person super.",
 };
 
 export const isRole = (value: unknown): value is Role => ROLES.includes(value as Role);
+
+/** A role that has everything another has, and more. Whatever admins may do and whichever modules they have, supers do and have too. */
+const INHERITS: Partial<Record<Role, Role>> = { super: "admin" };
+const inherited = (role: Role): Role => INHERITS[role] ?? role;
+
+/** Admins and supers: those who manage people, delete and read the audit log. */
+export const isAdmin = (role: Role | string | null | undefined) => isRole(role) && inherited(role) === "admin";
+
+/** The team: employees and above. */
+export const isTeam = (role: Role | string | null | undefined) => role === "employee" || isAdmin(role);
+
+/** What the sidebar's role switch offers. Never super: nobody can climb to it from the sidebar, and a super who stepped down could not climb back. */
+export const SWITCH_ROLES = ROLES.filter((role): role is Exclude<Role, "super"> => role !== "super");
+export type SwitchRole = (typeof SWITCH_ROLES)[number];
+export const isSwitchRole = (value: unknown): value is SwitchRole => SWITCH_ROLES.includes(value as SwitchRole);
 
 /** What each part of the app needs. Views and server actions both check these. */
 // The team (employees and admins) adds, edits and archives. Only admins delete, anywhere in the app.
@@ -40,14 +62,15 @@ const PERMISSIONS = {
   delete: ["admin"],
   members: ["admin"],
   audit: ["admin"],
-  settings: ["admin"],
+  // The one permission an admin does not have. Supers have it, and nobody else can be given it.
+  settings: ["super"],
 } as const satisfies Record<string, readonly Role[]>;
 
 export type Permission = keyof typeof PERMISSIONS;
 
 /**
- * Parts of the app the superadmin can turn off in Settings, for everyone or for some roles. A module
- * only narrows what a role may do: it never gives a role more than PERMISSIONS does.
+ * Parts of the app a super can turn off in Settings, for everyone or for some roles. A module
+ * only narrows what a role may do: it never gives a role more than PERMISSIONS does. Supers follow admins.
  */
 export const MODULES = {
   workflow: { name: "Workflow", note: "The delivery board and its archive.", roles: ["employee", "admin"] },
@@ -108,12 +131,14 @@ export function moduleOn(modules: ModuleState | null | undefined, permission: Pe
   const id = PERMISSION_MODULE[permission];
   if (!id || !modules) return true;
   const setting = modules[id];
-  return setting.enabled && setting.roles.includes(role);
+  return setting.enabled && setting.roles.includes(inherited(role));
 }
 
 /** Whether a role may do something. Pass the module settings wherever they are known. */
 export function can(role: Role | null | undefined, permission: Permission, modules?: ModuleState | null) {
-  return Boolean(role) && (PERMISSIONS[permission] as readonly Role[]).includes(role!) && moduleOn(modules, permission, role!);
+  if (!role) return false;
+  const allowed = PERMISSIONS[permission] as readonly Role[];
+  return (allowed.includes(role) || allowed.includes(inherited(role))) && moduleOn(modules, permission, role);
 }
 
 const list = (value: string | undefined) =>
@@ -129,29 +154,28 @@ export function isBlocked(email: string | null | undefined) {
   return Boolean(email) && list(process.env.ACCESS_BLOCKED_EMAILS).includes(email!.toLowerCase());
 }
 
-/** Always admins: ADMIN_EMAILS and the superadmin. They cannot be demoted or suspended from the app, so nobody can lock the workspace. */
-export function isFixedAdmin(email: string | null | undefined) {
-  return Boolean(email) && (isSuperadmin(email) || list(process.env.ADMIN_EMAILS).includes(email!.toLowerCase()));
+/** The addresses an environment variable pins to a role: SUPER_EMAILS to super, ADMIN_EMAILS to admin. */
+export const pinnedEmails = (role: "super" | "admin") => list(role === "super" ? process.env.SUPER_EMAILS : process.env.ADMIN_EMAILS);
+
+/**
+ * The role an address is pinned to, if any. Pinned accounts cannot be demoted, suspended or removed from
+ * the app, so nobody can lock the workspace. SUPER_EMAILS is how the first super exists: after that, supers make supers.
+ */
+export function fixedRole(email: string | null | undefined): "super" | "admin" | null {
+  if (!email) return null;
+  const address = email.toLowerCase();
+  if (pinnedEmails("super").includes(address)) return "super";
+  if (pinnedEmails("admin").includes(address)) return "admin";
+  return null;
 }
 
 /**
  * People who can switch their own role from the sidebar, to see the app as each role does. Nobody by
  * default: it is opt-in through ROLE_SWITCH_EMAILS. They sign in without being added first, and
- * ADMIN_EMAILS does not pin their role.
+ * ADMIN_EMAILS does not pin their role. The switch only reaches roles below super (SWITCH_ROLES).
  */
 export function isRoleSwitcher(email: string | null | undefined) {
   return Boolean(email) && list(process.env.ROLE_SWITCH_EMAILS).includes(email!.toLowerCase());
-}
-
-/** The one superadmin. Not configurable: nobody else can be given Settings. */
-export const SUPERADMIN_EMAIL = "cloud@pinebrooktechnologies.com";
-
-/**
- * The superadmin owns Settings, where modules are turned on and off. They are always an admin, sign
- * in without being added first, and cannot be changed, suspended or removed from the app.
- */
-export function isSuperadmin(email: string | null | undefined) {
-  return Boolean(email) && email!.toLowerCase() === SUPERADMIN_EMAIL;
 }
 
 export function initials(name: string | null | undefined, email: string | null | undefined) {

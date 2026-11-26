@@ -1,5 +1,5 @@
 import "server-only";
-import type { Role } from "@/lib/access";
+import { ROLES, isTeam, type Role } from "@/lib/access";
 import { database } from "@/lib/db";
 import { ScannerError, getJob, getScan, type Caller } from "./client";
 import type { ChildrenData, JobStatus, ReportView } from "./types";
@@ -216,8 +216,9 @@ export async function monthCounts() {
        count(*) filter (where kind = 'scan')::int as scans,
        count(*) filter (where status in ('queued', 'running'))::int as running,
        count(*) filter (where kind = 'scan' and started_role = 'client')::int as client,
-       count(*) filter (where kind = 'scan' and started_role in ('employee', 'admin'))::int as team
+       count(*) filter (where kind = 'scan' and started_role = any($1))::int as team
      from dpdpa_runs where kind = 'scan' and created_at >= date_trunc('month', now())`,
+    [ROLES.filter(isTeam)],
   );
   return row ?? { scans: 0, running: 0, client: 0, team: 0 };
 }

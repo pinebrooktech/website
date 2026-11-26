@@ -1,13 +1,18 @@
+import { notFound } from "next/navigation";
 import { Button } from "@/components/Button";
-import { Denied, Flash, Page } from "@/components/Page";
+import { Flash, Page } from "@/components/Page";
 import { card, h2, muted } from "@/components/parts";
-import { MODULES, MODULE_IDS, ROLE_NAME, isSuperadmin } from "@/lib/access";
-import { record } from "@/lib/audit";
+import { MODULES, MODULE_IDS, ROLE_NAME } from "@/lib/access";
+import { configured } from "@/lib/db";
 import { moduleHistory } from "@/lib/modules";
-import { actorOf, pageAccess } from "@/lib/session";
+import { allows, currentUser, pageAccess } from "@/lib/session";
 import { saveModuleSettings } from "./actions";
 
-export const metadata = { title: "Settings" };
+// The title is for the people who can open the page. A fixed title would be sent with the 404 as well and give the page away.
+export async function generateMetadata() {
+  return configured && allows(await currentUser(), "settings") ? { title: "Settings" } : {};
+}
+
 export const dynamic = "force-dynamic";
 
 const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
@@ -16,11 +21,9 @@ const stamp = (at: Date) =>
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { user, allowed } = await pageAccess("settings", "/settings");
-  if (!allowed) return <Denied title="Settings" />;
-  if (!isSuperadmin(user!.email)) {
-    await record(actorOf(user!), "access.denied", "/settings", { kind: "page", permission: "settings", reason: "not superadmin" });
-    return <Page title="Settings" lead="Settings belong to the superadmin. If something here needs changing, email it@pinebrooktechnologies.com." />;
-  }
+  // Settings are for supers alone. To everyone else the page is not there at all: the same 404 as an address that
+  // does not exist, with no screen that says so and no title. pageAccess has already logged the refusal.
+  if (!allowed) notFound();
   const [{ saved, error }, history] = await Promise.all([searchParams, moduleHistory()]);
   const modules = user!.modules;
 
@@ -36,7 +39,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </h2>
         <p style={{ margin: 0, ...muted }}>
           A module that is off leaves the menu and its pages say so. Untick a role to hide a module from that role only. A role can never get more than it has
-          today: guests never see Workflow, for example.
+          today: guests never see Workflow, for example. Supers follow Admins.
         </p>
         {MODULE_IDS.map((id) => {
           const info = MODULES[id];
