@@ -33,7 +33,8 @@ export async function switchRole(form: FormData) {
   if (!user || user.blocked) redirect("/signin");
   const role = form.get("role");
   if (!isRoleSwitcher(user.email) || user.role === "super" || !isSwitchRole(role)) {
-    await record(actorOf(user), "access.denied", "role switch", { kind: "action", asked: String(role ?? "") });
+    // What was asked for comes from the request, so it is kept short: any signed-in person can send this action.
+    await record(actorOf(user), "access.denied", "role switch", { kind: "action", asked: String(role ?? "").slice(0, 40) });
     return;
   }
   if (role !== user.role) {

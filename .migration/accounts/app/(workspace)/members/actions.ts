@@ -31,9 +31,11 @@ async function mayGrant(me: User, role: Role, who: string) {
   throw new Refusal("Only a super can make someone super.");
 }
 
-/** Only a super changes, suspends, reinstates or removes a super. Admins manage everyone below. */
-function mayManage(target: User, me: User) {
-  if (target.role === "super" && me.role !== "super") throw new Refusal("Only a super can change a super.");
+/** Only a super changes, suspends, reinstates or removes a super. Admins manage everyone below. The form never offers it to an admin, so an attempt is logged. */
+async function mayManage(target: User, me: User) {
+  if (target.role !== "super" || me.role === "super") return;
+  await record(actorOf(me), "access.denied", target.email, { kind: "action", permission: "change a super" });
+  throw new Refusal("Only a super can change a super.");
 }
 
 /**
@@ -41,11 +43,11 @@ function mayManage(target: User, me: User) {
  * person ends up with, or null when they are suspended or removed.
  */
 async function guard(target: User, me: User, next: Role | null) {
+  await mayManage(target, me);
   if (target.fixed) {
     const by = fixedRole(target.email) === "super" ? "SUPER_EMAILS" : "ADMIN_EMAILS";
     throw new Refusal(`${target.email} is ${ROLE_NAME[target.role].toLowerCase()} through ${by}, which the app cannot change.`);
   }
-  mayManage(target, me);
   const losesSuper = target.role === "super" && next !== "super";
   const losesAdmin = isAdmin(target.role) && (next === null || !isAdmin(next));
   if ((losesSuper || losesAdmin) && target.email === me.email) {
@@ -110,7 +112,7 @@ export async function setSuspended(form: FormData) {
     const suspend = form.get("suspend") === "true";
     if (!target) throw new Refusal("That person no longer has an account.");
     // Reinstating is as much a change to a super as suspending is.
-    mayManage(target, me);
+    await mayManage(target, me);
     if (suspend) await guard(target, me, null);
     await updateUser(target.email, { suspended: suspend }, me.email);
     await record(actorOf(me), suspend ? "iam.suspended" : "iam.reinstated", target.email);

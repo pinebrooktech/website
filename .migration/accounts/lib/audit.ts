@@ -48,6 +48,10 @@ export type AuditEntry = {
   detail: Record<string, unknown>;
 };
 
+// Postgres text and jsonb cannot hold a NUL, and a doctored request can carry one. Dropping it keeps the entry
+// writable: otherwise the write fails, is swallowed below, and the very attempt being logged leaves no trace.
+const clean = (value: string) => value.replace(/\u0000/g, "");
+
 /**
  * Writes one entry. A failed write is logged, never thrown: the change it describes has already
  * happened, and refusing it now would leave the person unsure whether it saved.
@@ -55,11 +59,11 @@ export type AuditEntry = {
 export async function record(actor: AuditActor, action: string, target?: string | null, detail: Record<string, unknown> = {}) {
   try {
     await db.query("insert into audit_log (actor_email, actor_role, action, target, detail) values ($1, $2, $3, $4, $5)", [
-      actor?.email ?? null,
-      actor?.role ?? null,
-      action,
-      target ?? null,
-      JSON.stringify(detail),
+      actor ? clean(actor.email) : null,
+      actor ? clean(actor.role) : null,
+      clean(action),
+      target == null ? null : clean(target),
+      JSON.stringify(detail, (_key, value) => (typeof value === "string" ? clean(value) : value)),
     ]);
     if (Math.random() < 0.02) {
       await db.query(

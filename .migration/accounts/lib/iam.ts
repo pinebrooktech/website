@@ -6,8 +6,28 @@ const ROLE_VALUES = ROLES.map((role) => `'${role}'`).join(", ");
 // The constraint on a table made before a role existed does not name it. This is true when it names every role.
 const NAMES_EVERY_ROLE = ROLES.map((role) => `pg_get_constraintdef(oid) like '%''${role}''%'`).join(" and ");
 
+// A database made before the super role has a role check that rejects it. This widens it, once. It is a step of its
+// own, first, so its lock on iam_users is gone before the schema below takes locks on iam_users and organisations:
+// run inside that script, two instances starting together deadlocked, each holding one lock and waiting for the other.
+// The advisory lock lines up instances that start together; the check inside it makes the second a no-op.
+const WIDEN_ROLE_CHECK = `
+  do $$
+  begin
+    perform pg_advisory_xact_lock(hashtext('pinebrook.iam.schema'));
+    if to_regclass('iam_users') is not null and exists (
+      select 1 from pg_constraint
+      where conrelid = 'iam_users'::regclass and contype = 'c' and conname = 'iam_users_role_check' and not (${NAMES_EVERY_ROLE})
+    ) then
+      alter table iam_users drop constraint iam_users_role_check;
+      alter table iam_users add constraint iam_users_role_check check (role in (${ROLE_VALUES}));
+    end if;
+  end $$;
+`;
+
 // People who have signed in (or been added by an admin), their role, and the organisation a client belongs to.
-const db = database(`
+const db = database([
+  WIDEN_ROLE_CHECK,
+  `
   create table if not exists organisations (
     id text primary key,
     name text not null,
@@ -30,20 +50,8 @@ const db = database(`
   );
   create index if not exists iam_users_organisation on iam_users (organisation_id);
   alter table organisations add column if not exists archived_at timestamptz;
-  -- A database made before the super role has a role check that rejects it: widen it once. The lock keeps
-  -- instances that start together from racing, and the check only changes when it is missing a role.
-  do $$
-  begin
-    perform pg_advisory_xact_lock(hashtext('pinebrook.iam.schema'));
-    if exists (
-      select 1 from pg_constraint
-      where conrelid = 'iam_users'::regclass and contype = 'c' and conname = 'iam_users_role_check' and not (${NAMES_EVERY_ROLE})
-    ) then
-      alter table iam_users drop constraint iam_users_role_check;
-      alter table iam_users add constraint iam_users_role_check check (role in (${ROLE_VALUES}));
-    end if;
-  end $$;
-`);
+`,
+]);
 
 export type User = {
   email: string;
@@ -119,7 +127,9 @@ export async function isUnknownStaff(email: string) {
 /** The role and organisation someone gets the first time they appear. Everyone else starts as a guest. */
 async function startingPoint(email: string): Promise<{ role: Role; organisationId: string | null }> {
   const pinned = fixedRole(email);
-  if (pinned) return { role: pinned, organisationId: null };
+  // A pinned super is stored as an admin. SUPER_EMAILS makes them super for as long as it lists them (toUser), so
+  // taking the address out takes super away, and they stay an admin. A super made in People and access is stored as super.
+  if (pinned) return { role: pinned === "super" ? "admin" : pinned, organisationId: null };
   const domain = domainOf(email);
   if (domain === staffDomain()) return { role: "employee", organisationId: null };
   const [org] = await db.query<{ id: string }>("select id from organisations where domain = $1 and archived_at is null", [domain]);

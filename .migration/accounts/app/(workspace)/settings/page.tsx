@@ -3,11 +3,16 @@ import { Button } from "@/components/Button";
 import { Flash, Page } from "@/components/Page";
 import { card, h2, muted } from "@/components/parts";
 import { MODULES, MODULE_IDS, ROLE_NAME } from "@/lib/access";
+import { configured } from "@/lib/db";
 import { moduleHistory } from "@/lib/modules";
-import { pageAccess } from "@/lib/session";
+import { allows, currentUser, pageAccess } from "@/lib/session";
 import { saveModuleSettings } from "./actions";
 
-export const metadata = { title: "Settings" };
+// The title is for the people who can open the page. A fixed title would be sent with the 404 as well and give the page away.
+export async function generateMetadata() {
+  return configured && allows(await currentUser(), "settings") ? { title: "Settings" } : {};
+}
+
 export const dynamic = "force-dynamic";
 
 const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
@@ -16,8 +21,8 @@ const stamp = (at: Date) =>
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { user, allowed } = await pageAccess("settings", "/settings");
-  // Settings are for supers alone. To everyone else the page is not there at all, not even a screen that says so.
-  // pageAccess has already logged the refusal.
+  // Settings are for supers alone. To everyone else the page is not there at all: the same 404 as an address that
+  // does not exist, with no screen that says so and no title. pageAccess has already logged the refusal.
   if (!allowed) notFound();
   const [{ saved, error }, history] = await Promise.all([searchParams, moduleHistory()]);
   const modules = user!.modules;

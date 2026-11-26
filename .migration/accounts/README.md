@@ -24,7 +24,7 @@ npm run dev
 | `RESEND_API_KEY` | Resend API key that sends sign-in codes |
 | `MAIL_FROM` | Sender, on a domain verified in Resend |
 | `AUTH_SECRET` | Session signing key (`npx auth secret`). Changing it signs everyone out |
-| `SUPER_EMAILS` | Addresses that are always super: the first super, who then makes others in People and access. Set at least one, or nobody has Settings |
+| `SUPER_EMAILS` | Addresses that are always super: the first super, who then makes others in People and access. Set at least one, or nobody has Settings. Take an address out and it stops being super (it stays an admin) |
 | `ADMIN_EMAILS` | Addresses that are always admins. Set at least one |
 | `ACCESS_BLOCKED_EMAILS` | Addresses locked out at once, whatever their role |
 | `ROLE_SWITCH_EMAILS` | Optional. Addresses that may switch their own role from the sidebar, to any role below super. Nobody by default |
@@ -125,16 +125,17 @@ filtered list as CSV (`/api/audit/export`, which is itself logged). Entries live
 `scripts/flush-logs.mjs` empties the database's logs: the audit log (`audit_log`) and the raw uptime check results (`uptime_checks`).
 Nothing else goes: people, organisations, cards, queries, scans, monitors, incidents, daily uptime totals, settings and sign-in codes are
 left alone. It runs against whichever database `DATABASE_URL` points at, so it can run from a laptop against production. Without
-`--confirm` it only counts and changes nothing. With `--confirm=<database name>` it flushes in one transaction and leaves a single
-audit entry, `system.logs_flushed`, with what was removed, so an empty audit log is never silent. Naming the database is the guard against
-flushing the wrong one. Nothing undoes it but a restore from a backup.
+`--confirm` it only counts and changes nothing, and prints the exact `--confirm` to use. With `--confirm=<database>@<host>` it flushes in
+one transaction and leaves a single audit entry, `system.logs_flushed`, with what was removed, so an empty audit log is never silent. The
+host is part of it because Neon calls the database the same on every branch, so the name alone would not tell production from a copy.
+Nothing undoes a flush but a restore from a backup.
 
 ```bash
 node --env-file=.env.local scripts/flush-logs.mjs
 ```
 
 ```bash
-node --env-file=.env.local scripts/flush-logs.mjs --confirm=<database name>
+node --env-file=.env.local scripts/flush-logs.mjs --confirm=<database>@<host>
 ```
 
 ## Delivery workflow
@@ -160,10 +161,13 @@ employees and admins can see or change it.
 ## Settings and modules
 
 `/settings` belongs to the Super role: `settings` in `lib/access.ts` lists no other. It is in nobody else's menu, and to everyone
-else the address is simply not found, a 404, with the attempt in the audit log. No address is written into the code. The first super
-comes from `SUPER_EMAILS`: they sign in without being added and cannot be changed, suspended or removed from the app. Supers then
-make more in People and access. (Once this version has run against the database, `update iam_users set role = 'super' where email = '…'` makes one too.) A super
-is an admin who also has Settings, so supers follow admins in the module ticks below.
+else the address is simply not found: the same 404, title and page that any address matching nothing gets inside the app
+(`app/(workspace)/[...missing]`), with the attempt in the audit log.
+(Admins can still read about it: the Roles list in People and access, and the audit log's module changes.) No address is written into the
+code. The first super comes from `SUPER_EMAILS`: they sign in without being added and cannot be changed, suspended or removed from the
+app. They are stored as an admin, so taking the address out of the variable takes super away. Supers then make more in People and
+access, and those are stored as super. (Once this version has run against the database, `update iam_users set role = 'super' where
+email = '…'` makes one too.) A super is an admin who also has Settings, so supers follow admins in the module ticks below.
 
 Each module (Workflow, Uptime, Organisations, Data view, Readiness, DPDPA scanner, Services, Queries, Service status)
 has an on/off switch and a tick per role. A module only narrows what a role may do: unticking

@@ -1,9 +1,9 @@
 /**
- * The domain of PineBrook's own people. Nobody on it joins by signing in: an admin adds each one, with a role,
- * first. Set STAFF_EMAIL_DOMAIN to change it. It is separate from DPDP_STAFF_EMAIL_DOMAIN, which the scanner API
- * needs to see in the token and which must match the scanner's own setting.
+ * The domain of PineBrook's own people. Nobody on it can sign in until an admin has added them, with a role.
+ * Set STAFF_EMAIL_DOMAIN to change it ("example.com", or "@example.com" as people write it). It is separate from
+ * DPDP_STAFF_EMAIL_DOMAIN, which the scanner API needs to see in the token and which must match the scanner's own setting.
  */
-export const staffDomain = () => (process.env.STAFF_EMAIL_DOMAIN || "pinebrooktechnologies.com").trim().toLowerCase();
+export const staffDomain = () => (process.env.STAFF_EMAIL_DOMAIN || "pinebrooktechnologies.com").trim().toLowerCase().replace(/^@/, "");
 
 /** From least to most. Super is an admin who also owns Settings. */
 export const ROLES = ["guest", "client", "employee", "admin", "super"] as const;

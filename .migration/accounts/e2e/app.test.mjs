@@ -36,7 +36,35 @@ const ACCOUNTS = {
   deputy: { email: "deputy@pinebrooktechnologies.com" },
   // The address that used to be the one hardcoded superadmin. It has no standing now: the code names nobody.
   retired: { email: "cloud@pinebrooktechnologies.com" },
+  // Already in the database when the app first runs, from before the super role existed.
+  legacy: { email: "legacy.admin@old.example" },
 };
+
+// The people tables exactly as they were before the super role: a role check that does not name it.
+const LEGACY_IAM_SCHEMA = `
+  create table organisations (
+    id text primary key,
+    name text not null,
+    domain text unique,
+    contact_email text not null default '',
+    notes text not null default '',
+    created_at timestamptz not null default now(),
+    created_by text
+  );
+  create table iam_users (
+    email text primary key,
+    name text not null,
+    role text not null default 'guest' check (role in ('guest', 'client', 'employee', 'admin')),
+    organisation_id text references organisations (id) on delete set null,
+    suspended boolean not null default false,
+    created_at timestamptz not null default now(),
+    last_seen_at timestamptz,
+    updated_at timestamptz not null default now(),
+    updated_by text
+  );
+  create index iam_users_organisation on iam_users (organisation_id);
+  alter table organisations add column archived_at timestamptz;
+`;
 
 let target;
 let app;
@@ -282,6 +310,10 @@ before(async () => {
   await db.query(
     "drop table if exists queries, dpdpa_runs, app_modules, uptime_events, uptime_incidents, uptime_checks, uptime_days, uptime_monitors, workflow_cards, signin_codes, audit_log, iam_users, organisations cascade",
   );
+  // The whole run is on a database that began as a live one would: with the old role check and someone already in it.
+  // The app has to widen the check by itself the first time it touches the table, and keep that person.
+  await db.query(LEGACY_IAM_SCHEMA);
+  await db.query("insert into iam_users (email, name, role) values ($1, 'Legacy Admin', 'admin')", [ACCOUNTS.legacy.email]);
 
   target = await startTarget();
   app = await startApp({
@@ -622,6 +654,17 @@ test("a role switcher signs in unadded and changes role from the sidebar", async
     ACCOUNTS.switcher.email,
   ]);
   assert.deepEqual(tried.map((row) => row.detail.asked), ["super"]);
+  // What was asked for comes from the request: a NUL cannot be stored, and a long value is cut. The attempt is still written down.
+  await roles.getByRole("button", { name: "Admin" }).evaluate((button) => (button.value = `super\u0000${"x".repeat(5000)}`));
+  await Promise.all([
+    switcher.waitForResponse((response) => response.request().method() === "POST" && response.url().startsWith(base)),
+    roles.getByRole("button", { name: "Admin" }).click(),
+  ]);
+  const { rows: oversized } = await db.query("select detail from audit_log where action = 'access.denied' and target = 'role switch' and actor_email = $1 order by id desc limit 1", [
+    ACCOUNTS.switcher.email,
+  ]);
+  // Cut to 40 characters, then the NUL among them dropped: "super" and 34 more.
+  assert.equal(oversized[0].detail.asked, `super${"x".repeat(34)}`);
   await roles.getByRole("button", { name: "Admin" }).evaluate((button) => (button.value = "admin"));
   await roles.getByRole("button", { name: "Guest" }).click();
   await nav.locator('a[href="/workflow"]').waitFor({ state: "detached" });
@@ -1366,8 +1409,13 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   assert.equal(await admin.locator('nav a[href="/settings"]').count(), 0);
   const refused = await admin.goto(`${base}/settings`);
   assert.equal(refused.status(), 404);
-  assert.match(await text(admin.locator("main")), /Page not found/);
-  assert.doesNotMatch(await text(admin.locator("main")), /Modules|Settings|super/i);
+  // Indistinguishable from an address that does not exist: the same status, the same title and the same page.
+  const asked = { title: await admin.title(), page: await text(admin.locator("body")) };
+  const unknown = await admin.goto(`${base}/no-such-page`);
+  assert.equal(unknown.status(), 404);
+  assert.deepEqual({ title: await admin.title(), page: await text(admin.locator("body")) }, asked, "/settings is told apart from an unknown address");
+  assert.match(asked.page, /Page not found/);
+  assert.doesNotMatch(`${asked.title} ${asked.page}`, /Modules|Settings|super/i);
   await admin.context().close();
   const { rows: seen } = await db.query("select detail from audit_log where action = 'access.denied' and target = '/settings' and actor_email = $1", [ACCOUNTS.staff.email]);
   assert.ok(seen.length >= 1, "the refusal was not logged");
@@ -1430,9 +1478,16 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   await owner.getByRole("button", { name: "Save Modules" }).click();
   await owner.locator("p[role=status]", { hasText: "Saved." }).waitFor();
 
-  // The pinned super is a super in the database too, and People and access offers no way to change it.
+  // A pinned super is stored as an admin: SUPER_EMAILS makes them super while it lists them, so taking the address out
+  // takes super away. People and access offers no way to change them in the meantime.
   const { rows: superRows } = await db.query("select role from iam_users where email = $1", [ACCOUNTS.owner.email]);
-  assert.equal(superRows[0].role, "super");
+  assert.equal(superRows[0].role, "admin");
+
+  // The database began with the old role check and one person in it. The app widened the check and kept them.
+  const { rows: checks } = await db.query("select pg_get_constraintdef(oid) as def from pg_constraint where conrelid = 'iam_users'::regclass and contype = 'c'");
+  assert.equal(checks.length, 1);
+  for (const role of ["guest", "client", "employee", "admin", "super"]) assert.match(checks[0].def, new RegExp(`'${role}'`));
+  assert.equal((await db.query("select role from iam_users where email = $1", [ACCOUNTS.legacy.email])).rows[0].role, "admin");
   const staff = await signIn(ACCOUNTS.staff);
   await staff.goto(`${base}/members`);
   const ownerRow = staff.locator(`tr[data-email="${ACCOUNTS.owner.email}"]`);
@@ -1477,6 +1532,16 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   await form.getByRole("button", { name: "Save" }).click();
   await admins.locator("p[role=alert]", { hasText: "Only a super can change a super" }).waitFor();
   assert.equal((await db.query("select role from iam_users where email = $1", [ACCOUNTS.deputy.email])).rows[0].role, "super");
+  // Both attempts on the deputy are in the audit log, as README says: asking for the super role earlier, and this one. So is the same attempt on the pinned super.
+  const { rows: attempts } = await db.query("select detail from audit_log where action = 'access.denied' and target = $1 and actor_email = $2 order by id", [ACCOUNTS.deputy.email, ACCOUNTS.staff.email]);
+  assert.deepEqual(attempts.map((row) => row.detail.permission), ["super role", "change a super"]);
+  await form.locator("input[name=email]").evaluate((input, email) => (input.value = email), ACCOUNTS.owner.email);
+  // The first refusal's banner is still on the page, so wait for the action's own answer, not for a banner.
+  await Promise.all([
+    admins.waitForResponse((response) => response.request().method() === "POST" && response.url().startsWith(base)),
+    form.getByRole("button", { name: "Save" }).click(),
+  ]);
+  assert.equal((await db.query("select count(*)::int as n from audit_log where action = 'access.denied' and target = $1 and actor_email = $2", [ACCOUNTS.owner.email, ACCOUNTS.staff.email])).rows[0].n, 1);
   await admins.context().close();
 
   // A super can take it away again, and the deputy loses Settings on their next click.
@@ -1630,20 +1695,25 @@ test("flush-logs empties the logs, and only when told which database", async () 
   const before = await counts();
   assert.ok(before.audit > 0 && before.checks === 25, `nothing to flush: ${JSON.stringify(before)}`);
   const database = decodeURIComponent(new URL(DATABASE_URL).pathname.slice(1));
+  const target = `${database}@${new URL(DATABASE_URL).hostname}`;
 
-  // Looking, and naming the wrong database, change nothing.
+  // Looking, and naming the wrong database, change nothing. The name alone is not enough: Neon calls the database
+  // the same on every branch, so the host has to be named too, and the look prints the whole thing to copy.
   const look = await flush();
   assert.equal(look.code, 0);
   assert.match(look.stdout, /audit_log\s+[\d,]+ rows/);
   assert.match(look.stdout, /Dry run: nothing was changed/);
-  const wrong = await flush("--confirm=somewhere_else");
-  assert.equal(wrong.code, 1);
-  assert.match(wrong.stderr, /Nothing was changed/);
+  assert.ok(look.stdout.includes(`--confirm=${target}`), `the look does not print what to confirm: ${look.stdout}`);
+  for (const wrongName of ["somewhere_else", database, `${database}@another.host`]) {
+    const wrong = await flush(`--confirm=${wrongName}`);
+    assert.equal(wrong.code, 1, `--confirm=${wrongName} was accepted`);
+    assert.match(wrong.stderr, /Nothing was changed/);
+  }
   assert.equal((await flush("--yes")).code, 1, "an unknown option was accepted");
   assert.deepEqual(await counts(), before);
 
   // Naming the right one flushes the logs and nothing else, and leaves one entry saying so.
-  const done = await flush(`--confirm=${database}`);
+  const done = await flush(`--confirm=${target}`);
   assert.equal(done.code, 0, done.stderr);
   const after = await counts();
   assert.deepEqual(after, { ...before, audit: 1, checks: 0 });
@@ -1654,7 +1724,7 @@ test("flush-logs empties the logs, and only when told which database", async () 
   assert.equal(trace[0].detail.removed.uptime_checks, before.checks);
 
   // Run again, it finds nothing to flush and keeps the record of the first.
-  const again = await flush(`--confirm=${database}`);
+  const again = await flush(`--confirm=${target}`);
   assert.equal(again.code, 0);
   assert.match(again.stdout, /already empty/);
   assert.equal((await db.query("select detail from audit_log")).rows[0].detail.removed.audit_log, before.audit);

@@ -1,12 +1,13 @@
 // Empties the database's logs: the audit log and the raw uptime check results. Nothing else.
 //
-//   node --env-file=.env.local scripts/flush-logs.mjs                        look only: counts rows, changes nothing
-//   node --env-file=.env.local scripts/flush-logs.mjs --confirm=<database>   flush, naming the database it will empty
+//   node --env-file=.env.local scripts/flush-logs.mjs                               look only: counts rows, changes nothing
+//   node --env-file=.env.local scripts/flush-logs.mjs --confirm=<database>@<host>   flush, naming the database it will empty
 //
 // It reads DATABASE_URL (or POSTGRES_URL) like the app does, so it runs against whichever database that points at.
-// Naming the database in --confirm is the guard against flushing the wrong one. The flush is one transaction, and
-// it leaves a single audit entry saying that the logs were flushed and how many rows went, so an empty audit log is
-// never silent. Nothing undoes it but a restore from a backup.
+// --confirm must name the database and its host, exactly as the look prints them: Neon calls the database "neondb" on every
+// branch, so the name alone would not tell production from a copy. The flush is one transaction, and it leaves a single
+// audit entry saying that the logs were flushed and how many rows went, so an empty audit log is never silent. Nothing
+// undoes it but a restore from a backup.
 import pg from "pg";
 
 // The tables that are logs: history that only records what happened. The rest is data the app runs on.
@@ -19,7 +20,7 @@ const KEPT =
   "people and roles, organisations, workflow cards, queries, DPDPA runs, monitors, incidents and their timelines, daily uptime totals, module settings and sign-in codes";
 
 const usage = () =>
-  console.log("Usage: node --env-file=.env.local scripts/flush-logs.mjs [--confirm=<database name>]\nWithout --confirm it only counts what would be flushed.");
+  console.log("Usage: node --env-file=.env.local scripts/flush-logs.mjs [--confirm=<database>@<host>]\nWithout --confirm it only counts what would be flushed.");
 
 const args = process.argv.slice(2);
 if (args.includes("--help") || args.includes("-h")) {
@@ -42,6 +43,7 @@ if (!url) {
 }
 const { hostname, pathname } = new URL(url);
 const database = decodeURIComponent(pathname.slice(1));
+const target = `${database}@${hostname}`;
 const rows = (n) => `${Number(n).toLocaleString("en-GB")} ${Number(n) === 1 ? "row" : "rows"}`;
 
 // Neon URLs say sslmode=require; verify-full is the same check without node-postgres's deprecation warning (as in lib/db.ts).
@@ -72,11 +74,11 @@ async function run() {
     return 0;
   }
   if (confirm === null) {
-    console.log(`Dry run: nothing was changed. To flush, run it again with --confirm=${database}`);
+    console.log(`Dry run: nothing was changed. To flush this database, run it again with --confirm=${target}`);
     return 0;
   }
-  if (confirm !== database) {
-    console.error(`--confirm names "${confirm}" but this is the database "${database}". Nothing was changed.`);
+  if (confirm !== target) {
+    console.error(`--confirm names "${confirm}" but this is "${target}". Nothing was changed.`);
     return 1;
   }
 
