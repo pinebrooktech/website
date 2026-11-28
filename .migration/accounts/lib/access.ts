@@ -20,7 +20,7 @@ export const ROLE_NAME: Record<Role, string> = {
 export const ROLE_NOTE: Record<Role, string> = {
   guest: "Sees PineBrook's services, sends requests and takes the DPDPA readiness check.",
   client: "Sees their organisation and the service status, sends requests, takes the readiness check and runs the DPDPA scanner on their own organisation's websites.",
-  employee: "Adds, edits and archives cards, monitors, organisations and queries; runs the DPDPA scanner and sees every scan. Cannot delete.",
+  employee: "Adds, edits and archives cards, monitors, organisations and queries; takes the readiness check; runs the DPDPA scanner and sees every scan. Cannot delete.",
   admin: "Everything employees do, plus deleting, people and roles, and the audit log.",
   super: "Everything admins do, plus Settings, where modules are turned on and off. Only a super can make another person super.",
 };
@@ -51,10 +51,10 @@ const PERMISSIONS = {
   "organisations.edit": ["employee", "admin"],
   status: ["client", "employee", "admin"],
   data: ["employee", "admin"],
-  // Two separate services. Readiness: a questionnaire and a preview by area, for guests and clients; the
-  // team reads the answers in Queries. The DPDPA scanner: clients scan and open full reports of their
+  // Two separate services. Readiness: a questionnaire and a preview by area, for every role; the
+  // team also reads everyone's answers in Queries. The DPDPA scanner: clients scan and open full reports of their
   // own organisation's scans; the team sees every scan.
-  readiness: ["guest", "client"],
+  readiness: ["guest", "client", "employee", "admin"],
   "dpdpa.scan": ["client", "employee", "admin"],
   "dpdpa.all": ["employee", "admin"],
   services: ["guest", "client", "employee", "admin"],
@@ -80,7 +80,7 @@ export const MODULES = {
   readiness: {
     name: "Readiness",
     note: "The DPDPA readiness check: a questionnaire, a preview by area and Connect, which sends it to Queries.",
-    roles: ["guest", "client"],
+    roles: ["guest", "client", "employee", "admin"],
   },
   dpdpa: {
     name: "DPDPA scanner",
