@@ -76,7 +76,7 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 | --- | --- |
 | Guest (default) | Home (their requests and checks), the Services hub, and Readiness: a form and a preview by area, with Connect |
 | Client | Home, their organisation, Service status, the Services hub, Readiness, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
-| Employee | Workflow, Uptime, Organisations, Queries (where readiness checks arrive), Data, Service status and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
+| Employee | Workflow, Uptime, Organisations, Queries (where readiness checks arrive), Readiness, Data, Service status and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
 | Super | Everything admins do, plus Settings, where modules are turned on and off. The first super is an address in `SUPER_EMAILS`; after that only a super makes a super |
 
@@ -181,7 +181,7 @@ scheduled checks keep running while its module is off.
 
 ## Readiness
 
-`/readiness` is the DPDPA readiness check, a service of its own: guests and clients answer a questionnaire and
+`/readiness` is the DPDPA readiness check, a service of its own: every role (guests, clients, employees, admins) answers a questionnaire and
 get a preview by area. It never scans a website; the website scan is the DPDPA scanner, below.
 
 - **The form** is the assessment on
