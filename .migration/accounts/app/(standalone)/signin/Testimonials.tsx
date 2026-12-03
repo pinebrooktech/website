@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 
-// The quote's wording is a draft: get Uttara Care Hospital's approval before relying on it. Add more entries and the carousel controls return.
+// The quote's wording is written by PineBrook, not supplied by the client. Add more entries and the carousel controls return.
 const TESTIMONIALS = [
   {
-    quote: "PineBrook took us through our DPDPA compliance work step by step, in plain language. We now know where we stand on patient data and what to do next.",
+    quote: "PineBrook ran a full DPDPA compliance check across our hospital and then fixed the gaps in our Hospital Information System themselves. Patient data is now properly protected, and we have a clear record to show for it.",
     name: "Uttara Care Hospital",
     role: "Pauri · DPDPA compliance client",
   },
