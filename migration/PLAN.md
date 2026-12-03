@@ -1,6 +1,7 @@
 # Plan: blend PineBrook Accounts (id.pinebrooktechnologies.com) into pinebrooktechnologies.com
 
 Status: plan, 3 Dec 2026. All decisions D1–D12 confirmed by the owner (defaults, except D12 as written). Nothing has been executed on `master` or `main`.
+Scope change, 3 Dec 2026: at the owner's request the uptime and service status module (the `/uptime` and `/status` pages, `/api/cron/ping`, the Neon "uptime" function and its schedule, `src/lib/uptime/**`) was removed entirely. The sections below no longer carry it; `research/` still describes the app as it was audited, with it.
 Note: `research/AUDIT.md` was written before D1 and says `/app`; read it as `/id`.
 Evidence: `research/AUDIT.md` (code audit of both repos), `research/UX-REPORT.md` (live crawl of both sites).
 Prompts for the orchestrator and every sub-agent: `PROMPTS.md`. History import: `scripts/import-accounts-history.sh` (tested).
@@ -52,11 +53,11 @@ src/app/(app)/layout.tsx               Accounts root layout + app.css (no Tailwi
 src/app/(app)/id/page.tsx             redirect(appPath('/home'))
 src/app/(app)/id/(standalone)/signin/**
 src/app/(app)/id/(workspace)/**       incl. [...missing] and not-found.tsx
-src/app/api/**                         auth, cron/ping, version, audit/export, workflow/live, dpdpa/scans/*, inquire, inquire-status
+src/app/api/**                         auth, version, audit/export, workflow/live, dpdpa/scans/*, inquire, inquire-status
 src/app/global-not-found.tsx           site-wide 404 (experimental.globalNotFound), marketing look
 src/proxy.ts                           matcher: /id/:path* and the signed-in APIs only
-src/auth.ts, src/neon.ts, src/functions/uptime.ts
-src/lib/**                             Accounts lib/** (access, iam, db, dpdpa, queries, services, uptime, workflow, …) + website lib
+src/auth.ts, src/neon.ts
+src/lib/**                             Accounts lib/** (access, iam, db, dpdpa, queries, services, workflow, …) + website lib
 src/components/ui/**                   shared primitives (§4.3)
 src/components/site/**                 header, footer, inquiry dialog, marketing sections
 src/components/app/**                  sidebar, workspace parts
@@ -76,7 +77,7 @@ The full table is in audit §2.1. In short:
 |---|---|
 | website routes | unchanged |
 | `id.*/signin` | `/id/signin` (also `/signin` → 308 to `/id/signin`) |
-| `id.*/<x>` | `/id/<x>` (home, readiness, services, dpdpa/**, queries, workflow/**, uptime, organisations, members, data, audit, status, account, settings) |
+| `id.*/<x>` | `/id/<x>` (home, readiness, services, dpdpa/**, queries, workflow/**, organisations, members, data, audit, account, settings) |
 | `id.*/api/*` | `/api/*`, except `/api/queries*`, which is deleted (forms become in-process calls) |
 | website `api/inquire*.ts` (Vercel functions) | `src/app/api/inquire*/route.ts`, calling `addQuery()` / `trackedQuery()` directly. Same JSON. Add rate limiting. |
 | `id.*/*`, `accounts.*/*` | 308 → `https://pinebrooktechnologies.com/id/:path*` |
@@ -94,8 +95,7 @@ The full table is in audit §2.1. In short:
 - `next.config`: remove `output: 'export'`, merge `images`, add security headers. Set CSP, `frame-ancestors 'none'`
   and HSTS on `/id` (none today: audit §5.3). Add host redirects for `id.*` and `accounts.*`.
 - `robots.txt`: add `Disallow: /id/`. `sitemap.xml` and `llms.txt`: marketing pages only.
-- Neon: set `APP_URL` for the uptime function to the apex **before** the redirect goes live, because a redirect drops
-  the bearer header. Add the apex to the allowed origins in `neon.ts:6`.
+- Neon: add the apex to the allowed origins in `neon.ts:6`.
 - Env: the union in audit §1.10, listed in §2.4. Delete `QUERIES_INTAKE_SECRET`, `ACCOUNTS_QUERIES_URL` and `GOOGLE_SHEETS_*`
   from code in P3; delete them from Vercel only after cutover, because the live site still uses them until then.
 - Package manager: npm. Delete `bun.lock`. Use TypeScript 7 with strict mode, and add `@types/react-dom`.
@@ -112,18 +112,16 @@ Production and Preview**. "Copy" means copy the value unchanged from the Account
 | `DATABASE_URL` | required | Neon `main` branch, database `neondb`, pooled connection string (copy) |
 | `RESEND_API_KEY`, `MAIL_FROM` | required | copy; sign-in codes fail without them |
 | `SUPER_EMAILS`, `ADMIN_EMAILS` | required | copy |
-| `CRON_SECRET` | required | copy; the Neon uptime function sends it to `/api/cron/ping` |
 | `DPDP_API_URL`, `DPDP_API_AUTH_SECRET` | required for website scans | copy |
 | `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET` | optional | copy; without them the workflow board polls |
 | `ROLE_SWITCH_EMAILS`, `STAFF_EMAIL_DOMAIN`, `ACCESS_BLOCKED_EMAILS` | optional | copy if set |
 | `DPDP_STAFF_EMAIL_DOMAIN`, `DPDP_REPORT_ORIGIN`, `DPDPA_GUEST_FREE_SCANS` | optional | copy if set |
-| `ALERT_WEBHOOK_URL`, `UPTIME_TIMEZONE`, `UPTIME_SAVE_MINUTES` | optional | copy if set |
-| `APP_URL` | not read by the app | used by `neon deploy` for the uptime function; set it on the **Neon function** to `https://pinebrooktechnologies.com` at cutover (§8) |
+| `APP_TIMEZONE` | optional | time zone for dates and times in the workspace (default `Asia/Kolkata`); copy the old `UPTIME_TIMEZONE` value if it was set |
 | `QUERIES_INTAKE_SECRET`, `ACCOUNTS_QUERIES_URL` | live site only | keep until cutover, then delete |
 | `GOOGLE_SHEETS_ID`, `GOOGLE_SHEETS_WEBHOOK_URL` | unused | delete |
 
 Not set by hand: `VERCEL_*`, `NODE_ENV`, `BUILD_ID`/`NEXT_PUBLIC_BUILD_ID` (derived at build), `POSTGRES_URL` (fallback
-only), `E2E_*`, `RESEND_API_URL`, `UPTIME_ALLOW_PRIVATE` (tests and local only).
+only), `E2E_*`, `RESEND_API_URL`, `DATA_ALLOW_PRIVATE` (tests and local only).
 
 GitHub Actions secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (deploy and token health). CI needs none:
 its Postgres is a service container. `PINEBROOK_PAT` is no longer used and can be deleted.
@@ -261,7 +259,7 @@ DPDPA:        CHECK   Readiness check · Scan your website
               EXPLORE  By sector (was "Industries") · For organisations · For professionals · FAQ and glossary
 Industries:   Healthcare Analytics · Global Manufacturing · Pharma Distribution · Global Mid-market
 Company:      Mission · How we close the gap · Leadership · Contact · Privacy
-Avatar menu:  Workspace · Your account · Service status (clients and team) · Sign Out
+Avatar menu:  Workspace · Your account · Sign Out
 ```
 
 - The scrolled pill keeps Get in Touch and the account entry (UX §6.10).
@@ -269,7 +267,7 @@ Avatar menu:  Workspace · Your account · Service status (clients and team) · 
   pinned at the bottom. Z-index scale tokens: `--z-header`, `--z-menu`, `--z-dialog`, `--z-toast`.
 - Footer:
   - Solutions come from the catalogue, with real anchors.
-  - DPDPA, Company, and Account (Sign In or Workspace, Service status).
+  - DPDPA, Company, and Account (Sign In or Workspace).
   - Legal: Privacy, plus Terms per D11.
   - Delete the dead Facebook link or give it a real URL.
 - App: the sidebar logo goes to `appPath('/home')`. The sidebar footer gains a "pinebrooktechnologies.com" link.
@@ -347,16 +345,16 @@ Owner letters refer to agents in `PROMPTS.md`. Work happens on `dev/charming-hyp
 ## 8. Cutover runbook
 
 1. **Vercel:** the website project gains every Accounts env var, with production values. Its framework switches from
-   static to Next server automatically when `output: 'export'` goes. Set `APP_URL=https://pinebrooktechnologies.com`.
-2. **Neon:** update the uptime function's `APP_URL` and the realtime allowed origins **before** the redirects. Run
+   static to Next server automatically when `output: 'export'` goes.
+2. **Neon:** update the realtime allowed origins **before** the redirects. Delete the old `uptime` function and its
+   `uptime-every-5-min` schedule from the Neon project (removed from `neon.ts` on 3 Dec 2026). Run
    migrations if `lib/boot.ts` needs them (it migrates on boot; confirm on the Neon preview branch first).
 3. Merge the integration PR with a merge commit. The deploy workflow ships `master`.
 4. Smoke production:
    - `/`, `/dpdpa`, `/dpdpa/readiness` are static, fast and unchanged in content;
    - `/id` redirects to sign-in;
    - a sign-in code arrives (Resend `MAIL_FROM` unchanged) and lands in `/id/home`;
-   - an inquiry from `/contact` appears in `/id/queries`;
-   - the `/api/cron/ping` scheduler call returns 200.
+   - an inquiry from `/contact` appears in `/id/queries`.
 5. **Domains:** attach `id.pinebrooktechnologies.com` and `accounts.*` to the website project with the 308 host
    redirects. Detach them from the old project, which stays paused for rollback.
 6. Tell users they must sign in once more (D10). Update the sign-in email copy only if the plain-text sentence stays
@@ -364,7 +362,6 @@ Owner letters refer to agents in `PROMPTS.md`. Work happens on `dev/charming-hyp
 7. **Rollback:**
    - `git revert -m 1 <merge>` on `master` restores the static site.
    - Re-attach `id.*` to the old Accounts project.
-   - Restore the Neon `APP_URL`.
    - The database is shared and unchanged, so no data rollback is needed.
 
 ## 9. Risks
@@ -376,7 +373,6 @@ Owner letters refer to agents in `PROMPTS.md`. Work happens on `dev/charming-hyp
 | Proxy redirects public pages, or a soft-404 catch-all | narrow matcher + catch-all under `/id` + matcher tests |
 | CSS bleed between Tailwind and app CSS | two root layouts; shared tokens only |
 | Scanner PDF and report rely on `DPDP_REPORT_ORIGIN` and the external scanner web app | keep env, smoke the PDF button on preview |
-| Cron or uptime breaks behind the redirect | update `APP_URL` before the domain move |
 | Readiness scores shift for returning visitors | D8 + parity test; website results were browser-only anyway |
 | Large diff overwhelms review | phased commits, owner per phase, independent reviewer agent V, before/after screenshots |
 | Next 16 API differences | every agent reads `node_modules/next/dist/docs/` before writing code (website `AGENTS.md`) |
