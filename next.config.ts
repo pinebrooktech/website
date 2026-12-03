@@ -27,6 +27,9 @@ const common = [
 ];
 
 const nextConfig: NextConfig = {
+  // "page.dev.tsx" is a page only in development: the UI gallery at /dev/ui. In a production build the extension is not a page extension,
+  // so the file is not routed, not built and not in the sitemap. (A folder starting with "_" would be private and could not be routed.)
+  pageExtensions: dev ? ["dev.tsx", "tsx", "ts", "jsx", "js"] : ["tsx", "ts", "jsx", "js"],
   // Which build this is. Vercel gives each deployment its own id; the page bakes it in, and
   // /api/version reports the build now being served, so an open tab can tell it is out of date.
   env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.BUILD_ID ?? "local" },
