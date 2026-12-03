@@ -4,7 +4,7 @@ One Next.js 16 app that serves two things from `pinebrooktechnologies.com`:
 
 - **The website** (`src/app/(marketing)/`): static pages (`○`/`●` in the build output), same URLs as before.
 - **The workspace** (`src/app/(app)/id/`): the signed-in app (sign-in with an emailed code, services, readiness, DPDPA scans, queries,
-  workflow, uptime, people and access). It was PineBrook Accounts, a separate app on `accounts.*`/`id.*`; those hosts now redirect (308) to
+  workflow, people and access). It was PineBrook Accounts, a separate app on `accounts.*`/`id.*`; those hosts now redirect (308) to
   `https://pinebrooktechnologies.com/id/…`. How the workspace works is in [APP.md](APP.md).
 
 There are two root layouts because their CSS cannot share one page: the marketing layout loads Tailwind (`src/index.css`), the app layout loads
@@ -41,15 +41,13 @@ Names only here; `.env.example` has a comment for each. On Vercel every variable
 | `DATABASE_URL` | required | Neon Postgres, pooled connection string. Tables are created on first use. The website forms save here |
 | `RESEND_API_KEY`, `MAIL_FROM` | required | Sends sign-in codes |
 | `SUPER_EMAILS`, `ADMIN_EMAILS` | required | Always super / always admin |
-| `CRON_SECRET` | required | Bearer token the Neon uptime function sends to `/api/cron/ping` |
 | `DPDP_API_URL`, `DPDP_API_AUTH_SECRET` | for scans | The DPDPA scanner API |
 | `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET` | optional | Live workflow board (it polls without them) |
 | `ROLE_SWITCH_EMAILS`, `STAFF_EMAIL_DOMAIN`, `ACCESS_BLOCKED_EMAILS` | optional | Access rules |
 | `DPDP_STAFF_EMAIL_DOMAIN`, `DPDP_REPORT_ORIGIN`, `DPDPA_GUEST_FREE_SCANS`, `DPDPA_CLIENT_DAILY_LIMIT` | optional | Scanner settings |
-| `ALERT_WEBHOOK_URL`, `UPTIME_TIMEZONE`, `UPTIME_SAVE_MINUTES` | optional | Uptime monitor |
-| `APP_URL` | Neon function only | `https://pinebrooktechnologies.com`; read by `neon deploy`, not by the app |
+| `APP_TIMEZONE` | optional | Time zone for dates and times in the workspace (default `Asia/Kolkata`) |
 
-Not set by hand: `VERCEL_*`, `NODE_ENV`, `NEXT_PUBLIC_BUILD_ID` (derived at build), `E2E_*`, `RESEND_API_URL` and `UPTIME_ALLOW_PRIVATE` (tests only).
+Not set by hand: `VERCEL_*`, `NODE_ENV`, `NEXT_PUBLIC_BUILD_ID` (derived at build), `E2E_*`, `RESEND_API_URL` and `DATA_ALLOW_PRIVATE` (tests only).
 The old `QUERIES_INTAKE_SECRET`, `ACCOUNTS_QUERIES_URL` and `GOOGLE_SHEETS_*` are no longer read by the code.
 
 ## Forms
@@ -86,10 +84,9 @@ CI succeeds on a push: `master` goes to production, the migration branch to a pr
 `auto-merge.yml` after it merges) picks the target; production only from `master`. Vercel's own git deploys are off (`vercel.json`). Functions run
 in `sin1`, next to the Neon database (`aws-ap-southeast-1`). `token-health.yml` checks the tokens daily.
 
-Neon: `src/neon.ts` declares the realtime origins and the uptime function (`src/functions/uptime.ts`, every five minutes, calls `/api/cron/ping`).
-Set the function's `APP_URL` to the apex before the old hosts start redirecting, because a redirect drops the bearer header.
+Neon: `src/neon.ts` declares the realtime origins. There are no Neon functions or schedule triggers.
 
 ## Docs
 
-- [APP.md](APP.md): the workspace (sign-in, access, audit log, flushing logs, workflow, uptime, scanner, queries, …).
+- [APP.md](APP.md): the workspace (sign-in, access, audit log, flushing logs, workflow, scanner, queries, …).
 - [migration/PLAN.md](migration/PLAN.md): the merge of the two apps, decisions and the cutover runbook.
