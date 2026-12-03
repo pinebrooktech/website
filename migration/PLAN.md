@@ -348,7 +348,8 @@ Owner letters refer to agents in `PROMPTS.md`. Work happens on `dev/charming-hyp
    static to Next server automatically when `output: 'export'` goes.
 2. **Neon:** update the realtime allowed origins **before** the redirects. Delete the old `uptime` function and its
    `uptime-every-5-min` schedule from the Neon project (removed from `neon.ts` on 3 Dec 2026). Run
-   migrations if `lib/boot.ts` needs them (it migrates on boot; confirm on the Neon preview branch first).
+   migrations if `lib/boot.ts` needs them. It migrates on boot, and there is one Neon branch (D12), so previews
+   already run against `neondb`: no schema change ships at cutover, and nothing needs a separate preview branch.
 3. Merge the integration PR with a merge commit. The deploy workflow ships `master`.
 4. Smoke production:
    - `/`, `/dpdpa`, `/dpdpa/readiness` are static, fast and unchanged in content;
