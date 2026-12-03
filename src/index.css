@@ -46,34 +46,6 @@
   --radius-3xl: var(--radius-3xl);
 }
 
-/*
- * DEPRECATED website-only colour names. Each is now an alias of the nearest token, so the pages that still use them follow the new
- * scheme. New code uses the names above (bg-primary, text-ink, text-text-muted, border-rule). Phase 7 removes this block.
- */
-@theme inline {
-  --color-brand-surface: var(--brand-surface); /* deprecated: was #0b1326, now slate-900 */
-  --color-brand-surface-dim: var(--brand-surface); /* deprecated: was #0b1326, now slate-900 */
-  --color-brand-surface-bright: var(--slate-700); /* deprecated: was #31394d, now slate-700 */
-  --color-brand-surface-lowest: var(--brand-surface-lowest); /* deprecated: was #060e20, now slate-950 */
-  --color-brand-surface-low: var(--slate-800); /* deprecated: was #131b2e, now slate-800 */
-  --color-brand-surface-container: var(--brand-surface-container); /* deprecated: was #171f33, now slate-800 */
-  --color-brand-surface-high: var(--slate-800); /* deprecated: was #222a3d, now slate-800 */
-  --color-brand-surface-highest: var(--brand-surface-highest); /* deprecated: was #2d3449, now slate-700 */
-  --color-brand-primary: var(--brand-primary); /* deprecated: #0066D6, unchanged */
-  --color-brand-secondary: var(--brand-secondary); /* deprecated: #5AC8FA, unchanged */
-  --color-brand-accent: var(--brand-accent); /* deprecated: #c4d4ff, unchanged */
-  --color-brand-text: var(--brand-text); /* deprecated: was #dae2fd, now slate-200 */
-  --color-brand-text-muted: var(--brand-text-muted); /* deprecated: was #c8d2e3, now slate-300 */
-  --color-brand-border: var(--brand-border); /* deprecated: was rgba(255,255,255,.08), now 8% white (#ffffff14) */
-  --color-lt-surface: var(--lt-surface); /* deprecated: was #fbfcfe, now slate-50 */
-  --color-lt-alt: var(--lt-alt); /* deprecated: was #eef3fb, now slate-100 */
-  --color-lt-ink: var(--lt-ink); /* deprecated: was #0b1326, now slate-900 */
-  --color-lt-muted: var(--lt-muted); /* deprecated: was #3a4660, now slate-600 */
-  --color-lt-rule: var(--lt-rule); /* deprecated: was #dde4f0, now slate-200 */
-  --color-lt-edge: var(--lt-edge); /* deprecated: was #c3d0ea, now slate-300 */
-  --color-lt-link: var(--lt-link); /* deprecated: #0053b0, unchanged */
-}
-
 /* The accent phrase of a heading is Newsreader italic 500 on the website only (D5). The workspace keeps the plain default from tokens.css. */
 :root {
   --accent-phrase-font: var(--font-accent);
@@ -90,59 +62,6 @@
       transform: rotate(calc(var(--angle-offset, 0deg) + 360deg)) translateY(calc(var(--radius) * 1px)) rotate(calc(-1 * (var(--angle-offset, 0deg) + 360deg)));
     }
   }
-
-  --animate-scan-down: scan-down 4s linear infinite;
-
-  @keyframes scan-down {
-    0% {
-      top: 0%;
-      height: 0%;
-      opacity: 0;
-    }
-    10% {
-      top: 0%;
-      height: 20%;
-      opacity: 1;
-    }
-    90% {
-      top: 80%;
-      height: 20%;
-      opacity: 1;
-    }
-    100% {
-      top: 100%;
-      height: 0%;
-      opacity: 0;
-    }
-  }
-
-  --animate-card-glow: card-glow 6s ease-in-out infinite;
-
-  @keyframes card-glow {
-    0%, 100% {
-      border-color: rgba(255, 255, 255, 0.08);
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    }
-    15% {
-      border-color: var(--color-brand-secondary);
-      box-shadow: 0 0 15px rgba(90, 200, 250, 0.25);
-    }
-    30%, 95% {
-      border-color: rgba(255, 255, 255, 0.08);
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
-    }
-  }
-
-  @keyframes card-glow-light {
-    0%, 30%, 95%, 100% {
-      border-color: var(--lt-edge);
-      box-shadow: none;
-    }
-    15% {
-      border-color: var(--brand-primary);
-      box-shadow: 0 8px 24px rgba(0, 83, 176, 0.10);
-    }
-  }
 }
 
 /* Reduced motion: pause looping animations (orbits, scan lines, card pulses).
@@ -155,8 +74,8 @@
 }
 
 body {
-  background-color: var(--color-brand-surface);
-  color: var(--color-brand-text);
+  background-color: var(--brand-surface);
+  color: var(--brand-text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
 }
@@ -174,64 +93,6 @@ p {
   font-family: var(--font-mono);
   text-transform: uppercase;
   letter-spacing: 0.05em;
-}
-
-.glass-panel {
-  background: rgba(23, 31, 51, 0.3);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--color-brand-border);
-}
-
-.premium-wordmark-container {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  text-decoration: none;
-}
-
-.premium-wordmark-title {
-  position: relative;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1.25rem;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  display: flex;
-}
-
-.reverse-spin {
-  animation-direction: reverse;
-}
-
-@keyframes flow {
-  from {
-    stroke-dashoffset: 1000;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-
-.animate-flow-brook {
-  stroke-dasharray: 120 280;
-  animation: flow 10s linear infinite;
-}
-
-/* Panoramic image split classes across 5 cards */
-.card-split-bg-0, .card-split-bg-1, .card-split-bg-2, .card-split-bg-3, .card-split-bg-4 {
-  background-image: url('/images/himalayas.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-}
-
-@media (min-width: 1024px) {
-  .card-split-bg-0 { background-size: 500% 100%; background-position: 0% center; }
-  .card-split-bg-1 { background-size: 500% 100%; background-position: 25% center; }
-  .card-split-bg-2 { background-size: 500% 100%; background-position: 50% center; }
-  .card-split-bg-3 { background-size: 500% 100%; background-position: 75% center; }
-  .card-split-bg-4 { background-size: 500% 100%; background-position: 100% center; }
 }
 
 @media (prefers-reduced-motion: reduce) {
