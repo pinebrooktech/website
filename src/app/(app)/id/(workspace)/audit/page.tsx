@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Button } from "@/components/app/Button";
+import { Badge, Button, Card, Input, Select } from "@/components/ui";
 import { Denied, Page } from "@/components/app/Page";
-import { card, h2, muted } from "@/components/app/parts";
+import { h2, muted } from "@/components/app/parts";
 import { AUDIT_GROUPS, AUDIT_RETENTION_DAYS, readAudit, type AuditEntry } from "@/lib/audit";
 import { pageAccess } from "@/lib/session";
 import { appPath } from "@/lib/paths";
@@ -78,7 +78,7 @@ function Entry({ entry }: { entry: AuditEntry }) {
       </td>
       <td data-label="Who">
         <div style={{ color: "var(--ink)", overflowWrap: "normal" }}>{entry.actorEmail ?? "Not signed in"}</div>
-        {entry.actorRole ? <span className="badge">{entry.actorRole}</span> : null}
+        {entry.actorRole ? <Badge>{entry.actorRole}</Badge> : null}
       </td>
       <td data-label="What">
         <div style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{ACTION[entry.action] ?? entry.action}</div>
@@ -106,28 +106,28 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       accent="log."
       lead={`Every sign-in, access change and edit, with who did it and their role at the time. Entries are kept ${AUDIT_RETENTION_DAYS} days.`}
       actions={
-        <a href={`/api/audit/export?${new URLSearchParams({ group, q: actor })}`} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+        <a href={`/api/audit/export?${new URLSearchParams({ group, q: actor })}`} className="ui-btn ui-btn--secondary ui-btn--md">
           Download CSV
         </a>
       }
     >
       <form method="get" action={appPath("/audit")} className="inline-form" role="search">
-        <select name="group" defaultValue={group} className="input" aria-label="Kind of entry">
+        <Select name="group" defaultValue={group}  aria-label="Kind of entry">
           <option value="">Everything</option>
           {Object.entries(AUDIT_GROUPS).map(([key, name]) => (
             <option key={key} value={key}>
               {name}
             </option>
           ))}
-        </select>
-        <input name="q" defaultValue={actor} placeholder="Email or item" className="input" aria-label="Email or item" style={{ flex: "1 1 200px" }} />
-        <Button type="submit" variant="outline">
+        </Select>
+        <Input name="q" defaultValue={actor} placeholder="Email or item"  aria-label="Email or item" style={{ flex: "1 1 200px" }} />
+        <Button type="submit" variant="secondary">
           Filter
         </Button>
         {group || actor ? <Link href={appPath("/audit")}>Clear</Link> : null}
       </form>
 
-      <section style={card} aria-labelledby="entries">
+      <Card as="section" className="stack" aria-labelledby="entries">
         <h2 id="entries" style={h2}>
           {before ? "Older entries" : "Latest entries"}
         </h2>
@@ -156,7 +156,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
           {before ? <Link href={query({})}>Newest</Link> : null}
           {more ? <Link href={query({ before: String(entries.at(-1)!.id) })}>Older entries</Link> : null}
         </div>
-      </section>
+      </Card>
     </Page>
   );
 }
