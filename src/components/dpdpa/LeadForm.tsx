@@ -3,11 +3,7 @@
 import { useState } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { ConsentNotice } from "../ConsentNotice";
-import { ctaBtn } from "./styles";
-
-const input =
-  "w-full h-14 px-4 rounded-lg bg-[#131b30] border border-[#2a3553] text-white text-base placeholder:text-[#8a97b4] focus:outline-none focus:border-[#4fc3f0] focus-visible:ring-2 focus-visible:ring-[#4fc3f0]/40";
-const label = "block mb-2 text-sm font-semibold text-white";
+import { Button, Input } from "../ui";
 
 /**
  * Checklist or guide request. Collects the minimum: work email, plus name, organisation
@@ -81,7 +77,7 @@ export function LeadForm({
 
   if (status === "success") {
     return (
-      <p role="status" className="m-0 text-xl text-white">
+      <p role="status" className="m-0 text-xl text-ink">
         Thank you. We will email you at {email.trim()}.
       </p>
     );
@@ -91,28 +87,13 @@ export function LeadForm({
     <form onSubmit={submit} noValidate className="flex flex-col gap-5">
       {full ? (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-          <div>
-            <label htmlFor={`${id}-name`} className={label}>Name</label>
-            <input id={`${id}-name`} className={input} value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
-          </div>
-          <div>
-            <label htmlFor={`${id}-email`} className={label}>Work email</label>
-            <input id={`${id}-email`} type="email" required className={input} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-          </div>
-          <div>
-            <label htmlFor={`${id}-org`} className={label}>Organisation</label>
-            <input id={`${id}-org`} className={input} value={org} onChange={(e) => setOrg(e.target.value)} autoComplete="organization" />
-          </div>
-          <div>
-            <label htmlFor={`${id}-sector`} className={label}>Sector</label>
-            <input id={`${id}-sector`} className={input} value={sec} onChange={(e) => setSec(e.target.value)} />
-          </div>
+          <Input id={`${id}-name`} label="Name" size="lg" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" />
+          <Input id={`${id}-email`} label="Work email" size="lg" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
+          <Input id={`${id}-org`} label="Organisation" size="lg" value={org} onChange={(e) => setOrg(e.target.value)} autoComplete="organization" />
+          <Input id={`${id}-sector`} label="Sector" size="lg" value={sec} onChange={(e) => setSec(e.target.value)} />
         </div>
       ) : (
-        <div>
-          <label htmlFor={`${id}-email`} className={label}>Work email</label>
-          <input id={`${id}-email`} type="email" required className={input} value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
-        </div>
+        <Input id={`${id}-email`} label="Work email" size="lg" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" />
       )}
 
       <ConsentNotice
@@ -127,16 +108,16 @@ export function LeadForm({
       />
 
       {status === "error" && (
-        <p role="alert" className="m-0 text-sm text-red-300">
+        <p role="alert" className="m-0 text-sm text-bad">
           {message}
         </p>
       )}
 
       <div>
-        <button type="submit" disabled={status === "submitting"} className={`${ctaBtn} disabled:opacity-70`}>
+        <Button type="submit" size="lg" disabled={status === "submitting"}>
           {status === "submitting" ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : null}
           {button} <ArrowRight className="w-5 h-5" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
     </form>
   );
