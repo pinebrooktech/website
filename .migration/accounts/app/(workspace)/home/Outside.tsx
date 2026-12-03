@@ -1,125 +1,45 @@
 import Link from "next/link";
-import { runResult, when } from "@/components/dpdpa";
-import { RequestList, ServiceTiles } from "@/components/Services";
-import { StatusDot } from "@/components/parts";
-import { Status, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
+import { runResult, scoreColour, when } from "@/components/dpdpa";
+import { FullAccess } from "@/components/FullAccess";
+import { RequestList } from "@/components/Services";
+import { Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
+import { GUEST_FREE_SCANS } from "@/lib/dpdpa/access";
+import { listRuns, scansUsed, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import { getOrganisation, listOrganisationUsers } from "@/lib/iam";
-import { listRuns, type Run } from "@/lib/dpdpa/runs";
-import { listMine } from "@/lib/queries";
+import { listMine, queryFor } from "@/lib/queries";
+import { ACCESS_LINK } from "@/lib/queries-links";
+import { SOLUTIONS, slugOf } from "@/lib/services/catalogue";
 import type { Viewer } from "@/lib/session";
 import { readSnapshot } from "@/lib/uptime/engine";
 import { incidentTitle, stateOf } from "@/lib/uptime/view";
-
-const columns = { display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 24 } as const;
-
-/** Only monitors shown to clients: the same view clients get on /status. */
-async function PublicServices() {
-  const { monitors, incidents } = await readSnapshot();
-  const shown = monitors.filter(({ config }) => config.public && !config.paused && !config.archived);
-  const ids = new Set(shown.map(({ config }) => config.id));
-  const open = incidents.filter((incident) => incident.resolvedAt === null && ids.has(incident.monitorId));
-  return (
-    <section style={{ ...(open.length ? cardSelected : card), flex: "1 1 320px", minWidth: 0 }} aria-labelledby="service-status">
-      <div style={cardHead}>
-        <h2 id="service-status" style={h2}>
-          Services
-        </h2>
-        <Link href="/status" className="link-action">
-          Status page
-        </Link>
-      </div>
-      {open.map((incident) => (
-        <p key={incident.id} style={{ margin: 0, ...row, font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>
-          {incidentTitle(incident)}
-        </p>
-      ))}
-      {shown.length === 0 ? (
-        <p style={{ margin: 0, ...row, ...muted }}>No services are published yet.</p>
-      ) : (
-        shown.map(({ config, data }) => {
-          const state = stateOf(config, data);
-          return (
-            <div key={config.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, ...row }}>
-              <span style={{ minWidth: 0, font: "600 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
-                {config.name}
-              </span>
-              <Status tone={state.tone}>{state.text}</Status>
-            </div>
-          );
-        })
-      )}
-    </section>
-  );
-}
-
-const strong = { font: "600 14px/20px var(--font-sans)", color: "var(--ink)" } as const;
+import { Pips } from "../dpdpa/Guest";
 
 /** What Home's address carries. Kept for old links to /home?connect=…, which now go to Services. */
 export type HomeSearch = { connect?: string };
 
-/** The latest few requests and their status, with the way to Services. */
-async function RequestsPreview({ user }: { user: Viewer }) {
-  const mine = await listMine(user.email, 3);
-  return (
-    <section style={{ ...card, flex: "1 1 320px", minWidth: 0 }} aria-labelledby="requests-preview">
-      <div style={cardHead}>
-        <h2 id="requests-preview" style={h2}>
-          Your requests
-        </h2>
-        <Link href="/services#requests" className="link-action">
-          All requests
-        </Link>
-      </div>
-      {mine.length ? (
-        <RequestList queries={mine} compact />
-      ) : (
-        <p style={{ margin: 0, ...muted }}>No requests yet.</p>
-      )}
-      <Link href="/services#request" className="pb-btn pb-btn--outline pb-btn--md" style={{ alignSelf: "flex-start", textDecoration: "none" }}>
-        Send a Request
-      </Link>
-    </section>
-  );
-}
-
-/** Four of the ten services, with the way to all of them. */
-function ServicesPreview() {
-  return (
-    <section style={card} aria-labelledby="services-preview">
-      <div style={cardHead}>
-        <h2 id="services-preview" style={h2}>
-          Services
-        </h2>
-        <Link href="/services" className="link-action">
-          All services
-        </Link>
-      </div>
-      <ServiceTiles compact limit={4} />
-    </section>
-  );
-}
+const strong = { font: "600 14px/20px var(--font-sans)", color: "var(--ink)" } as const;
+/** A card on the Home grid: tighter than the app's default card, and it clips rather than grows. */
+const tile = { ...card, padding: 18, gap: 8, minWidth: 0, minHeight: 0, overflow: "hidden" } as const;
 
 function RunRow({ run, href }: { run: Run; href: string }) {
   const result = runResult(run);
   return (
-    <Link href={href} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "4px 16px", minHeight: 44, textDecoration: "none", ...row }}>
+    <Link href={href} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "2px 12px", minHeight: 44, textDecoration: "none", ...row, paddingTop: 8 }}>
       <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
         <span style={{ ...strong, fontFamily: "var(--font-mono)", overflowWrap: "anywhere" }}>{run.site}</span>
-        <span style={muted}>
-          {when(run.createdAt)}
-          {result.sub ? ` · ${result.sub}` : ""}
-        </span>
+        <span style={muted}>{when(run.createdAt)}</span>
       </span>
-      <StatusDot color={result.colour}>{run.kind === "scan" && run.score !== null ? `${run.score} / 100` : result.text}</StatusDot>
+      {run.kind === "scan" && run.score !== null ? <StatusDot color={scoreColour(run.score)}>{run.score} / 100</StatusDot> : <StatusDot color={result.colour}>{result.text}</StatusDot>}
     </Link>
   );
 }
 
-type PreviewProps = { id: string; title: string; action: string; href: string; allHref: string; empty: string; runs: Run[]; open: (run: Run) => string; all: string };
+const scanHref = (run: Run) => (run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`);
+const checkHref = (run: Run) => `/readiness?${new URLSearchParams({ check: run.jobId })}`;
 
-function PreviewCard({ id, title, action, href, allHref, empty, runs, open, all }: PreviewProps) {
+function RunsCard({ id, title, action, href, allHref, runs, open }: { id: string; title: string; action: string; href: string; allHref: string; runs: Run[]; open: (run: Run) => string }) {
   return (
-    <section style={{ ...card, flex: "1 1 320px", minWidth: 0 }} aria-labelledby={id}>
+    <section style={tile} aria-labelledby={id} data-home={id}>
       <div style={cardHead}>
         <h2 id={id} style={h2}>
           {title}
@@ -128,114 +48,221 @@ function PreviewCard({ id, title, action, href, allHref, empty, runs, open, all 
           {action}
         </Link>
       </div>
-      {runs.length ? runs.map((run) => <RunRow key={run.jobId} run={run} href={open(run)} />) : <p style={{ margin: 0, ...muted }}>{empty}</p>}
-      {runs.length ? (
-        <Link href={allHref} className="link-action">
-          {all}
-        </Link>
-      ) : null}
+      {runs.slice(0, 3).map((run) => (
+        <RunRow key={run.jobId} run={run} href={open(run)} />
+      ))}
+      <Link href={allHref} className="link-action">
+        See all
+      </Link>
     </section>
   );
 }
 
-/** The person's latest readiness checks, with the way to take another. */
-async function ReadinessPreview({ user }: { user: Viewer }) {
-  const runs = await listRuns({ kind: "preview", email: user.email, limit: 3 });
+/** The ten services as small tiles that open the request form with the service chosen. */
+function ServiceChips({ limit = 6 }: { limit?: number }) {
   return (
-    <PreviewCard
-      id="readiness-preview"
-      title="Your readiness checks"
-      action="New Check"
-      href="/readiness?new=1"
-      allHref="/readiness"
-      empty="No checks yet."
-      runs={runs}
-      open={(run) => `/readiness?${new URLSearchParams({ check: run.jobId })}`}
-      all="All your checks"
-    />
-  );
-}
-
-/** A client's latest DPDPA scans, with the way to run another. */
-async function ScannerPreview({ user }: { user: Viewer }) {
-  const runs = await listRuns({ kind: "scan", email: user.email, organisationId: user.organisationId, limit: 3 });
-  return (
-    <PreviewCard
-      id="dpdpa-preview"
-      title="Your DPDPA scans"
-      action="New Scan"
-      href="/dpdpa/new"
-      allHref="/dpdpa"
-      empty="No scans yet."
-      runs={runs}
-      open={(run) => (run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`)}
-      all="All your scans"
-    />
-  );
-}
-
-export function GuestHome({ user, services, readiness }: { user: Viewer; services: boolean; readiness: boolean }) {
-  return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <div style={columns}>
-        {readiness ? <ReadinessPreview user={user} /> : null}
-        {services ? <RequestsPreview user={user} /> : null}
+    <section style={tile} aria-labelledby="services-preview" data-home="services-preview">
+      <div style={cardHead}>
+        <h2 id="services-preview" style={h2}>
+          Services
+        </h2>
+        <Link href="/services" className="link-action">
+          All services
+        </Link>
       </div>
-      {services ? <ServicesPreview /> : null}
+      <ul className="chips">
+        {SOLUTIONS.slice(0, limit).map((item) => (
+          <li key={item.title}>
+            <Link href={`/services?request=${slugOf(item.title)}#request`}>
+              <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <path d={item.icon} />
+              </svg>
+              <span>{item.title}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function RequestsCard({ queries }: { queries: Awaited<ReturnType<typeof listMine>> }) {
+  return (
+    <section style={tile} aria-labelledby="requests-preview" data-home="requests-preview">
+      <div style={cardHead}>
+        <h2 id="requests-preview" style={h2}>
+          Your requests
+        </h2>
+        <Link href="/services#requests" className="link-action">
+          All requests
+        </Link>
+      </div>
+      <RequestList queries={queries} compact />
+    </section>
+  );
+}
+
+/** Only monitors shown to clients: the same view clients get on /status. Null when there is nothing to show. */
+async function publicServices() {
+  const { monitors, incidents } = await readSnapshot();
+  const shown = monitors.filter(({ config }) => config.public && !config.paused && !config.archived);
+  const ids = new Set(shown.map(({ config }) => config.id));
+  const open = incidents.filter((incident) => incident.resolvedAt === null && ids.has(incident.monitorId));
+  return shown.length ? { shown, open } : null;
+}
+
+type PublicServices = NonNullable<Awaited<ReturnType<typeof publicServices>>>;
+
+function StatusCard({ data }: { data: PublicServices }) {
+  return (
+    <section style={{ ...(data.open.length ? { ...cardSelected, padding: 18, gap: 8, minWidth: 0, minHeight: 0, overflow: "hidden" } : tile) }} aria-labelledby="service-status" data-home="service-status">
+      <div style={cardHead}>
+        <h2 id="service-status" style={h2}>
+          Service status
+        </h2>
+        <Link href="/status" className="link-action">
+          Status page
+        </Link>
+      </div>
+      {data.open.slice(0, 1).map((incident) => (
+        <p key={incident.id} style={{ margin: 0, ...strong }}>
+          {incidentTitle(incident)}
+        </p>
+      ))}
+      {data.shown.slice(0, 4).map(({ config, data: state }) => {
+        const shown = stateOf(config, state);
+        return (
+          <div key={config.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, ...row, paddingTop: 8 }}>
+            <span style={{ minWidth: 0, ...strong, overflowWrap: "anywhere" }}>{config.name}</span>
+            <Status tone={shown.tone}>{shown.text}</Status>
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+/**
+ * A guest's Home: their free scans first, then the readiness check, requests they have sent, the way to
+ * full access and the services. Cards that would be empty (no requests yet) are left out.
+ */
+export async function GuestHome({ user, services, readiness, scanner }: { user: Viewer; services: boolean; readiness: boolean; scanner: boolean }) {
+  const [scans, used, checks, requests, help] = await Promise.all([
+    scanner ? listRuns({ kind: "scan", email: user.email, limit: 3 }).then((runs) => syncRuns({ email: user.email, admin: false }, runs)) : Promise.resolve([]),
+    scanner ? scansUsed(user.email) : Promise.resolve(0),
+    readiness ? listRuns({ kind: "preview", email: user.email, limit: 3 }) : Promise.resolve([]),
+    services ? listMine(user.email, 3) : Promise.resolve([]),
+    queryFor(ACCESS_LINK, user.email),
+  ]);
+  const left = Math.max(0, GUEST_FREE_SCANS - used);
+  return (
+    <div className="home-grid">
+      {scanner ? (
+        <section style={tile} aria-labelledby="free-scans" data-home="free-scans">
+          <div style={cardHead}>
+            <h2 id="free-scans" style={h2}>
+              Free scans
+            </h2>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+              <Pips used={used} />
+              <span style={muted}>{left} left</span>
+            </span>
+          </div>
+          {scans.length ? (
+            scans.map((run) => <RunRow key={run.jobId} run={run} href={scanHref(run)} />)
+          ) : (
+            <p style={{ margin: 0, ...muted }}>Scan your website to see its DPDPA score.</p>
+          )}
+          {left > 0 ? (
+            <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ alignSelf: "flex-start", textDecoration: "none" }}>
+              New Scan
+            </Link>
+          ) : (
+            <p style={{ margin: 0, ...strong }}>All {GUEST_FREE_SCANS} used. Get full access to keep scanning.</p>
+          )}
+        </section>
+      ) : null}
+      {scanner ? <FullAccess query={help} from="/home" /> : null}
+      {readiness ? (
+        checks.length ? (
+          <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href="/readiness?new=1" allHref="/readiness" runs={checks} open={checkHref} />
+        ) : (
+          <section style={tile} aria-labelledby="readiness-preview" data-home="readiness-preview">
+            <h2 id="readiness-preview" style={h2}>
+              Readiness check
+            </h2>
+            <p style={{ margin: 0, ...muted }}>Answer a few questions and see where you stand, area by area.</p>
+            <Link href="/readiness?new=1" className="pb-btn pb-btn--outline pb-btn--md" style={{ alignSelf: "flex-start", textDecoration: "none" }}>
+              Start the Check
+            </Link>
+          </section>
+        )
+      ) : null}
+      {requests.length ? <RequestsCard queries={requests} /> : null}
+      {services ? <ServiceChips /> : null}
     </div>
   );
 }
 
+/**
+ * A client's Home: one screen, a grid of cards, nothing to scroll. Each card is left out when it has nothing
+ * to show: a client with no readiness checks has no readiness card, and the sidebar still reaches Readiness.
+ */
 export async function ClientHome({ user, status, scanner, readiness, services }: { user: Viewer; status: boolean; scanner: boolean; readiness: boolean; services: boolean }) {
-  const [organisation, people] = user.organisationId
-    ? await Promise.all([getOrganisation(user.organisationId), listOrganisationUsers(user.organisationId)])
-    : [null, []];
+  const caller = { email: user.email, admin: false };
+  const [organisation, people, scans, checks, requests, published] = await Promise.all([
+    user.organisationId ? getOrganisation(user.organisationId) : Promise.resolve(null),
+    user.organisationId ? listOrganisationUsers(user.organisationId) : Promise.resolve([]),
+    scanner ? listRuns({ kind: "scan", email: user.email, organisationId: user.organisationId, limit: 3 }).then((runs) => syncRuns(caller, runs)) : Promise.resolve([]),
+    readiness ? listRuns({ kind: "preview", email: user.email, limit: 3 }) : Promise.resolve([]),
+    services ? listMine(user.email, 3) : Promise.resolve([]),
+    status ? publicServices() : Promise.resolve(null),
+  ]);
+  // How many cards there are decides the columns, so four fill a 2 by 2 and five or six a 3 by 2.
+  const count = [scans.length, checks.length, requests.length, organisation || people.length, published, services].filter(Boolean).length;
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <div style={columns}>
-        {scanner ? <ScannerPreview user={user} /> : null}
-        {readiness ? <ReadinessPreview user={user} /> : null}
-        {services ? <RequestsPreview user={user} /> : null}
-      </div>
-      <div style={columns}>
-        <div style={{ flex: "999 1 480px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
-          <section style={card} aria-labelledby="organisation">
-            <h2 id="organisation" style={h2}>
-              {organisation?.name ?? "Your organisation"}
-            </h2>
-            {organisation ? (
-              <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 16 }}>
+    <div className="home-grid home-grid--fit" data-count={count}>
+      {scans.length ? <RunsCard id="dpdpa-preview" title="DPDPA scans" action="New Scan" href="/dpdpa/new" allHref="/dpdpa" runs={scans} open={scanHref} /> : null}
+      {checks.length ? <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href="/readiness?new=1" allHref="/readiness" runs={checks} open={checkHref} /> : null}
+      {requests.length ? <RequestsCard queries={requests} /> : null}
+      {organisation || people.length ? (
+        <section style={tile} aria-labelledby="organisation" data-home="organisation">
+          <h2 id="organisation" style={h2}>
+            {organisation?.name ?? "Your organisation"}
+          </h2>
+          {organisation ? (
+            <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr", gap: 8 }}>
+              {organisation.domain ? (
                 <div>
                   <dt style={label}>Email domain</dt>
-                  <dd style={{ margin: 0, font: "500 14px/20px var(--font-mono)", color: "var(--ink)" }}>{organisation.domain ?? "Not set"}</dd>
+                  <dd style={{ margin: 0, font: "500 14px/20px var(--font-mono)", color: "var(--ink)" }}>{organisation.domain}</dd>
                 </div>
-                <div>
-                  <dt style={label}>PineBrook contact</dt>
-                  <dd style={{ margin: 0, font: "var(--text-body-sm)", color: "var(--ink)", overflowWrap: "anywhere" }}>
-                    {organisation.contactEmail || "it@pinebrooktechnologies.com"}
-                  </dd>
-                </div>
-              </dl>
-            ) : (
-              <p style={{ margin: 0, ...muted }}>Not linked to an organisation yet.</p>
-            )}
-            {organisation?.notes ? <p style={{ margin: 0, ...row, ...muted, whiteSpace: "pre-wrap" }}>{organisation.notes}</p> : null}
-          </section>
-          <section style={card} aria-labelledby="people">
-            <h2 id="people" style={h2}>
-              People with access
-            </h2>
-            {people.map((person) => (
-              <div key={person.email} style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 16px", ...row }}>
-                <span style={strong}>{person.name}</span>
-                <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)", overflowWrap: "anywhere" }}>{person.email}</span>
+              ) : null}
+              <div>
+                <dt style={label}>PineBrook contact</dt>
+                <dd style={{ margin: 0, font: "var(--text-body-sm)", color: "var(--ink)", overflowWrap: "anywhere" }}>{organisation.contactEmail || "it@pinebrooktechnologies.com"}</dd>
               </div>
-            ))}
-          </section>
-        </div>
-        {status ? <PublicServices /> : null}
-      </div>
-      {services ? <ServicesPreview /> : null}
+            </dl>
+          ) : null}
+          {people.length ? (
+            <ul className="people">
+              {people.slice(0, 6).map((person) => (
+                <li key={person.email} title={`${person.name} · ${person.email}`}>
+                  {person.name
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((word) => word[0])
+                    .join("")
+                    .toUpperCase()}
+                </li>
+              ))}
+              {people.length > 6 ? <li>+{people.length - 6}</li> : null}
+            </ul>
+          ) : null}
+        </section>
+      ) : null}
+      {published ? <StatusCard data={published} /> : null}
+      {services ? <ServiceChips /> : null}
     </div>
   );
 }

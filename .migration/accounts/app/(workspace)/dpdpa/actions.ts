@@ -3,14 +3,14 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { record } from "@/lib/audit";
-import { CLIENT_DAILY_LIMIT, dpdpaViewer, mayOpenScan, owns } from "@/lib/dpdpa/access";
+import { CLIENT_DAILY_LIMIT, GUEST_FREE_SCANS, dpdpaViewer, mayOpenScan, owns } from "@/lib/dpdpa/access";
 import { addressOf } from "@/lib/dpdpa/address";
 import { ScannerError, cancelJob, getScan, startScan } from "@/lib/dpdpa/client";
-import { addRun, runByJob, runsToday } from "@/lib/dpdpa/runs";
+import { addRun, listRuns, runByJob, runsToday, scansUsed } from "@/lib/dpdpa/runs";
 import type { ChildrenData } from "@/lib/dpdpa/types";
 import { getOrganisation } from "@/lib/iam";
 import { requestHelp } from "@/lib/queries";
-import { scanLink } from "@/lib/queries-links";
+import { ACCESS_LINK, scanLink } from "@/lib/queries-links";
 import { actorOf, requirePermission, Refusal } from "@/lib/session";
 
 const back = (path: string, query: Record<string, string>): never => redirect(`${path}?${new URLSearchParams(query)}`);
@@ -26,9 +26,9 @@ async function permitted(path: string, message: string) {
   }
 }
 
-/** A scan with a full report: for clients (their own organisation, a daily limit) and the team (any organisation). */
+/** A scan: with a full report for clients (their own organisation, a daily limit) and the team (any organisation), with a partial one for a guest (a few free scans in all). */
 export async function startDpdpaScan(form: FormData) {
-  const user = await permitted("/dpdpa", "Only clients and the PineBrook team can run scans.");
+  const user = await permitted("/dpdpa", "You cannot run scans.");
   const viewer = dpdpaViewer(user);
   const url = addressOf(form);
   const childrenData = childrenOf(form.get("children"));
@@ -42,6 +42,10 @@ export async function startDpdpaScan(form: FormData) {
     const organisation = chosen && chosen !== "none" ? await getOrganisation(chosen) : null;
     organisationId = organisation?.id ?? null;
     organisationName = organisation?.name ?? null;
+  } else if (viewer.tier === "guest") {
+    if ((await scansUsed(viewer.email)) >= GUEST_FREE_SCANS) {
+      back("/dpdpa/new", { error: `You have used your ${GUEST_FREE_SCANS} free scans. Ask for full access to keep scanning.`, url: url! });
+    }
   } else {
     organisationId = viewer.organisationId;
     organisationName = viewer.organisationName;
@@ -98,6 +102,7 @@ export async function askForHelp(form: FormData) {
   const path = `/dpdpa/scans/${encodeURIComponent(id)}`;
   const user = await permitted(path, "Only clients and the PineBrook team can ask about a report.");
   const viewer = dpdpaViewer(user);
+  if (viewer.tier === "guest") back(path, { error: "Help with fixing the gaps comes with full access." });
   if (!(await mayOpenScan(viewer, id))) back("/dpdpa", { error: "There is no report with that id." });
   let view;
   try {
@@ -128,4 +133,31 @@ export async function askForHelp(form: FormData) {
   await record(actorOf(user), "queries.help_requested", query.ref, { scan: id, site: view!.site, created });
   revalidatePath("/queries");
   back(path, { saved: `Sent. ${query.ref} is with the PineBrook team.` });
+}
+
+/**
+ * A guest asks to become a client. It goes to Queries like any help request, with their scans attached;
+ * when the team makes them a client in People and access, the full scanner and reports open on their next click.
+ */
+export async function requestFullAccess(form: FormData) {
+  const from = String(form.get("from") ?? "/dpdpa");
+  const path = from.startsWith("/") && !from.startsWith("//") ? from : "/dpdpa";
+  const user = await permitted(path, "You cannot ask for full access.");
+  if (user.role !== "guest") back(path, { error: "Your account already has more than guest access." });
+  const [used, scans] = await Promise.all([scansUsed(user.email), listRuns({ kind: "scan", email: user.email, limit: GUEST_FREE_SCANS })]);
+  const { query, created } = await requestHelp({
+    source: "access",
+    link: ACCESS_LINK,
+    topic: `Full access: ${user.email}`,
+    message: `Asked for full access after ${used} of ${GUEST_FREE_SCANS} free scans. Make them a client in People and access to open full reports.`,
+    name: user.name,
+    email: user.email,
+    organisation: "",
+    data: { scansUsed: used, freeScans: GUEST_FREE_SCANS, sites: scans.map((run) => run.site), score: scans.map((run) => run.score) },
+    submittedBy: user.email,
+    submittedRole: user.role,
+  });
+  await record(actorOf(user), "queries.help_requested", query.ref, { access: true, created });
+  revalidatePath("/queries");
+  back(path, { saved: `Sent. ${query.ref} is with the PineBrook team, who will open full access for you.` });
 }

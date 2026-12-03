@@ -3,6 +3,7 @@ import { Denied } from "@/components/Page";
 import { dpdpaViewer } from "@/lib/dpdpa/access";
 import { allows, currentUser, pageAccess } from "@/lib/session";
 import { ClientScans } from "./Client";
+import { GuestScans } from "./Guest";
 import { TeamScans } from "./Team";
 
 export const metadata = { title: "DPDPA scanner" };
@@ -19,7 +20,7 @@ export type DpdpaSearch = {
   check?: string;
 };
 
-/** The DPDPA scanner: a client's own scans, or every scan for the team. Readiness is a separate service at /readiness. */
+/** The DPDPA scanner: a guest's free scans, a client's own scans, or every scan for the team. Readiness is a separate service at /readiness. */
 export default async function DpdpaPage({ searchParams }: { searchParams: Promise<DpdpaSearch> }) {
   const search = await searchParams;
   const person = await currentUser();
@@ -29,5 +30,6 @@ export default async function DpdpaPage({ searchParams }: { searchParams: Promis
   const { user, allowed } = await pageAccess("dpdpa.scan", "/dpdpa");
   if (!allowed) return <Denied title="DPDPA" accent="scanner." />;
   const viewer = dpdpaViewer(user!);
+  if (viewer.tier === "guest") return <GuestScans viewer={viewer} search={search} />;
   return viewer.tier === "team" ? <TeamScans viewer={viewer} search={search} /> : <ClientScans viewer={viewer} search={search} />;
 }

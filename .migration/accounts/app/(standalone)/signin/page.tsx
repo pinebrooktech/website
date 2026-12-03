@@ -1,7 +1,6 @@
-import { SectionHeading } from "@/components/SectionHeading";
-
 import { mailConfigured } from "@/lib/signin";
 import { EmailCodeForm } from "./EmailCodeForm";
+import { Preview } from "./Preview";
 import { Testimonials } from "./Testimonials";
 
 export const metadata = { title: "Sign in" };
@@ -20,8 +19,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
     <div data-theme="light" className="auth signin">
       <header className="signin__bar">
         <div className="signin__brand">
-          <img src="/logo.webp" alt="PineBrook" width={44} height={44} />
-          <span>PineBrook Accounts</span>
+          <img src="/logo.webp" alt="PineBrook Accounts" width={56} height={56} />
         </div>
         <a className="signin__help" href="mailto:it@pinebrooktechnologies.com">
           Trouble signing in?
@@ -29,13 +27,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       </header>
       <main className="signin__main">
         <div className="signin__intro">
-          <SectionHeading
-            as="h1"
-            title="One account for your PineBrook"
-            accent="workspace"
-            lead="Sign in with a one-time code sent to your email. No password needed."
-            align="start"
-          />
+          <h1 className="signin__headline">
+            Check your website against <span>DPDPA</span>
+          </h1>
+          <Preview />
           <Testimonials />
         </div>
         <section className="signin__card" aria-labelledby="signin-title">
@@ -51,7 +46,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
             <>
               <EmailCodeForm />
               <p className="signin__note">
-                New accounts start as guests, or as clients if their organisation is a PineBrook client. An admin can grant more access.
+                New here? Your first 3 website scans are free.
               </p>
             </>
           ) : (

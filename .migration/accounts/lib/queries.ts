@@ -45,6 +45,7 @@ export const QUERY_SOURCES = {
   services: "Services",
   readiness: "DPDPA readiness",
   report: "DPDPA report",
+  access: "Full access",
   website: "Website form",
 } as const;
 export type QuerySource = keyof typeof QUERY_SOURCES;

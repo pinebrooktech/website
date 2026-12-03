@@ -755,11 +755,13 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   assert.equal(new URL(page.url()).pathname, "/home");
   assert.doesNotMatch(await text(page.locator("main")), /Customer portal|You are signed in as a guest|Ask for any service and follow it here/);
   assert.match(await text(page.locator("nav")), /Guest/i);
-  // Home previews the guest's work: four services, their requests and checks, and the way to the Services hub.
-  assert.equal(await page.locator("[aria-labelledby=services-preview] .svc-tile").count(), 4);
-  assert.match(await text(page.locator("[aria-labelledby=requests-preview]")), /No requests yet/);
-  assert.match(await text(page.locator("[aria-labelledby=readiness-preview]")), /Your readiness checks .*New Check .*No checks yet/);
-  assert.equal(await page.locator("[aria-labelledby=dpdpa-preview]").count(), 0, "a guest has no scanner card");
+  // Home is a grid of cards: the free scans first, the readiness check, the way to full access and the services.
+  // A card with nothing to show (no requests yet) is left out.
+  assert.equal(await page.locator("[aria-labelledby=services-preview] .chips li").count(), 6);
+  assert.equal(await page.locator("[aria-labelledby=requests-preview]").count(), 0, "an empty requests card is shown");
+  assert.match(await text(page.locator("[aria-labelledby=free-scans]")), /Free scans .*3 left .*Scan your website .*New Scan/);
+  assert.match(await text(page.locator("[aria-labelledby=readiness-preview]")), /Readiness check .*Start the Check/);
+  assert.match(await text(page.locator("[aria-labelledby=full-access]")), /Get full access .*Get Full Access/);
   // Old Home links with ?connect= land on the hub with the service chosen.
   await page.goto(`${base}/home?connect=manual-processes`);
   assert.equal(new URL(page.url()).pathname, "/services");
@@ -800,7 +802,7 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   assert.equal(sent[0].phone, "+91 98765 43210");
   assert.equal(sent[0].data.message, "Our invoices are keyed in by hand from email.");
   assert.equal(await page.locator('nav a[href="/readiness"]').count(), 1, "guest misses the readiness check");
-  assert.equal(await page.locator('nav a[href="/dpdpa"]').count(), 0, "guest sees the scanner");
+  assert.equal(await page.locator('nav a[href="/dpdpa"]').count(), 1, "guest misses the free scans");
   for (const path of ["/workflow", "/workflow/archived", "/uptime", "/organisations", "/queries", "/status", "/members", "/audit", "/settings"]) {
     assert.equal(await page.locator(`nav a[href="${path}"]`).count(), 0, `guest sees ${path} in the menu`);
     const response = await page.goto(`${base}${path}`);
@@ -969,9 +971,12 @@ test("an admin adds organisations, and people from their domains become clients"
   assert.match(await text(outsider.locator("nav")), /Client Doon Valley Retail/i);
   const main = await text(outsider.locator("main"));
   assert.match(main, /Doon Valley Retail/);
-  assert.match(main, /People with access .*ananya@doonretail\.example/);
+  assert.equal(await outsider.locator('[data-home=organisation] li[title*="ananya@doonretail.example"]').count(), 1, "the client's own person is not on their card");
   assert.doesNotMatch(main, /Partner Co/);
-  assert.match(main, /Services .*Customer portal/);
+  assert.match(main, /Service status .*Customer portal/);
+  // Nothing to show, no card: this client has no scans or checks yet, and the requests they sent as a guest are still there.
+  assert.match(await text(outsider.locator("[aria-labelledby=requests-preview]")), /Q-0002 Something else .*Q-0001 Manual Processes/);
+  for (const id of ["dpdpa-preview", "readiness-preview"]) assert.equal(await outsider.locator(`[aria-labelledby=${id}]`).count(), 0, `an empty ${id} card is shown`);
   await outsider.goto(`${base}/status`);
   assert.equal(await text(outsider.locator("h1")), "All services are operational.");
   assert.equal(await outsider.locator('nav a[href="/status"][aria-current="page"]').count(), 1);
@@ -1135,11 +1140,11 @@ function finishJob(id, scanId) {
   Object.assign(jobs.get(id), { status: "complete", scan_id: scanId, finished_at: new Date().toISOString() });
 }
 
-test("DPDPA: readiness and the scanner are two services. Guests take the first, clients and the team run the second", async () => {
-  // A guest has the readiness check and no scanner.
+test("DPDPA: readiness and the scanner are two services. Guests take the first and a taste of the second, clients and the team run it in full", async () => {
+  // A guest has the readiness check and the free scans.
   const guest = await signIn(ACCOUNTS.visitor);
   assert.equal(await guest.locator('nav a[href="/readiness"]').count(), 1);
-  assert.equal(await guest.locator('nav a[href="/dpdpa"]').count(), 0, "a guest has the scanner");
+  assert.equal(await guest.locator('nav a[href="/dpdpa"]').count(), 1, "a guest has no free scans");
   await guest.goto(`${base}/readiness`);
   assert.match(await text(guest.locator("main")), /Readiness form/);
   assert.doesNotMatch(await text(guest.locator("main")), /What a guest gets|full report is for clients|authorised to assess/);
@@ -1179,16 +1184,15 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first, 
   assert.match(await text(guest.locator("[aria-labelledby=readiness-preview]")), /other\.example .*Preview/);
   assert.match(await text(guest.locator("[aria-labelledby=requests-preview]")), /DPDPA readiness: other\.example/);
   // The scanner is not theirs: the old address and the scanner's pages lead back to readiness or are refused.
-  await guest.goto(`${base}/dpdpa?${new URLSearchParams({ check: checkId })}`);
-  await guest.waitForURL(/\/readiness\?check=answers-/);
-  await guest.goto(`${base}/dpdpa/new`);
-  await guest.waitForURL(/\/readiness$/);
+  // The readiness check is not one of the free scans; the scanner page lists scans only.
+  await guest.goto(`${base}/dpdpa`);
+  assert.match(await text(guest.locator("main")), /Free scans\. 3 of 3 left/);
+  assert.equal(await guest.locator("[data-run]").count(), 0, "a readiness check is listed among the free scans");
+  // Another person's report is not theirs to open, and the downloads are for clients and the team.
   await guest.goto(`${base}/dpdpa/scans/scan-other`);
-  assert.match(await text(guest.locator("main")), /Your role does not include this screen/);
+  assert.match(await text(guest.locator("main")), /There is no report with that id/);
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/report`)).status(), 403);
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/pdf`)).status(), 403);
-  await guest.goto(`${base}/dpdpa/law`);
-  assert.match(await text(guest.locator("main")), /Your role does not include this screen/);
   await guest.context().close();
 
   // The whole readiness form reaches Queries, each answer with its question, and Connect marked it as a help request.
@@ -1401,6 +1405,81 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first, 
     runs.rows.map((row) => `${row.job_id.replace(/^answers-.*/, "answers")} ${row.kind} ${row.organisation_name} ${row.started_role}`),
     ["answers preview Elsewhere Ltd guest", "job-1 scan null employee", "job-2 scan Doon Valley Retail employee", "job-3 scan Doon Valley Retail client"],
   );
+});
+
+test("a guest runs three free scans with a partial report, asks for full access and becomes a client", async () => {
+  SCANS["scan-guest"] = scanReport("scan-guest", "visitor-shop.example", 62);
+  const guest = await signIn(ACCOUNTS.visitor);
+  const scan = async (site) => {
+    await guest.goto(`${base}/dpdpa/new`);
+    await guest.fill("input[name=url]", site);
+    await guest.locator("input[name=children][value=no]").check({ force: true });
+    await guest.check("input[name=attest]");
+    await guest.getByRole("button", { name: "Start Scan" }).click();
+    await guest.waitForURL(/\/dpdpa\/jobs\/job-\d+/);
+    return new URL(guest.url()).pathname.split("/").pop();
+  };
+  await guest.goto(`${base}/dpdpa/new`);
+  assert.match(await text(guest.locator("main")), /3 of 3 free scans left/);
+  assert.equal(await guest.locator("input[name=organisation], select[name=organisation]").count(), 0, "a guest can pick an organisation");
+
+  // The first scan finishes: the guest gets the score and the state of each area, and nothing finer.
+  const first = await scan("visitor-shop.example");
+  finishJob(first, "scan-guest");
+  await guest.reload();
+  await guest.waitForURL(/\/dpdpa\/scans\/scan-guest/);
+  const partial = await text(guest.locator("main"));
+  assert.match(partial, /visitor-shop\.example Free scan/);
+  assert.match(await text(guest.locator("[data-guest-report]")), /62 \/ 100 .*Partially Compliant/);
+  assert.ok((await guest.locator("[data-guest-report] [data-area]").count()) >= 2, "no areas in the partial report");
+  assert.equal(await guest.locator("[data-locked]").count(), 1);
+  for (const gone of ["[data-control-row]", "article[data-control]", "#plan-gaps", "[data-found]", "[data-tile]"]) {
+    assert.equal(await guest.locator(gone).count(), 0, `the partial report shows ${gone}`);
+  }
+  assert.doesNotMatch(partial, /C-01|Google Analytics|Download JSON|Gap Report|Ask PineBrook to Help|Load analytics only after/);
+  for (const path of ["report", "pdf", "evidence?path=S1/screenshot.png"]) {
+    assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-guest/${path}`)).status(), 403, `a guest downloaded ${path}`);
+  }
+  await guest.goto(`${base}/home`);
+  assert.match(await text(guest.locator("[aria-labelledby=free-scans]")), /Free scans 2 left visitor-shop\.example .*62 \/ 100/);
+
+  // Three in all, for good: a running scan counts, and the fourth is refused with the way to full access.
+  await scan("second.example");
+  await scan("third.example");
+  await guest.goto(`${base}/dpdpa/new`);
+  assert.match(await text(guest.locator("main")), /You have used your 3 free scans/);
+  assert.equal(await guest.getByRole("button", { name: "Start Scan" }).isDisabled(), true);
+  const refused = await guest.request.post(`${base}/dpdpa/new`, { form: {} }).catch(() => null);
+  assert.ok(!refused || refused.status() !== 500);
+  const { rows: used } = await db.query("select count(*)::int as n from dpdpa_runs where kind = 'scan' and started_by = $1", [ACCOUNTS.visitor.email]);
+  assert.equal(used[0].n, 3);
+
+  // Full access is a request the team answers; nobody upgrades themselves.
+  await guest.goto(`${base}/dpdpa`);
+  await guest.getByRole("button", { name: "Get Full Access" }).click();
+  await guest.waitForURL(/saved=/);
+  assert.match(await text(guest.locator("[aria-labelledby=full-access] [data-help]")), /Q-\d+ New/);
+  assert.equal(await guest.getByRole("button", { name: "Get Full Access" }).count(), 0, "the button stayed after the request");
+  const { rows: asks } = await db.query("select source, submitted_by, submitted_role, requested_at, data from queries where source = 'access'");
+  assert.equal(asks.length, 1);
+  assert.deepEqual([asks[0].submitted_by, asks[0].submitted_role], [ACCOUNTS.visitor.email, "guest"]);
+  assert.ok(asks[0].requested_at);
+  assert.equal(asks[0].data.scansUsed, 3);
+  assert.equal((await db.query("select role from iam_users where email = $1", [ACCOUNTS.visitor.email])).rows[0].role, "guest");
+
+  // The admin makes them a client in People and access: full reports open on their next click.
+  const admin = await signIn(ACCOUNTS.staff);
+  await admin.goto(`${base}/members`);
+  const row = admin.locator(`tr[data-email="${ACCOUNTS.visitor.email}"]`);
+  await row.locator("select[name=role]").selectOption("client");
+  await row.getByRole("button", { name: "Save" }).click();
+  assert.match(await text(admin.locator("p[role=status]")), /is now client/);
+  await admin.context().close();
+  await guest.goto(`${base}/dpdpa/scans/scan-guest`);
+  assert.match(await text(guest.locator("main")), /Domain-by-domain Scorecard/);
+  assert.equal(await guest.locator('article[data-control="C-01"]').count(), 1, "a client does not see the findings");
+  assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-guest/pdf`)).status(), 200);
+  await guest.context().close();
 });
 
 test("only a super sees Settings, and turns modules on and off there", async () => {

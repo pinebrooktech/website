@@ -35,6 +35,7 @@ npm run dev
 | `DPDP_REPORT_ORIGIN` | Optional. The scanner web app's origin, e.g. `https://dpdpa-scanner.vercel.app`. The scanner builds the customer report PDF by opening that app's `/report/<scan>` page, so the PDF button needs it unless the scanner API's own frontend URL already points there |
 | `DPDP_STAFF_EMAIL_DOMAIN` | Optional. Default `pinebrooktechnologies.com`; must match the scanner API's |
 | `DPDPA_GUEST_DAILY_LIMIT` | Optional. Readiness checks a person may run a day, default `3` (keeps its old name) |
+| `DPDPA_GUEST_FREE_SCANS` | Optional. Website scans a guest may run in all, for good, default `3`. Guests see the score and each area, never the findings. `0` turns them off |
 | `DPDPA_CLIENT_DAILY_LIMIT` | Optional. Scans a client organisation may run a day, default `10`. The team has no limit |
 | `QUERIES_INTAKE_SECRET` | 24+ characters. The website's server sends it as a bearer token to `POST /api/queries`. Unset, the website cannot send forms |
 | `CRON_SECRET` | Bearer token the scheduler sends to `/api/cron/ping` |
@@ -74,8 +75,8 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 
 | Role | Sees and does |
 | --- | --- |
-| Guest (default) | Home (their requests and checks), the Services hub, and Readiness: a form and a preview by area, with Connect |
-| Client | Home, their organisation, Service status, the Services hub, Readiness, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
+| Guest (default) | Home (free scans, requests, checks), the Services hub, Readiness (a form and a preview by area, with Connect) and three free scans: a partial report with the score and each area, no findings, plan, evidence or downloads. **Get Full Access** sends a request to Queries; an admin then makes them a client in People and access |
+| Client | Home (one screen of cards, empty ones left out), their organisation, Service status, the Services hub, Readiness, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
 | Employee | Workflow, Uptime, Organisations, Queries (where readiness checks arrive), Readiness, Data, Service status and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
 | Super | Everything admins do, plus Settings, where modules are turned on and off. The first super is an address in `SUPER_EMAILS`; after that only a super makes a super |
