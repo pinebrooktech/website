@@ -3,7 +3,7 @@ import { Suspense, type ReactNode } from "react";
 import { runResult, scanHref, scoreColour, when } from "@/components/app/dpdpa";
 import { FullAccess } from "@/components/app/FullAccess";
 import { RequestList } from "@/components/app/Services";
-import { Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row, strong } from "@/components/app/parts";
+import { StatusDot, card, cardHead, h2, label, muted, row, strong } from "@/components/app/parts";
 import { GUEST_FREE_SCANS } from "@/lib/dpdpa/access";
 import { listRuns, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import { getOrganisation, listOrganisationUsers } from "@/lib/iam";
@@ -11,8 +11,6 @@ import { listMine, queryFor } from "@/lib/queries";
 import { ACCESS_LINK } from "@/lib/queries-links";
 import { SOLUTIONS, slugOf } from "@/lib/services/catalogue";
 import type { Viewer } from "@/lib/session";
-import { readSnapshot } from "@/lib/uptime/engine";
-import { incidentTitle, stateOf } from "@/lib/uptime/view";
 import { Pips } from "../dpdpa/Guest";
 import { appPath } from "@/lib/paths";
 
@@ -124,46 +122,6 @@ function RequestsCard({ queries }: { queries: Awaited<ReturnType<typeof listMine
   );
 }
 
-/** Only monitors shown to clients: the same view clients get on /status. Null when there is nothing to show. */
-async function publicServices() {
-  const { monitors, incidents } = await readSnapshot();
-  const shown = monitors.filter(({ config }) => config.public && !config.paused && !config.archived);
-  const ids = new Set(shown.map(({ config }) => config.id));
-  const open = incidents.filter((incident) => incident.resolvedAt === null && ids.has(incident.monitorId));
-  return shown.length ? { shown, open } : null;
-}
-
-type PublicServices = NonNullable<Awaited<ReturnType<typeof publicServices>>>;
-
-function StatusCard({ data }: { data: PublicServices }) {
-  return (
-    <section style={{ ...(data.open.length ? { ...cardSelected, padding: 18, gap: 8, minWidth: 0, minHeight: 0, overflow: "hidden" } : tile) }} aria-labelledby="service-status" data-home="service-status">
-      <div style={cardHead}>
-        <h2 id="service-status" style={h2}>
-          Service status
-        </h2>
-        <Link href={appPath("/status")} className="link-action">
-          Status page
-        </Link>
-      </div>
-      {data.open.slice(0, 1).map((incident) => (
-        <p key={incident.id} style={{ margin: 0, ...strong }}>
-          {incidentTitle(incident)}
-        </p>
-      ))}
-      {data.shown.slice(0, 4).map(({ config, data: state }) => {
-        const shown = stateOf(config, state);
-        return (
-          <div key={config.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, ...row, paddingTop: 8 }}>
-            <span style={{ minWidth: 0, ...strong, overflowWrap: "anywhere" }}>{config.name}</span>
-            <Status tone={shown.tone}>{shown.text}</Status>
-          </div>
-        );
-      })}
-    </section>
-  );
-}
-
 /**
  * A guest's Home: their free scans first, then the readiness check, requests they have sent, the way to
  * full access and the services. Cards that would be empty (no requests yet) are left out.
@@ -226,18 +184,17 @@ export async function GuestHome({ user, services, readiness, scanner, used }: { 
  * A client's Home: one screen, a grid of cards, nothing to scroll. Each card is left out when it has nothing
  * to show: a client with no readiness checks has no readiness card, and the sidebar still reaches Readiness.
  */
-export async function ClientHome({ user, status, scanner, readiness, services }: { user: Viewer; status: boolean; scanner: boolean; readiness: boolean; services: boolean }) {
+export async function ClientHome({ user, scanner, readiness, services }: { user: Viewer; scanner: boolean; readiness: boolean; services: boolean }) {
   const caller = { email: user.email, admin: false };
-  const [organisation, people, scans, checks, requests, published] = await Promise.all([
+  const [organisation, people, scans, checks, requests] = await Promise.all([
     user.organisationId ? getOrganisation(user.organisationId) : Promise.resolve(null),
     user.organisationId ? listOrganisationUsers(user.organisationId) : Promise.resolve([]),
     scanner ? listRuns({ kind: "scan", email: user.email, organisationId: user.organisationId, limit: 3 }) : Promise.resolve([]),
     readiness ? listRuns({ kind: "preview", email: user.email, limit: 3 }) : Promise.resolve([]),
     services ? listMine(user.email, 3) : Promise.resolve([]),
-    status ? publicServices() : Promise.resolve(null),
   ]);
   // How many cards there are decides the columns, so four fill a 2 by 2 and five or six a 3 by 2.
-  const count = [scans.length, checks.length, requests.length, organisation || people.length, published, services].filter(Boolean).length;
+  const count = [scans.length, checks.length, requests.length, organisation || people.length, services].filter(Boolean).length;
   return (
     <div className="home-grid home-grid--fit" data-count={count}>
       {scans.length ? (
@@ -283,7 +240,6 @@ export async function ClientHome({ user, status, scanner, readiness, services }:
           ) : null}
         </section>
       ) : null}
-      {published ? <StatusCard data={published} /> : null}
       {services ? <ServiceChips /> : null}
     </div>
   );

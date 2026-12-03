@@ -291,7 +291,7 @@ function Delta({ title, from, to, lower = false }: { title: string; from: number
   );
 }
 
-const day = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata", day: "numeric", month: "short" }).format(new Date(iso));
+const day = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: process.env.APP_TIMEZONE ?? "Asia/Kolkata", day: "numeric", month: "short" }).format(new Date(iso));
 
 /** What moved since the previous scan of the site, and the scores it has had. */
 export function ChangeSince({

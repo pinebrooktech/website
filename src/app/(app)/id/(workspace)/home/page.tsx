@@ -1,15 +1,13 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ClientHome, GuestHome } from "./Outside";
-import { COLUMN_DOT, Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/app/parts";
+import { COLUMN_DOT, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/app/parts";
 import { listUsers } from "@/lib/iam";
 import { runResult, scanHref, when } from "@/components/app/dpdpa";
 import { GUEST_FREE_SCANS } from "@/lib/dpdpa/access";
 import { listRuns, scansUsed, usageThisMonth } from "@/lib/dpdpa/runs";
 import { QUERY_SOURCES, countQueries, listQueries, statusLabel } from "@/lib/queries";
 import { allows, currentUser } from "@/lib/session";
-import { readSnapshot } from "@/lib/uptime/engine";
-import { inSentence, incidentTitle, startedLabel, stateOf } from "@/lib/uptime/view";
 import { listCards, recentCards } from "@/lib/workflow/cards";
 import { COLUMNS, type Card, type Column } from "@/lib/workflow/types";
 import { appPath } from "@/lib/paths";
@@ -17,7 +15,7 @@ import { appPath } from "@/lib/paths";
 export const metadata = { title: "Home" };
 export const dynamic = "force-dynamic";
 
-const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 const COLUMN_NAME = Object.fromEntries(COLUMNS.map((column) => [column.key, column.name])) as Record<Column, string>;
 
 const statCard: CSSProperties = { ...card, flex: "1 1 200px", minWidth: 0, gap: 4, textDecoration: "none" };
@@ -63,7 +61,6 @@ export default async function HomePage() {
   const name = user.name || user.email.split("@")[0];
   const email = user.email;
   const staff = allows(user, "workflow");
-  const uptimeOn = allows(user, "uptime");
   const admin = allows(user, "members");
   const first = name.split(/\s+/)[0];
 
@@ -108,11 +105,6 @@ export default async function HomePage() {
         </h1>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-        {uptimeOn ? (
-          <Link href={appPath("/uptime")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
-            Uptime
-          </Link>
-        ) : null}
         {staff ? (
           <Link href={appPath("/workflow")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
             Open Workflow
@@ -147,7 +139,6 @@ export default async function HomePage() {
     return shell(
       <ClientHome
         user={user}
-        status={allows(user, "status")}
         scanner={scannerOn}
         readiness={allows(user, "readiness")}
         services={allows(user, "services")}
@@ -156,8 +147,7 @@ export default async function HomePage() {
 
   const queriesOn = allows(user, "queries");
   const scansOn = allows(user, "dpdpa.all");
-  const [uptime, board, activity, people, queries, openQueries, scans] = await Promise.all([
-    uptimeOn ? readSnapshot() : Promise.resolve({ monitors: [], incidents: [] }),
+  const [board, activity, people, queries, openQueries, scans] = await Promise.all([
     staff ? listCards() : Promise.resolve(null),
     staff ? recentCards() : Promise.resolve([]),
     admin ? listUsers() : Promise.resolve([]),
@@ -166,11 +156,6 @@ export default async function HomePage() {
     scansOn ? listRuns({ kind: "scan", limit: 4 }) : Promise.resolve([]),
   ]);
   const waiting = people.filter((person) => person.role === "guest" && !person.suspended);
-
-  const active = uptime.monitors.filter(({ config }) => !config.paused && !config.archived);
-  const upCount = active.filter(({ data }) => data.status === "up").length;
-  const failing = active.filter(({ data }) => data.status === "down" || data.status === "degraded");
-  const open = uptime.incidents.filter((incident) => incident.resolvedAt === null);
 
   const cards = board?.cards ?? [];
   const mine = cards.filter((entry) => entry.col !== "done" && isMine(entry, name, email));
@@ -204,13 +189,6 @@ export default async function HomePage() {
           },
         ]
       : []),
-    ...open.map((incident) => ({
-      key: incident.id,
-      title: incidentTitle(incident),
-      note: `Incident open since ${inSentence(startedLabel(incident.startedAt))}`,
-      href: appPath("/uptime#incidents"),
-      action: "Open incident",
-    })),
     ...unowned.map((entry) => ({
       key: entry.id,
       title: `${entry.id} has nobody assigned`,
@@ -239,30 +217,7 @@ export default async function HomePage() {
             />
           </>
         ) : null}
-        {uptimeOn ? (
-        <Stat
-          href={appPath("/uptime")}
-          title="Services up"
-          value={active.length ? `${upCount} of ${active.length}` : "n/a"}
-          note={
-            failing.length
-              ? failing.map(({ config, data }) => `${config.name} ${stateOf(config, data).text.toLowerCase()}`).join(", ")
-              : active.length
-                ? "Nothing failing"
-                : "No monitors yet"
-          }
-        />
-        ) : null}
-        {staff ? (
-          <Stat href={appPath("/workflow")} title="Done, 30 days" value={String(doneCount)} note="Cards finished" />
-        ) : uptimeOn ? (
-          <Stat
-            href={appPath("/uptime#incidents")}
-            title="Open incidents"
-            value={String(open.length)}
-            note={open.length ? "See Uptime" : "None open"}
-          />
-        ) : null}
+        {staff ? <Stat href={appPath("/workflow")} title="Done, 30 days" value={String(doneCount)} note="Cards finished" /> : null}
       </section>
 
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 24 }}>
@@ -413,34 +368,6 @@ export default async function HomePage() {
                 </Link>
               ))}
             </section>
-          ) : null}
-
-          {uptimeOn ? (
-          <section style={card} aria-labelledby="services">
-            <div style={cardHead}>
-              <h2 id="services" style={h2}>
-                Services
-              </h2>
-              <Link href={appPath("/status")} style={link}>
-                Status page
-              </Link>
-            </div>
-            {active.length === 0 ? (
-              <p style={{ margin: 0, ...row, ...muted }}>No monitors yet. Add one on Uptime.</p>
-            ) : (
-              active.map(({ config, data }) => {
-                const state = stateOf(config, data);
-                return (
-                  <div key={config.id} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, ...row }}>
-                    <span style={{ minWidth: 0, font: "600 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
-                      {config.name}
-                    </span>
-                    <Status tone={state.tone}>{state.text}</Status>
-                  </div>
-                );
-              })
-            )}
-          </section>
           ) : null}
         </div>
       </div>
