@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Button } from "@/components/app/Button";
+import { Button, Card, Input, Select, Textarea } from "@/components/ui";
 import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { Refresh } from "@/components/app/Refresh";
-import { StatusDot, card, h2, label, muted, row } from "@/components/app/parts";
+import { StatusDot, h2, label, muted, row, type Tone } from "@/components/app/parts";
 import { can } from "@/lib/access";
 import { QUERY_SOURCES, QUERY_STATUSES, WEBSITE_RETENTION_DAYS, countQueries, isSource, listQueries, purgeIfDue, statusLabel, type Query, type QueryFilter } from "@/lib/queries";
 import { hrefOf } from "@/lib/queries-links";
@@ -18,12 +18,7 @@ const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 
 type Search = { view?: string; source?: string; q?: string; saved?: string; error?: string };
 
-const STATUS_DOT: Record<string, string> = {
-  new: "var(--lt-ink)",
-  progress: "var(--primary)",
-  answered: "var(--status-ok)",
-  closed: "var(--text-muted)",
-};
+const STATUS_TONE: Record<string, Tone> = { new: "ink", progress: "info", answered: "ok", closed: "neutral" };
 
 const VIEWS = [
   { value: "open", label: "Open" },
@@ -85,7 +80,7 @@ function Item({ query, filter, canDelete, href }: { query: Query; filter: Search
           {query.topic || "No topic"}
         </span>
         {query.requestedAt ? <span className="q-tag">Help requested</span> : null}
-        <StatusDot color={STATUS_DOT[query.status]}>{statusLabel(query.status)}</StatusDot>
+        <StatusDot tone={STATUS_TONE[query.status]}>{statusLabel(query.status)}</StatusDot>
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 24px", paddingLeft: 80 }} className="q-meta">
         <span style={{ ...muted, overflowWrap: "anywhere" }}>{from || "No contact given"}</span>
@@ -122,7 +117,7 @@ function Item({ query, filter, canDelete, href }: { query: Query; filter: Search
               <form action={restoreQuery}>
                 <input type="hidden" name="id" value={query.id} />
                 <Hidden filter={filter} />
-                <Button type="submit" variant="outline">
+                <Button type="submit" variant="secondary">
                   Restore
                 </Button>
               </form>
@@ -133,28 +128,23 @@ function Item({ query, filter, canDelete, href }: { query: Query; filter: Search
               <form action={saveQuery} className="form-grid">
                 <input type="hidden" name="id" value={query.id} />
                 <Hidden filter={filter} />
-                <label className="form-field">
-                  Status
-                  <select name="status" className="input" defaultValue={query.status}>
+                <Select label="Status" name="status" defaultValue={query.status}>
                     {QUERY_STATUSES.map((status) => (
                       <option key={status.value} value={status.value}>
                         {status.label}
                       </option>
                     ))}
-                  </select>
-                </label>
-                <label className="form-field">
-                  Owner
-                  <input name="owner" type="email" className="input" defaultValue={query.owner} placeholder="name@pinebrooktechnologies.com" autoComplete="off" />
-                </label>
-                <label className="form-field" style={{ gridColumn: "1 / -1" }}>
-                  {query.submittedBy ? "Reply, which the requester sees" : "Reply, kept here (the requester is not signed in)"}
-                  <textarea name="reply" rows={2} maxLength={5000} className="input" defaultValue={query.reply} />
-                </label>
-                <label className="form-field" style={{ gridColumn: "1 / -1" }}>
-                  Team notes, for the team only
-                  <textarea name="notes" rows={2} maxLength={5000} className="input" defaultValue={query.notes} />
-                </label>
+                  </Select>
+                <Input label="Owner" name="owner" type="email" defaultValue={query.owner} placeholder="name@pinebrooktechnologies.com" autoComplete="off" />
+                <Textarea
+                  label={query.submittedBy ? "Reply, which the requester sees" : "Reply, kept here (the requester is not signed in)"}
+                  fieldClassName="span-all"
+                  name="reply"
+                  rows={2}
+                  maxLength={5000}
+                  defaultValue={query.reply}
+                />
+                <Textarea label="Team notes, for the team only" fieldClassName="span-all" name="notes" rows={2} maxLength={5000} defaultValue={query.notes} />
                 <div className="inline-form">
                   <Button type="submit">Save</Button>
                 </div>
@@ -163,7 +153,7 @@ function Item({ query, filter, canDelete, href }: { query: Query; filter: Search
                 <form action={archiveQuery}>
                   <input type="hidden" name="id" value={query.id} />
                   <Hidden filter={filter} />
-                  <Button type="submit" variant="outline">
+                  <Button type="submit" variant="secondary">
                     Archive {query.ref}
                   </Button>
                 </form>
@@ -218,7 +208,7 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
       <Refresh every={20000} />
       <Flash saved={search.saved} error={search.error} />
 
-      <section style={card} aria-labelledby="list">
+      <Card as="section" className="stack" aria-labelledby="list">
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
           <h2 id="list" style={h2}>
             {queries.length} {queries.length === 1 ? "query" : "queries"}
@@ -237,16 +227,16 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
         </nav>
         <form method="get" action={appPath("/queries")} className="inline-form">
           {view !== "open" ? <input type="hidden" name="view" value={view} /> : null}
-          <select name="source" className="input" defaultValue={source ?? ""} aria-label="Source">
+          <Select name="source"  defaultValue={source ?? ""} aria-label="Source">
             <option value="">Every source</option>
             {Object.entries(QUERY_SOURCES).map(([value, name]) => (
               <option key={value} value={value}>
                 {name}
               </option>
             ))}
-          </select>
-          <input name="q" type="search" className="input" defaultValue={q} placeholder="Search names, emails, text or Q-0012" aria-label="Search" style={{ flex: "1 1 220px" }} />
-          <Button type="submit" variant="outline">
+          </Select>
+          <Input name="q" type="search"  defaultValue={q} placeholder="Search names, emails, text or Q-0012" aria-label="Search" style={{ flex: "1 1 220px" }} />
+          <Button type="submit" variant="secondary">
             Filter
           </Button>
         </form>
@@ -258,9 +248,9 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
         {queries.map((query, index) => (
           <Item key={query.id} query={query} filter={filter} canDelete={canDelete} href={hrefs[index]} />
         ))}
-      </section>
+      </Card>
 
-      <section style={card} aria-labelledby="website">
+      <Card as="section" className="stack" aria-labelledby="website">
         <h2 id="website" style={h2}>
           From the website
         </h2>
@@ -270,7 +260,7 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
           {WEBSITE_RETENTION_DAYS} days after they arrive, as the website&apos;s privacy notice promises.
         </p>
         <span style={label}>Kept in PineBrook Accounts only</span>
-      </section>
+      </Card>
     </Page>
   );
 }

@@ -1,7 +1,7 @@
-import Link from "next/link";
+import { Button, Card } from "@/components/ui";
 import { Disclaimer } from "@/components/app/dpdpa";
 import { Denied, Page } from "@/components/app/Page";
-import { card, h2, muted, row } from "@/components/app/parts";
+import { h2, muted, row } from "@/components/app/parts";
 import { dpdpaViewer } from "@/lib/dpdpa/access";
 import { ScannerError, getControls, getLaw } from "@/lib/dpdpa/client";
 import { AREAS, CATEGORY, type ControlDefinition, type LawExcerpt } from "@/lib/dpdpa/types";
@@ -37,13 +37,13 @@ export default async function LawPage() {
       accent="check."
       lead="Each control and the law behind it."
       actions={
-        <Link href={appPath("/dpdpa")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+        <Button href={appPath("/dpdpa")} variant="secondary">
           {viewer.tier === "team" ? "All Scans" : "Your Scans"}
-        </Link>
+        </Button>
       }
     >
       {categories.map((category) => (
-        <section key={category} style={{ ...card, gap: 8 }} aria-labelledby={`cat-${category}`} data-category={category}>
+        <Card as="section" className="stack" key={category}  aria-labelledby={`cat-${category}`} data-category={category} style={{ gap: 8 }}>
           <h2 id={`cat-${category}`} style={h2}>
             {AREAS.find((area) => area.key === category)?.name ?? CATEGORY[category] ?? category}
           </h2>
@@ -76,7 +76,7 @@ export default async function LawPage() {
                 })}
               </article>
             ))}
-        </section>
+        </Card>
       ))}
       <Disclaimer />
     </Page>
