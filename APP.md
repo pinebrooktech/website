@@ -34,22 +34,20 @@ Sign-in help goes to it@pinebrooktechnologies.com.
 
 Roles live in the `iam_users` table and are checked on every page and server action
 (`src/lib/access.ts` for what each role may do, `src/lib/session.ts` for the checks), so a change
-applies on the person's next click. `proxy.ts` only decides signed in or not: every page,
-`/status` included, needs a session.
+applies on the person's next click. `proxy.ts` only decides signed in or not: every page needs a session.
 
 | Role | Sees and does |
 | --- | --- |
 | Guest (default) | Home, the Services hub, the Readiness check (no limit; the state of each area) and three free website scans (a partial report: the score and each area, no findings, plan, evidence or downloads). **Get Full Access** sends a request to Queries; an admin then makes them a client in People and access |
-| Client | Home (one screen of cards, empty ones left out), their organisation, Service status, the Services hub, Readiness, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
-| Employee | Workflow, Uptime, Organisations, Queries (where readiness checks arrive), Readiness, Data, Service status and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
+| Client | Home (one screen of cards, empty ones left out), their organisation, the Services hub, Readiness, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
+| Employee | Workflow, Organisations, Queries (where readiness checks arrive), Readiness, Data and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
 | Super | Everything admins do, plus Settings, where modules are turned on and off. The first super is an address in `SUPER_EMAILS`; after that only a super makes a super |
 
-- **Archive, then delete:** the team (employees and admins) archives workflow cards,
-  uptime monitors and organisations, and can restore them. Only admins delete, and only
+- **Archive, then delete:** the team (employees and admins) archives workflow cards
+  and organisations, and can restore them. Only admins delete, and only
   deleting is permanent. Archived cards are listed at `/workflow/archived`; archived
-  monitors and organisations at the bottom of their pages. An archived monitor is not
-  checked and leaves the status page. An archived organisation keeps its clients, but new
+  organisations at the bottom of their page. An archived organisation keeps its clients, but new
   sign-ins from its domain start as guests.
 - **Starting role:** `SUPER_EMAILS` are supers, `ADMIN_EMAILS` are admins, addresses on an organisation's email
   domain start as its clients, and everyone else outside PineBrook starts as a guest.
@@ -79,7 +77,7 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 ## Audit log
 
 `/audit` (admins) lists every sign-in, sign-out, refused code, account creation, role,
-organisation and suspension change, workflow and uptime change, database opened or queried in Data, and every refused page or
+organisation and suspension change, workflow change, database opened or queried in Data, and every refused page or
 action, with the person, their role at the time, the target and the details. IP addresses
 are not recorded. Filter by kind or by email, page back through older entries, or download the
 filtered list as CSV (`/api/audit/export`, which is itself logged). Entries live in the
@@ -87,8 +85,8 @@ filtered list as CSV (`/api/audit/export`, which is itself logged). Entries live
 
 ## Flushing the logs
 
-`scripts/flush-logs.mjs` empties the database's logs: the audit log (`audit_log`) and the raw uptime check results (`uptime_checks`).
-Nothing else goes: people, organisations, cards, queries, scans, monitors, incidents, daily uptime totals, settings and sign-in codes are
+`scripts/flush-logs.mjs` empties the database's logs: the audit log (`audit_log`).
+Nothing else goes: people, organisations, cards, queries, scans, settings and sign-in codes are
 left alone. It runs against whichever database `DATABASE_URL` points at, so it can run from a laptop against production. Without
 `--confirm` it only counts and changes nothing, and prints the exact `--confirm` to use. With `--confirm=<database>@<host>` it flushes in
 one transaction and leaves a single audit entry, `system.logs_flushed`, with what was removed, so an empty audit log is never silent. The
@@ -134,15 +132,14 @@ app. They are stored as an admin, so taking the address out of the variable take
 access, and those are stored as super. (Once this version has run against the database, `update iam_users set role = 'super' where
 email = '…'` makes one too.) A super is an admin who also has Settings, so supers follow admins in the module ticks below.
 
-Each module (Workflow, Uptime, Organisations, Data view, Readiness, DPDPA scanner, Services, Queries, Service status)
+Each module (Workflow, Organisations, Data view, Readiness, DPDPA scanner, Services, Queries)
 has an on/off switch and a tick per role. A module only narrows what a role may do: unticking
 Guests on a module removes it from guests, but ticking a role can never
 give it more than the table above. Home, your account, People and access, the Audit log and
 Settings are always on, and so is Readiness: it cannot be switched off or narrowed, and any saved setting for it is ignored. Switches live in the `app_modules` table (`src/lib/modules.ts`), are checked
 with the role on every page, action and download (`can` in `src/lib/access.ts`, `allows` in
 `src/lib/session.ts`), apply on each person's next click, and each change is in the audit log. A page
-whose module is off says so instead of "your role does not include this screen". Uptime's
-scheduled checks keep running while its module is off.
+whose module is off says so instead of "your role does not include this screen".
 
 ## Readiness
 
@@ -216,7 +213,7 @@ to ten a day per person and land in Queries.
 
 Home previews each role's own work instead of listing services: guests and clients see their latest
 requests, their readiness checks (and, for clients, DPDPA scans) and four services; the team sees its cards, open queries, recent
-DPDPA scans and the usual monitors. Old `/home?connect=` links lead to the hub (a redirect in `next.config.ts`).
+DPDPA scans. Old `/home?connect=` links lead to the hub (a redirect in `next.config.ts`).
 
 ## Queries
 
@@ -247,38 +244,6 @@ each answer next to its question), and the website's forms. The whole submission
   readiness forms are kept until the team deletes them.
 - Sending, receiving, every change, archive and delete are in the audit log, by reference, not content.
 
-## Uptime monitor
-
-Monitors are HTTP or HTTPS URLs, added on `/uptime`. Each has a method, an expected
-status (any 2xx or 3xx by default), an optional keyword the body must contain, a
-timeout and a slow threshold.
-
-- **Schedule:** the Neon function in `src/functions/uptime.ts` calls `GET /api/cron/ping`
-  every 5 minutes (see Neon below). Any scheduler that sends
-  `Authorization: Bearer $CRON_SECRET` works. Until one runs, checks only happen when a
-  monitor is added or someone clicks Check Now.
-- **A sleeping database:** Neon suspends a database nobody has talked to for five minutes,
-  and a run that read and wrote every five minutes kept it awake all day. Scheduled runs now
-  work from a plan held in Vercel's Runtime Cache (`src/lib/uptime/quiet.ts`) and hold routine
-  results there. They reach Postgres only when a monitor changes state, an incident opens
-  or resolves, a monitor is added or changed, someone opens Home, Uptime or Service status
-  (the held results are saved first, so pages are as fresh as the last run), or the held
-  results are `UPTIME_SAVE_MINUTES` old. If the cache loses its entries, the next run
-  reads the database as before; lost held results only thin out the response chart.
-- **Monitored services:** a check is a real request. If the URL renders a page or calls a
-  health route that queries a database, every check wakes that service's database too.
-  Point monitors at a route that answers without a query.
-- **States:** a check is up, slow (passed but over the slow threshold) or down. Two
-  non-up checks in a row mark the monitor degraded or down and open an incident.
-  The next passing check resolves it.
-- **Storage:** Neon Postgres, in the `uptime_*` tables (`src/lib/uptime/db.ts`). Raw
-  checks are kept 7 days, daily totals 90 days.
-- **Service status:** `/status`, inside the workspace, is for clients and the team. It
-  lists monitors marked "Show to clients on the service status page", their open
-  incidents and past incidents. Guests and signed-out visitors do not see it.
-- **Targets:** private, loopback and link-local addresses are refused, including
-  after redirects. `UPTIME_ALLOW_PRIVATE=1` lifts that for local development.
-
 ## Data
 
 `/data` (employees and admins) opens a Postgres database or a CSV to look through.
@@ -295,7 +260,7 @@ timeout and a slow threshold.
 - **Read only:** every request opens its own connection, runs inside a read-only
   transaction with a 20 second limit, and closes it (`src/lib/data/postgres.ts`). The link is
   never stored: it lives in the browser tab and travels with each request. Private and
-  local addresses are refused unless `UPTIME_ALLOW_PRIVATE=1`. Opening a database and
+  local addresses are refused unless `DATA_ALLOW_PRIVATE=1`. Opening a database and
   running a query are in the audit log with the host and database name, never the
   password. A read-only database user is still the safest thing to paste.
 
@@ -357,20 +322,17 @@ as the tab icon. Both are cached for a day.
   renewed every minute through `/api/workflow/live`. Without `NEON_REALTIME_URL` and
   `NEON_REALTIME_SECRET`, or whenever the subscription is not live, it polls instead.
   Browser origins allowed to subscribe are listed in `src/neon.ts`.
-- **Functions:** `src/functions/uptime.ts` runs on a Neon schedule trigger every five
-  minutes and calls `/api/cron/ping`. It needs `APP_URL` and `CRON_SECRET`.
+- **Functions:** none. `src/neon.ts` holds the realtime origins and the branch policy only.
 
 ```bash
 neon deploy --env .env.local
 ```
 
-`neon dev` serves the function locally on port 8787.
 
 ## Tests
 
 `npm run e2e` runs the built app end to end against a real Postgres: sign-in with
-codes caught at a stand-in Resend endpoint (`RESEND_API_URL`), the roles and what each one sees, the audit log, the dashboard, the workflow board, the
-uptime cron and incidents, the status page, requests from Home and the website in Queries, readiness and the DPDPA scanner as separate services against a stand-in scanner, module switches in Settings and who can see them, the super role, the sign-in email's six boxes, the log flush, phone widths and sign-out.
+codes caught at a stand-in Resend endpoint (`RESEND_API_URL`), the roles and what each one sees, the audit log, the dashboard, the workflow board, requests from Home and the website in Queries, readiness and the DPDPA scanner as separate services against a stand-in scanner, module switches in Settings and who can see them, the super role, the sign-in email's six boxes, the log flush, phone widths and sign-out.
 
 ```bash
 npm run build

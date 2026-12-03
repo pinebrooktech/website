@@ -6,7 +6,7 @@ import { statusLabel, type Query } from "@/lib/queries";
 import { GENERAL, SOLUTIONS, slugOf } from "@/lib/services/catalogue";
 import { appPath } from "@/lib/paths";
 
-const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 
 export const STATUS_DOT: Record<string, string> = {
   new: "var(--lt-ink)",

@@ -15,7 +15,6 @@ const GROUPS: { label: string; items: Item[] }[] = [
     items: [
       { href: appPath("/home"), label: "Home", icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
       { href: appPath("/workflow"), label: "Workflow", icon: "M4 4h4v16H4z M10 4h4v10h-4z M16 4h4v13h-4z", permission: "workflow" },
-      { href: appPath("/uptime"), label: "Uptime", icon: "M22 12h-4l-3 9L9 3l-3 9H2", permission: "uptime" },
       {
         href: appPath("/organisations"),
         label: "Organisations",
@@ -47,7 +46,6 @@ const GROUPS: { label: string; items: Item[] }[] = [
         permission: "dpdpa.scan",
       },
       { href: appPath("/services"), label: "Services", icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z", permission: "services" },
-      { href: appPath("/status"), label: "Service status", icon: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2", permission: "status" },
     ],
   },
   {
