@@ -1,91 +1,26 @@
 import Link from "next/link";
-import { Button, Card, Input, Select } from "@/components/ui";
+import { Button, Card } from "@/components/ui";
 import { BAND, Disclaimer, scoreColour, when } from "@/components/app/dpdpa";
-import { FormProgress } from "@/components/app/FormProgress";
 import { FullAccess, FullAccessAction } from "@/components/app/FullAccess";
 import { Connect, ConnectAction } from "@/components/app/HelpRequest";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { StatusDot, cardHead, h2, kicker, muted, row, strong } from "@/components/app/parts";
 import { Refresh } from "@/components/app/Refresh";
 import { dpdpaViewer, ownsCheck } from "@/lib/dpdpa/access";
-import { ANSWERS, SECTORS, SIZES, areaScore, areasFor, bandsOf, overallScore, previewSummary, questionKey, readinessLevel, type Level } from "@/lib/dpdpa/readiness";
+import { ANSWERS, areaScore, areasFor, bandsOf, overallScore, previewSummary, questionKey, readinessLevel, type Level } from "@/lib/dpdpa/readiness";
 import { isRunning, listRuns, runByJob, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import { queryFor, type Query } from "@/lib/queries";
 import { ACCESS_LINK, checkLink } from "@/lib/queries-links";
-import { READINESS_AREAS } from "@/lib/services/catalogue";
 import { pageAccess } from "@/lib/session";
+import { ReadinessCheck } from "@/components/dpdpa/ReadinessCheck";
+import { SavePending } from "@/components/dpdpa/SavePending";
 import { startReadinessCheck } from "./actions";
 import { appPath } from "@/lib/paths";
 
-export const metadata = { title: "DPDP readiness" };
+export const metadata = { title: "DPDPA readiness" };
 export const dynamic = "force-dynamic";
 
-type Search = { error?: string; saved?: string; check?: string; new?: string };
-
-/** One question, answered with a row of buttons that are really radios. */
-function Choice({ name, text, options, required = true }: { name: string; text: string; options: string[][]; required?: boolean }) {
-  return (
-    <fieldset className="question">
-      <legend>{text}</legend>
-      <div className="seg">
-        {options.map(([value, label]) => (
-          <label key={value}>
-            <input type="radio" name={name} value={value} required={required} />
-            <span>{label}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function Form() {
-  return (
-    <Card as="form" className="stack dp-form" id="readiness-form" action={startReadinessCheck}  aria-labelledby="form-title" style={{ gap: 20 }}>
-      <h2 id="form-title" style={h2}>
-        Readiness form
-      </h2>
-      <fieldset className="dp-group">
-        <legend>
-          <span className="dp-num">00</span>About you
-        </legend>
-        <div className="form-grid">
-          <Input label="Website address" name="url" type="text" required inputMode="url" placeholder="https://www.example.com" style={{ fontFamily: "var(--font-mono)" }} />
-          <Input label="Organisation (optional)" name="organisation" type="text" maxLength={120} />
-          <Select label="Sector" name="sector" required defaultValue="">
-              <option value="" disabled>
-                Choose one
-              </option>
-              {SECTORS.map((sector) => (
-                <option key={sector}>{sector}</option>
-              ))}
-            </Select>
-        </div>
-        <Choice name="size" text="People whose data you hold" options={SIZES.map((size) => [size.value, size.label])} />
-        <Choice
-          name="kids"
-          text="Do you serve children (under 18)?"
-          options={[
-            ["no", "No"],
-            ["yes", "Yes"],
-          ]}
-        />
-      </fieldset>
-      {READINESS_AREAS.map((area, index) => (
-        <fieldset key={area.key} className={area.children ? "dp-group dp-kids" : "dp-group"} data-area-form={area.key}>
-          <legend>
-            <span className="dp-num">{String(index + 1).padStart(2, "0")}</span>
-            {area.name}
-            <span className="dp-weight">{area.weight}% of the score</span>
-          </legend>
-          {area.questions.map((question, number) => (
-            <Choice key={question} name={questionKey(area, number)} text={question} options={ANSWERS.map((answer) => [answer.value, answer.label])} required={!area.children} />
-          ))}
-        </fieldset>
-      ))}
-    </Card>
-  );
-}
+type Search = { error?: string; saved?: string; check?: string; new?: string; save?: string };
 
 const ANSWER_LABEL = Object.fromEntries(ANSWERS.map((answer) => [answer.value, answer.label]));
 
@@ -157,7 +92,7 @@ async function Preview({ run, level, help, access }: { run: Run; level: Level; h
 export default async function ReadinessPage({ searchParams }: { searchParams: Promise<Search> }) {
   // The address is already known, so it is read alongside the access check; nothing is read for a refused viewer.
   const [{ user, allowed }, search] = await Promise.all([pageAccess("readiness", appPath("/readiness")), searchParams]);
-  if (!allowed) return <Denied title="DPDP" accent="readiness." />;
+  if (!allowed) return <Denied title="DPDPA" accent="readiness." />;
   const viewer = dpdpaViewer(user!);
   // The asked-for check is looked up beside the list, and used only when the list does not hold it.
   const [runs, lookup] = await Promise.all([
@@ -180,7 +115,7 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
 
   return (
     <Page
-      title="DPDP"
+      title="DPDPA"
       accent="readiness."
       lead="Answer for how things stand today."
       actions={
@@ -192,18 +127,12 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
             {finished && level === "full" ? <ConnectAction id={showing.jobId} query={help} /> : null}
             {finished && level === "partial" ? <FullAccessAction query={access} from={appPath(`/readiness?${new URLSearchParams({ check: showing.jobId })}`)} /> : null}
           </>
-        ) : (
-          <>
-            <FormProgress form="readiness-form" />
-            <Button type="submit" form="readiness-form">
-              See My Result
-            </Button>
-          </>
-        )
+        ) : undefined
       }
     >
       <Flash error={search.error} saved={search.saved} />
-      {showing ? <Preview run={showing} level={level} help={finished && level === "full" ? help : null} access={finished && level === "partial" ? access : null} /> : <Form />}
+      {search.save ? <SavePending /> : null}
+      {showing ? <Preview run={showing} level={level} help={finished && level === "full" ? help : null} access={finished && level === "partial" ? access : null} /> : <ReadinessCheck workspace={{ action: startReadinessCheck }} />}
       {/* A list of one, under that one check, only repeats it. */}
       {runs.length > 1 || (runs.length === 1 && (search.new || !chosen)) ? (
         <Card as="section" className="stack" aria-labelledby="your-checks">

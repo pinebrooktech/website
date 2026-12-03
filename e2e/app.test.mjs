@@ -29,6 +29,10 @@ const ACCOUNTS = {
   partner: { email: "guest@partner.example" },
   // From no organisation's domain: stays a guest throughout.
   visitor: { email: "visitor@elsewhere.example" },
+  // Guests of their own for the blending tests: a saved readiness check, a service request from the website, a scan from the scan band.
+  saver: { email: "saver@elsewhere.example" },
+  requester: { email: "requester@elsewhere.example" },
+  scanner: { email: "scanner@elsewhere.example" },
   // Pinned to super by SUPER_EMAILS: signs in without being added and owns Settings.
   owner: { email: "owner@pinebrooktechnologies.com" },
   // Made super by the owner in People and access, so it is the database that says so, not the environment.
@@ -257,15 +261,11 @@ async function startApp(env) {
 /** The six-digit code in an email's body. The subject never carries it. */
 const codeOf = (message) => message.text.match(/sign-in code is (\d{6})/)?.[1];
 
-/** Signs in the way a person does: asks for a code, reads it from the email the app sent, types it in. */
-async function signIn(account, first = appPath("/signin")) {
+/** Asks for a code on the sign-in page the browser is on, reads it from the email the app sent, types it in. */
+async function codeLogin(page, account) {
   // A fresh row each time, so many test sign-ins do not hit the hourly send limit.
   await db.query("delete from signin_codes where email = $1", [account.email]).catch(() => {});
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
-  const page = await context.newPage();
-  page.on("dialog", (dialog) => dialog.accept());
   const sentBefore = mail.length;
-  await page.goto(`${base}${first}`);
   await page.fill("input[name=email]", account.email);
   await page.getByRole("button", { name: "Receive Mail OTP" }).click();
   await page.locator("input[name=code]").waitFor();
@@ -276,7 +276,45 @@ async function signIn(account, first = appPath("/signin")) {
   await page.getByRole("button", { name: "Sign In" }).click();
   await page.waitForURL((url) => url.pathname !== appPath("/signin"));
   await page.waitForLoadState("networkidle");
+}
+
+/** Signs in the way a person does: asks for a code, reads it from the email the app sent, types it in. */
+async function signIn(account, first = appPath("/signin")) {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  page.on("dialog", (dialog) => dialog.accept());
+  await page.goto(`${base}${first}`);
+  await codeLogin(page, account);
   return page;
+}
+
+// The readiness form is one component, on /dpdpa/readiness and in the workspace: an intake, then one step for each area.
+const AREA_QUESTIONS = [["notice", 2], ["consent", 2], ["purpose", 2], ["retention", 2], ["rights", 2], ["security", 3], ["logging", 2], ["children", 2], ["vendors", 2], ["governance", 2]];
+const ANSWER_LABEL = { yes: "Yes", partly: "Partly", no: "No", unsure: "Not sure" };
+
+/** Fills the intake, then answers every question (`answer("security.0")` gives yes, partly, no or unsure) and presses the last button. Returns how many were asked. */
+async function takeReadiness(page, { website, organisation, sector = "Healthcare", size = "S", kids = "no", answer = () => "yes" }) {
+  // The form is a client component: a click before it has hydrated would submit the bare form.
+  await page.waitForLoadState("networkidle");
+  if (website !== undefined) await page.getByLabel("Website address").fill(website);
+  if (organisation) await page.getByLabel("Organisation (optional)").fill(organisation);
+  await page.getByLabel("Sector").selectOption(sector);
+  await page.getByLabel("People whose data you hold").selectOption(size);
+  await page.getByLabel("Do you serve children (under 18)?").selectOption(kids === "yes" ? "Yes" : "No");
+  await page.getByRole("button", { name: "Start the Assessment" }).click();
+  let asked = 0;
+  let step = 0;
+  for (const [key, count] of AREA_QUESTIONS) {
+    if (key === "children" && kids !== "yes") continue;
+    await page.waitForFunction((n) => document.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow") === String(n), step);
+    for (let q = 0; q < count; q++) {
+      await page.locator("fieldset").nth(q).getByRole("button", { name: ANSWER_LABEL[answer(`${key}.${q}`)], exact: true }).click();
+      asked++;
+    }
+    await page.getByRole("button", { name: /^(Next|See My Dashboard|See My Result)/ }).click();
+    step++;
+  }
+  return asked;
 }
 
 // Pages stream: their content may sit in a hidden holder for a moment before it is revealed, and hidden text has no line breaks. Wait for it to be shown.
@@ -359,7 +397,7 @@ test("signed-out visitors reach only sign-in", async () => {
 test("the landing page says what it checks, shows the nine services and only the audits the hosting partners hold", async () => {
   const page = await browser.newPage();
   await page.goto(`${base}${APP_BASE}/signin`);
-  assert.equal(await text(page.locator("h1")), "Check your DPDP Readiness");
+  assert.equal(await text(page.locator("h1")), "Check your DPDPA Readiness");
   assert.equal(await page.locator(".reel__tile").count(), 9, "the nine services");
   // Hovering a service takes the spotlight and names it.
   await page.locator(".reel__tile").nth(3).hover();
@@ -1094,22 +1132,23 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.equal(await guest.locator(`nav a[href="${APP_BASE}/readiness"]`).count(), 1);
   assert.equal(await guest.locator(`nav a[href="${APP_BASE}/dpdpa"]`).count(), 1, "a guest has no free scans");
   await guest.goto(`${base}${APP_BASE}/readiness`);
-  assert.match(await text(guest.locator("main")), /Readiness form/);
+  assert.match(await text(guest.locator("main")), /Tell us about your organisation/);
   assert.doesNotMatch(await text(guest.locator("main")), /What a guest gets|full report is for clients|authorised to assess/);
-  await guest.fill("input[name=url]", "other.example");
-  await guest.fill("input[name=organisation]", "Elsewhere Ltd");
-  await guest.selectOption("select[name=sector]", "Retail / E-commerce");
-  await guest.locator("input[name=size][value=M]").check({ force: true });
   // The Children's data area leaves the form once the guest says they do not serve children.
-  assert.equal(await guest.locator('[data-area-form="children"]').isVisible(), true);
-  await guest.locator("input[name=kids][value=no]").check({ force: true });
-  assert.equal(await guest.locator('[data-area-form="children"]').isVisible(), false);
-  // The website's assessment: nine areas apply, 19 questions. Yes throughout, except Purpose partly and Governance no.
-  assert.equal(await guest.locator("[data-area-form]:not(.dp-kids) .seg input[value=yes]").count(), 19);
-  for (const input of await guest.locator("[data-area-form]:not(.dp-kids) .seg input[value=yes]").all()) await input.check({ force: true });
-  for (const name of ["purpose.0", "purpose.1"]) await guest.locator(`input[name="${name}"][value=partly]`).check({ force: true });
-  for (const name of ["governance.0", "governance.1"]) await guest.locator(`input[name="${name}"][value=no]`).check({ force: true });
-  await guest.getByRole("button", { name: "See My Result" }).click();
+  await guest.getByLabel("Do you serve children (under 18)?").selectOption("Yes");
+  assert.match(await text(guest.getByRole("list", { name: "Steps" })), /Children's data/);
+  await guest.getByLabel("Do you serve children (under 18)?").selectOption("No");
+  assert.doesNotMatch(await text(guest.getByRole("list", { name: "Steps" })), /Children's data/);
+  // The assessment: nine areas apply, 19 questions. Yes throughout, except Purpose partly and Governance no.
+  const questions = await takeReadiness(guest, {
+    website: "other.example",
+    organisation: "Elsewhere Ltd",
+    sector: "Retail / E-commerce",
+    size: "M",
+    kids: "no",
+    answer: (key) => (key.startsWith("purpose.") ? "partly" : key.startsWith("governance.") ? "no" : "yes"),
+  });
+  assert.equal(questions, 19);
   await guest.waitForURL(/\/readiness\?check=answers-/);
   const checkId = new URL(guest.url()).searchParams.get("check");
   const preview = await text(guest.locator("main"));
@@ -1463,20 +1502,18 @@ test("readiness has no limit, and the team sees the full audit", async () => {
   const team = await signIn(ACCOUNTS.colleague);
   const check = async (site) => {
     await team.goto(`${base}${APP_BASE}/readiness?new=1`);
-    await team.fill("input[name=url]", site);
-    await team.selectOption("select[name=sector]", "BFSI");
-    await team.locator("input[name=size][value=L]").check({ force: true });
-    await team.locator("input[name=kids][value=no]").check({ force: true });
-    for (const input of await team.locator("[data-area-form]:not(.dp-kids) .seg input[value=yes]").all()) await input.check({ force: true });
-    await team.locator("input[name='security.0'][value=partly]").check({ force: true });
-    await team.getByRole("button", { name: "See My Result" }).click();
+    await takeReadiness(team, { website: site, sector: "BFSI", size: "L", kids: "no", answer: (key) => (key === "security.0" ? "partly" : "yes") });
     await team.waitForURL(/\/readiness\?check=answers-/);
   };
-  // The form counts the questions answered.
+  // The form counts the areas done, and moves on only when every question in an area is answered.
   await team.goto(`${base}${APP_BASE}/readiness?new=1`);
-  assert.equal(await team.locator(".form-progress [role=progressbar]").getAttribute("aria-valuenow"), "0");
-  await team.locator("input[name=size][value=L]").check({ force: true });
-  assert.notEqual(await team.locator(".form-progress [role=progressbar]").getAttribute("aria-valuenow"), "0");
+  await team.getByLabel("Website address").fill("progress.example");
+  await team.getByRole("button", { name: "Start the Assessment" }).click();
+  assert.equal(await team.locator("[role=progressbar]").getAttribute("aria-valuenow"), "0");
+  assert.equal(await team.getByRole("button", { name: "Next" }).isDisabled(), true);
+  for (const q of [0, 1]) await team.locator("fieldset").nth(q).getByRole("button", { name: "Yes", exact: true }).click();
+  await team.getByRole("button", { name: "Next" }).click();
+  await team.waitForFunction(() => document.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow") === "1");
   // Five checks in a row: there is no daily limit for anyone.
   for (const site of ["one.example", "two.example", "three.example", "four.example", "five.example"]) await check(site);
   assert.equal(await team.getByRole("button", { name: "See My Result" }).count(), 0);
@@ -1547,7 +1584,7 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   const guest = await signIn(ACCOUNTS.visitor);
   assert.equal(await guest.locator(`nav a[href="${APP_BASE}/readiness"]`).count(), 1);
   await guest.goto(`${base}${APP_BASE}/readiness`);
-  assert.match(await text(guest.locator("main")), /DPDP readiness/);
+  assert.match(await text(guest.locator("main")), /DPDPA readiness/);
   await db.query("delete from app_modules where id = 'readiness'");
   await guest.context().close();
   const client = await signIn(ACCOUNTS.outsider);
@@ -1705,11 +1742,11 @@ test("an open tab on an older build is told to refresh", async () => {
   assert.equal(typeof (await version.json()).build, "string");
   await page.goto(`${base}${APP_BASE}/home`);
   await page.waitForLoadState("networkidle");
-  assert.equal(await page.locator("[data-update-toast]").count(), 0, "a current tab was told to refresh");
+  assert.equal(await page.locator(".ui-toast").count(), 0, "a current tab was told to refresh");
   // A deploy changes the build; the tab notices when it comes back into view, and Refresh reloads it.
   await page.route("**/api/version", (route) => route.fulfill({ json: { build: "a-newer-build" } }));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-  const toast = page.locator("[data-update-toast]");
+  const toast = page.locator(".ui-toast");
   await toast.waitFor();
   assert.equal(await text(toast.locator(".ui-toast__text")), "Refresh for latest update");
   await toast.getByRole("button", { name: "Dismiss" }).click();
@@ -1771,6 +1808,193 @@ test("a signed-out visit to a workspace page goes to sign-in and, after sign-in,
   assert.equal(new URL(elsewhere.url()).origin, new URL(base).origin);
   assert.equal(new URL(elsewhere.url()).pathname, appPath("/home"));
   await elsewhere.context().close();
+});
+
+test("marketing pages stay static: no cookies, no session, whoever asks", async () => {
+  for (const path of ["/", ...["dpdpa", "dpdpa/readiness", "contact"].map((name) => `/${name}`)]) {
+    const response = await fetch(`${base}${path}`);
+    assert.equal(response.status, 200, path);
+    assert.equal(response.headers.get("set-cookie"), null, `${path} set a cookie`);
+    assert.match(response.headers.get("cache-control") ?? "", /s-maxage=\d+/, `${path} is not served as a static page`);
+  }
+});
+
+test("the footer's Solutions links land on their cards on Home, and the cards and the footer read one list", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${base}/`);
+  const links = await page.locator('footer a[href^="/#"]').evaluateAll((anchors) => anchors.map((a) => [a.textContent.trim(), a.getAttribute("href")]));
+  assert.equal(links.length, 9, "the footer lists the nine problems");
+  const cards = await page.locator("#solutions ul > li[id]").evaluateAll((items) => items.map((li) => li.id));
+  assert.deepEqual(cards, links.map(([, href]) => href.slice(2)), "a footer link has no card, or a card no link");
+  // Following one takes the card into view, under the header.
+  await page.goto(`${base}/#talent-constraints`);
+  await page.waitForFunction(() => {
+    const box = document.getElementById("talent-constraints")?.getBoundingClientRect();
+    return box && box.top >= 0 && box.top < 400;
+  });
+  assert.equal(await page.locator("#solutions").count(), 1);
+  await page.close();
+});
+
+test("an anonymous readiness check can be saved: sign in, and it is the visitor's check in the workspace", async () => {
+  const person = ACCOUNTS.saver;
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  const posts = [];
+  page.on("request", (request) => {
+    if (request.method() === "POST") posts.push(request.url());
+  });
+  await page.goto(`${base}/dpdpa/readiness`);
+  // Notice and Purpose in part, Governance not at all, the rest in place; nine areas, 19 questions.
+  const answer = (key) => (key.startsWith("notice.") ? "partly" : key.startsWith("governance.") ? "no" : "yes");
+  assert.equal(await takeReadiness(page, { organisation: "Saver Clinic", sector: "Healthcare", size: "M", kids: "no", answer }), 19);
+  // The results are the browser's own, scored by the shared engine. The scan card carries the free-scan offer.
+  await page.locator("[data-score]").waitFor();
+  const shown = await page.locator("[data-area]").evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.getAttribute("data-area"), row.getAttribute("data-band")])));
+  assert.equal(shown.governance, "work");
+  assert.equal(shown.notice, "mostly");
+  assert.equal(shown.consent, "ok");
+  assert.equal("children" in shown, false);
+  const card = page.locator('[data-scan="card"]');
+  assert.match(await text(card), /Your first 3 scans are free/);
+  assert.equal(await card.locator("a").getAttribute("href"), appPath("/dpdpa/new"));
+  // Nothing has been stored or sent: no run, no request, no POST of any kind.
+  assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where started_by = $1", [person.email])).rows[0].n, 0);
+  assert.deepEqual(posts, [], "the browser posted something before Save was clicked");
+
+  // Save and Track goes to sign-in with a callback to the workspace readiness page.
+  await page.getByRole("button", { name: "Save and Track This Check" }).click();
+  await page.waitForURL((url) => url.pathname === appPath("/signin"));
+  assert.equal(new URL(page.url()).searchParams.get("callbackUrl"), appPath("/readiness?save=1"));
+  assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where started_by = $1", [person.email])).rows[0].n, 0, "stored before sign-in");
+  await codeLogin(page, person);
+  await page.waitForURL(/\/readiness\?check=answers-/);
+  const jobId = new URL(page.url()).searchParams.get("check");
+
+  // The check is the visitor's own, with the states the public page showed, and it went to nobody else.
+  assert.equal(await page.locator(`[data-preview="${jobId}"]`).count(), 1);
+  const BAND = { work: /Needs work/, mostly: /Mostly in place/, ok: /In place/ };
+  for (const [key, band] of Object.entries(shown)) assert.match(await text(page.locator(`[data-area="${key}"]`)), BAND[band], `${key}: the workspace and the public page disagree`);
+  assert.match(await text(page.locator("main")), /Preview: 2 of 9 areas need work|Preview: 1 of 9 areas need work/);
+  const { rows } = await db.query("select job_id, kind, status, organisation_name, children_data, answers from dpdpa_runs where started_by = $1", [person.email]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].job_id, jobId);
+  assert.equal(rows[0].kind, "preview");
+  assert.equal(rows[0].organisation_name, "Saver Clinic");
+  assert.equal(rows[0].answers["governance.0"], "no");
+  assert.equal(rows[0].answers["notice.1"], "partly");
+  assert.equal((await db.query("select count(*)::int as n from queries where submitted_by = $1", [person.email])).rows[0].n, 0, "saving a check sent it to the team");
+  assert.equal((await db.query("select count(*)::int as n from audit_log where action = 'readiness.check_saved' and actor_email = $1", [person.email])).rows[0].n, 1);
+  // It is listed in the workspace, and a reload does not store it twice.
+  await page.goto(`${base}${APP_BASE}/readiness?save=1`);
+  await page.waitForLoadState("networkidle");
+  assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where started_by = $1", [person.email])).rows[0].n, 1, "the check was stored twice");
+  await page.goto(`${base}${APP_BASE}/home`);
+  assert.match(await text(page.locator("[aria-labelledby=readiness-preview]")), /saver clinic .*Preview/i);
+  await context.close();
+});
+
+test("a /contact inquiry appears in Queries for the team", async () => {
+  const visitor = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await visitor.goto(`${base}/contact`);
+  await visitor.fill("#inline-first", "Devika");
+  await visitor.fill("#inline-company", "Nainital Traders");
+  await visitor.fill("#inline-phone", "98765 11122");
+  await visitor.fill("#inline-email", "devika@nainital.example");
+  await visitor.fill("#inline-message", "We want the invoices keyed in automatically.");
+  await visitor.locator("input[name=consent]").check({ force: true });
+  await visitor.getByRole("button", { name: "Send Inquiry" }).click();
+  assert.match(await text(visitor.locator(".site-form__done")), /Inquiry Received/);
+  await visitor.close();
+
+  const team = await signIn(ACCOUNTS.colleague);
+  await team.goto(`${base}${APP_BASE}/queries`);
+  const query = team.locator("[data-query]", { hasText: "Nainital Traders" });
+  assert.equal(await query.count(), 1);
+  assert.match(await text(query), /Devika .*devika@nainital\.example .*Nainital Traders .*Website form/);
+  await query.locator("summary").click();
+  assert.match(await text(query), /Form contact/);
+  assert.match(await text(query), /invoices keyed in automatically/);
+  await team.context().close();
+});
+
+test("Request This Service: a signed-in visitor's request lands in Queries as the workspace's does; a signed-out visitor gets the inquiry dialog", async () => {
+  const before = (await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n;
+
+  // Signed out: the card's button opens the one inquiry dialog with the service as its topic, and posts nothing.
+  const anonymous = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await anonymous.goto(`${base}/`);
+  await anonymous.locator("#manual-processes button").click();
+  await anonymous.getByRole("button", { name: "Request This Service" }).click();
+  const dialog = anonymous.locator("dialog.site-dialog");
+  await dialog.waitFor({ state: "visible" });
+  assert.match(await text(dialog.locator(".site-form__topic")), /About Manual Processes/);
+  assert.equal((await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n, before);
+  await anonymous.close();
+
+  // Signed in (the browser asks /api/session/hint; the page itself is static): the request goes to the same place /id/services sends to.
+  const person = ACCOUNTS.requester;
+  const visitor = await signIn(person);
+  const hint = visitor.waitForResponse((response) => response.url().endsWith("/api/session/hint"));
+  await visitor.goto(`${base}/`);
+  assert.equal((await (await hint).json()).signedIn, true);
+  await visitor.waitForFunction(() => !document.querySelector("a[href*=signin]"));
+  await visitor.locator("#talent-constraints button").click();
+  await visitor.getByLabel("What do you need?").fill("Two backend developers from the Doon pipeline by March.");
+  await visitor.getByRole("button", { name: "Request This Service" }).click();
+  const sent = visitor.locator("[data-request-sent]");
+  await sent.waitFor();
+  const ref = await sent.getAttribute("data-request-sent");
+  assert.match(ref, /^Q-\d+$/);
+  const row = (await db.query("select source, topic, email, message, submitted_by, submitted_role, data from queries where id = $1", [Number(ref.slice(2))])).rows[0];
+  assert.equal(row.source, "services");
+  assert.equal(row.topic, "Talent Constraints");
+  assert.equal(row.submitted_by, person.email);
+  assert.equal(row.submitted_role, "guest");
+  assert.equal(row.message, "Two backend developers from the Doon pipeline by March.");
+  assert.equal(row.data.service, "Talent Constraints");
+  assert.equal((await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n, before + 1);
+  assert.equal((await db.query("select count(*)::int as n from audit_log where action = 'queries.sent' and actor_email = $1", [person.email])).rows[0].n, 1);
+
+  // The visitor sees it under Services in the workspace, and the team sees it in Queries.
+  await visitor.goto(`${base}${APP_BASE}/services`);
+  assert.match(await text(visitor.locator(`[data-request="${ref}"]`)), /Talent Constraints/);
+  await visitor.context().close();
+  const team = await signIn(ACCOUNTS.colleague);
+  await team.goto(`${base}${APP_BASE}/queries?q=${encodeURIComponent("Doon pipeline")}`);
+  const query = team.locator(`[data-query="${ref}"]`);
+  assert.match(await text(query), /Talent Constraints .*New .*requester@elsewhere\.example/);
+  await team.context().close();
+});
+
+test("a guest who starts from the scan band reaches the free-scan limit and is told so", async () => {
+  const person = ACCOUNTS.scanner;
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(`${base}/dpdpa`);
+  const band = page.locator("#scan");
+  assert.match(await text(band), /Your first 3 scans are free/);
+  assert.equal(await band.locator("a[data-scan-cta]").getAttribute("href"), appPath("/dpdpa/new"));
+  await band.locator("a[data-scan-cta]").click();
+  await page.waitForURL((url) => url.pathname === appPath("/signin"));
+  assert.equal(new URL(new URL(page.url()).searchParams.get("callbackUrl"), base).pathname, appPath("/dpdpa/new"));
+  await codeLogin(page, person);
+  await page.waitForURL((url) => url.pathname === appPath("/dpdpa/new"));
+  assert.match(await text(page.locator("main")), /3 of 3 free scans left/);
+  const scan = async (site) => {
+    await page.goto(`${base}${APP_BASE}/dpdpa/new`);
+    await page.fill("input[name=url]", site);
+    await page.locator("input[name=children][value=no]").check({ force: true });
+    await page.check("input[name=attest]");
+    await page.getByRole("button", { name: "Start Scan" }).click();
+    await page.waitForURL(/\/dpdpa\/jobs\/job-\d+/);
+  };
+  for (const site of ["first-band.example", "second-band.example", "third-band.example"]) await scan(site);
+  await page.goto(`${base}${APP_BASE}/dpdpa/new`);
+  assert.match(await text(page.locator("main")), /You have used your 3 free scans/);
+  assert.equal(await page.getByRole("button", { name: "Start Scan" }).isDisabled(), true);
+  assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where kind = 'scan' and started_by = $1", [person.email])).rows[0].n, 3);
+  await context.close();
 });
 
 test("flush-logs empties the logs, and only when told which database", async () => {
