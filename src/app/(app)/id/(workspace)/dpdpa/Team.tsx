@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Button } from "@/components/Button";
-import { Chip, Disclaimer, Strip, runResult, scanHref, scoreColour, when } from "@/components/dpdpa";
-import { Flash, Page } from "@/components/Page";
-import { StatusDot, card, cardHead, h2, label, row } from "@/components/parts";
-import { Refresh } from "@/components/Refresh";
+import { Button } from "@/components/app/Button";
+import { Chip, Disclaimer, Strip, runResult, scanHref, scoreColour, when } from "@/components/app/dpdpa";
+import { Flash, Page } from "@/components/app/Page";
+import { StatusDot, card, cardHead, h2, label, row } from "@/components/app/parts";
+import { Refresh } from "@/components/app/Refresh";
 import type { DpdpaViewer } from "@/lib/dpdpa/access";
 import { ScannerError, dpdpaConfigured, listScans } from "@/lib/dpdpa/client";
 import { isRunning, listRuns, monthCounts, runsByScan, syncRuns, type Run } from "@/lib/dpdpa/runs";

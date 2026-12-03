@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Disclaimer } from "@/components/dpdpa";
-import { Denied, Page } from "@/components/Page";
-import { card, h2, muted, row } from "@/components/parts";
+import { Disclaimer } from "@/components/app/dpdpa";
+import { Denied, Page } from "@/components/app/Page";
+import { card, h2, muted, row } from "@/components/app/parts";
 import { dpdpaViewer } from "@/lib/dpdpa/access";
 import { ScannerError, getControls, getLaw } from "@/lib/dpdpa/client";
 import { AREAS, CATEGORY, type ControlDefinition, type LawExcerpt } from "@/lib/dpdpa/types";

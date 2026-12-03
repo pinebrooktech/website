@@ -1,6 +1,6 @@
-import { Denied, Page } from "@/components/Page";
+import { Denied, Page } from "@/components/app/Page";
 import { pageAccess } from "@/lib/session";
-import { Status, Timeline, UptimeBars, card, cardHead, cardSelected, h2, mono, muted, row } from "@/components/parts";
+import { Status, Timeline, UptimeBars, card, cardHead, cardSelected, h2, mono, muted, row } from "@/components/app/parts";
 import { readSnapshot } from "@/lib/uptime/engine";
 import { bars, dateOnly, incidentTitle, percent, resolvedSummary, stamp, stateOf, timeline, uptimeRatio } from "@/lib/uptime/view";
 

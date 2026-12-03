@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState, useTransition, type DragEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/Button";
-import { COLUMN_DOT } from "@/components/parts";
+import { Button } from "@/components/app/Button";
+import { COLUMN_DOT } from "@/components/app/parts";
 import { COLUMNS, DONE_WINDOW_DAYS, LIMITS, type Card, type Column } from "@/lib/workflow/types";
 import Link from "next/link";
 import { archiveCard, createCard, deleteCardNow, editCard, importCards, moveCard, type Result } from "./actions";

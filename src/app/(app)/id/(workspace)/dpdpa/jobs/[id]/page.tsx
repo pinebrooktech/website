@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Button } from "@/components/Button";
-import { when } from "@/components/dpdpa";
-import { Denied, Flash, Page } from "@/components/Page";
-import { card, h2, muted, row } from "@/components/parts";
-import { Refresh } from "@/components/Refresh";
-import { ScanProgress } from "@/components/ScanProgress";
+import { Button } from "@/components/app/Button";
+import { when } from "@/components/app/dpdpa";
+import { Denied, Flash, Page } from "@/components/app/Page";
+import { card, h2, muted, row } from "@/components/app/parts";
+import { Refresh } from "@/components/app/Refresh";
+import { ScanProgress } from "@/components/app/ScanProgress";
 import { dpdpaViewer, owns } from "@/lib/dpdpa/access";
 import { ScannerError, getJob } from "@/lib/dpdpa/client";
 import { runByJob, syncRuns } from "@/lib/dpdpa/runs";
