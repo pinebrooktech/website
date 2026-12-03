@@ -7,7 +7,7 @@
 
 import "./site.css";
 
-const PARTNERS = [
+export const PARTNERS = [
   {
     name: "Vercel",
     role: "App hosting",
@@ -21,6 +21,9 @@ const PARTNERS = [
     href: "https://trust.neon.com",
   },
 ];
+
+/** The sentence that says whose audits these are. The corner badge and the in-page band both print it. */
+export const TRUST_NOTE = "Our hosting partners’ audits, not PineBrook’s own.";
 
 export function Trust() {
   return (
@@ -48,7 +51,7 @@ export function Trust() {
             </li>
           ))}
         </ul>
-        <p className="trust__fine">Our hosting partners’ audits, not PineBrook’s own. Tap a partner to see its trust page.</p>
+        <p className="trust__fine">{TRUST_NOTE} Tap a partner to see its trust page.</p>
       </div>
     </details>
   );
