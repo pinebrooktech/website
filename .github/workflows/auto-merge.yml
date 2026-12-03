@@ -1,35 +1,50 @@
 name: Auto-merge PRs
 
-# pull_request_target runs the workflow definition from the BASE branch, so a PR
-# cannot rewrite this file to leak the PAT. We never check out PR code here.
+# pull_request_target and workflow_run both run the workflow definition from the default branch, so a PR cannot
+# rewrite this file to leak the PAT. We never check out PR code here.
+#
+# A PR is squash-merged when all of these hold:
+#   - it comes from this repository (forks are never merged) and is not a draft;
+#   - it does not carry the label `keep-history` (those are merged by a person, with a merge commit);
+#   - the `ci` check (ci.yml) has succeeded on its head commit.
+# Whichever happens last (the PR opens or becomes ready, the label is removed, or CI finishes) runs the merge.
 on:
   pull_request_target:
-    types: [opened, reopened, ready_for_review]
+    types: [opened, reopened, ready_for_review, unlabeled]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
 
 permissions:
   contents: read # GITHUB_TOKEN stays read-only; the merge itself uses the PAT
 
 concurrency:
-  group: auto-merge-${{ github.event.pull_request.number }}
+  group: auto-merge-${{ github.event.pull_request.number || github.event.workflow_run.head_branch }}
   cancel-in-progress: false
 
 jobs:
   merge:
-    # Same-repo, non-draft PRs only. Forks are never merged.
     if: >-
-      github.event.pull_request.draft == false &&
-      github.event.pull_request.head.repo.full_name == github.repository
+      (github.event_name == 'pull_request_target' &&
+        github.event.pull_request.draft == false &&
+        github.event.pull_request.head.repo.full_name == github.repository) ||
+      (github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
       - name: Merge with pinebrooktech PAT
         env:
           # Merging with the PAT (not GITHUB_TOKEN) is what lets the resulting
-          # push to main trigger the Vercel deploy workflow.
+          # push to master trigger the Vercel deploy workflow.
           GH_TOKEN: ${{ secrets.PINEBROOK_PAT }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
+          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SKIP_LABEL: keep-history
+          CHECK_NAME: ci
           MERGE_METHOD: squash # squash | merge | rebase
         run: |
           set -euo pipefail
@@ -38,17 +53,47 @@ jobs:
             echo "::error::PINEBROOK_PAT secret is not set"; exit 1
           fi
 
+          # Which PR? Given directly, or the open same-repo PR whose head is the commit CI just checked.
+          if [ -z "${PR_NUMBER:-}" ]; then
+            PR_NUMBER=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$RUN_BRANCH" \
+              --jq "[.[] | select(.head.sha == \"$RUN_SHA\")][0].number // empty")
+            if [ -z "$PR_NUMBER" ]; then
+              echo "No open PR has $RUN_BRANCH at $RUN_SHA; nothing to merge."; exit 0
+            fi
+          fi
+
+          # Re-read the PR: the event payload can be stale.
+          gh api "repos/$REPO/pulls/$PR_NUMBER" >/tmp/pr.json
+          state=$(jq -r .state /tmp/pr.json)
+          draft=$(jq -r .draft /tmp/pr.json)
+          head_repo=$(jq -r .head.repo.full_name /tmp/pr.json)
+          head_sha=$(jq -r .head.sha /tmp/pr.json)
+          head_ref=$(jq -r .head.ref /tmp/pr.json)
+          if [ "$state" != "open" ] || [ "$draft" = "true" ] || [ "$head_repo" != "$REPO" ]; then
+            echo "PR #$PR_NUMBER is $state, draft=$draft, from $head_repo; not merging."; exit 0
+          fi
+          if jq -e --arg l "$SKIP_LABEL" 'any(.labels[]; .name == $l)' /tmp/pr.json >/dev/null; then
+            echo "PR #$PR_NUMBER is labelled $SKIP_LABEL; a person merges it with a merge commit."; exit 0
+          fi
+
+          # Wait for nothing here: if CI has not finished, its completion runs this workflow again.
+          ci=$(gh api "repos/$REPO/commits/$head_sha/check-runs?check_name=$CHECK_NAME&filter=latest" \
+            --jq '[.check_runs[] | .conclusion // .status] | first // "missing"')
+          if [ "$ci" != "success" ]; then
+            echo "Check '$CHECK_NAME' on $head_sha is '$ci'; not merging."; exit 0
+          fi
+
           # Freshly opened PRs can report "mergeable: unknown" for a few seconds.
           for attempt in 1 2 3 4 5 6; do
             if gh api -X PUT "repos/$REPO/pulls/$PR_NUMBER/merge" \
-                 -f merge_method="$MERGE_METHOD" -f sha="$HEAD_SHA" >/tmp/merge.json 2>/tmp/merge.err; then
+                 -f merge_method="$MERGE_METHOD" -f sha="$head_sha" >/tmp/merge.json 2>/tmp/merge.err; then
               echo "Merged PR #$PR_NUMBER ($MERGE_METHOD)"
-              gh api -X DELETE "repos/$REPO/git/refs/heads/$HEAD_REF" >/dev/null 2>&1 || true
+              gh api -X DELETE "repos/$REPO/git/refs/heads/$head_ref" >/dev/null 2>&1 || true
               exit 0
             fi
             echo "Attempt $attempt failed: $(cat /tmp/merge.err)"
             sleep 10
           done
 
-          echo "::error::Could not merge PR #$PR_NUMBER (conflicts, required checks, or branch protection?)"
+          echo "::error::Could not merge PR #$PR_NUMBER (conflicts or a moved head?)"
           exit 1
