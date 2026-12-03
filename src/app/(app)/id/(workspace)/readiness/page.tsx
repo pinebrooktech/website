@@ -1,100 +1,25 @@
 import Link from "next/link";
-import { Button } from "@/components/app/Button";
 import { BAND, Disclaimer, scoreColour, when } from "@/components/app/dpdpa";
-import { FormProgress } from "@/components/app/FormProgress";
 import { FullAccess, FullAccessAction } from "@/components/app/FullAccess";
 import { Connect, ConnectAction } from "@/components/app/HelpRequest";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { StatusDot, card, cardHead, h2, kicker, muted, row, strong } from "@/components/app/parts";
 import { Refresh } from "@/components/app/Refresh";
 import { dpdpaViewer, ownsCheck } from "@/lib/dpdpa/access";
-import { ANSWERS, SECTORS, SIZES, areaScore, areasFor, bandsOf, overallScore, previewSummary, questionKey, readinessLevel, type Level } from "@/lib/dpdpa/readiness";
+import { ANSWERS, areaScore, areasFor, bandsOf, overallScore, previewSummary, questionKey, readinessLevel, type Level } from "@/lib/dpdpa/readiness";
 import { isRunning, listRuns, runByJob, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import { queryFor, type Query } from "@/lib/queries";
 import { ACCESS_LINK, checkLink } from "@/lib/queries-links";
-import { READINESS_AREAS } from "@/lib/services/catalogue";
 import { pageAccess } from "@/lib/session";
+import { ReadinessCheck } from "@/components/dpdpa/ReadinessCheck";
+import { SavePending } from "@/components/dpdpa/SavePending";
 import { startReadinessCheck } from "./actions";
 import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "DPDP readiness" };
 export const dynamic = "force-dynamic";
 
-type Search = { error?: string; saved?: string; check?: string; new?: string };
-
-/** One question, answered with a row of buttons that are really radios. */
-function Choice({ name, text, options, required = true }: { name: string; text: string; options: string[][]; required?: boolean }) {
-  return (
-    <fieldset className="question">
-      <legend>{text}</legend>
-      <div className="seg">
-        {options.map(([value, label]) => (
-          <label key={value}>
-            <input type="radio" name={name} value={value} required={required} />
-            <span>{label}</span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
-function Form() {
-  return (
-    <form id="readiness-form" action={startReadinessCheck} className="dp-form" style={{ ...card, gap: 20 }} aria-labelledby="form-title">
-      <h2 id="form-title" style={h2}>
-        Readiness form
-      </h2>
-      <fieldset className="dp-group">
-        <legend>
-          <span className="dp-num">00</span>About you
-        </legend>
-        <div className="form-grid">
-          <label className="form-field">
-            Website address
-            <input name="url" type="text" required inputMode="url" placeholder="https://www.example.com" className="input" style={{ minHeight: 44, fontFamily: "var(--font-mono)" }} />
-          </label>
-          <label className="form-field">
-            Organisation (optional)
-            <input name="organisation" type="text" maxLength={120} className="input" style={{ minHeight: 44 }} />
-          </label>
-          <label className="form-field">
-            Sector
-            <select name="sector" required className="input" style={{ minHeight: 44 }} defaultValue="">
-              <option value="" disabled>
-                Choose one
-              </option>
-              {SECTORS.map((sector) => (
-                <option key={sector}>{sector}</option>
-              ))}
-            </select>
-          </label>
-        </div>
-        <Choice name="size" text="People whose data you hold" options={SIZES.map((size) => [size.value, size.label])} />
-        <Choice
-          name="kids"
-          text="Do you serve children (under 18)?"
-          options={[
-            ["no", "No"],
-            ["yes", "Yes"],
-          ]}
-        />
-      </fieldset>
-      {READINESS_AREAS.map((area, index) => (
-        <fieldset key={area.key} className={area.children ? "dp-group dp-kids" : "dp-group"} data-area-form={area.key}>
-          <legend>
-            <span className="dp-num">{String(index + 1).padStart(2, "0")}</span>
-            {area.name}
-            <span className="dp-weight">{area.weight}% of the score</span>
-          </legend>
-          {area.questions.map((question, number) => (
-            <Choice key={question} name={questionKey(area, number)} text={question} options={ANSWERS.map((answer) => [answer.value, answer.label])} required={!area.children} />
-          ))}
-        </fieldset>
-      ))}
-    </form>
-  );
-}
+type Search = { error?: string; saved?: string; check?: string; new?: string; save?: string };
 
 const ANSWER_LABEL = Object.fromEntries(ANSWERS.map((answer) => [answer.value, answer.label]));
 
@@ -201,18 +126,12 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
             {finished && level === "full" ? <ConnectAction id={showing.jobId} query={help} /> : null}
             {finished && level === "partial" ? <FullAccessAction query={access} from={appPath(`/readiness?${new URLSearchParams({ check: showing.jobId })}`)} /> : null}
           </>
-        ) : (
-          <>
-            <FormProgress form="readiness-form" />
-            <Button type="submit" form="readiness-form">
-              See My Result
-            </Button>
-          </>
-        )
+        ) : undefined
       }
     >
       <Flash error={search.error} saved={search.saved} />
-      {showing ? <Preview run={showing} level={level} help={finished && level === "full" ? help : null} access={finished && level === "partial" ? access : null} /> : <Form />}
+      {search.save ? <SavePending /> : null}
+      {showing ? <Preview run={showing} level={level} help={finished && level === "full" ? help : null} access={finished && level === "partial" ? access : null} /> : <ReadinessCheck workspace={{ action: startReadinessCheck }} />}
       {/* A list of one, under that one check, only repeats it. */}
       {runs.length > 1 || (runs.length === 1 && (search.new || !chosen)) ? (
         <section style={card} aria-labelledby="your-checks">
