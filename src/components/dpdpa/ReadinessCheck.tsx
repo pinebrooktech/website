@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
@@ -59,6 +59,21 @@ export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
   const full = { ...answers, kids: org.kids };
   const ends = Boolean(workspace) && step === last;
 
+  // Next and Back leave the reader where the button was. If the new step's top is above the fold, or under the fixed header
+  // on a phone, bring it into view.
+  const top = useRef<HTMLDivElement>(null);
+  const moved = useRef(false);
+  useEffect(() => {
+    if (!moved.current) {
+      moved.current = true;
+      return;
+    }
+    const box = top.current;
+    const gap = box?.getBoundingClientRect().top ?? 0;
+    // A plain window scroll: the website's smooth scrolling follows it, where scrollIntoView's own animation fights it.
+    if (box && gap < 96) window.scrollTo({ top: window.scrollY + gap - 112, behavior: "auto" });
+  }, [step]);
+
   const reset = () => {
     setAnswers({});
     setStep(0);
@@ -103,7 +118,7 @@ export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
   ) : null;
 
   return (
-    <div className="flex flex-wrap gap-10 items-start">
+    <div ref={top} className="flex flex-wrap gap-10 items-start scroll-mt-28">
       {/* Area rail */}
       <ol className="list-none m-0 p-0 flex-[1_1_220px] flex flex-col gap-1" aria-label="Steps">
         {["About you", ...areas.map((a) => a.name)].map((name, s) => {
