@@ -1,1 +1,1 @@
-export { kicker, muted, strong } from "@/components/parts";
+export { kicker, muted, strong } from "@/components/app/parts";

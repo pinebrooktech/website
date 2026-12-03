@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { BAND } from "@/components/dpdpa";
+import { BAND } from "@/components/app/dpdpa";
 import { record } from "@/lib/audit";
 import { ownsCheck } from "@/lib/dpdpa/access";
 import { addressOf } from "@/lib/dpdpa/address";

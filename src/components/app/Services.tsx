@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Button } from "@/components/Button";
-import { StatusDot, muted, row } from "@/components/parts";
-import { sendRequest } from "@/app/(workspace)/services/actions";
+import { Button } from "@/components/app/Button";
+import { StatusDot, muted, row } from "@/components/app/parts";
+import { sendRequest } from "@/app/(app)/id/(workspace)/services/actions";
 import { statusLabel, type Query } from "@/lib/queries";
 import { GENERAL, SOLUTIONS, slugOf } from "@/lib/services/catalogue";
 

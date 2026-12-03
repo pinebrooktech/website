@@ -1,8 +1,8 @@
 import { signOut } from "@/auth";
-import { Button } from "@/components/Button";
-import { Page } from "@/components/Page";
-import { Sidebar } from "@/components/Sidebar";
-import { UpdateToast } from "@/components/UpdateToast";
+import { Button } from "@/components/app/Button";
+import { Page } from "@/components/app/Page";
+import { Sidebar } from "@/components/app/Sidebar";
+import { UpdateToast } from "@/components/app/UpdateToast";
 import { initials, isRoleSwitcher } from "@/lib/access";
 import { configured } from "@/lib/db";
 import { currentUser } from "@/lib/session";

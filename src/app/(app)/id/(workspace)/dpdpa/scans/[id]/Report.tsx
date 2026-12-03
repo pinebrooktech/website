@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { scoreColour, when } from "@/components/dpdpa";
+import { scoreColour, when } from "@/components/app/dpdpa";
 import {
   RESULT_MEANING,
   RULES_FROM_TEXT,

@@ -1,1 +1,1 @@
-export { PageSkeleton as default } from "@/components/PageSkeleton";
+export { PageSkeleton as default } from "@/components/app/PageSkeleton";
