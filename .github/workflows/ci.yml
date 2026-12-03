@@ -1,11 +1,11 @@
 name: CI
 
-# The check that auto-merge.yml waits for. The job id must stay `ci`: auto-merge looks up the check run by that
-# name. Migration Phase 3 replaces the steps with the merged suite (Postgres, tsc, build, e2e) under the same name.
+# The check that auto-merge.yml waits for. The job id must stay `ci`: auto-merge looks up the check run by that name and listens for
+# workflow_run of "CI". vercel-deploy.yml also deploys only after this workflow succeeds on a push.
 on:
-  push:
-    branches: [master]
   pull_request:
+  push:
+    branches: [master, dev/charming-hypatia-3vtv85]
 
 permissions:
   contents: read
@@ -17,7 +17,19 @@ concurrency:
 jobs:
   ci:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: accounts_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
 
@@ -28,4 +40,16 @@ jobs:
 
       - run: npm ci
       - run: npx tsc --noEmit
-      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+
+      - name: Build
+        run: npm run build 2>&1 | tee build.log
+
+      # Marketing pages must stay static (○ or ●). A route that turns ƒ (dynamic) means something read cookies, headers or the session.
+      - name: Marketing routes are static
+        run: node scripts/check-static.mjs build.log
+
+      - name: End-to-end tests
+        run: npm run e2e
+        env:
+          E2E_DATABASE_URL: postgres://postgres:postgres@localhost:5432/accounts_e2e
