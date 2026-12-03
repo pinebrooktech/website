@@ -1,10 +1,12 @@
 name: Deploy to Vercel
 
-# Deploys with the Vercel CLI using pinebrooktech's token, so it works on the
-# Hobby plan regardless of who authored the commit.
-# master deploys to production. The migration integration branch deploys a preview on every push.
+# Deploys with the Vercel CLI using pinebrooktech's token, so it works on the Hobby plan regardless of who authored the commit.
+# A push deploys only after CI has passed on it: master goes to production, the migration integration branch to a preview.
+# workflow_dispatch stays for auto-merge.yml, whose GITHUB_TOKEN push does not start CI, and for manual redeploys.
 on:
-  push:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
     branches: [master, dev/charming-hypatia-3vtv85]
   workflow_dispatch:
     inputs:
@@ -17,26 +19,35 @@ on:
 permissions:
   contents: read
 
+env:
+  # Dispatch: the chosen target on the chosen ref. After CI: production only for master, a preview for any other branch.
+  TARGET: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || (github.event.workflow_run.head_branch == 'master' && 'production' || 'preview') }}
+  SOURCE_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
+  SOURCE_BRANCH: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || github.event.workflow_run.head_branch }}
+
 # Queue deploys instead of cancelling one that is mid-flight. Previews queue apart from production.
 concurrency:
-  group: vercel-deploy-${{ github.ref == 'refs/heads/master' && 'production' || github.ref }}
+  group: vercel-deploy-${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || (github.event.workflow_run.head_branch == 'master' && 'production' || 'preview') }}
   cancel-in-progress: false
 
 jobs:
   deploy:
+    # After CI: only a successful run that was started by a push (not a pull request).
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      TARGET: ${{ github.event.inputs.target || (github.ref == 'refs/heads/master' && 'production' || 'preview') }}
     steps:
       - name: Production deploys come from master only
-        if: env.TARGET == 'production' && github.ref != 'refs/heads/master'
+        if: env.TARGET == 'production' && env.SOURCE_BRANCH != 'master'
         run: |
-          echo "::error::Production deploys run from master only (this run is on $GITHUB_REF)."; exit 1
+          echo "::error::Production deploys run from master only (this run is on $SOURCE_BRANCH)."; exit 1
 
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
 
       - uses: actions/setup-node@v4
         with:
@@ -66,5 +77,5 @@ jobs:
             url=$(vercel deploy --prebuilt --token="$VERCEL_TOKEN")
           fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
-          echo "### Deployed ($TARGET)" >> "$GITHUB_STEP_SUMMARY"
+          echo "### Deployed ($TARGET, ${SOURCE_SHA::7} from $SOURCE_BRANCH)" >> "$GITHUB_STEP_SUMMARY"
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
