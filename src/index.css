@@ -1,38 +1,87 @@
 @import "tailwindcss";
 
+/*
+ * Theme bridge. The design tokens live in src/styles/tokens.css; this file only lets Tailwind utilities read them.
+ * The font variables come from the next/font classes on <html>, and the --font-* names below are the same ones tokens.css defines.
+ */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
   --font-size-m: 0.9375rem;
+}
 
-  --color-brand-surface: #0b1326;
-  --color-brand-surface-dim: #0b1326;
-  --color-brand-surface-bright: #31394d;
-  --color-brand-surface-lowest: #060e20;
-  --color-brand-surface-low: #131b2e;
-  --color-brand-surface-container: #171f33;
-  --color-brand-surface-high: #222a3d;
-  --color-brand-surface-highest: #2d3449;
-  
-  --color-brand-primary: #0066D6;
-  --color-brand-secondary: #5AC8FA; /* Cerulean as per text */
-  --color-brand-accent: #c4d4ff;
-  
-  --color-brand-text: #dae2fd;
-  --color-brand-text-muted: #c8d2e3;
+/* New names: colours and radii, read from the tokens at the place of use, so a data-theme scope changes them. */
+@theme inline {
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-ink: var(--ink);
+  --color-text: var(--text);
+  --color-text-muted: var(--text-muted);
+  --color-rule: var(--rule);
+  --color-edge: var(--edge);
+  --color-link: var(--link);
+  --color-accent-text: var(--accent-text);
+  --color-field: var(--field);
+  --color-surface-alt: var(--surface-alt);
+  --color-danger: var(--danger);
+  --color-ok: var(--tone-ok);
+  --color-warn: var(--tone-warn);
+  --color-bad: var(--tone-bad);
+  --color-slate-50: var(--slate-50);
+  --color-slate-100: var(--slate-100);
+  --color-slate-200: var(--slate-200);
+  --color-slate-300: var(--slate-300);
+  --color-slate-400: var(--slate-400);
+  --color-slate-500: var(--slate-500);
+  --color-slate-600: var(--slate-600);
+  --color-slate-700: var(--slate-700);
+  --color-slate-800: var(--slate-800);
+  --color-slate-900: var(--slate-900);
+  --color-slate-950: var(--slate-950);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
+  --radius-3xl: var(--radius-3xl);
+}
 
-  --color-brand-border: rgba(255, 255, 255, 0.08);
+/*
+ * DEPRECATED website-only colour names. Each is now an alias of the nearest token, so the pages that still use them follow the new
+ * scheme. New code uses the names above (bg-primary, text-ink, text-text-muted, border-rule). Phase 7 removes this block.
+ */
+@theme inline {
+  --color-brand-surface: var(--brand-surface); /* deprecated: was #0b1326, now slate-900 */
+  --color-brand-surface-dim: var(--brand-surface); /* deprecated: was #0b1326, now slate-900 */
+  --color-brand-surface-bright: var(--slate-700); /* deprecated: was #31394d, now slate-700 */
+  --color-brand-surface-lowest: var(--brand-surface-lowest); /* deprecated: was #060e20, now slate-950 */
+  --color-brand-surface-low: var(--slate-800); /* deprecated: was #131b2e, now slate-800 */
+  --color-brand-surface-container: var(--brand-surface-container); /* deprecated: was #171f33, now slate-800 */
+  --color-brand-surface-high: var(--slate-800); /* deprecated: was #222a3d, now slate-800 */
+  --color-brand-surface-highest: var(--brand-surface-highest); /* deprecated: was #2d3449, now slate-700 */
+  --color-brand-primary: var(--brand-primary); /* deprecated: #0066D6, unchanged */
+  --color-brand-secondary: var(--brand-secondary); /* deprecated: #5AC8FA, unchanged */
+  --color-brand-accent: var(--brand-accent); /* deprecated: #c4d4ff, unchanged */
+  --color-brand-text: var(--brand-text); /* deprecated: was #dae2fd, now slate-200 */
+  --color-brand-text-muted: var(--brand-text-muted); /* deprecated: was #c8d2e3, now slate-300 */
+  --color-brand-border: var(--brand-border); /* deprecated: was rgba(255,255,255,.08), now 8% white (#ffffff14) */
+  --color-lt-surface: var(--lt-surface); /* deprecated: was #fbfcfe, now slate-50 */
+  --color-lt-alt: var(--lt-alt); /* deprecated: was #eef3fb, now slate-100 */
+  --color-lt-ink: var(--lt-ink); /* deprecated: was #0b1326, now slate-900 */
+  --color-lt-muted: var(--lt-muted); /* deprecated: was #3a4660, now slate-600 */
+  --color-lt-rule: var(--lt-rule); /* deprecated: was #dde4f0, now slate-200 */
+  --color-lt-edge: var(--lt-edge); /* deprecated: was #c3d0ea, now slate-300 */
+  --color-lt-link: var(--lt-link); /* deprecated: #0053b0, unchanged */
+}
 
-  /* Light palette used by the redesigned pages (capabilities, industries, mission, contact). */
-  --color-lt-surface: #fbfcfe;
-  --color-lt-alt: #eef3fb;
-  --color-lt-ink: #0b1326;
-  --color-lt-muted: #3a4660;
-  --color-lt-rule: #dde4f0;
-  --color-lt-edge: #c3d0ea;
-  --color-lt-link: #0053b0;
+/* The accent phrase of a heading is Newsreader italic 500 on the website only (D5). The workspace keeps the plain default from tokens.css. */
+:root {
+  --accent-phrase-font: var(--font-accent);
+  --accent-phrase-style: italic;
+  --accent-phrase-weight: 500;
+}
 
+@theme {
   @keyframes orbit {
     0% {
       transform: rotate(var(--angle-offset, 0deg)) translateY(calc(var(--radius) * 1px)) rotate(calc(-1 * var(--angle-offset, 0deg)));
@@ -86,11 +135,11 @@
 
   @keyframes card-glow-light {
     0%, 30%, 95%, 100% {
-      border-color: #c3d0ea;
+      border-color: var(--lt-edge);
       box-shadow: none;
     }
     15% {
-      border-color: #0066D6;
+      border-color: var(--brand-primary);
       box-shadow: 0 8px 24px rgba(0, 83, 176, 0.10);
     }
   }
