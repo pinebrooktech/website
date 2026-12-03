@@ -1,10 +1,10 @@
-import { Button } from "@/components/Button";
-import { Denied, Flash, Page } from "@/components/Page";
-import { card, h2, label, muted, row } from "@/components/parts";
+import { Button } from "@/components/app/Button";
+import { Denied, Flash, Page } from "@/components/app/Page";
+import { card, h2, label, muted, row } from "@/components/app/parts";
 import { can } from "@/lib/access";
 import { listOrganisations, type Organisation } from "@/lib/iam";
 import { pageAccess } from "@/lib/session";
-import { ConfirmButton } from "@/components/ConfirmButton";
+import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { addOrganisation, archiveOrganisation, editOrganisation, removeOrganisation, restoreOrganisation } from "./actions";
 
 export const metadata = { title: "Organisations" };

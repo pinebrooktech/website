@@ -1,4 +1,4 @@
-import { Denied } from "@/components/Page";
+import { Denied } from "@/components/app/Page";
 import { pageAccess } from "@/lib/session";
 import { can } from "@/lib/access";
 import { countArchivedCards, listCardRows } from "@/lib/workflow/cards";

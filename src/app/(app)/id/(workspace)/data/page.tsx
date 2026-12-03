@@ -1,4 +1,4 @@
-import { Denied, Page } from "@/components/Page";
+import { Denied, Page } from "@/components/app/Page";
 import { pageAccess } from "@/lib/session";
 import { Viewer } from "./Viewer";
 

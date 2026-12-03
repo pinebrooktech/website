@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { Button } from "@/components/Button";
-import { Flash, Page } from "@/components/Page";
-import { card, h2, muted } from "@/components/parts";
+import { Button } from "@/components/app/Button";
+import { Flash, Page } from "@/components/app/Page";
+import { card, h2, muted } from "@/components/app/parts";
 import { MODULES, MODULE_IDS, ROLE_NAME, isAlwaysOn } from "@/lib/access";
 import { configured } from "@/lib/db";
 import { moduleHistory } from "@/lib/modules";

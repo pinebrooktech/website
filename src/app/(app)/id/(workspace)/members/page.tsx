@@ -1,6 +1,6 @@
-import { Button } from "@/components/Button";
-import { Denied, Flash, Page } from "@/components/Page";
-import { card, h2, muted } from "@/components/parts";
+import { Button } from "@/components/app/Button";
+import { Denied, Flash, Page } from "@/components/app/Page";
+import { card, h2, muted } from "@/components/app/parts";
 import { ROLES, ROLE_NAME, ROLE_NOTE, fixedRole, staffDomain, type Role } from "@/lib/access";
 import { listOrganisations, listUsers, type Organisation, type User } from "@/lib/iam";
 import { pageAccess } from "@/lib/session";

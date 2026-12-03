@@ -1,4 +1,4 @@
-import { Page } from "@/components/Page";
+import { Page } from "@/components/app/Page";
 
 /**
  * The workspace's "not found", for an address that matches nothing and for Settings when the person is not a super.

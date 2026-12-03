@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
-import { leave, switchRole } from "@/app/(workspace)/account/actions";
+import { leave, switchRole } from "@/app/(app)/id/(workspace)/account/actions";
 import { SWITCH_ROLES, ROLE_NAME, can, type ModuleState, type Permission, type Role } from "@/lib/access";
 
 type Item = { href: string; label: string; icon: string; permission?: Permission };

@@ -1,6 +1,6 @@
-import { Button } from "@/components/Button";
-import { Flash, Page } from "@/components/Page";
-import { card, h2, label, muted } from "@/components/parts";
+import { Button } from "@/components/app/Button";
+import { Flash, Page } from "@/components/app/Page";
+import { card, h2, label, muted } from "@/components/app/parts";
 import { ROLE_NAME, ROLE_NOTE } from "@/lib/access";
 import { currentUser } from "@/lib/session";
 import { leave, rename } from "./actions";

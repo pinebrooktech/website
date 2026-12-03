@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Button } from "@/components/Button";
-import { Denied, Page } from "@/components/Page";
-import { card, h2, muted } from "@/components/parts";
+import { Button } from "@/components/app/Button";
+import { Denied, Page } from "@/components/app/Page";
+import { card, h2, muted } from "@/components/app/parts";
 import { AUDIT_GROUPS, AUDIT_RETENTION_DAYS, readAudit, type AuditEntry } from "@/lib/audit";
 import { pageAccess } from "@/lib/session";
 
