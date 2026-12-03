@@ -50,7 +50,7 @@ export default function PrivacyPage() {
   ];
 
   return (
-    <div className="bg-[image:var(--backdrop)]">
+    <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Band className="pb-8 pt-36 md:pb-12 md:pt-44">
         <div className="mx-auto max-w-[1000px]">
@@ -234,6 +234,6 @@ export default function PrivacyPage() {
 
         </div>
       </Band>
-    </div>
+    </>
   );
 }
