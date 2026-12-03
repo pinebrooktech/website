@@ -3,6 +3,9 @@
 Model tiers: each prompt below names its tier. The owner maps tiers to models in the session prompt (§0); model names
 are deliberately not stored in this repository.
 
+Scope change, 3 Dec 2026: the uptime and service status module was removed at the owner's request (see PLAN.md). Prompts below that
+mention Uptime, Status, `/uptime`, `/status` or `APP_URL` for it are superseded.
+
 | Tier | Agents | Spawned with |
 |---|---|---|
 | lead | O (orchestrator, §1) | the session's own model |
@@ -215,10 +218,10 @@ Do:
    - The deploy workflow runs only after ci succeeds on master, and adds a preview deploy for {{BRANCH}}.
    - Keep token-health.yml.
    - The auto-merge change belongs to Phase 0. Do not edit auto-merge.yml here unless the orchestrator says so.
-9. Env: .env.example is the union in AUDIT.md §1.10, with comments. Set APP_URL to the apex. neon.ts allowed origins
-   include the apex.
+9. Env: .env.example is the union in AUDIT.md §1.10, with comments (minus the uptime variables, see the
+   scope note in PLAN.md). neon.ts allowed origins include the apex.
 10. Docs: README.md describes the site and the workspace (run, env, deploy); APP.md holds Accounts' README sections
-    (sign-in, access, audit log, flushing logs, workflow, uptime, scanner, queries), with paths updated.
+    (sign-in, access, audit log, flushing logs, workflow, scanner, queries), with paths updated.
 
 Gate, run all of these and paste the output tails in your report:
 - npm ci
@@ -256,8 +259,8 @@ Do:
    targets) with appPath(). The audit counts 155 literals in 42 files and 87 in the e2e file; find them with grep,
    not from that count.
 4. Sign-in callbackUrl handling: only accept same-origin paths under APP_BASE.
-5. Add a CI grep that fails on quoted app paths ("/home", "/workflow", "/queries", "/uptime", "/organisations",
-   "/members", "/audit", "/settings", "/data", "/readiness", "/services", "/status", "/account", "/dpdpa/new",
+5. Add a CI grep that fails on quoted app paths ("/home", "/workflow", "/queries", "/organisations",
+   "/members", "/audit", "/settings", "/data", "/readiness", "/services", "/account", "/dpdpa/new",
    "/dpdpa/scans", "/dpdpa/jobs", "/dpdpa/law") outside src/lib/paths.ts. Allow marketing /dpdpa paths
    explicitly.
 
@@ -507,8 +510,8 @@ Own: src/app/(app)/id/(workspace)/** markup and styles, src/components/app/**, s
 Do:
 - Replace local buttons, fields, badges, cards and toasts with src/components/ui.
 - Remove CSS made redundant by the primitives from app.css.
-- Compare each workspace screen with its board (Home, Portal, Guest, Services, Readiness, Queries, Board, Uptime,
-  Customers, Data, Status, Members, Audit, Settings, Profile, Dpdp*, Shell, ShellStates, UpdateToast) and fix the
+- Compare each workspace screen with its board (Home, Portal, Guest, Services, Readiness, Queries, Board,
+  Customers, Data, Members, Audit, Settings, Profile, Dpdp*, Shell, ShellStates, UpdateToast) and fix the
   differences that are not deliberate. List the ones you keep and why.
 - Keep every role rule, every message text and every audit entry unchanged.
 
