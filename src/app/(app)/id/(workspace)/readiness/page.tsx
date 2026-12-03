@@ -16,7 +16,7 @@ import { SavePending } from "@/components/dpdpa/SavePending";
 import { startReadinessCheck } from "./actions";
 import { appPath } from "@/lib/paths";
 
-export const metadata = { title: "DPDP readiness" };
+export const metadata = { title: "DPDPA readiness" };
 export const dynamic = "force-dynamic";
 
 type Search = { error?: string; saved?: string; check?: string; new?: string; save?: string };
@@ -91,7 +91,7 @@ async function Preview({ run, level, help, access }: { run: Run; level: Level; h
 export default async function ReadinessPage({ searchParams }: { searchParams: Promise<Search> }) {
   // The address is already known, so it is read alongside the access check; nothing is read for a refused viewer.
   const [{ user, allowed }, search] = await Promise.all([pageAccess("readiness", appPath("/readiness")), searchParams]);
-  if (!allowed) return <Denied title="DPDP" accent="readiness." />;
+  if (!allowed) return <Denied title="DPDPA" accent="readiness." />;
   const viewer = dpdpaViewer(user!);
   // The asked-for check is looked up beside the list, and used only when the list does not hold it.
   const [runs, lookup] = await Promise.all([
@@ -114,7 +114,7 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
 
   return (
     <Page
-      title="DPDP"
+      title="DPDPA"
       accent="readiness."
       lead="Answer for how things stand today."
       actions={
