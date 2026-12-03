@@ -61,12 +61,12 @@ export default function Page() {
   ];
 
   return (
-    <div className="bg-[image:var(--backdrop)]">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <Story />
-    </div>
+    </>
   );
 }
