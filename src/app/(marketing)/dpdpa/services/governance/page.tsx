@@ -1,5 +1,6 @@
 import { dpdpaMetadata, breadcrumbLd, serviceLd, faqLd, type FaqItem } from "@/lib/seo/dpdpa";
-import { Band, CtaBand, Faq, Hero, HeroLede, JsonLd, NumberedRows, Page, card, h2 } from "@/components/dpdpa/ui";
+import { Card } from "@/components/ui";
+import { Band, CtaBand, Faq, Hero, HeroLede, JsonLd, NumberedRows, Page, SectionHeading, body } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/services/governance";
 const title = "DPDPA governance: keep it working";
@@ -41,29 +42,28 @@ export default function Governance() {
         <Band tone="alt">
           <div className="flex flex-wrap gap-12 lg:gap-16 items-center">
             <div className="flex-[1_1_340px] min-w-0 flex flex-col gap-5">
-              <h2 className={h2}>Review, test, update, report</h2>
-              <p className="m-0 text-base text-[#374662]">The same four quarters each year, so nothing is left to the week before an audit.</p>
+              <SectionHeading as="h2" title="Review, test, update," accent="report." lead="The same four quarters each year, so nothing is left to the week before an audit." />
             </div>
             <ul className="list-none m-0 p-0 flex-[1_1_480px] min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-5">
               {quarters.map((x) => (
-                <li key={x.q} className={`${card} p-6 flex flex-col gap-1.5`}>
-                  <div className="font-display text-[28px] font-medium leading-tight">
-                    <span className="text-[#0066D6]">{x.q}</span> {x.t}
+                <Card as="li" key={x.q} className="flex flex-col gap-1.5">
+                  <div className="font-display text-[28px] font-medium leading-tight text-ink">
+                    <span className="text-accent-text">{x.q}</span> {x.t}
                   </div>
-                  <p className="m-0 text-base text-[#374662]">{x.d}</p>
-                </li>
+                  <p className={body}>{x.d}</p>
+                </Card>
               ))}
             </ul>
           </div>
         </Band>
 
         <Band>
-          <h2 className="m-0 font-display font-medium text-[28px] md:text-[32px]">What we provide</h2>
+          <SectionHeading as="h2" title="What" accent="we provide." />
           <NumberedRows items={provide} />
         </Band>
 
         <Faq items={faqs} />
-        <CtaBand lead="Keep your controls" em="working" label="Set up your governance plan" topic="dpdpa-governance" />
+        <CtaBand lead="Keep your controls" em="working" label="Get in Touch" topic="dpdpa-governance" />
       </Page>
     </>
   );

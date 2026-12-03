@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { dpdpaMetadata, breadcrumbLd, serviceLd, faqLd, type FaqItem } from "@/lib/seo/dpdpa";
-import { Band, CtaBand, Faq, Hero, HeroLede, JsonLd, NumberedRows, Page, Steps, h2 } from "@/components/dpdpa/ui";
+import { GlassPanel } from "@/components/ui";
+import { Band, CtaBand, Faq, Hero, HeroLede, JsonLd, NumberedRows, Page, SectionHeading, Steps } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/services/implementation";
 const title = "DPDPA implementation: fix it, safely";
@@ -41,36 +42,36 @@ export default function Implementation() {
           <HeroLede>Our engineers build the controls the Act needs into your real systems, so consent, rights requests and deletion work in production without breaking how customers use your product.</HeroLede>
         </Hero>
 
-        <section className="px-6 md:px-12 pb-16 md:pb-24">
-          <div className="max-w-[1200px] mx-auto bg-[#0b1326] rounded-[28px] px-6 py-10 md:px-12 md:py-14 flex flex-col gap-8">
-            <h2 className="m-0 font-display font-medium text-[28px] md:text-[36px] text-white">A consent flow, as we build it</h2>
+        <section className="px-(--band-x) pb-16 md:pb-24">
+          <GlassPanel className="max-w-(--wrap) mx-auto flex flex-col gap-8">
+            <SectionHeading as="h2" size="sub" title="A consent flow," accent="as we build it." />
             <ol className="list-none m-0 p-0 flex flex-wrap items-center gap-4">
               {flow.map((f, i) => (
                 <li key={f} className="flex items-center gap-4">
                   <span
-                    className={`px-6 py-5 rounded-xl border text-xl md:text-2xl text-white ${i === 2 ? "border-[#4fc3f0] bg-[#101a33]" : "border-[#26304d]"}`}
+                    className={`px-6 py-5 rounded-xl border text-xl md:text-2xl text-ink ${i === 2 ? "border-primary bg-surface-alt" : "border-rule"}`}
                   >
                     {f}
                   </span>
-                  {i < flow.length - 1 && <ArrowRight className="w-5 h-5 text-[#4fc3f0] hidden sm:block" aria-hidden="true" />}
+                  {i < flow.length - 1 && <ArrowRight className="w-5 h-5 text-accent-text hidden sm:block" aria-hidden="true" />}
                 </li>
               ))}
             </ol>
-          </div>
+          </GlassPanel>
         </section>
 
         <Band tone="alt">
-          <h2 className="m-0 font-display font-medium text-[28px] md:text-[32px]">What we build</h2>
+          <SectionHeading as="h2" title="What" accent="we build." />
           <NumberedRows items={build} />
         </Band>
 
         <Band>
-          <h2 className={h2}>Four steps, in order</h2>
+          <SectionHeading as="h2" title="Four steps," accent="in order." />
           <Steps items={steps} />
         </Band>
 
         <Faq items={faqs} />
-        <CtaBand lead="Build it into" em="your systems" label="Talk to a privacy engineer" topic="dpdpa-implementation" />
+        <CtaBand lead="Build it into" em="your systems" label="Get in Touch" topic="dpdpa-implementation" />
       </Page>
     </>
   );
