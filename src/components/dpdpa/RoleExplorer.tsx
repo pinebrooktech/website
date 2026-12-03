@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
-import { Hero, HeroLede } from "./ui";
+import { Checkbox, Chip, GlassPanel, SectionHeading } from "../ui";
+import { Hero, HeroLede, wrap } from "./ui";
 
 /*
   The DPO tab follows the approved design. The other three roles were drafted in the same
@@ -94,9 +94,9 @@ export function RoleExplorer() {
         <HeroLede>Plain guides for each role that carries the Act day to day: what you own, what to do first, and the terms you will hear.</HeroLede>
       </Hero>
 
-      <section className="px-6 md:px-12 pb-16 md:pb-24">
-        <div className="max-w-[1200px] mx-auto flex flex-col gap-12">
-          <div role="tablist" aria-label="Role" className="flex flex-wrap border-b border-[#d9e2f1]">
+      <section className="px-(--band-x) pb-16 md:pb-24">
+        <div className={`${wrap} flex flex-col gap-12`}>
+          <div role="tablist" aria-label="Role" className="flex flex-wrap border-b border-edge">
             {roles.map((r, i) => {
               const on = r.key === role;
               return (
@@ -110,8 +110,8 @@ export function RoleExplorer() {
                   tabIndex={on ? 0 : -1}
                   onClick={() => setRole(r.key)}
                   onKeyDown={(e) => onKey(e, i)}
-                  className={`-mb-px px-6 py-5 text-xl border-b-[3px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-[#0066D6] ${
-                    on ? "border-[#0066D6] text-[#0b1326] font-medium" : "border-transparent text-[#374662] hover:text-[#0b1326]"
+                  className={`ui-focusable -mb-px min-h-11 cursor-pointer px-6 py-5 text-xl border-b-[3px] transition-colors ${
+                    on ? "border-primary text-ink font-medium" : "border-transparent text-text-muted hover:text-ink"
                   }`}
                 >
                   {r.tab}
@@ -122,16 +122,16 @@ export function RoleExplorer() {
 
           <div id="role-panel" role="tabpanel" aria-labelledby={`tab-${role}`} className="flex flex-wrap gap-12 lg:gap-16 items-start">
             <div className="flex-[1_1_480px] min-w-0">
-              <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.1] pb-4 border-b-2 border-[#0b1326]">
+              <h2 className={`m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.1] pb-4 text-ink border-b-2 border-ink`}>
                 Your top 5 responsibilities as {cur.noun}
               </h2>
               <ol className="list-none m-0 p-0">
                 {cur.items.map((it, i) => (
-                  <li key={it.t} className="flex items-baseline gap-6 py-6 border-b border-[#d9e2f1]">
-                    <span className="font-display text-[34px] leading-none text-[#0066D6] w-8 shrink-0 tabular-nums" aria-hidden="true">{i + 1}</span>
+                  <li key={it.t} className="flex items-baseline gap-6 py-6 border-b border-rule">
+                    <span className="font-display text-[34px] leading-none text-accent-text w-8 shrink-0 tabular-nums" aria-hidden="true">{i + 1}</span>
                     <div className="min-w-0">
-                      <h3 className="m-0 font-display text-[26px] font-medium leading-[1.1]">{it.t}</h3>
-                      <p className="m-0 mt-1 text-base text-[#374662]">{it.d}</p>
+                      <h3 className="m-0 font-display text-[26px] font-medium leading-[1.1] text-ink">{it.t}</h3>
+                      <p className="m-0 mt-1 text-base text-text-muted">{it.d}</p>
                     </div>
                   </li>
                 ))}
@@ -139,35 +139,29 @@ export function RoleExplorer() {
             </div>
 
             <div className="flex-[1_1_340px] min-w-0 flex flex-col gap-8">
-              <div className="bg-[#0b1326] rounded-[24px] p-8 flex flex-col gap-5">
-                <h2 className="m-0 font-display font-medium text-[28px] text-white">Day-one checklist</h2>
-                <ul className="list-none m-0 p-0 flex flex-col gap-3">
+              <GlassPanel className="flex flex-col gap-5">
+                <SectionHeading as="h2" size="sub" title="Day-one checklist" />
+                <ul className="list-none m-0 p-0 flex flex-col">
                   {cur.checklist.map((c) => {
                     const k = `${cur.key}:${c}`;
                     return (
                       <li key={k}>
-                        <label className="flex items-center gap-3 text-base text-white cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={!!done[k]}
-                            onChange={(e) => setDone((d) => ({ ...d, [k]: e.target.checked }))}
-                            className="h-5 w-5 shrink-0 rounded accent-[#0066D6] cursor-pointer"
-                          />
-                          <span className={done[k] ? "line-through text-[#c4cfe2]" : ""}>{c}</span>
-                        </label>
+                        <Checkbox
+                          label={<span className={done[k] ? "line-through text-text-muted" : ""}>{c}</span>}
+                          checked={!!done[k]}
+                          onChange={(e) => setDone((d) => ({ ...d, [k]: e.target.checked }))}
+                        />
                       </li>
                     );
                   })}
                 </ul>
-              </div>
+              </GlassPanel>
               <div className="flex flex-col gap-4">
-                <h2 className="m-0 font-display font-medium text-[28px]">Key terms</h2>
+                <SectionHeading as="h2" size="sub" title="Key terms" />
                 <ul className="list-none m-0 p-0 flex flex-wrap gap-3">
                   {terms.map((t) => (
                     <li key={t}>
-                      <Link href="/dpdpa/resources" className="inline-block text-base font-medium px-4 py-2.5 rounded-full bg-white border border-[#bfcee9] hover:border-[#0066D6] transition-colors">
-                        {t}
-                      </Link>
+                      <Chip href="/dpdpa/resources">{t}</Chip>
                     </li>
                   ))}
                 </ul>
