@@ -12,7 +12,7 @@ async function send(email: string): Promise<CodeState> {
   const sent: CodeState = {
     step: "code",
     email,
-    message: `If ${email} can sign in here, a code is on its way. It works for ${CODE_MINUTES} minutes.`,
+    message: `If ${email} can sign in here, an OTP is on its way. It works for ${CODE_MINUTES} minutes.`,
   };
   // Anyone outside PineBrook may sign in and starts as a guest. Suspended and blocked addresses get no code, and the
   // reply is the same either way, so the form does not reveal who has been locked out.
@@ -48,13 +48,13 @@ export async function codeStep(_: CodeState, form: FormData): Promise<CodeState>
   if (intent === "send") return send(email);
 
   const code = String(form.get("code") ?? "").replace(/\s/g, "");
-  if (!/^\d{6}$/.test(code)) return { step: "code", email, error: "Enter the six-digit code from the email." };
+  if (!/^\d{6}$/.test(code)) return { step: "code", email, error: "Enter the six-digit OTP from the email." };
   try {
     await signIn("email-code", { email, code, redirectTo: "/home" });
   } catch (error) {
     // signIn redirects by throwing on success, so only Auth.js's own errors mean a refused code.
     if (error instanceof AuthError) {
-      return { step: "code", email, error: "That code is wrong or has expired. Use the latest email, or send a new code." };
+      return { step: "code", email, error: "That OTP is wrong or has expired. Use the latest email, or resend it." };
     }
     throw error;
   }

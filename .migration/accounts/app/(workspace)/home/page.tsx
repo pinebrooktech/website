@@ -86,7 +86,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px" }}>
         {usage ? (
-          <span className="usage" data-usage title="Used this month, for usage-based billing">
+          <span className="usage" data-usage title="Used this month">
             This month · {usage.scans} {usage.scans === 1 ? "scan" : "scans"} · {usage.checks} {usage.checks === 1 ? "check" : "checks"}
           </span>
         ) : null}
