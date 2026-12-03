@@ -20,7 +20,7 @@ export function OrbitingCircles({
   delay = 0,
   radius = 50,
   path = true,
-  pathClassName = "stroke-white/5",
+  pathClassName = "stroke-slate-400",
   ...props
 }: OrbitingCirclesProps) {
   // Convert children to array to compute spacing angles
