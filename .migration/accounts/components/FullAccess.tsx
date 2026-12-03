@@ -19,7 +19,7 @@ function Check() {
  * access. Once asked, the card shows the request's status and the team's reply instead of the button. Pass
  * `teaser` (what is hidden) to show it blurred behind a lock, as on a partial result; without it the card lists what full access adds.
  */
-export function FullAccess({ query, from, title = "Get full access", teaser }: { query: Query | null; from: string; title?: string; teaser?: string[] }) {
+export function FullAccess({ query, from, title = "Get full access", teaser, action = true }: { query: Query | null; from: string; title?: string; teaser?: string[]; action?: boolean }) {
   const asked = query?.requestedAt ? query : null;
   return (
     <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby="full-access" className="no-print full-access">
@@ -52,14 +52,18 @@ export function FullAccess({ query, from, title = "Get full access", teaser }: {
           ))}
         </ul>
       )}
-      {asked ? (
-        <RequestStatus query={asked} />
-      ) : (
-        <form action={requestFullAccess}>
-          <input type="hidden" name="from" value={from} />
-          <Button type="submit">Get Full Access</Button>
-        </form>
-      )}
+      {asked ? <RequestStatus query={asked} /> : action ? <FullAccessAction query={query} from={from} /> : null}
     </section>
+  );
+}
+
+/** The button alone, for a page header where it stays in reach. Pass `action={false}` to the card so it does not show a second one. */
+export function FullAccessAction({ query, from }: { query: Query | null; from: string }) {
+  if (query?.requestedAt) return null;
+  return (
+    <form action={requestFullAccess}>
+      <input type="hidden" name="from" value={from} />
+      <Button type="submit">Get Full Access</Button>
+    </form>
   );
 }

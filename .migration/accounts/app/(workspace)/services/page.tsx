@@ -14,9 +14,9 @@ type Search = { request?: string; sent?: string; error?: string };
 
 /** PineBrook's ten services, a request form, and every request the person has sent with its status and reply. */
 export default async function ServicesPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { user, allowed } = await pageAccess("services", "/services");
+  // The address is already known, so it is read alongside the access check; nothing is read for a refused viewer.
+  const [{ user, allowed }, search] = await Promise.all([pageAccess("services", "/services"), searchParams]);
   if (!allowed) return <Denied title="Our" accent="services." />;
-  const search = await searchParams;
   const tier = dpdpaViewer(user!).tier;
   const team = allows(user, "queries");
   const [mine, counts] = await Promise.all([listMine(user!.email, 50), team ? countQueries() : Promise.resolve(null)]);

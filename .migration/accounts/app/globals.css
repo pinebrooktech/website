@@ -179,7 +179,7 @@ label input:focus-visible { outline: 0; }
 .field .code-boxes__input:focus-visible { outline: none; }
 
 .page { flex: 999 1 560px; min-width: 0; padding: 32px; background: var(--surface); color: var(--text); display: flex; flex-direction: column; gap: 24px; }
-.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .page-title { margin: 0; font: var(--text-h3); color: var(--ink); overflow-wrap: anywhere; }
 .page-lead { margin: 0; font: var(--text-body); color: var(--text-muted); max-width: 44rem; }
 .notice { margin: 0; padding: 12px 16px; border-radius: var(--radius-xl); font: var(--text-body-sm); }
@@ -654,7 +654,7 @@ textarea.input { padding: 8px 12px; resize: vertical; }
 @keyframes scanbar-shimmer { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .scanbar__fill, .scanbar__fill::after { animation: none !important; transition: none; } }
 .locked--inline { padding: 4px 0 20px; background: none; box-shadow: none; border-radius: 0; }
-.form-progress { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 0; background: linear-gradient(var(--surface, #fff) 70%, transparent); }
+.form-progress { display: flex; align-items: center; gap: 12px; width: clamp(110px, 18vw, 200px); }
 .form-progress__track { flex: 1 1 auto; height: 8px; border-radius: 999px; background: var(--field); box-shadow: var(--neu-inset); overflow: hidden; }
 .form-progress__track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4aa3ff, #0066d6); transition: width 200ms ease; }
 .form-progress__text { flex: none; font: 600 13px/20px var(--font-sans); color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -704,3 +704,21 @@ textarea.input { padding: 8px 12px; resize: vertical; }
 @media (max-width: 720px) { .trust { position: static; display: flex; justify-content: center; padding: 0 16px 16px; } .trust__panel { right: auto; left: 50%; translate: -50% 0; } }
 @media print { .trust { display: none; } }
 @media (prefers-reduced-motion: reduce) { .trust__panel { animation: none; } }
+
+/* A screen's header, and so its main buttons, stays at the top while the page scrolls. */
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.page-head, .wf-head { position: sticky; top: 0; z-index: 15; margin: -32px -32px 0; padding: 12px 32px; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--rule); }
+.page-head + .page-lead { margin-top: -8px; }
+@media (max-width: 640px) { .page-head, .wf-head { margin: -24px -16px 0; padding: 10px 16px; } }
+.home--fit .page-head { position: static; margin: 0; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media print { .page-head, .wf-head { position: static; margin: 0; padding: 0; background: none; box-shadow: none; } }
+
+/* The loading screen: grey shapes where the page will be. */
+.skeleton__bar, .skeleton__card { display: block; border-radius: var(--radius-lg); background: linear-gradient(90deg, var(--field) 0%, rgb(255 255 255 / 0.6) 50%, var(--field) 100%); background-size: 200% 100%; animation: skeleton 1.4s ease-in-out infinite; }
+.skeleton__bar--title { width: min(320px, 60%); height: 36px; }
+.skeleton__bar--button { width: 120px; height: 44px; border-radius: var(--radius-full); }
+.skeleton__bar--lead { width: min(520px, 80%); height: 20px; margin-top: -8px; }
+.skeleton__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.skeleton__card { height: 180px; border-radius: var(--radius-2xl); }
+@keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton__bar, .skeleton__card { animation: none; } }

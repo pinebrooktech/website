@@ -49,10 +49,9 @@ function DeleteOrganisation({ organisation }: { organisation: Organisation }) {
 export default async function OrganisationsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { user, allowed } = await pageAccess("organisations.view", "/organisations");
   if (!allowed) return <Denied title="Organisations" />;
-  const { saved, error } = await searchParams;
+  const [{ saved, error }, all] = await Promise.all([searchParams, listOrganisations()]);
   const editable = can(user!.role, "organisations.edit");
   const canDelete = can(user!.role, "delete");
-  const all = await listOrganisations();
   const organisations = all.filter((organisation) => !organisation.archivedAt);
   const archived = all.filter((organisation) => organisation.archivedAt);
 
@@ -60,6 +59,13 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
     <Page
       title="Client"
       accent="organisations."
+      actions={
+        editable ? (
+          <a href="#add" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+            Add Organisation
+          </a>
+        ) : null
+      }
       lead="People who sign in from an organisation's email domain start as its clients and see its page. Clients see nothing of other organisations. The team adds, edits and archives; only admins delete."
     >
       <Flash saved={saved} error={error} />

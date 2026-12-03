@@ -99,14 +99,18 @@ function Person({ user, me, organisations }: { user: User; me: User; organisatio
 export default async function MembersPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { user, allowed } = await pageAccess("members", "/members");
   if (!allowed) return <Denied title="People and" accent="access." />;
-  const { saved, error } = await searchParams;
-  const [people, organisations] = await Promise.all([listUsers(), listOrganisations()]);
+  const [{ saved, error }, people, organisations] = await Promise.all([searchParams, listUsers(), listOrganisations()]);
   const waiting = people.filter((person) => person.role === "guest" && !person.suspended).length;
 
   return (
     <Page
       title="People and"
       accent="access."
+      actions={
+        <a href="#add" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          Add Person
+        </a>
+      }
       lead={`Everyone starts as a guest the first time they sign in, except addresses on an organisation's domain, which start as its clients. ${staffDomain()} addresses are PineBrook's own people: add each one here, with a role, before they sign in. Changes apply on the person's next click.`}
     >
       <Flash saved={saved} error={error} />

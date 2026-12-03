@@ -15,24 +15,24 @@ export default async function WorkflowPage() {
   const { user, allowed } = await pageAccess("workflow", "/workflow");
   if (!allowed) return <Denied title="Delivery" accent="workflow." />;
   const email = user!.email;
-  const access = { canDelete: can(user!.role, "delete"), archived: await countArchivedCards() };
-
   const cutoff = doneCutoff(DONE_WINDOW_DAYS);
-  if (!realtimeUrl) {
-    const { rows, hiddenDone } = await listCardRows(cutoff);
-    return <Board cards={rows.map(toCard)} hiddenDone={hiddenDone} access={access} />;
-  }
 
+  // The archived count, the board rows and the sealed live query do not depend on each other, so they run together.
   // Read and seal the same query, so the board renders at once and the subscription carries on from there.
-  const [{ rows, hiddenDone }, sealedQuery] = await Promise.all([
+  const [archived, { rows, hiddenDone }, sealedQuery] = await Promise.all([
+    countArchivedCards(),
     listCardRows(cutoff),
-    // A bad NEON_REALTIME_SECRET must not take the board down: it falls back to polling.
-    sealCards(cutoff).catch((error: unknown) => {
-      console.error("Could not seal the live board query", error);
-      return null;
-    }),
+    realtimeUrl
+      ? // A bad NEON_REALTIME_SECRET must not take the board down: it falls back to polling.
+        sealCards(cutoff).catch((error: unknown) => {
+          console.error("Could not seal the live board query", error);
+          return null;
+        })
+      : null,
   ]);
-  if (!sealedQuery) return <Board cards={rows.map(toCard)} hiddenDone={hiddenDone} access={access} />;
+  const access = { canDelete: can(user!.role, "delete"), archived };
+
+  if (!realtimeUrl || !sealedQuery) return <Board cards={rows.map(toCard)} hiddenDone={hiddenDone} access={access} />;
   return (
     <LiveBoard
       url={realtimeUrl}

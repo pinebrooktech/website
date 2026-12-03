@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Disclaimer, runResult, scanHref, when } from "@/components/dpdpa";
 import { Flash, Page } from "@/components/Page";
 import { StatusDot, card, h2, row } from "@/components/parts";
@@ -11,28 +12,17 @@ import { kicker, muted, strong } from "./parts";
 
 export const ranBy = (run: Run) => (isTeam(run.startedRole) ? "PineBrook team" : run.startedBy);
 
-/** A client's own history: every scan their organisation ran, and every scan the team ran for it. Nobody else's. */
-export async function ClientScans({ viewer, search }: { viewer: DpdpaViewer; search: DpdpaSearch }) {
-  const runs = await syncRuns(viewer.caller, await listRuns({ kind: "scan", email: viewer.email, organisationId: viewer.organisationId, limit: 50 }));
+/** What stands in for a list of scans while the scanner is asked for their state. */
+export function ScansFallback() {
+  return <span className="skeleton__card" role="status" aria-busy="true" aria-label="Loading scans" />;
+}
 
+/** The scans themselves. Kept apart so the page header shows at once while the scanner is asked about unfinished ones. */
+async function ClientRuns({ viewer }: { viewer: DpdpaViewer }) {
+  const runs = await syncRuns(viewer.caller, await listRuns({ kind: "scan", email: viewer.email, organisationId: viewer.organisationId, limit: 50 }));
   return (
-    <Page
-      title="Website"
-      accent="scans."
-      lead={<span style={kicker}>{viewer.organisationName ?? "Your organisation"}</span>}
-      actions={
-        <>
-          <Link href="/dpdpa/law" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
-            What We Check
-          </Link>
-          <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
-            New Scan
-          </Link>
-        </>
-      }
-    >
+    <>
       {runs.some(isRunning) ? <Refresh every={8000} /> : null}
-      <Flash error={search.error} saved={search.saved} />
       <section style={card} aria-labelledby="your-scans">
         <h2 id="your-scans" style={h2}>
           Your scans
@@ -62,6 +52,32 @@ export async function ClientScans({ viewer, search }: { viewer: DpdpaViewer; sea
           })
         )}
       </section>
+    </>
+  );
+}
+
+/** A client's own history: every scan their organisation ran, and every scan the team ran for it. Nobody else's. */
+export function ClientScans({ viewer, search }: { viewer: DpdpaViewer; search: DpdpaSearch }) {
+  return (
+    <Page
+      title="Website"
+      accent="scans."
+      lead={<span style={kicker}>{viewer.organisationName ?? "Your organisation"}</span>}
+      actions={
+        <>
+          <Link href="/dpdpa/law" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+            What We Check
+          </Link>
+          <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+            New Scan
+          </Link>
+        </>
+      }
+    >
+      <Flash error={search.error} saved={search.saved} />
+      <Suspense fallback={<ScansFallback />}>
+        <ClientRuns viewer={viewer} />
+      </Suspense>
       <Disclaimer />
     </Page>
   );

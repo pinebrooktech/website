@@ -296,7 +296,11 @@ async function signIn(account) {
 }
 
 const runCron = (secret = CRON_SECRET) => fetch(`${base}/api/cron/ping`, { headers: { authorization: `Bearer ${secret}` } });
-const text = async (locator) => (await locator.innerText()).replace(/\s+/g, " ").trim();
+// Pages stream: their content may sit in a hidden holder for a moment before it is revealed, and hidden text has no line breaks. Wait for it to be shown.
+const text = async (locator) => {
+  await locator.waitFor({ state: "visible" });
+  return (await locator.innerText()).replace(/\s+/g, " ").trim();
+};
 
 before(async () => {
   assert.ok(DATABASE_URL, "Set E2E_DATABASE_URL to a Postgres database the test may wipe.");
@@ -1206,7 +1210,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   // The scanner is not theirs: the old address and the scanner's pages lead back to readiness or are refused.
   // The readiness check is not one of the free scans; the scanner page lists scans only.
   await guest.goto(`${base}/dpdpa`);
-  assert.match(await text(guest.locator("main")), /Free scans\. 3 of 3 left/);
+  assert.match(await text(guest.locator("main")), /Free scans\. .*3 of 3 left/);
   assert.equal(await guest.locator("[data-run]").count(), 0, "a readiness check is listed among the free scans");
   // Another person's report is not theirs to open, and the downloads are for clients and the team.
   await guest.goto(`${base}/dpdpa/scans/scan-other`);
@@ -1471,7 +1475,7 @@ test("a guest runs three free scans with a partial report, asks for full access 
   await guest.reload();
   await guest.waitForURL(/\/dpdpa\/scans\/scan-guest/);
   const partial = await text(guest.locator("main"));
-  assert.match(partial, /visitor-shop\.example Free scan/);
+  assert.match(partial, /visitor-shop\.example .*Free scan/);
   assert.match(await text(guest.locator("[data-guest-report]")), /62 \/ 100 .*Partially Compliant/);
   assert.ok((await guest.locator("[data-guest-report] [data-area]").count()) >= 2, "no areas in the partial report");
   assert.equal(await guest.locator("[data-locked]").count(), 1);
