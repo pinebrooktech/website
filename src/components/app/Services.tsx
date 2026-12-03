@@ -1,6 +1,6 @@
 import Link from "next/link";
-import { Button } from "@/components/app/Button";
-import { StatusDot, muted, row } from "@/components/app/parts";
+import { Button, Input, Select, Textarea } from "@/components/ui";
+import { StatusDot, muted, row, type Tone } from "@/components/app/parts";
 import { sendRequest } from "@/app/(app)/id/(workspace)/services/actions";
 import { statusLabel, type Query } from "@/lib/queries";
 import { GENERAL, SOLUTIONS, slugOf } from "@/lib/services/catalogue";
@@ -8,12 +8,7 @@ import { appPath } from "@/lib/paths";
 
 const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 
-export const STATUS_DOT: Record<string, string> = {
-  new: "var(--lt-ink)",
-  progress: "var(--primary)",
-  answered: "var(--status-ok)",
-  closed: "var(--text-muted)",
-};
+export const STATUS_TONE: Record<string, Tone> = { new: "ink", progress: "info", answered: "ok", closed: "neutral" };
 
 const day = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short" }).format(at);
 
@@ -64,29 +59,17 @@ export function RequestForm({ chosen, organisation }: { chosen?: string; organis
   const service = SOLUTIONS.find((item) => slugOf(item.title) === chosen);
   return (
     <form action={sendRequest} className="form-grid" id="request-form">
-      <label className="form-field">
-        Service
-        <select name="service" className="input" defaultValue={service ? slugOf(service.title) : GENERAL}>
+      <Select label="Service" name="service" defaultValue={service ? slugOf(service.title) : GENERAL}>
           {SOLUTIONS.map((item) => (
             <option key={item.title} value={slugOf(item.title)}>
               {item.title}
             </option>
           ))}
           <option value={GENERAL}>Something else</option>
-        </select>
-      </label>
-      <label className="form-field">
-        Organisation
-        <input name="organisation" className="input" maxLength={160} defaultValue={organisation} autoComplete="organization" />
-      </label>
-      <label className="form-field">
-        Phone, optional
-        <input name="phone" type="tel" className="input" maxLength={40} autoComplete="tel" />
-      </label>
-      <label className="form-field" style={{ gridColumn: "1 / -1" }}>
-        What do you need?
-        <textarea name="message" className="input" rows={4} maxLength={5000} required placeholder="The problem, the systems involved and when you need it solved." />
-      </label>
+        </Select>
+      <Input label="Organisation" name="organisation" maxLength={160} defaultValue={organisation} autoComplete="organization" />
+      <Input label="Phone, optional" name="phone" type="tel" maxLength={40} autoComplete="tel" />
+      <Textarea label="What do you need?" fieldClassName="span-all" name="message" rows={4} maxLength={5000} required placeholder="The problem, the systems involved and when you need it solved." />
       <div style={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px" }}>
         <Button type="submit">Send Request</Button>
       </div>
@@ -106,7 +89,7 @@ export function RequestList({ queries, hrefs, compact = false }: { queries: Quer
               {query.topic}
             </span>
             <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{day(query.createdAt)}</span>
-            <StatusDot color={STATUS_DOT[query.status] ?? "var(--text-muted)"}>{statusLabel(query.status)}</StatusDot>
+            <StatusDot tone={STATUS_TONE[query.status] ?? "neutral"}>{statusLabel(query.status)}</StatusDot>
           </div>
           {compact ? null : (
             <div className="q-meta" style={{ paddingLeft: 80, display: "flex", flexDirection: "column", gap: 4 }}>
