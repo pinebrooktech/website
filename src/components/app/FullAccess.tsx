@@ -1,7 +1,7 @@
 import { requestFullAccess } from "@/app/(app)/id/(workspace)/dpdpa/actions";
-import { Button } from "@/components/app/Button";
+import { Button, Card } from "@/components/ui";
 import { RequestStatus } from "@/components/app/HelpRequest";
-import { card, h2 } from "@/components/app/parts";
+import { h2 } from "@/components/app/parts";
 import type { Query } from "@/lib/queries";
 
 const PERKS = ["Every finding, with the fix", "Action plan and evidence", "PDF and JSON downloads", "Full readiness score"];
@@ -22,7 +22,7 @@ function Check() {
 export function FullAccess({ query, from, title = "Get full access", teaser, action = true }: { query: Query | null; from: string; title?: string; teaser?: string[]; action?: boolean }) {
   const asked = query?.requestedAt ? query : null;
   return (
-    <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby="full-access" className="no-print full-access">
+    <Card as="section" className="stack card--selected no-print full-access" aria-labelledby="full-access">
       <h2 id="full-access" style={h2}>
         {title}
       </h2>
@@ -53,7 +53,7 @@ export function FullAccess({ query, from, title = "Get full access", teaser, act
         </ul>
       )}
       {asked ? <RequestStatus query={asked} /> : action ? <FullAccessAction query={query} from={from} /> : null}
-    </section>
+    </Card>
   );
 }
 

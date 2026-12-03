@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/app/Button";
-import { card, cardHead, h2, muted } from "@/components/app/parts";
+import { Button, Card, Input, Textarea } from "@/components/ui";
+import { cardHead, h2, muted } from "@/components/app/parts";
 import { compareCells, sheetFrom, toCsv } from "@/lib/data/csv";
 import type { TableInfo, TablePage } from "@/lib/data/postgres";
 import { openDatabase, openTable, query } from "./actions";
@@ -109,13 +109,13 @@ function Grid({
 function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (page: number) => void }) {
   return (
     <div className="inline-form">
-      <Button variant="outline" disabled={page === 0} onClick={() => onPage(page - 1)}>
+      <Button variant="secondary" disabled={page === 0} onClick={() => onPage(page - 1)}>
         Previous
       </Button>
       <span style={muted}>
         Page {count(page + 1)} of {count(Math.max(1, pages))}
       </span>
-      <Button variant="outline" disabled={page + 1 >= pages} onClick={() => onPage(page + 1)}>
+      <Button variant="secondary" disabled={page + 1 >= pages} onClick={() => onPage(page + 1)}>
         Next
       </Button>
     </div>
@@ -142,22 +142,21 @@ function SheetView({ name, columns, rows, note }: { name: string; columns: Colum
   return (
     <>
       <div className="data-bar">
-        <input
+        <Input
           type="search"
-          className="input"
+          
           aria-label="Search rows"
           placeholder="Search every column"
           value={search}
           onChange={(event) => {
             setSearch(event.target.value);
             setPage(0);
-          }}
-        />
+          }} />
         <span style={muted} role="status">
           {shown.length === rows.length ? `${count(rows.length)} rows` : `${count(shown.length)} of ${count(rows.length)} rows`}, {count(columns.length)} columns
           {note ? `. ${note}` : ""}
         </span>
-        <Button variant="outline" onClick={() => download(name, columns, shown)} style={{ marginLeft: "auto" }}>
+        <Button variant="secondary" onClick={() => download(name, columns, shown)} style={{ marginLeft: "auto" }}>
           Download CSV
         </Button>
       </div>
@@ -224,7 +223,7 @@ function TableView({ link, table }: { link: string; table: TableInfo }) {
   return (
     <>
       <div className="data-bar">
-        <input type="search" className="input" aria-label="Search rows" placeholder="Search every column" value={search} onChange={(event) => setSearch(event.target.value)} />
+        <Input type="search"  aria-label="Search rows" placeholder="Search every column" value={search} onChange={(event) => setSearch(event.target.value)} />
         <span style={muted} role="status">
           {!data
             ? busy
@@ -234,7 +233,7 @@ function TableView({ link, table }: { link: string; table: TableInfo }) {
               ? "No rows"
               : `${count(first + 1)} to ${count(first + data.rows.length)} of ${data.capped ? "more than " : ""}${count(data.total)} rows`}
         </span>
-        <Button variant="outline" disabled={!data?.rows.length} onClick={() => data && download(`${table.name}-page-${page + 1}`, columns, data.rows)} style={{ marginLeft: "auto" }}>
+        <Button variant="secondary" disabled={!data?.rows.length} onClick={() => data && download(`${table.name}-page-${page + 1}`, columns, data.rows)} style={{ marginLeft: "auto" }}>
           Download Page
         </Button>
       </div>
@@ -287,19 +286,15 @@ function QueryView({ link, starter }: { link: string; starter: string }) {
 
   return (
     <>
-      <label className="form-field">
-        Query
-        <textarea
-          className="input data-sql"
+      <Textarea label="Query"
+          className="data-sql"
           rows={5}
           spellCheck={false}
           value={sql}
           onChange={(event) => setSql(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) run();
-          }}
-        />
-      </label>
+          }} />
       <div className="inline-form">
         <Button onClick={run} disabled={busy || !sql.trim()}>
           {busy ? "Running" : "Run Query"}
@@ -330,10 +325,10 @@ function DatabaseView({ source }: { source: Extract<Source, { kind: "database" }
 
   return (
     <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
-      <nav className="data-side" style={{ ...card, gap: 12 }} aria-label="Tables">
+      <Card as="nav" className="stack data-side" aria-label="Tables" style={{ gap: 12 }}>
         <h2 style={h2}>Tables</h2>
         {source.tables.length > 8 ? (
-          <input type="search" className="input" aria-label="Find a table" placeholder="Find a table" value={filter} onChange={(event) => setFilter(event.target.value)} />
+          <Input type="search"  aria-label="Find a table" placeholder="Find a table" value={filter} onChange={(event) => setFilter(event.target.value)} />
         ) : null}
         {source.tables.length === 0 ? <p style={{ ...muted, margin: 0 }}>This user can read no tables here. A query may still work.</p> : null}
         <div className="data-tables">
@@ -353,16 +348,16 @@ function DatabaseView({ source }: { source: Extract<Source, { kind: "database" }
             </button>
           ))}
         </div>
-      </nav>
+      </Card>
 
-      <section style={{ ...card, flex: "999 1 480px", minWidth: 0 }} aria-label={picked && mode === "rows" ? key(picked) : "Query"}>
+      <Card as="section" className="stack" aria-label={picked && mode === "rows" ? key(picked) : "Query"} style={{ flex: "999 1 480px", minWidth: 0 }}>
         <div style={cardHead}>
           <h2 style={{ ...h2, overflowWrap: "anywhere" }}>{mode === "rows" && picked ? (several ? key(picked) : picked.name) : "Query"}</h2>
           <div role="group" aria-label="View" className="inline-form">
-            <Button variant={mode === "rows" ? "primary" : "outline"} aria-pressed={mode === "rows"} disabled={!picked} onClick={() => setMode("rows")}>
+            <Button variant={mode === "rows" ? "primary" : "secondary"} aria-pressed={mode === "rows"} disabled={!picked} onClick={() => setMode("rows")}>
               Rows
             </Button>
-            <Button variant={mode === "query" ? "primary" : "outline"} aria-pressed={mode === "query"} onClick={() => setMode("query")}>
+            <Button variant={mode === "query" ? "primary" : "secondary"} aria-pressed={mode === "query"} onClick={() => setMode("query")}>
               Query
             </Button>
           </div>
@@ -376,7 +371,7 @@ function DatabaseView({ source }: { source: Extract<Source, { kind: "database" }
             starter={picked ? `select * from ${quoted(picked.schema)}.${quoted(picked.name)} limit 100` : "select now()"}
           />
         )}
-      </section>
+      </Card>
     </div>
   );
 }
@@ -429,31 +424,29 @@ export function Viewer() {
             {source.kind === "database" ? source.label : source.name === "pasted" ? "Pasted rows" : source.name}
           </span>
           <span style={muted}>{source.kind === "database" ? "Read only. The link stays in this tab until you close it." : "Stays in your browser. Nothing was uploaded."}</span>
-          <Button variant="outline" onClick={() => setSource(null)} style={{ marginLeft: "auto" }}>
+          <Button variant="secondary" onClick={() => setSource(null)} style={{ marginLeft: "auto" }}>
             {source.kind === "database" ? "Close Database" : "Close File"}
           </Button>
         </div>
         {source.kind === "database" ? (
           <DatabaseView source={source} />
         ) : (
-          <section style={{ ...card, minWidth: 0 }} aria-label="Rows">
+          <Card as="section" className="stack" aria-label="Rows" style={{ minWidth: 0 }}>
             <SheetView name={source.name} columns={source.columns} rows={source.rows} />
-          </section>
+          </Card>
         )}
       </>
     );
   }
 
   return (
-    <section style={{ ...card, maxWidth: 760 }} aria-labelledby="open">
+    <Card as="section" className="stack" aria-labelledby="open" style={{ maxWidth: 760 }}>
       <h2 id="open" style={h2}>
         Open a database or a CSV
       </h2>
-      <label className="form-field">
-        Database link or CSV
-        <textarea
+      <Textarea label="Database link or CSV"
           name="source"
-          className="input data-sql"
+          className="data-sql"
           rows={6}
           spellCheck={false}
           autoComplete="off"
@@ -462,14 +455,12 @@ export function Viewer() {
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
             if (event.key === "Enter" && (event.metaKey || event.ctrlKey)) open();
-          }}
-        />
-      </label>
+          }} />
       <div className="inline-form">
         <Button onClick={open} disabled={busy || !text.trim()}>
           {busy ? "Opening" : "Open"}
         </Button>
-        <Button variant="outline" onClick={() => file.current?.click()} disabled={busy}>
+        <Button variant="secondary" onClick={() => file.current?.click()} disabled={busy}>
           Choose a CSV File
         </Button>
         <input
@@ -492,6 +483,6 @@ export function Viewer() {
         Postgres links work, Neon included. A database is read inside a read-only transaction, and the link is never stored: it lives in this tab and goes
         with each request. A CSV is read in your browser and is not uploaded. Use a read-only database user where you can.
       </p>
-    </section>
+    </Card>
   );
 }

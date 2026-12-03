@@ -1,6 +1,6 @@
-import { Button } from "@/components/app/Button";
+import { Button, Card, Input, Textarea } from "@/components/ui";
 import { Denied, Flash, Page } from "@/components/app/Page";
-import { card, h2, label, muted, row } from "@/components/app/parts";
+import { h2, label, muted, row } from "@/components/app/parts";
 import { can } from "@/lib/access";
 import { listOrganisations, type Organisation } from "@/lib/iam";
 import { pageAccess } from "@/lib/session";
@@ -14,22 +14,10 @@ export const dynamic = "force-dynamic";
 function Fields({ organisation }: { organisation?: Organisation }) {
   return (
     <>
-      <label className="form-field">
-        Name
-        <input name="name" required maxLength={120} defaultValue={organisation?.name} className="input" autoComplete="off" />
-      </label>
-      <label className="form-field">
-        Email domain
-        <input name="domain" placeholder="example.com" defaultValue={organisation?.domain ?? ""} className="input" autoComplete="off" />
-      </label>
-      <label className="form-field">
-        PineBrook contact
-        <input name="contact" type="email" defaultValue={organisation?.contactEmail} className="input" autoComplete="off" />
-      </label>
-      <label className="form-field" style={{ gridColumn: "1 / -1" }}>
-        Notes
-        <textarea name="notes" rows={2} maxLength={2000} defaultValue={organisation?.notes} className="input" />
-      </label>
+      <Input label="Name" name="name" required maxLength={120} defaultValue={organisation?.name} autoComplete="off" />
+      <Input label="Email domain" name="domain" placeholder="example.com" defaultValue={organisation?.domain ?? ""} autoComplete="off" />
+      <Input label="PineBrook contact" name="contact" type="email" defaultValue={organisation?.contactEmail} autoComplete="off" />
+      <Textarea label="Notes" fieldClassName="span-all" name="notes" rows={2} maxLength={2000} defaultValue={organisation?.notes} />
     </>
   );
 }
@@ -62,16 +50,16 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
       accent="organisations."
       actions={
         editable ? (
-          <a href="#add" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          <Button href="#add">
             Add Organisation
-          </a>
+          </Button>
         ) : null
       }
       lead="People who sign in from an organisation's email domain start as its clients and see its page. Clients see nothing of other organisations. The team adds, edits and archives; only admins delete."
     >
       <Flash saved={saved} error={error} />
 
-      <section style={card} aria-labelledby="list">
+      <Card as="section" className="stack" aria-labelledby="list">
         <h2 id="list" style={h2}>
           {organisations.length} {organisations.length === 1 ? "organisation" : "organisations"}
         </h2>
@@ -110,7 +98,7 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
                 <div className="inline-form" style={{ marginTop: 12 }}>
                   <form action={archiveOrganisation}>
                     <input type="hidden" name="id" value={organisation.id} />
-                    <Button type="submit" variant="outline">
+                    <Button type="submit" variant="secondary">
                       Archive {organisation.name}
                     </Button>
                   </form>
@@ -120,10 +108,10 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
             ) : null}
           </article>
         ))}
-      </section>
+      </Card>
 
       {archived.length ? (
-        <section style={card} aria-labelledby="archived">
+        <Card as="section" className="stack" aria-labelledby="archived">
           <h2 id="archived" style={h2}>
             Archived organisations
           </h2>
@@ -146,7 +134,7 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
                 <span className="inline-form">
                   <form action={restoreOrganisation}>
                     <input type="hidden" name="id" value={organisation.id} />
-                    <Button type="submit" variant="outline">
+                    <Button type="submit" variant="secondary">
                       Restore
                     </Button>
                   </form>
@@ -155,11 +143,11 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
               ) : null}
             </div>
           ))}
-        </section>
+        </Card>
       ) : null}
 
       {editable ? (
-        <section style={card} aria-labelledby="add">
+        <Card as="section" className="stack" aria-labelledby="add">
           <h2 id="add" style={h2}>
             Add an organisation
           </h2>
@@ -169,7 +157,7 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
               <Button type="submit">Add Organisation</Button>
             </div>
           </form>
-        </section>
+        </Card>
       ) : null}
     </Page>
   );

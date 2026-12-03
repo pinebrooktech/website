@@ -1711,7 +1711,7 @@ test("an open tab on an older build is told to refresh", async () => {
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   const toast = page.locator("[data-update-toast]");
   await toast.waitFor();
-  assert.equal(await text(toast.locator("span")), "Refresh for latest update");
+  assert.equal(await text(toast.locator(".ui-toast__text")), "Refresh for latest update");
   await toast.getByRole("button", { name: "Dismiss" }).click();
   assert.equal(await toast.count(), 0);
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));

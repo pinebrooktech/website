@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
-import { Button } from "@/components/app/Button";
+import { Button, Card, Checkbox } from "@/components/ui";
 import { Flash, Page } from "@/components/app/Page";
-import { card, h2, muted } from "@/components/app/parts";
+import { h2, muted } from "@/components/app/parts";
 import { MODULES, MODULE_IDS, ROLE_NAME, isAlwaysOn } from "@/lib/access";
 import { configured } from "@/lib/db";
 import { moduleHistory } from "@/lib/modules";
@@ -39,7 +39,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       lead="Turn parts of PineBrook Accounts on or off, for everyone or for some roles. A change applies on each person's next click, and is in the audit log. Home, your account, People and access, the Audit log and Settings are always on."
     >
       <Flash saved={saved} error={error} />
-      <form id="modules-form" action={saveModuleSettings} style={card} aria-labelledby="modules">
+      <Card as="form" className="stack" id="modules-form" action={saveModuleSettings}  aria-labelledby="modules">
         <h2 id="modules" style={h2}>
           Modules
         </h2>
@@ -80,16 +80,18 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               <fieldset className="module-roles" style={{ flex: "1 1 320px", margin: 0, padding: 0, border: 0 }}>
                 <legend className="sr-only">Roles that use {info.name}</legend>
                 {info.roles.map((role) => (
-                  <label key={role}>
-                    <input type="checkbox" name={`${id}.${role}`} defaultChecked={setting.roles.includes(role)} />
-                    {id === "dpdpa" ? ({ client: "Clients: own scans", employee: "Employees: all scans", admin: "Admins: all scans" } as Record<string, string>)[role] ?? ROLE_NAME[role] : ROLE_NAME[role]}
-                  </label>
+                  <Checkbox
+                    key={role}
+                    name={`${id}.${role}`}
+                    defaultChecked={setting.roles.includes(role)}
+                    label={id === "dpdpa" ? ({ client: "Clients: own scans", employee: "Employees: all scans", admin: "Admins: all scans" } as Record<string, string>)[role] ?? ROLE_NAME[role] : ROLE_NAME[role]}
+                  />
                 ))}
               </fieldset>
             </div>
           );
         })}
-      </form>
+      </Card>
     </Page>
   );
 }
