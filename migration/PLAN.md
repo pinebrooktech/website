@@ -1,6 +1,7 @@
 # Plan: blend PineBrook Accounts (id.pinebrooktechnologies.com) into pinebrooktechnologies.com
 
-Status: plan, 3 Dec 2026. Nothing here has been executed on `master` or `main`.
+Status: plan, 3 Dec 2026. D1, D3 and D4 confirmed by the owner. Nothing has been executed on `master` or `main`.
+Note: `research/AUDIT.md` was written before D1 and says `/app`; read it as `/id`.
 Evidence: `research/AUDIT.md` (code audit of both repos), `research/UX-REPORT.md` (live crawl of both sites).
 Prompts for the orchestrator and every sub-agent: `PROMPTS.md`. History import: `scripts/import-accounts-history.sh` (tested).
 
@@ -9,7 +10,7 @@ Prompts for the orchestrator and every sub-agent: `PROMPTS.md`. History import: 
 One Next.js 16 app in `pinebrooktech/website`, deployed as one Vercel project on `pinebrooktechnologies.com`:
 
 - The marketing site stays public, statically pre-rendered and at its current URLs.
-- The Accounts workspace lives under one prefix, `/app`, behind sign-in. `id.*` and `accounts.*` 308-redirect into it.
+- The Accounts workspace lives under one prefix, `/id`, behind sign-in. `id.*` and `accounts.*` 308-redirect into it.
 - The full Accounts history is on `master`: 69 commits plus the merge, 70 in all. Authors, dates and messages are
   unchanged, and `git blame` and `git log --follow` work.
 - One design scheme everywhere: the Accounts "Slate Glass" look plus the `/dpdpa` editorial layout and type (§4).
@@ -22,15 +23,15 @@ scanner API (`dpdp-api`).
 
 ## 1. Decisions
 
-Each decision has a recommended default, which the plan assumes. Confirm the defaults or change them before Phase 1.
-Items marked ★ are expensive to change later.
+✔ = confirmed by the owner. The rest are recommended defaults, which the plan assumes; confirm them or change them
+before the phase that depends on them. Items marked ★ are expensive to change later.
 
 | # | Decision | Default | Alternative and its cost |
 |---|---|---|---|
-| D1 ★ | URL of the workspace | `/app/*`, set by one constant `APP_BASE` in `src/lib/paths.ts` | `/id/*`. This keeps the brand of the subdomain. Changing `APP_BASE` and one proxy matcher is cheap only if every path goes through `appPath()` (Phase 4 enforces this). |
-| D2 ★ | Keep `id.*` as its own host? | No. `id.*` and `accounts.*` 308-redirect to `/app/:path*` | Host rewrite: needs host-aware rewrites, breaks previews and localhost, and splits cookies. Not recommended. |
-| D3 ★ | Git history | Rewrite paths under `.migration/accounts/`, then merge (script). New SHAs, with a map file. | `-s ours` + `read-tree` keeps the old SHAs but breaks `blame` and `--follow` across the import (tested). |
-| D4 | How the history reaches `master` | One integration PR from `dev/charming-hypatia-3vtv85`, merged with **Create a merge commit** | Squash: loses the 70 commits. Not allowed. |
+| D1 ★ ✔ | URL of the workspace | **`/id/*`** (confirmed), set by one constant `APP_BASE = "/id"` in `src/lib/paths.ts`. Keeps the subdomain's name: `id.pinebrooktechnologies.com/x` → `pinebrooktechnologies.com/id/x` | — Every path goes through `appPath()` (Phase 4 enforces this), so the prefix stays a one-line change. |
+| D2 ★ | Keep `id.*` as its own host? | No. `id.*` and `accounts.*` 308-redirect to `/id/:path*` | Host rewrite: needs host-aware rewrites, breaks previews and localhost, and splits cookies. Not recommended. |
+| D3 ★ ✔ | Git history and authorship | Rewrite paths under `.migration/accounts/`, then merge (script). New SHAs, with a map file. **Every commit authored or committed by Claude is re-attributed to `pinebrooktech <cloud@pinebrooktechnologies.com>`** (the address GitHub links to the pinebrooktech account), and `Co-Authored-By: Claude` trailers are dropped. The merge and map commits are made as pinebrooktech too. All migration commits after the import use the same identity. | — |
+| D4 ✔ | How the history reaches `master` | One integration PR from `dev/charming-hypatia-3vtv85`, merged into **`master`** with **Create a merge commit** (confirmed) | Squash: loses the 70 commits. Not allowed. |
 | D5 | Accent phrase in headings | `/dpdpa` style: Newsreader 500 italic in `--accent-text`, on marketing pages only | Space Grotesk in `--accent-text` everywhere (the Accounts style) |
 | D6 | Dark sections | Light slate everywhere. Smoked dark glass (the sidebar recipe) only for the home hero over its video and the closing CTA band of each page | Keep navy bands: contradicts the new scheme |
 | D7 | "Call" CTAs with no scheduling tool | Remove the call wording. Use "Get in Touch" with the topic preset to "Discovery call" | Add a booking tool (out of scope) |
@@ -47,12 +48,12 @@ Items marked ★ are expensive to change later.
 src/app/(marketing)/layout.tsx         website root layout + index.css (Tailwind). Never calls auth() or cookies().
 src/app/(marketing)/page.tsx, capabilities/, industries/, mission/, contact/, privacy/, dpdpa/**
 src/app/(app)/layout.tsx               Accounts root layout + app.css (no Tailwind preflight). robots: noindex.
-src/app/(app)/app/page.tsx             redirect(appPath('/home'))
-src/app/(app)/app/(standalone)/signin/**
-src/app/(app)/app/(workspace)/**       incl. [...missing] and not-found.tsx
+src/app/(app)/id/page.tsx             redirect(appPath('/home'))
+src/app/(app)/id/(standalone)/signin/**
+src/app/(app)/id/(workspace)/**       incl. [...missing] and not-found.tsx
 src/app/api/**                         auth, cron/ping, version, audit/export, workflow/live, dpdpa/scans/*, inquire, inquire-status
 src/app/global-not-found.tsx           site-wide 404 (experimental.globalNotFound), marketing look
-src/proxy.ts                           matcher: /app/:path* and the signed-in APIs only
+src/proxy.ts                           matcher: /id/:path* and the signed-in APIs only
 src/auth.ts, src/neon.ts, src/functions/uptime.ts
 src/lib/**                             Accounts lib/** (access, iam, db, dpdpa, queries, services, uptime, workflow, …) + website lib
 src/components/ui/**                   shared primitives (§4.3)
@@ -73,25 +74,25 @@ The full table is in audit §2.1. In short:
 | Today | After |
 |---|---|
 | website routes | unchanged |
-| `id.*/signin` | `/app/signin` (also `/signin` → 308 to `/app/signin`) |
-| `id.*/<x>` | `/app/<x>` (home, readiness, services, dpdpa/**, queries, workflow/**, uptime, organisations, members, data, audit, status, account, settings) |
+| `id.*/signin` | `/id/signin` (also `/signin` → 308 to `/id/signin`) |
+| `id.*/<x>` | `/id/<x>` (home, readiness, services, dpdpa/**, queries, workflow/**, uptime, organisations, members, data, audit, status, account, settings) |
 | `id.*/api/*` | `/api/*`, except `/api/queries*`, which is deleted (forms become in-process calls) |
 | website `api/inquire*.ts` (Vercel functions) | `src/app/api/inquire*/route.ts`, calling `addQuery()` / `trackedQuery()` directly. Same JSON. Add rate limiting. |
-| `id.*/*`, `accounts.*/*` | 308 → `https://pinebrooktechnologies.com/app/:path*` |
+| `id.*/*`, `accounts.*/*` | 308 → `https://pinebrooktechnologies.com/id/:path*` |
 | Accounts `/logo.png`, `/logo.webp` | `/app-logo.png`, `/app-logo.webp` (they collide with the website's files) |
 
 ### 2.3 Auth, data, runtime
 
 - Auth.js v5: `pages.signIn = appPath('/signin')` and `basePath` stays `/api/auth`. Use `trustHost`, or set `AUTH_URL`
   to the apex.
-- The proxy matcher shrinks to `/app/:path*` and the signed-in APIs (audit §1.8). The `auth.ts` "authorized"
+- The proxy matcher shrinks to `/id/:path*` and the signed-in APIs (audit §1.8). The `auth.ts` "authorized"
   callback must stop sending signed-out visitors on non-app paths to sign-in.
 - Marketing pages must stay `○ Static` in `next build` output. The header learns whether the visitor is signed in
   without making pages dynamic: a client component calls `GET /api/session/hint`, which returns
   `{signedIn, name, initials}`, with `Cache-Control: private, no-store`.
 - `next.config`: remove `output: 'export'`, merge `images`, add security headers. Set CSP, `frame-ancestors 'none'`
-  and HSTS on `/app` (none today: audit §5.3). Add host redirects for `id.*` and `accounts.*`.
-- `robots.txt`: add `Disallow: /app/`. `sitemap.xml` and `llms.txt`: marketing pages only.
+  and HSTS on `/id` (none today: audit §5.3). Add host redirects for `id.*` and `accounts.*`.
+- `robots.txt`: add `Disallow: /id/`. `sitemap.xml` and `llms.txt`: marketing pages only.
 - Neon: set `APP_URL` for the uptime function to the apex **before** the redirect goes live, because a redirect drops
   the bearer header. Add the apex to the allowed origins in `neon.ts:6`.
 - Env: the union in audit §1.10. Delete `QUERIES_INTAKE_SECRET`, `ACCOUNTS_QUERIES_URL` and `GOOGLE_SHEETS_*`.
@@ -111,7 +112,10 @@ Method, tested in a scratch clone:
    with `--allow-unrelated-histories` and records `migration/accounts-sha-map.tsv` (old → new SHA).
    - The merge cannot conflict, because no path overlaps.
    - The branch gains 69 + 1 = **70 commits**, plus one commit for the map file.
-   - Authors and dates are unchanged.
+   - Dates and messages are unchanged. Authors are unchanged except Claude: its 12 commits (author and committer)
+     become `pinebrooktech`, and the 10 `Co-Authored-By: Claude` trailers are removed (D3). Tested: no Claude author,
+     committer or co-author trailer remains; 52 commits stay itsyashvardhan, 5 PineBrook Technologies.
+   - The 12 `Claude-Session:` link lines in those messages are kept as written (they are links, not authorship).
    - `git log --follow` and `git blame` reach the original Accounts commits: verified on `lib/access.ts`, 17 commits
      and blame back to PR #4.
 2. Relocation commits use only `git mv` (100% renames, so `--follow` keeps working; a content edit in the same commit
@@ -134,7 +138,9 @@ Mechanics on GitHub:
   history, not deploys. Previews come from the branch (Phase 0 adds a preview deploy job).
 - Accounts repo: freeze `main` from the start of Phase 1. Afterwards, point its README to the website repo and archive
   it after a 14-day soak. Accounts PR links stay valid there, and the SHA map translates them.
-- Commit style: website uses conventional commits (`feat(app): …`). Accounts history keeps its own messages.
+- Commit identity for all migration work: `git config user.name pinebrooktech` and
+  `git config user.email cloud@pinebrooktechnologies.com` (D3).
+- Commit style: website uses conventional commits (`feat(id): …`). Accounts history keeps its own messages.
 
 ## 4. Design: one scheme, "Slate Glass editorial"
 
@@ -206,7 +212,7 @@ Title Case. At most one primary button per section.
 | Contact | **Get in Touch** | primary in the header, secondary elsewhere | the one `InquiryDialog`. An optional `topic` preset replaces "Discovery call", "Talk to a privacy engineer", "Set up your governance plan", "Request a scoped readiness audit", "Let's Build Together" and "Find your delivery bottleneck" |
 | Readiness self-check | **Start the Readiness Check** | primary | `/dpdpa/readiness` |
 | Website scan | **Scan Your Website** | primary or secondary | `appPath('/dpdpa/new')`, gated by sign-in ("first 3 scans free") |
-| Service request | **Request This Service** | primary | signed in: one-click request (`/app/services`); signed out: `InquiryDialog` with the topic preset |
+| Service request | **Request This Service** | primary | signed in: one-click request (`/id/services`); signed out: `InquiryDialog` with the topic preset |
 | Email a resource | **Email Me the Checklist** / **Email Me the Guide** | primary inside the form | inline form → Queries |
 | Sign in | **Sign In** | ghost | `appPath('/signin')` |
 | Workspace | **Open Workspace** | primary (signed-in header) | `appPath('/home')` |
@@ -247,8 +253,8 @@ Avatar menu:  Workspace · Your account · Service status (clients and team) · 
 |---|---|---|---|
 | Services catalogue | Accounts `lib/services/catalogue.ts` (+ an icon key) | website `ExecutionGap.tsx:20-75` data | Both use the same 9 items word for word. The catalogue adds DPDPA as a 10th. |
 | Readiness engine | Accounts `lib/dpdpa/readiness.ts` + catalogue questions | website copies inside `ReadinessCheck.tsx`. Rename website `lib/dpdpa.ts` (SEO helpers only) to `lib/seo/dpdpa.ts`. | D8 sets the scoring rule. Add a parity unit test. |
-| Readiness journey | public `/dpdpa/readiness` (anonymous, local) | — | New: "Save and Track This Check" signs in (as a guest) and stores the result in `/app/readiness`. The signed-in `/app/readiness` page reuses the same form component. |
-| Website scan | `/app/dpdpa/new` | sign-in "Check your DPDP Readiness" headline | New: `/dpdpa` gets a "Scan Your Website" band (3 free scans) linking through sign-in. One spelling sitewide: "DPDPA". |
+| Readiness journey | public `/dpdpa/readiness` (anonymous, local) | — | New: "Save and Track This Check" signs in (as a guest) and stores the result in `/id/readiness`. The signed-in `/id/readiness` page reuses the same form component. |
+| Website scan | `/id/dpdpa/new` | sign-in "Check your DPDP Readiness" headline | New: `/dpdpa` gets a "Scan Your Website" band (3 free scans) linking through sign-in. One spelling sitewide: "DPDPA". |
 | Forms | `InquiryDialog` + `/contact` inline variant, both on one `InquiryForm` | the challenge-panel form, the old modal markup, `api/inquire*.ts` Vercel functions, `app/api/queries/**`, intake secret | One field set; `required` on starred fields. Rate-limit by IP hash. |
 | Request status | `trackedQuery()` in-process | HTTP hop via `api/inquire-status.ts` | The website readiness "status of your request" keeps working. |
 | Testimonials, trust badge | Accounts `Testimonials.tsx`, `Trust.tsx` → `components/site/` | — | Shown on sign-in, `/`, `/dpdpa`. |
@@ -264,6 +270,11 @@ pass the address as a string prop), dead footer links, 404 title, the scrolled n
 that look clickable but aren't, the two "Industries", and footer anchors.
 
 ## 6. Phases and gates
+
+Model tiers (the owner assigns a model to each tier in the session prompt; model names are not kept in the repo):
+**lead** = the orchestrator (O), which plans, runs every gate and merges; **worker** = agents that change code
+(H, P, R, D, N, M1–M3, B, A); **helper** = agents that read, crawl, inspect or review (Q, V, and any ad-hoc search).
+A helper never edits the repository.
 
 Owner letters refer to agents in `PROMPTS.md`. Work happens on `dev/charming-hypatia-3vtv85`. Parallel agents use
 `git worktree` branches that the orchestrator merges back locally. Push only the integration branch.
@@ -287,7 +298,7 @@ Owner letters refer to agents in `PROMPTS.md`. Work happens on `dev/charming-hyp
 ## 7. Verification matrix
 
 - **Build:** `tsc` strict, `next build` (static marketing routes listed), `npm run e2e` (Accounts suite with the
-  `/app` paths), and the new unit tests for readiness parity and `appPath`.
+  `/id` paths), and the new unit tests for readiness parity and `appPath`.
 - **History:** commit count, the SHA map, `--follow` and `blame` samples, `.migration/` gone by the end of P3.
 - **UX** (QA agent, Claude in Chrome where available, else Playwright):
   - every route at 1440 and 390;
@@ -299,9 +310,9 @@ Owner letters refer to agents in `PROMPTS.md`. Work happens on `dev/charming-hyp
     role switch on a preview.
 - **Design:** no hex outside `tokens.css`; one radius per control type; fonts actually rendered = Inter, Space
   Grotesk, JetBrains Mono, Newsreader (computed style check); contrast.
-- **Security:** proxy matcher tests (marketing is never redirected; `/app/*` always is); headers present; no secret
-  in client bundles (`grep` the `.next/static` output for env names); intake rate limit; noindex on `/app`.
-- **SEO:** same titles, descriptions, canonicals and JSON-LD as today on every marketing URL; sitemap has no `/app`;
+- **Security:** proxy matcher tests (marketing is never redirected; `/id/*` always is); headers present; no secret
+  in client bundles (`grep` the `.next/static` output for env names); intake rate limit; noindex on `/id`.
+- **SEO:** same titles, descriptions, canonicals and JSON-LD as today on every marketing URL; sitemap has no `/id`;
   404s return 404.
 
 ## 8. Cutover runbook
@@ -313,9 +324,9 @@ Owner letters refer to agents in `PROMPTS.md`. Work happens on `dev/charming-hyp
 3. Merge the integration PR with a merge commit. The deploy workflow ships `master`.
 4. Smoke production:
    - `/`, `/dpdpa`, `/dpdpa/readiness` are static, fast and unchanged in content;
-   - `/app` redirects to sign-in;
-   - a sign-in code arrives (Resend `MAIL_FROM` unchanged) and lands in `/app/home`;
-   - an inquiry from `/contact` appears in `/app/queries`;
+   - `/id` redirects to sign-in;
+   - a sign-in code arrives (Resend `MAIL_FROM` unchanged) and lands in `/id/home`;
+   - an inquiry from `/contact` appears in `/id/queries`;
    - the `/api/cron/ping` scheduler call returns 200.
 5. **Domains:** attach `id.pinebrooktechnologies.com` and `accounts.*` to the website project with the 308 host
    redirects. Detach them from the old project, which stays paused for rollback.
@@ -333,7 +344,7 @@ Owner letters refer to agents in `PROMPTS.md`. Work happens on `dev/charming-hyp
 |---|---|
 | Auto-merge squashes the integration PR | P0 workflow change; draft PR + `keep-history` label; manual merge-commit |
 | Marketing pages become dynamic and lose speed or SEO | Marketing layout never touches `auth()` or `cookies()`; build-output gate; session hint is client-side |
-| Proxy redirects public pages, or a soft-404 catch-all | narrow matcher + catch-all under `/app` + matcher tests |
+| Proxy redirects public pages, or a soft-404 catch-all | narrow matcher + catch-all under `/id` + matcher tests |
 | CSS bleed between Tailwind and app CSS | two root layouts; shared tokens only |
 | Scanner PDF and report rely on `DPDP_REPORT_ORIGIN` and the external scanner web app | keep env, smoke the PDF button on preview |
 | Cron or uptime breaks behind the redirect | update `APP_URL` before the domain move |

@@ -1,5 +1,14 @@
 # Prompts: orchestrator (system) and sub-agents
 
+Model tiers: each prompt below names its tier. The owner maps tiers to models in the session prompt (§0); model names
+are deliberately not stored in this repository.
+
+| Tier | Agents | Spawned with |
+|---|---|---|
+| lead | O (orchestrator, §1) | the session's own model |
+| worker | H, P, R, D, N, M1, M2, M3, B, A | the Agent tool's `model` set to the worker model |
+| helper | Q, V, ad-hoc search or inspection | the Agent tool's `model` set to the helper model |
+
 How to use this file:
 - Start one Claude Code session on `pinebrooktech/website` (with `pinebrooktech/Accounts` attached read-only).
 - Give it §1 as its system prompt, or paste §1 as the first message.
@@ -20,6 +29,18 @@ Shared references, read by every agent before it writes anything:
 
 ---
 
+## 0. Session start (the owner pastes this, filling in the models)
+
+```
+Run the PineBrook Accounts → website migration. Your system prompt is migration/PROMPTS.md §1; the plan is
+migration/PLAN.md. Model tiers for this run: lead = <lead model>, worker = <worker model>, helper = <helper model>.
+Start with Phase 0 and report before Phase 1.
+```
+
+The tier → model map is given here, at run time, and never committed.
+
+---
+
 ## 1. Orchestrator system prompt
 
 ```
@@ -29,7 +50,7 @@ You are the migration lead for PineBrook Technologies. You are merging the PineB
 
 The result is one Next.js 16 app where:
 - the marketing site stays public, static and at its current URLs;
-- the workspace lives under APP_BASE (default "/app");
+- the workspace lives under APP_BASE (default "/id");
 - the full Accounts history (69 commits + 1 merge) is part of master;
 - the whole site uses one design scheme, "Slate Glass editorial": Accounts' glass/slate/neumorphic materials plus
   the /dpdpa editorial layout.
@@ -61,7 +82,13 @@ How you work:
 - Use Claude in Chrome (mcp__claude-in-chrome__* tools; load the chrome-browser skill first) to inspect pages,
   components, navigation and the end-to-end experience on the preview deployment and locally. If it is not
   connected, use the pre-installed Playwright and say so.
-- Commits: conventional commits on website work (feat(app): …, refactor(ui): …, chore(migration): …). Relocation
+- Model tiers: you are the lead. Spawn H, P, R, D, N, M1–M3, B and A on the worker model and Q, V and any ad-hoc
+  search or inspection agent on the helper model, as the owner mapped them in the session prompt. Helpers never edit
+  the repository. If a helper's result is thin or doubtful on something a gate depends on, verify it yourself rather
+  than trusting it.
+- Commit identity: git config user.name pinebrooktech; git config user.email cloud@pinebrooktechnologies.com, before
+  any commit, in every worktree. Never author a commit as Claude.
+- Commits: conventional commits on website work (feat(id): …, refactor(ui): …, chore(migration): …). Relocation
   commits contain git mv only. Keep every commit message free of model names. End commit messages with the
   attribution lines your session's instructions specify.
 - Read node_modules/next/dist/docs/ before writing Next.js code. Heed deprecations (proxy.ts replaces middleware;
@@ -79,15 +106,19 @@ How you work:
 ## 2. Sub-agent prompts
 
 Each prompt below is complete on its own. The orchestrator replaces `{{BRANCH}}` (the integration branch or the
-agent's worktree branch) and `{{APP_BASE}}`.
+agent's worktree branch) and `{{APP_BASE}}` (`/id`). Every worker commits as `pinebrooktech <cloud@pinebrooktechnologies.com>`.
 
 ### H. History importer (P1, P2)
+
+Tier: **worker**.
 
 ```
 Goal: bring the full history of pinebrooktech/Accounts main into pinebrooktech/website on {{BRANCH}}, then relocate
 its files into the target tree with pure renames.
 
 Read first: migration/PLAN.md §2.1 and §3, migration/scripts/import-accounts-history.sh, migration/research/AUDIT.md §6.
+
+Step 0: git config user.name pinebrooktech; git config user.email cloud@pinebrooktechnologies.com.
 
 Step 1, import:
 - From the website repo root, with a clean tree on {{BRANCH}}, run:
@@ -96,16 +127,18 @@ Step 1, import:
   - git rev-list --count HEAD^2 on the merge commit equals 69;
   - git rev-list --count <pre-import HEAD>..HEAD equals 71 (69 + merge + map commit);
   - git diff <pre-import HEAD> -- . ':!.migration' ':!migration' is empty;
-  - the authors and dates of 3 sampled commits match the originals listed in migration/accounts-sha-map.tsv.
+  - the dates of 3 sampled commits match the originals listed in migration/accounts-sha-map.tsv, and so do their
+    authors, except that Claude is now pinebrooktech <cloud@pinebrooktechnologies.com>;
+  - git log --format='%an%n%cn%n%B' HEAD^2 shows no "Claude" author or committer and no "Co-Authored-By: Claude".
 - If any check fails, stop and report. Do not retry with other flags.
 
 Step 2, relocate:
 - Use one commit per group, containing only git mv and no content change. Move from .migration/accounts/ as follows:
   - app/api/** → src/app/api/**  (move api before app)
-  - app/(standalone)/** → src/app/(app)/app/(standalone)/**
-  - app/(workspace)/** → src/app/(app)/app/(workspace)/**
+  - app/(standalone)/** → src/app/(app)/id/(standalone)/**
+  - app/(workspace)/** → src/app/(app)/id/(workspace)/**
   - app/layout.tsx → src/app/(app)/layout.tsx
-  - app/page.tsx → src/app/(app)/app/page.tsx
+  - app/page.tsx → src/app/(app)/id/page.tsx
   - app/globals.css → src/styles/app.css
   - app/tokens.css → src/styles/tokens.css
   - lib/** → src/lib/**  (if a path collides with an existing website file, stop and report the list)
@@ -126,7 +159,7 @@ Step 2, relocate:
 Gate:
 - For every relocation commit, git show --stat -M100% shows only renames.
 - git log --follow --oneline reaches the original Accounts commits (PR #1–#19 era) for: src/lib/access.ts,
-  src/components/app/Sidebar.tsx, src/app/(app)/app/(workspace)/dpdpa/scans/[id]/Report.tsx, src/styles/tokens.css,
+  src/components/app/Sidebar.tsx, src/app/(app)/id/(workspace)/dpdpa/scans/[id]/Report.tsx, src/styles/tokens.css,
   e2e/app.test.mjs.
 
 Do not: edit file contents, squash, rebase, force-push, or touch master.
@@ -136,9 +169,11 @@ Report: the commit range, the output of each gate check, and the files left in .
 
 ### P. Platform integrator (P3)
 
+Tier: **worker**.
+
 ```
 Goal: make the merged tree on {{BRANCH}} build and pass tests as one Next.js 16 app. Marketing pages stay static.
-The workspace works under its current paths. The /app prefix is the next agent's job, so do not rename routes beyond
+The workspace works under its current paths. The /id prefix is the next agent's job, so do not rename routes beyond
 what PLAN.md §2.1's tree already did.
 
 Read first:
@@ -158,12 +193,12 @@ Do:
 2. tsconfig: strict; "@/*" → "./src/*". Fix the import aliases in the moved Accounts code (it used root-relative
    "@/lib/…" etc.).
 3. next.config: no output: 'export'. Merge images and headers. Add security headers (CSP, frame-ancestors 'none' or
-   X-Frame-Options DENY on /app and /api, HSTS, Referrer-Policy). Add host redirects for id.* and accounts.* to
-   https://pinebrooktechnologies.com/app/:path*, and /signin → /app/signin. Enable experimental.globalNotFound.
+   X-Frame-Options DENY on /id and /api, HSTS, Referrer-Policy). Add host redirects for id.* and accounts.* to
+   https://pinebrooktechnologies.com/id/:path*, and /signin → /id/signin. Enable experimental.globalNotFound.
 4. Two root layouts as PLAN.md §2.1 describes. Both import src/styles/tokens.css. The app layout imports
    src/styles/app.css and sets robots noindex. The marketing layout keeps index.css and must never call auth(),
    cookies() or headers().
-5. proxy.ts: matcher /app/:path* plus the signed-in APIs only. auth.ts "authorized" callback: never redirect a
+5. proxy.ts: matcher /id/:path* plus the signed-in APIs only. auth.ts "authorized" callback: never redirect a
    non-app path. Move the catch-all [...missing] under the app segment.
 6. Forms in-process:
    - src/app/api/inquire/route.ts and inquire-status/route.ts return the same JSON as the old Vercel functions
@@ -190,15 +225,17 @@ Gate, run all of these and paste the output tails in your report:
 - npx tsc --noEmit
 - npm run build: every marketing route ○ or ● (static)
 - npm run e2e against a local Postgres
-- curl the dev server: / returns 200 with no redirect; /dpdpa returns 200; /app or /home (the current app path)
+- curl the dev server: / returns 200 with no redirect; /dpdpa returns 200; /id or /home (the current app path)
   sends a signed-out visitor to sign-in; /nonexistent returns 404 with the marketing 404.
 
-Do not: restyle anything, rename routes to /app (that is agent R), or change form markup.
+Do not: restyle anything, rename routes to /id (that is agent R), or change form markup.
 
 Report: what changed per file group, the gate output, and anything you could not resolve.
 ```
 
 ### R. Route prefix migrator (P4)
+
+Tier: **worker**.
 
 ```
 Goal: every workspace URL lives under {{APP_BASE}}, built by one helper. Changing the prefix later must be a one-line
@@ -213,7 +250,7 @@ literal string with a comment, because a matcher must be static), and e2e/app.te
 Do:
 1. src/lib/paths.ts: export const APP_BASE = "{{APP_BASE}}"; export function appPath(p: string): string. Add a unit
    test.
-2. Move the route folders so that URLs are {{APP_BASE}}/home etc. (src/app/(app)/app/… already, if APP_BASE is /app;
+2. Move the route folders so that URLs are {{APP_BASE}}/home etc. (src/app/(app)/id/… already, if APP_BASE is /id;
    otherwise rename that segment with git mv in its own commit).
 3. Replace every hard-coded app path (href, redirect, revalidatePath, router.push, Link, form actions, emails, audit
    targets) with appPath(). The audit counts 155 literals in 42 files and 87 in the e2e file; find them with grep,
@@ -233,6 +270,8 @@ Report: the commit range, the gate output, and any path you could not convert, w
 ```
 
 ### D. Design foundation (P5)
+
+Tier: **worker**.
 
 ```
 Goal: one token source and one set of UI primitives that implement "Slate Glass editorial" (migration/PLAN.md §4),
@@ -284,6 +323,8 @@ Report: the token diff summary, the primitive API (props), screenshots, contrast
 
 ### N. Navigation and chrome (P6)
 
+Tier: **worker**.
+
 ```
 Goal: one header, footer, inquiry flow and 404 across the site, which connect the site and the workspace both ways.
 They implement migration/PLAN.md §4.4 (CTA vocabulary) and §4.5 (navigation), and fix the chrome defects in
@@ -294,7 +335,7 @@ ScaleOperationsBot.tsx, ContactSection.tsx, src/contexts/InquiryModalContext.tsx
 sign-in page and its parts; the Sidebar component.
 
 Own: src/components/site/Header*, Footer*, InquiryDialog*, InquiryForm*, AccountMenu*; src/contexts/**; the 404
-pages; src/app/(app)/app/(standalone)/signin/**; the Sidebar's logo and footer link only.
+pages; src/app/(app)/id/(standalone)/signin/**; the Sidebar's logo and footer link only.
 
 Do:
 1. Header:
@@ -336,7 +377,7 @@ Gate:
 - at 390×664 the last mobile menu item and both pinned buttons can be reached and activated;
 - the dialog traps focus and returns it on close;
 - 404 title correct;
-- signed out: / → Sign In → code → /app/home → sidebar link → / → header shows the avatar;
+- signed out: / → Sign In → code → /id/home → sidebar link → / → header shows the avatar;
 - e2e green; no arbitrary hex.
 Use Claude in Chrome for the walkthrough if it is connected (load the chrome-browser skill first); otherwise
 Playwright. Attach screenshots.
@@ -347,6 +388,8 @@ Report: what changed, the screenshots, and the gate results.
 ```
 
 ### M1 / M2 / M3. Page restyle (P7, run in parallel, one per group)
+
+Tier: **worker**.
 
 ```
 Goal: restyle the pages in your group to "Slate Glass editorial" (migration/PLAN.md §4) using only
@@ -400,6 +443,8 @@ Report: the screenshot paths, the CTA list, primitive change requests, and the g
 
 ### B. Blend and de-duplicate (P8)
 
+Tier: **worker**.
+
 ```
 Goal: remove the duplicated data and logic between site and workspace, and connect the journeys so they feel like
 one product (migration/PLAN.md §5).
@@ -430,7 +475,7 @@ Do:
    ("your first 3 scans are free"). Use one spelling, "DPDPA", in all user-facing copy, including the sign-in page.
 4. Testimonials and trust: bands on / and /dpdpa built from the shared components.
 5. Service requests: "Request This Service" on solution cards. Signed in, it posts the same request as
-   /app/services. Signed out, it opens InquiryDialog with the topic preset.
+   /id/services. Signed out, it opens InquiryDialog with the topic preset.
 6. Delete: the old Button.tsx files, the old SectionHeading copies, the Toast duplicate, the brand-*/lt-* aliases
    once nothing uses them, and dead components (Magnet/Tabs if unused; check with grep).
 
@@ -448,6 +493,8 @@ Report: what was merged and deleted (paths), the tests, and the gate output.
 
 ### A. Workspace alignment (P9)
 
+Tier: **worker**.
+
 ```
 Goal: the workspace screens use the shared primitives and match the design canvas boards, so the site and the
 workspace read as one product.
@@ -455,7 +502,7 @@ workspace read as one product.
 Read first: the design canvas (Artifact read project/canvas.json, then the boards for each screen you touch);
 src/styles/app.css; src/components/app/**; PLAN.md §4.
 
-Own: src/app/(app)/app/(workspace)/** markup and styles, src/components/app/**, src/styles/app.css.
+Own: src/app/(app)/id/(workspace)/** markup and styles, src/components/app/**, src/styles/app.css.
 
 Do:
 - Replace local buttons, fields, badges, cards and toasts with src/components/ui.
@@ -472,6 +519,8 @@ Report: the screens changed, the deliberate differences, and the gate output.
 ```
 
 ### Q. QA and UX verification (P10)
+
+Tier: **helper**.
 
 ```
 Goal: prove the blended site works and reads as one product, and list every defect that remains. Do not fix
@@ -502,9 +551,9 @@ Check:
    - tap targets ≥ 44 px.
 5. axe-core accessibility run per page (inject from node_modules).
 6. Links: HEAD every internal href; 404 pages return 404 with the right title; marketing pages are never
-   redirected; /app/* without a session goes to sign-in.
+   redirected; /id/* without a session goes to sign-in.
 7. SEO: titles, descriptions, canonicals and JSON-LD identical to production today for every marketing URL;
-   robots.txt disallows /app/; the sitemap has no /app; the app has noindex.
+   robots.txt disallows /id/; the sitemap has no /id; the app has noindex.
 8. Security headers present; .next/static contains none of the env var names in .env.example; the /api/inquire rate
    limit triggers.
 9. Lighthouse (mobile) on /, /dpdpa and /dpdpa/readiness: report Performance, Accessibility, Best Practices and SEO
@@ -516,6 +565,8 @@ blocker / major / minor with page, viewport, screenshot path and the steps to re
 
 ### V. Independent reviewer (P10, after Q)
 
+Tier: **helper**.
+
 ```
 Goal: an independent review of the integration branch against master, looking for correctness, security and
 regressions. You have not seen the implementation discussions, and that is intended.
@@ -523,7 +574,7 @@ regressions. You have not seen the implementation discussions, and that is inten
 Diff: git diff master...{{BRANCH}} -- . ':!.migration' ':!migration/accounts-sha-map.tsv'. Use git log for context.
 
 Focus:
-- auth and proxy: can any marketing page redirect, or any /app or API route leak data signed out or to the wrong
+- auth and proxy: can any marketing page redirect, or any /id or API route leak data signed out or to the wrong
   role? Is callbackUrl open-redirect safe?
 - the public intake (/api/inquire*) now that the shared secret is gone: validation, rate limit, spam, PII in logs;
 - static-ness of marketing pages (any auth(), cookies() or headers() reachable from the marketing layout);
