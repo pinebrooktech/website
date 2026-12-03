@@ -1,7 +1,11 @@
 name: Auto-merge PRs
 
 # pull_request_target and workflow_run both run the workflow definition from the default branch, so a PR cannot
-# rewrite this file to leak the PAT. We never check out PR code here.
+# rewrite this file to misuse the write token. We never check out PR code here.
+#
+# The merge uses the built-in GITHUB_TOKEN, so no personal token is needed. A push made with GITHUB_TOKEN does not
+# start other workflows, so after merging into master this job dispatches the production deploy itself
+# (workflow_dispatch is the exception GitHub allows).
 #
 # A PR is squash-merged when all of these hold:
 #   - it comes from this repository (forks are never merged) and is not a draft;
@@ -16,7 +20,10 @@ on:
     types: [completed]
 
 permissions:
-  contents: read # GITHUB_TOKEN stays read-only; the merge itself uses the PAT
+  contents: write # merge the PR and delete its branch
+  pull-requests: write
+  actions: write # dispatch the deploy workflow after a merge into master
+  checks: read
 
 concurrency:
   group: auto-merge-${{ github.event.pull_request.number || github.event.workflow_run.head_branch }}
@@ -34,11 +41,9 @@ jobs:
         github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     steps:
-      - name: Merge with pinebrooktech PAT
+      - name: Merge
         env:
-          # Merging with the PAT (not GITHUB_TOKEN) is what lets the resulting
-          # push to master trigger the Vercel deploy workflow.
-          GH_TOKEN: ${{ secrets.PINEBROOK_PAT }}
+          GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
@@ -48,10 +53,6 @@ jobs:
           MERGE_METHOD: squash # squash | merge | rebase
         run: |
           set -euo pipefail
-
-          if [ -z "${GH_TOKEN:-}" ]; then
-            echo "::error::PINEBROOK_PAT secret is not set"; exit 1
-          fi
 
           # Which PR? Given directly, or the open same-repo PR whose head is the commit CI just checked.
           if [ -z "${PR_NUMBER:-}" ]; then
@@ -69,6 +70,7 @@ jobs:
           head_repo=$(jq -r .head.repo.full_name /tmp/pr.json)
           head_sha=$(jq -r .head.sha /tmp/pr.json)
           head_ref=$(jq -r .head.ref /tmp/pr.json)
+          base_ref=$(jq -r .base.ref /tmp/pr.json)
           if [ "$state" != "open" ] || [ "$draft" = "true" ] || [ "$head_repo" != "$REPO" ]; then
             echo "PR #$PR_NUMBER is $state, draft=$draft, from $head_repo; not merging."; exit 0
           fi
@@ -89,6 +91,11 @@ jobs:
                  -f merge_method="$MERGE_METHOD" -f sha="$head_sha" >/tmp/merge.json 2>/tmp/merge.err; then
               echo "Merged PR #$PR_NUMBER ($MERGE_METHOD)"
               gh api -X DELETE "repos/$REPO/git/refs/heads/$head_ref" >/dev/null 2>&1 || true
+              if [ "$base_ref" = "master" ]; then
+                gh api -X POST "repos/$REPO/actions/workflows/vercel-deploy.yml/dispatches" \
+                  -f ref=master -f 'inputs[target]=production'
+                echo "Dispatched the production deploy."
+              fi
               exit 0
             fi
             echo "Attempt $attempt failed: $(cat /tmp/merge.err)"
