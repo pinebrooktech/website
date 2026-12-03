@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Sets up production for PineBrook Accounts: a Neon database, the Vercel project and its
 // environment variables, the accounts.pinebrooktechnologies.com domain, and optionally a deploy.
-// Safe to run again: it reuses what exists and never rotates AUTH_SECRET or CRON_SECRET.
+// Safe to run again: it reuses what exists and never rotates AUTH_SECRET.
 //
 //   VERCEL_TOKEN=… NEON_API_KEY=… RESEND_API_KEY=… node scripts/provision.mjs --deploy
 //
@@ -134,20 +134,16 @@ const wanted = [
   { key: "AUTH_URL", value: `https://${DOMAIN}`, target: ["production"] },
 ];
 if (!existing.has("AUTH_SECRET")) wanted.push({ key: "AUTH_SECRET", value: randomBytes(32).toString("base64"), target: everywhere });
-if (!existing.has("CRON_SECRET")) wanted.push({ key: "CRON_SECRET", value: randomBytes(24).toString("hex"), target: everywhere });
 for (const key of [
   "RESEND_API_KEY",
   "MAIL_FROM",
   "ACCESS_BLOCKED_EMAILS",
   "ROLE_SWITCH_EMAILS",
   "DPDPA_GUEST_FREE_SCANS",
-  "ALERT_WEBHOOK_URL",
-  "UPTIME_TIMEZONE",
-  "UPTIME_SAVE_MINUTES",
+  "APP_TIMEZONE",
   "SUPER_EMAILS",
   "ADMIN_EMAILS",
   "STAFF_EMAIL_DOMAIN",
-  "APP_URL",
   "DPDP_API_URL",
   "DPDP_API_AUTH_SECRET",
   "DPDP_STAFF_EMAIL_DOMAIN",
@@ -161,7 +157,7 @@ if (!env.ADMIN_EMAILS && !existing.has("ADMIN_EMAILS")) note("ADMIN_EMAILS is no
 if (!env.SUPER_EMAILS && !existing.has("SUPER_EMAILS")) note("SUPER_EMAILS is not set. Set it to at least one address, or nobody has Settings.");
 if (!env.RESEND_API_KEY && !existing.has("RESEND_API_KEY")) note("RESEND_API_KEY is not set yet. Nobody can sign in until it is.");
 for (const entry of wanted) note(`${DRY ? "Would set" : "Setting"} ${entry.key} for ${entry.target.join(" and ")}.`);
-for (const key of ["AUTH_SECRET", "CRON_SECRET"]) if (existing.has(key)) note(`Keeping the existing ${key}.`);
+if (existing.has("AUTH_SECRET")) note("Keeping the existing AUTH_SECRET.");
 if (!DRY && project) {
   const saved = await vercel(
     "POST",

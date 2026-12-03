@@ -1,5 +1,5 @@
 // End-to-end run of the built app: sign-in with emailed codes, the dashboard,
-// roles and what each one sees, the delivery workflow, the uptime cron and the service status page, against a real Postgres.
+// roles and what each one sees, the delivery workflow and the rest of the workspace, against a real Postgres.
 //
 //   npm run build
 //   E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/accounts_e2e npm run e2e
@@ -16,7 +16,6 @@ import pg from "pg";
 import { chromium } from "playwright";
 
 const DATABASE_URL = process.env.E2E_DATABASE_URL;
-const CRON_SECRET = randomBytes(12).toString("hex");
 const DPDP_SECRET = randomBytes(32).toString("hex");
 
 const ACCOUNTS = {
@@ -71,7 +70,6 @@ let app;
 let base;
 let browser;
 let db;
-const hooks = [];
 /** Emails the app sent through its Resend client, captured by the stand-in service. */
 const mail = [];
 
@@ -210,9 +208,8 @@ function dpdpApi(request, response, path) {
   send(404, { error: { code: "not_found", message: path } });
 }
 
-/** An HTTP service the uptime monitor checks. Its health is switched by the test. */
+/** Stand-in outbound services on one local port: the Resend mail endpoint and the DPDPA scanner API. */
 async function startTarget() {
-  let mode = "ok";
   const server = createServer((request, response) => {
     if (request.url.startsWith("/dpdp/")) return dpdpApi(request, response, request.url.slice("/dpdp".length));
     if (request.url === "/mail") {
@@ -225,25 +222,12 @@ async function startTarget() {
       });
       return;
     }
-    if (request.url === "/hook") {
-      let body = "";
-      request.on("data", (chunk) => (body += chunk));
-      request.on("end", () => {
-        hooks.push(JSON.parse(body));
-        response.end("ok");
-      });
-      return;
-    }
-    if (mode === "down") {
-      response.writeHead(503);
-      return response.end("unavailable");
-    }
-    response.end("healthy");
+    response.writeHead(404);
+    response.end();
   });
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   return {
     url: `http://127.0.0.1:${server.address().port}`,
-    set: (next) => (mode = next),
     close: () => new Promise((resolve) => server.close(resolve)),
   };
 }
@@ -295,7 +279,6 @@ async function signIn(account, first = appPath("/signin")) {
   return page;
 }
 
-const runCron = (secret = CRON_SECRET) => fetch(`${base}/api/cron/ping`, { headers: { authorization: `Bearer ${secret}` } });
 // Pages stream: their content may sit in a hidden holder for a moment before it is revealed, and hidden text has no line breaks. Wait for it to be shown.
 const text = async (locator) => {
   await locator.waitFor({ state: "visible" });
@@ -312,7 +295,7 @@ before(async () => {
 
   db = new pg.Pool({ connectionString: DATABASE_URL });
   await db.query(
-    "drop table if exists queries, dpdpa_runs, app_modules, uptime_events, uptime_incidents, uptime_checks, uptime_days, uptime_monitors, workflow_cards, signin_codes, audit_log, iam_users, organisations cascade",
+    "drop table if exists queries, dpdpa_runs, app_modules, workflow_cards, signin_codes, audit_log, iam_users, organisations cascade",
   );
   // The whole run is on a database that began as a live one would: with the old role check and someone already in it.
   // The app has to widen the check by itself the first time it touches the table, and keep that person.
@@ -330,12 +313,10 @@ before(async () => {
     DPDP_API_AUTH_SECRET: DPDP_SECRET,
     ACCESS_BLOCKED_EMAILS: ACCOUNTS.blocked.email,
     ROLE_SWITCH_EMAILS: ACCOUNTS.switcher.email,
-    CRON_SECRET,
-    ALERT_WEBHOOK_URL: `${target.url}/hook`,
     RESEND_API_KEY: "e2e-resend-key",
     RESEND_API_URL: `${target.url}/mail`,
     MAIL_FROM: "PineBrook Accounts <accounts@pinebrooktechnologies.com>",
-    UPTIME_ALLOW_PRIVATE: "1",
+    DATA_ALLOW_PRIVATE: "1",
   });
   base = app.url;
   browser = await chromium.launch();
@@ -368,13 +349,11 @@ after(async () => {
 });
 
 test("signed-out visitors reach only sign-in", async () => {
-  for (const path of [appPath("/home"), appPath("/status")]) {
+  for (const path of [appPath("/home"), appPath("/workflow")]) {
     const response = await fetch(`${base}${path}`, { redirect: "manual" });
     assert.equal(response.status, 307, path);
     assert.match(response.headers.get("location") ?? "", /\/signin/, path);
   }
-
-  assert.equal((await runCron("wrong")).status, 401);
 });
 
 test("the landing page says what it checks, shows the nine services and only the audits the hosting partners hold", async () => {
@@ -618,56 +597,15 @@ test("a colleague sees the same board", async () => {
   await page.context().close();
 });
 
-test("uptime checks open and resolve incidents on the dashboard and status page", async () => {
+test("the removed uptime and service status module is gone", async () => {
   const page = await signIn(ACCOUNTS.staff);
-  await page.goto(`${base}${APP_BASE}/uptime`);
-  await page.fill("input[name=name]", "Customer portal");
-  await page.fill("input[name=url]", `${target.url}/health`);
-  await page.fill("input[name=keyword]", "healthy");
-  await page.check("input[name=public]");
-  await page.getByRole("button", { name: "Add Monitor" }).click();
-  // The form posts to the page it is on, so wait for the new row rather than a URL.
-  await page.locator("#monitors").getByText("Up", { exact: true }).waitFor();
-
-  // A routine run stays out of the database, so a serverless one can sleep. Opening a page saves what was held.
-  const saved = async () => (await db.query("select (select count(*) from uptime_checks)::int as n, (select coalesce(sum(n), 0) from uptime_days)::int as days")).rows[0];
-  assert.deepEqual(await saved(), { n: 1, days: 1 });
-  const routine = await (await runCron()).json();
-  assert.deepEqual({ checked: routine.checked, up: routine.up, saved: routine.saved }, { checked: 1, up: 1, saved: false });
-  assert.deepEqual(await saved(), { n: 1, days: 1 }, "a routine run wrote to the database");
-  await page.reload();
-  assert.deepEqual(await saved(), { n: 2, days: 2 }, "opening the page did not save the held check");
-  await page.reload();
-  assert.deepEqual(await saved(), { n: 2, days: 2 }, "a held check was saved twice");
-
-  target.set("down");
-  // The first failure is held too. The second confirms it, and both are saved with the incident.
-  assert.equal((await (await runCron()).json()).saved, false);
-  const second = await (await runCron()).json();
-  assert.equal(second.opened, 1);
-  assert.equal(second.saved, true);
-  assert.deepEqual(await saved(), { n: 4, days: 4 });
-
+  for (const path of [appPath("/uptime"), appPath("/status")]) assert.equal((await page.goto(`${base}${path}`)).status(), 404, `${path} still answers`);
+  assert.equal((await page.request.get(`${base}/api/cron/ping`)).status(), 404, "the scheduled check endpoint still answers");
   await page.goto(`${base}${APP_BASE}/home`);
-  assert.match(await text(page.locator("section", { hasText: "Needs attention" })), /Customer portal is down/);
-  assert.match(await text(page.locator("section", { hasText: "Services" }).last()), /Customer portal Down/);
-
-  const status = await page.context().newPage();
-  await status.goto(`${base}${APP_BASE}/status`);
-  assert.equal(await text(status.locator("h1")), "One service is down.");
-  assert.equal(await status.locator(`nav a[href="${APP_BASE}/status"][aria-current="page"]`).count(), 1, "no sidebar on /status");
-
-  target.set("ok");
-  assert.equal((await (await runCron()).json()).resolved, 1);
-  await status.reload();
-  assert.equal(await text(status.locator("h1")), "All services are operational.");
-  assert.match(await text(status.locator("section", { hasText: "Past incidents" })), /Customer portal Unavailable\. Resolved in/);
-  await status.close();
-
-  assert.deepEqual(
-    hooks.map((hook) => hook.event),
-    ["opened", "resolved"],
-  );
+  const nav = await text(page.locator("nav"));
+  assert.doesNotMatch(nav, /Uptime|Service status/);
+  assert.equal(await page.locator(`nav a[href="${APP_BASE}/uptime"], nav a[href="${APP_BASE}/status"]`).count(), 0);
+  assert.doesNotMatch(await text(page.locator("main")), /Services up|Open incidents|monitors/i);
   await page.context().close();
 });
 
@@ -844,7 +782,7 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   assert.equal(sent[0].data.message, "Our invoices are keyed in by hand from email.");
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/readiness"]`).count(), 1, "guest misses the readiness check");
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/dpdpa"]`).count(), 1, "guest misses the free scans");
-  for (const path of [appPath("/workflow"), appPath("/workflow/archived"), appPath("/uptime"), appPath("/organisations"), appPath("/queries"), appPath("/status"), appPath("/members"), appPath("/audit"), appPath("/settings")]) {
+  for (const path of [appPath("/workflow"), appPath("/workflow/archived"), appPath("/organisations"), appPath("/queries"), appPath("/members"), appPath("/audit"), appPath("/settings")]) {
     assert.equal(await page.locator(`nav a[href="${path}"]`).count(), 0, `guest sees ${path} in the menu`);
     const response = await page.goto(`${base}${path}`);
     // Settings is the one screen that is not there at all for anyone but a super; the others say the role does not include them.
@@ -968,7 +906,7 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.match(await text(guest.locator('[data-request="Q-0001"]')), /Q-0001 Manual Processes .*Answered .*PineBrook replied on .* Called them; proposal on Friday\./);
   await guest.context().close();
 
-  // Admins delete. Every step is in the audit log; no query went to the alert webhook or by email.
+  // Admins delete. Every step is in the audit log; no query went out by email.
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}${APP_BASE}/queries?view=archived`);
   const archived = admin.locator('[data-query="Q-0005"]');
@@ -978,7 +916,7 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   await admin.context().close();
   const { rows } = await db.query("select action from audit_log where action like 'queries.%' order by id");
   assert.deepEqual([...new Set(rows.map((row) => row.action))], ["queries.sent", "queries.received", "queries.expired", "queries.updated", "queries.archived", "queries.deleted"]);
-  const outbound = JSON.stringify([hooks, mail]);
+  const outbound = JSON.stringify(mail);
   for (const words of ["invoices are keyed", "warehouse app", "three schools", "Hillside"]) assert.ok(!outbound.includes(words), `"${words}" left the app`);
 });
 
@@ -1013,15 +951,11 @@ test("an admin adds organisations, and people from their domains become clients"
   assert.match(main, /Doon Valley Retail/);
   assert.equal(await outsider.locator('[data-home=organisation] li[title*="ananya@doonretail.example"]').count(), 1, "the client's own person is not on their card");
   assert.doesNotMatch(main, /Partner Co/);
-  assert.match(main, /Service status .*Customer portal/);
   assert.equal(await outsider.locator("main").getByRole("link", { name: "New Scan" }).count(), 1, "New Scan is on Home more than once");
   assert.match(await text(outsider.locator("[data-usage]")), /This month · 0 scans · 0 checks/);
   // Nothing to show, no card: this client has no scans or checks yet, and the requests they sent as a guest are still there.
   assert.match(await text(outsider.locator("[aria-labelledby=requests-preview]")), /Q-0002 Something else .*Q-0001 Manual Processes/);
   for (const id of ["dpdpa-preview", "readiness-preview"]) assert.equal(await outsider.locator(`[aria-labelledby=${id}]`).count(), 0, `an empty ${id} card is shown`);
-  await outsider.goto(`${base}${APP_BASE}/status`);
-  assert.equal(await text(outsider.locator("h1")), "All services are operational.");
-  assert.equal(await outsider.locator(`nav a[href="${APP_BASE}/status"][aria-current="page"]`).count(), 1);
   await outsider.goto(`${base}${APP_BASE}/organisations`);
   assert.match(await text(outsider.locator("main")), /Your role does not include this screen/);
   await outsider.context().close();
@@ -1105,27 +1039,6 @@ test("the team adds, edits and archives; only admins delete", async () => {
   await team.goto(`${base}${APP_BASE}/workflow`);
   assert.equal(await team.locator(".wf-card", { hasText: "Export ledger to Tally" }).count(), 1);
 
-  // Uptime: edit, archive, restore. No delete.
-  await team.goto(`${base}${APP_BASE}/uptime`);
-  assert.equal(await team.locator("#monitors").getByRole("button", { name: "Delete" }).count(), 0);
-  await team.getByRole("link", { name: "Edit Customer portal" }).click();
-  await team.getByRole("heading", { name: "Edit Customer portal" }).waitFor();
-  await team.locator("#new input[name=name]").fill("Customer portal API");
-  await team.getByRole("button", { name: "Save Monitor" }).click();
-  await team.locator("p[role=status]").filter({ hasText: "Saved Customer portal API." }).waitFor();
-  await team.getByRole("button", { name: "Archive Customer portal API" }).click();
-  await team.locator("p[role=status]").filter({ hasText: "Monitor archived." }).waitFor();
-  const archivedMonitor = team.locator("section", { hasText: "Archived monitors" });
-  assert.match(await text(archivedMonitor), /Customer portal API/);
-  assert.equal(await archivedMonitor.getByRole("button", { name: "Delete" }).count(), 0);
-  // Archived monitors are not checked and leave the status page.
-  assert.equal((await (await runCron()).json()).checked, 0);
-  await team.goto(`${base}${APP_BASE}/status`);
-  assert.equal(await text(team.locator("h1")), "Nothing is being monitored yet.");
-  await team.goto(`${base}${APP_BASE}/uptime`);
-  await team.getByRole("button", { name: "Restore Customer portal API" }).click();
-  await team.locator("p[role=status]").filter({ hasText: "Monitor restored." }).waitFor();
-
   // Organisations: the team adds and archives, but cannot delete.
   await team.goto(`${base}${APP_BASE}/organisations`);
   const add = team.locator("section", { hasText: "Add an organisation" });
@@ -1142,16 +1055,12 @@ test("the team adds, edits and archives; only admins delete", async () => {
   assert.equal(await archivedOrgs.getByRole("button", { name: "Delete" }).count(), 0);
   await team.context().close();
 
-  // An admin deletes all three for good.
+  // An admin deletes both for good.
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}${APP_BASE}/workflow`);
   await admin.locator(".wf-card", { hasText: "Export ledger to Tally" }).click();
   await admin.locator(".wf-panel").getByRole("button", { name: "Delete" }).click();
   await admin.locator(".wf-status").filter({ hasText: `Deleted ${id} for good.` }).waitFor();
-
-  await admin.goto(`${base}${APP_BASE}/uptime`);
-  await admin.locator("#monitors").getByRole("button", { name: "Delete" }).click();
-  await admin.locator("p[role=status]").filter({ hasText: "Deleted Customer portal API and its history." }).waitFor();
 
   await admin.goto(`${base}${APP_BASE}/organisations`);
   await admin.locator("section", { hasText: "Archived organisations" }).getByRole("button", { name: "Delete" }).click();
@@ -1165,11 +1074,8 @@ test("the team adds, edits and archives; only admins delete", async () => {
   for (const entry of [
     "workflow.card_archived:employee",
     "workflow.card_restored:employee",
-    "uptime.monitor_archived:employee",
-    "uptime.monitor_restored:employee",
     "org.archived:employee",
     "workflow.card_deleted:admin",
-    "uptime.monitor_deleted:admin",
     "org.deleted:admin",
   ]) {
     assert.ok(seen.includes(entry), `${entry} missing from ${seen}`);
@@ -1755,7 +1661,6 @@ test("the audit log records who did what, for admins only", async () => {
     "iam.reinstated",
     "workflow.card_created",
     "workflow.card_moved",
-    "uptime.monitor_created",
     "dpdpa.scan_started",
     "access.denied",
   ]) {
@@ -1825,7 +1730,7 @@ test("pages fit a phone screen", async () => {
   await outsider.context().close();
   const page = await signIn(ACCOUNTS.staff);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of [appPath("/home"), appPath("/workflow"), appPath("/workflow/archived"), appPath("/uptime"), appPath("/organisations"), appPath("/members"), appPath("/audit"), appPath("/account"), appPath("/status"), appPath("/data"), appPath("/dpdpa"), appPath("/dpdpa/new"), appPath("/dpdpa/scans/scan-doon"), appPath("/dpdpa/law"), appPath("/queries"), appPath("/services"), appPath("/settings")]) {
+  for (const path of [appPath("/home"), appPath("/workflow"), appPath("/workflow/archived"), appPath("/organisations"), appPath("/members"), appPath("/audit"), appPath("/account"), appPath("/data"), appPath("/dpdpa"), appPath("/dpdpa/new"), appPath("/dpdpa/scans/scan-doon"), appPath("/dpdpa/law"), appPath("/queries"), appPath("/services"), appPath("/settings")]) {
     await page.goto(`${base}${path}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways`);
   }
@@ -1879,18 +1784,13 @@ test("flush-logs empties the logs, and only when told which database", async () 
   const counts = async () =>
     (
       await db.query(
-        `select (select count(*) from audit_log)::int as audit, (select count(*) from uptime_checks)::int as checks,
+        `select (select count(*) from audit_log)::int as audit,
                 (select count(*) from iam_users)::int as people, (select count(*) from queries)::int as queries,
-                (select count(*) from uptime_monitors)::int as monitors, (select count(*) from uptime_days)::int as days,
                 (select count(*) from workflow_cards)::int as cards, (select count(*) from app_modules)::int as modules`,
       )
     ).rows[0];
-  // The earlier tests deleted their monitors, and their checks with them: give the flush some checks to find.
-  await db.query("insert into uptime_monitors (id, name, url) values ('flush-probe', 'Flush probe', 'http://127.0.0.1:1/')");
-  await db.query("insert into uptime_checks (monitor_id, at, ms, result) select 'flush-probe', now() - make_interval(mins => g), 120, 'up' from generate_series(1, 25) g");
-  await db.query("insert into uptime_days (monitor_id, day, n) values ('flush-probe', current_date, 25)");
   const before = await counts();
-  assert.ok(before.audit > 0 && before.checks === 25, `nothing to flush: ${JSON.stringify(before)}`);
+  assert.ok(before.audit > 0 && before.people > 0, `nothing to flush: ${JSON.stringify(before)}`);
   const database = decodeURIComponent(new URL(DATABASE_URL).pathname.slice(1));
   const target = `${database}@${new URL(DATABASE_URL).hostname}`;
 
@@ -1913,12 +1813,11 @@ test("flush-logs empties the logs, and only when told which database", async () 
   const done = await flush(`--confirm=${target}`);
   assert.equal(done.code, 0, done.stderr);
   const after = await counts();
-  assert.deepEqual(after, { ...before, audit: 1, checks: 0 });
+  assert.deepEqual(after, { ...before, audit: 1 });
   const { rows: trace } = await db.query("select actor_email, action, detail from audit_log");
   assert.equal(trace.length, 1);
   assert.equal(trace[0].action, "system.logs_flushed");
   assert.equal(trace[0].detail.removed.audit_log, before.audit);
-  assert.equal(trace[0].detail.removed.uptime_checks, before.checks);
 
   // Run again, it finds nothing to flush and keeps the record of the first.
   const again = await flush(`--confirm=${target}`);

@@ -26,7 +26,6 @@ export const AUDIT_GROUPS = {
   iam: "People and roles",
   org: "Organisations",
   workflow: "Workflow",
-  uptime: "Uptime",
   data: "Data view",
   dpdpa: "DPDPA scanner",
   readiness: "Readiness",

@@ -7,7 +7,7 @@ import { StatusDot, card, h2, muted } from "@/components/app/parts";
 import { statusLabel, type Query } from "@/lib/queries";
 import { appPath } from "@/lib/paths";
 
-const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 const day = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(at);
 
 /** Where a request stands: its reference, status and the team's reply. */

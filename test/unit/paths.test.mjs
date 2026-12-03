@@ -12,7 +12,7 @@ test("appPath puts the prefix in front of workspace paths and keeps query and ha
   assert.equal(appPath("/workflow/archived"), `${APP_BASE}/workflow/archived`);
   assert.equal(appPath("/readiness?check=a-1"), `${APP_BASE}/readiness?check=a-1`);
   assert.equal(appPath("/services?request=x#request"), `${APP_BASE}/services?request=x#request`);
-  assert.equal(appPath("/uptime#incidents"), `${APP_BASE}/uptime#incidents`);
+  assert.equal(appPath("/queries#open"), `${APP_BASE}/queries#open`);
 });
 
 test("appPath of the root is the workspace root, with or without a query", () => {
