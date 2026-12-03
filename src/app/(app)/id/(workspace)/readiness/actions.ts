@@ -14,8 +14,9 @@ import { addQuery, requestHelp } from "@/lib/queries";
 import { checkLink } from "@/lib/queries-links";
 import { READINESS_AREAS } from "@/lib/services/catalogue";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
+import { appPath } from "@/lib/paths";
 
-const PATH = "/readiness";
+const PATH = appPath("/readiness");
 const back = (query: Record<string, string>): never => redirect(`${PATH}?${new URLSearchParams(query)}`);
 
 async function permitted(message: string) {
@@ -132,6 +133,6 @@ export async function connectReadiness(form: FormData) {
     submittedRole: user.role,
   });
   await record(actorOf(user), "queries.help_requested", query.ref, { check: id, site: run!.site, created });
-  revalidatePath("/queries");
+  revalidatePath(appPath("/queries"));
   back({ check: id, saved: `Sent. ${query.ref} is with the PineBrook team.` });
 }

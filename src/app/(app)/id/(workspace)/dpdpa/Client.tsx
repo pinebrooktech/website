@@ -9,6 +9,7 @@ import type { DpdpaViewer } from "@/lib/dpdpa/access";
 import { isRunning, listRuns, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import type { DpdpaSearch } from "./page";
 import { kicker, muted, strong } from "./parts";
+import { appPath } from "@/lib/paths";
 
 export const ranBy = (run: Run) => (isTeam(run.startedRole) ? "PineBrook team" : run.startedBy);
 
@@ -65,10 +66,10 @@ export function ClientScans({ viewer, search }: { viewer: DpdpaViewer; search: D
       lead={<span style={kicker}>{viewer.organisationName ?? "Your organisation"}</span>}
       actions={
         <>
-          <Link href="/dpdpa/law" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+          <Link href={appPath("/dpdpa/law")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
             What We Check
           </Link>
-          <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          <Link href={appPath("/dpdpa/new")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
             New Scan
           </Link>
         </>

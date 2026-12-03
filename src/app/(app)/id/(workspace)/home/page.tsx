@@ -12,6 +12,7 @@ import { readSnapshot } from "@/lib/uptime/engine";
 import { inSentence, incidentTitle, startedLabel, stateOf } from "@/lib/uptime/view";
 import { listCards, recentCards } from "@/lib/workflow/cards";
 import { COLUMNS, type Card, type Column } from "@/lib/workflow/types";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Home" };
 export const dynamic = "force-dynamic";
@@ -92,7 +93,7 @@ export default async function HomePage() {
           </span>
         ) : null}
         {scannerOn && guestLeft !== 0 ? (
-          <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          <Link href={appPath("/dpdpa/new")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
             New Scan
           </Link>
         ) : null}
@@ -108,12 +109,12 @@ export default async function HomePage() {
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
         {uptimeOn ? (
-          <Link href="/uptime" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+          <Link href={appPath("/uptime")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
             Uptime
           </Link>
         ) : null}
         {staff ? (
-          <Link href="/workflow" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          <Link href={appPath("/workflow")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
             Open Workflow
           </Link>
         ) : null}
@@ -184,7 +185,7 @@ export default async function HomePage() {
             key: "queries",
             title: `${queries.fresh} new ${queries.fresh === 1 ? "query" : "queries"}`,
             note: `${queries.open} open in all`,
-            href: "/queries",
+            href: appPath("/queries"),
             action: "Open Queries",
           },
         ]
@@ -198,7 +199,7 @@ export default async function HomePage() {
               .slice(0, 3)
               .map((person) => person.email)
               .join(", "),
-            href: "/members",
+            href: appPath("/members"),
             action: "Review",
           },
         ]
@@ -207,14 +208,14 @@ export default async function HomePage() {
       key: incident.id,
       title: incidentTitle(incident),
       note: `Incident open since ${inSentence(startedLabel(incident.startedAt))}`,
-      href: "/uptime#incidents",
+      href: appPath("/uptime#incidents"),
       action: "Open incident",
     })),
     ...unowned.map((entry) => ({
       key: entry.id,
       title: `${entry.id} has nobody assigned`,
       note: `${entry.title}, in progress`,
-      href: "/workflow",
+      href: appPath("/workflow"),
       action: "Assign",
     })),
   ];
@@ -225,13 +226,13 @@ export default async function HomePage() {
         {staff ? (
           <>
             <Stat
-              href="/workflow"
+              href={appPath("/workflow")}
               title="Your cards"
               value={String(mine.length)}
               note={mine.length ? `${mine.filter((entry) => entry.col === "progress").length} in progress` : "Nothing assigned to you"}
             />
             <Stat
-              href="/workflow"
+              href={appPath("/workflow")}
               title="In progress"
               value={String(inProgress.length)}
               note={`${cards.filter((entry) => entry.col === "todo").length} waiting in To Do`}
@@ -240,7 +241,7 @@ export default async function HomePage() {
         ) : null}
         {uptimeOn ? (
         <Stat
-          href="/uptime"
+          href={appPath("/uptime")}
           title="Services up"
           value={active.length ? `${upCount} of ${active.length}` : "n/a"}
           note={
@@ -253,10 +254,10 @@ export default async function HomePage() {
         />
         ) : null}
         {staff ? (
-          <Stat href="/workflow" title="Done, 30 days" value={String(doneCount)} note="Cards finished" />
+          <Stat href={appPath("/workflow")} title="Done, 30 days" value={String(doneCount)} note="Cards finished" />
         ) : uptimeOn ? (
           <Stat
-            href="/uptime#incidents"
+            href={appPath("/uptime#incidents")}
             title="Open incidents"
             value={String(open.length)}
             note={open.length ? "See Uptime" : "None open"}
@@ -272,7 +273,7 @@ export default async function HomePage() {
                 <h2 id="your-work" style={h2}>
                   Your work
                 </h2>
-                <Link href="/workflow" style={link}>
+                <Link href={appPath("/workflow")} style={link}>
                   Workflow
                 </Link>
               </div>
@@ -328,7 +329,7 @@ export default async function HomePage() {
                 <h2 id="recent-scans" style={h2}>
                   DPDPA scans
                 </h2>
-                <Link href="/dpdpa" style={link}>
+                <Link href={appPath("/dpdpa")} style={link}>
                   All scans
                 </Link>
               </div>
@@ -393,13 +394,13 @@ export default async function HomePage() {
                 <h2 id="open-queries" style={h2}>
                   Open queries
                 </h2>
-                <Link href="/queries" style={link}>
+                <Link href={appPath("/queries")} style={link}>
                   Queries
                 </Link>
               </div>
               {openQueries.length === 0 ? <p style={{ margin: 0, ...row, ...muted }}>Nothing open.</p> : null}
               {openQueries.map((query) => (
-                <Link key={query.id} href={`/queries?${new URLSearchParams({ q: query.ref })}`} style={{ display: "flex", flexDirection: "column", gap: 2, textDecoration: "none", ...row }}>
+                <Link key={query.id} href={appPath(`/queries?${new URLSearchParams({ q: query.ref })}`)} style={{ display: "flex", flexDirection: "column", gap: 2, textDecoration: "none", ...row }}>
                   <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 12px" }}>
                     <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
                       {query.ref} {query.topic}
@@ -420,7 +421,7 @@ export default async function HomePage() {
               <h2 id="services" style={h2}>
                 Services
               </h2>
-              <Link href="/status" style={link}>
+              <Link href={appPath("/status")} style={link}>
                 Status page
               </Link>
             </div>

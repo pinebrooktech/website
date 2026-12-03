@@ -22,5 +22,6 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 export const config = {
   // Only the workspace and the signed-in APIs. Marketing pages, /api/auth, /api/cron, /api/version, /api/inquire* and /api/session/hint never
   // reach the proxy, so they stay static or public and Auth.js never decodes a cookie for them.
-  matcher: ["/id/:path*", "/api/audit/:path*", "/api/dpdpa/:path*", "/api/workflow/:path*"],
+  // The first entry is APP_BASE from src/lib/paths.ts, written out because a matcher must be a static literal: change both together.
+  matcher: ["/id/:path*", "/api/audit/:path*", "/api/dpdpa/:path*", "/api/workflow/:path*"], // app-path-ok
 };

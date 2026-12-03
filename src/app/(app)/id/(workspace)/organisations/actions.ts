@@ -17,8 +17,9 @@ import {
 } from "@/lib/iam";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
 import { normaliseEmail } from "@/lib/signin";
+import { appPath } from "@/lib/paths";
 
-const back = (query: Record<string, string>): never => redirect(`/organisations?${new URLSearchParams(query)}`);
+const back = (query: Record<string, string>): never => redirect(appPath(`/organisations?${new URLSearchParams(query)}`));
 
 async function run(work: () => Promise<string>) {
   let saved: string;
@@ -28,8 +29,8 @@ async function run(work: () => Promise<string>) {
     if (error instanceof Refusal) back({ error: error.message });
     throw error;
   }
-  revalidatePath("/organisations");
-  revalidatePath("/members");
+  revalidatePath(appPath("/organisations"));
+  revalidatePath(appPath("/members"));
   back({ saved: saved! });
 }
 

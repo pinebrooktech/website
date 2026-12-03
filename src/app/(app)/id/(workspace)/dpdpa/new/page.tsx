@@ -13,6 +13,7 @@ import { queryFor } from "@/lib/queries";
 import { ACCESS_LINK } from "@/lib/queries-links";
 import { allows, currentUser, pageAccess } from "@/lib/session";
 import { startDpdpaScan } from "../actions";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "New DPDPA scan" };
 export const dynamic = "force-dynamic";
@@ -20,8 +21,8 @@ export const dynamic = "force-dynamic";
 export default async function NewScanPage({ searchParams }: { searchParams: Promise<{ error?: string; url?: string; organisation?: string }> }) {
   const [person, { error, url = "", organisation = "" }] = await Promise.all([currentUser(), searchParams]);
   // Someone with no scanner but the readiness check goes there.
-  if (person && !allows(person, "dpdpa.scan") && allows(person, "readiness")) redirect("/readiness");
-  const { user, allowed } = await pageAccess("dpdpa.scan", "/dpdpa/new");
+  if (person && !allows(person, "dpdpa.scan") && allows(person, "readiness")) redirect(appPath("/readiness"));
+  const { user, allowed } = await pageAccess("dpdpa.scan", appPath("/dpdpa/new"));
   if (!allowed) return <Denied title="Scan a" accent="website." />;
   const viewer = dpdpaViewer(user!);
   const team = viewer.tier === "team";
@@ -43,7 +44,7 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
       title="Scan a"
       accent="website."
       actions={
-        <Link href="/dpdpa" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+        <Link href={appPath("/dpdpa")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
           {team ? "All Scans" : guest ? "Free Scans" : "Your Scans"}
         </Link>
       }
@@ -105,7 +106,7 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
             </span>
           </div>
         </form>
-        {guest && left === 0 ? <FullAccess query={help} from="/dpdpa" title="Free scans used. Get full access" /> : null}
+        {guest && left === 0 ? <FullAccess query={help} from={appPath("/dpdpa")} title="Free scans used. Get full access" /> : null}
         <Disclaimer />
       </div>
     </Page>

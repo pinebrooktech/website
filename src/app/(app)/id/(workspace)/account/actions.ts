@@ -7,21 +7,22 @@ import { ROLE_NAME, isRoleSwitcher, isSwitchRole } from "@/lib/access";
 import { record } from "@/lib/audit";
 import { updateUser } from "@/lib/iam";
 import { actorOf, currentUser } from "@/lib/session";
+import { appPath } from "@/lib/paths";
 
 export async function rename(form: FormData) {
   const user = await currentUser();
-  if (!user || user.blocked) redirect("/signin");
+  if (!user || user.blocked) redirect(appPath("/signin"));
   const name = String(form.get("name") ?? "")
     .trim()
     .replace(/\s+/g, " ")
     .slice(0, 80);
-  if (!name) redirect(`/account?${new URLSearchParams({ error: "Enter the name colleagues should see." })}`);
+  if (!name) redirect(appPath(`/account?${new URLSearchParams({ error: "Enter the name colleagues should see." })}`));
   if (name !== user.name) {
     await updateUser(user.email, { name }, user.email);
     await record(actorOf(user), "iam.profile_updated", user.email, { name: { from: user.name, to: name } });
   }
   revalidatePath("/", "layout");
-  redirect(`/account?${new URLSearchParams({ saved: "Name saved." })}`);
+  redirect(appPath(`/account?${new URLSearchParams({ saved: "Name saved." })}`));
 }
 
 /**
@@ -30,7 +31,7 @@ export async function rename(form: FormData) {
  */
 export async function switchRole(form: FormData) {
   const user = await currentUser();
-  if (!user || user.blocked) redirect("/signin");
+  if (!user || user.blocked) redirect(appPath("/signin"));
   const role = form.get("role");
   if (!isRoleSwitcher(user.email) || user.role === "super" || !isSwitchRole(role)) {
     // What was asked for comes from the request, so it is kept short: any signed-in person can send this action.
@@ -45,5 +46,5 @@ export async function switchRole(form: FormData) {
 }
 
 export async function leave() {
-  await signOut({ redirectTo: "/signin" });
+  await signOut({ redirectTo: appPath("/signin") });
 }

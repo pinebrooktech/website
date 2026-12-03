@@ -7,6 +7,7 @@ import { Refusal, actorOf, requirePermission } from "@/lib/session";
 import * as store from "@/lib/workflow/cards";
 import { isHttpUrl, joinPeople, parseImport, sourceKind } from "@/lib/workflow/parse";
 import { LIMITS, isColumn } from "@/lib/workflow/types";
+import { appPath } from "@/lib/paths";
 
 export type Result = { error?: string; message?: string };
 
@@ -21,7 +22,7 @@ const cardId = (value: unknown) => (typeof value === "string" && /^PB-[0-9A-Z]{4
 async function attempt(work: () => Promise<Result | void>): Promise<Result> {
   try {
     const result = (await work()) ?? {};
-    if (!result.error) revalidatePath("/workflow");
+    if (!result.error) revalidatePath(appPath("/workflow"));
     return result;
   } catch (error) {
     if (error instanceof Refusal) return { error: error.message };
@@ -118,7 +119,7 @@ export async function archiveCard(id: unknown) {
     const card = cardId(id);
     if (!card || !(await store.archiveCard(card, person.email))) return { error: "That card was already archived or removed." };
     await record(person.actor, "workflow.card_archived", card);
-    revalidatePath("/workflow/archived");
+    revalidatePath(appPath("/workflow/archived"));
     return { message: `Archived ${card}. Restore it from Archived cards.` };
   });
 }
@@ -131,8 +132,8 @@ export async function restoreCard(form: FormData) {
     await record(person.actor, "workflow.card_restored", card);
     return { message: `Restored ${card} to the board.` };
   });
-  revalidatePath("/workflow/archived");
-  redirect(`/workflow/archived?${new URLSearchParams(result.error ? { error: result.error } : { saved: result.message ?? "" })}`);
+  revalidatePath(appPath("/workflow/archived"));
+  redirect(appPath(`/workflow/archived?${new URLSearchParams(result.error ? { error: result.error } : { saved: result.message ?? "" })}`));
 }
 
 /** Deleting is for admins only, here and everywhere else. */
@@ -145,8 +146,8 @@ export async function deleteCard(form: FormData) {
     await record(actorOf(admin), "workflow.card_deleted", card, { title });
     return { message: `Deleted ${card} for good.` };
   });
-  revalidatePath("/workflow/archived");
-  redirect(`/workflow/archived?${new URLSearchParams(result.error ? { error: result.error } : { saved: result.message ?? "" })}`);
+  revalidatePath(appPath("/workflow/archived"));
+  redirect(appPath(`/workflow/archived?${new URLSearchParams(result.error ? { error: result.error } : { saved: result.message ?? "" })}`));
 }
 
 /** From the board's card panel: an admin may delete straight away. */

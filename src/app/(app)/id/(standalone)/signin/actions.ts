@@ -5,6 +5,8 @@ import { signIn } from "@/auth";
 import { isBlocked } from "@/lib/access";
 import { getUser, isUnknownStaff } from "@/lib/iam";
 import { CODE_MINUTES, discardCode, issueCode, normaliseEmail, sendCode } from "@/lib/signin";
+import { headers } from "next/headers";
+import { appPath, safeAppPath } from "@/lib/paths";
 
 export type CodeState = { step: "email" | "code"; email?: string; message?: string; error?: string };
 
@@ -50,7 +52,11 @@ export async function codeStep(_: CodeState, form: FormData): Promise<CodeState>
   const code = String(form.get("code") ?? "").replace(/\s/g, "");
   if (!/^\d{6}$/.test(code)) return { step: "code", email, error: "Enter the six-digit OTP from the email." };
   try {
-    await signIn("email-code", { email, code, redirectTo: "/home" });
+    // Where the visitor was headed before the proxy sent them here. Only a path under the workspace on this origin counts.
+    const host = (await headers()).get("host");
+    const proto = host?.startsWith("localhost") || host?.startsWith("127.") ? "http" : ((await headers()).get("x-forwarded-proto") ?? "https");
+    const redirectTo = safeAppPath(form.get("callbackUrl"), appPath("/home"), host ? `${proto}://${host}` : undefined);
+    await signIn("email-code", { email, code, redirectTo });
   } catch (error) {
     // signIn redirects by throwing on success, so only Auth.js's own errors mean a refused code.
     if (error instanceof AuthError) {

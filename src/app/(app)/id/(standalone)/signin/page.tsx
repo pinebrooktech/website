@@ -15,8 +15,8 @@ const ERRORS: Record<string, string> = {
   Configuration: "Sign-in is not set up correctly yet. Email it@pinebrooktechnologies.com for help.",
 };
 
-export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
-  const { error } = await searchParams;
+export default async function SignInPage({ searchParams }: { searchParams: Promise<{ error?: string; callbackUrl?: string }> }) {
+  const { error, callbackUrl } = await searchParams;
   const problem = error ? (ERRORS[error] ?? "Sign-in did not finish. Try again.") : null;
   // Development prints codes to the server log, so the form works there without a mail service.
   // Codes are signed with AUTH_SECRET and sessions need it too, so without it the form cannot work.
@@ -25,7 +25,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
     <div data-theme="light" className="auth signin">
       <header className="signin__bar">
         <div className="signin__brand">
-          <img src="/logo.webp" alt="PineBrook Accounts" width={56} height={56} />
+          <img src="/app-logo.webp" alt="PineBrook Accounts" width={56} height={56} />
         </div>
         <a className="signin__help" href="mailto:it@pinebrooktechnologies.com">
           Trouble signing in?
@@ -51,7 +51,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           ) : null}
           {codes ? (
             <>
-              <EmailCodeForm />
+              <EmailCodeForm callbackUrl={callbackUrl} />
               <p className="signin__note">
                 New here? Your first 3 website scans are free.
               </p>

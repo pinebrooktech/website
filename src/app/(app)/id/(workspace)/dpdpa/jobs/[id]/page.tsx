@@ -12,6 +12,7 @@ import { runByJob, syncRuns } from "@/lib/dpdpa/runs";
 import { record } from "@/lib/audit";
 import { actorOf, pageAccess } from "@/lib/session";
 import { cancelDpdpaScan } from "../../actions";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "DPDPA scan" };
 export const dynamic = "force-dynamic";
@@ -37,7 +38,7 @@ const FAILURE: Record<string, string> = {
 
 export default async function JobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
-  const path = `/dpdpa/jobs/${id}`;
+  const path = appPath(`/dpdpa/jobs/${id}`);
   const [{ user, allowed }, { error }] = await Promise.all([pageAccess("dpdpa.scan", path), searchParams]);
   if (!allowed) return <Denied title="DPDPA" accent="scan." />;
   const viewer = dpdpaViewer(user!);
@@ -59,7 +60,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
     if (!(failure instanceof ScannerError)) throw failure;
     return <Page title="DPDPA" accent="scan." lead={failure.status === 404 ? "That scan is not known to the scanner." : failure.message} />;
   }
-  if (job.status === "complete" && job.scan_id) redirect(`/dpdpa/scans/${encodeURIComponent(job.scan_id)}`);
+  if (job.status === "complete" && job.scan_id) redirect(appPath(`/dpdpa/scans/${encodeURIComponent(job.scan_id)}`));
 
   const running = job.status === "queued" || job.status === "running";
   const state = (stage: string) => {
@@ -89,7 +90,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
       title="Scanning"
       accent={`${new URL(job.url).hostname}.`}
       lead={`Started ${when(job.created_at)}${run?.organisationName ? ` for ${run.organisationName}` : ""}.`}
-      actions={<Link href="/dpdpa" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>{viewer.tier === "team" ? "All Scans" : "Your Scans"}</Link>}
+      actions={<Link href={appPath("/dpdpa")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>{viewer.tier === "team" ? "All Scans" : "Your Scans"}</Link>}
     >
       {running ? <Refresh /> : null}
       <Flash error={error} />
