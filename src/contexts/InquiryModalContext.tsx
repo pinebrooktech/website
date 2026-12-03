@@ -1,6 +1,7 @@
 "use client";
 
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { INLINE_INQUIRY_EVENT, INLINE_INQUIRY_ID } from "./inquiry-ids";
 
 // Block repeat inquiries for 24 hours to prevent spam/abuse
 const INQUIRY_TIMEOUT_MS = 24 * 60 * 60 * 1000;
@@ -12,13 +13,17 @@ interface ToastMessage {
 
 interface InquiryModalContextType {
   isOpen: boolean;
-  /** Opens the enquiry form. `details` travel with the enquiry, for example readiness results. */
+  /**
+   * Opens the one inquiry form. `topic` presets what it is about; `details` travel with the enquiry, for example readiness results.
+   * On a page that already shows the form inline (/contact) the form is brought into view instead of opening a dialog over it.
+   */
   openModal: (topic?: unknown, details?: Record<string, unknown>) => void;
   topic: string;
   details: Record<string, unknown> | null;
   closeModal: () => void;
   toast: ToastMessage | null;
   showToast: (message: string) => void;
+  dismissToast: () => void;
   hasSubmitted: boolean;
   setSubmitted: () => void;
 }
@@ -33,61 +38,55 @@ export function InquiryModalProvider({ children }: { children: React.ReactNode }
   const [details, setDetails] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    try {
       const submittedAt = localStorage.getItem("pb_inquiry_submitted_at");
       if (submittedAt) {
-        const timeDiff = Date.now() - parseInt(submittedAt, 10);
-        if (timeDiff < INQUIRY_TIMEOUT_MS) {
-          setHasSubmitted(true);
-        } else {
-          // Timeout expired, clean up
-          localStorage.removeItem("pb_inquiry_submitted_at");
-          setHasSubmitted(false);
-        }
+        if (Date.now() - parseInt(submittedAt, 10) < INQUIRY_TIMEOUT_MS) setHasSubmitted(true);
+        else localStorage.removeItem("pb_inquiry_submitted_at"); // expired
       }
+    } catch {
+      // storage can be blocked; the form still works
     }
   }, []);
 
   // Callers sometimes pass openModal straight to onClick, so ignore anything that is not a string.
-  const openModal = (t?: unknown, d?: Record<string, unknown>) => {
-    setTopic(typeof t === "string" ? t : "");
-    setDetails(typeof t === "string" && d ? d : null);
-    setIsOpen(true);
-  };
-  const closeModal = () => setIsOpen(false);
-
-  const showToast = (message: string) => {
-    const id = Math.random().toString(36).substring(2, 9);
-    setToast({ id, message });
-    setTimeout(() => {
-      setToast((prev) => (prev?.id === id ? null : prev));
-    }, 5000);
-  };
-
-  const setSubmitted = () => {
-    if (typeof window !== "undefined") {
-      localStorage.setItem("pb_inquiry_submitted_at", Date.now().toString());
-      setHasSubmitted(true);
+  const openModal = useCallback((t?: unknown, d?: Record<string, unknown>) => {
+    const nextTopic = typeof t === "string" ? t : "";
+    const nextDetails = typeof t === "string" && d ? d : null;
+    const inline = document.getElementById(INLINE_INQUIRY_ID);
+    if (inline) {
+      // The page has its own form: take the person to it rather than covering it.
+      window.dispatchEvent(new CustomEvent(INLINE_INQUIRY_EVENT, { detail: { topic: nextTopic, details: nextDetails } }));
+      inline.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+      inline.querySelector<HTMLElement>("input:not([type=hidden]), textarea, select")?.focus({ preventScroll: true });
+      return;
     }
-  };
+    setTopic(nextTopic);
+    setDetails(nextDetails);
+    setIsOpen(true);
+  }, []);
+  const closeModal = useCallback(() => setIsOpen(false), []);
 
-  return (
-    <InquiryModalContext.Provider
-      value={{
-        isOpen,
-        openModal,
-        topic,
-        details,
-        closeModal,
-        toast,
-        showToast,
-        hasSubmitted,
-        setSubmitted,
-      }}
-    >
-      {children}
-    </InquiryModalContext.Provider>
+  const dismissToast = useCallback(() => setToast(null), []);
+  const showToast = useCallback((message: string) => {
+    setToast({ id: Math.random().toString(36).substring(2, 9), message });
+  }, []);
+
+  const setSubmitted = useCallback(() => {
+    try {
+      localStorage.setItem("pb_inquiry_submitted_at", Date.now().toString());
+    } catch {
+      // storage can be blocked; the lock then lasts for this page view only
+    }
+    setHasSubmitted(true);
+  }, []);
+
+  const value = useMemo(
+    () => ({ isOpen, openModal, topic, details, closeModal, toast, showToast, dismissToast, hasSubmitted, setSubmitted }),
+    [isOpen, openModal, topic, details, closeModal, toast, showToast, dismissToast, hasSubmitted, setSubmitted],
   );
+
+  return <InquiryModalContext.Provider value={value}>{children}</InquiryModalContext.Provider>;
 }
 
 export function useInquiryModal() {

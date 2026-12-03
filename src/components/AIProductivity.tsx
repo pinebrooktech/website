@@ -1,147 +1,101 @@
 "use client";
 
-import { motion } from "motion/react";
 import { Bot, Activity, ShieldCheck, TrendingUp, Cpu, Network } from "lucide-react";
+import { Band, Card, GlassPanel, SectionHeading } from "./ui";
+import { Reveal } from "./Reveal";
 import { OrbitingCircles } from "./OrbitingCircles";
 
+const chips = [
+  { icon: Bot, label: "Agentic AI" },
+  { icon: Activity, label: "Observability platforms" },
+  { icon: ShieldCheck, label: "Auto-healing systems" },
+  { icon: TrendingUp, label: "Predictive analytics" },
+  { icon: Cpu, label: "Process automation" },
+  { icon: Network, label: "Operational intelligence" },
+];
+
+const stats = [
+  { value: "20-30%", label: "Efficiency gain" },
+  { value: "30-40%", label: "Cost reduction" },
+  { value: "95%", label: "Error reduction" },
+  { value: "99.9%", label: "System uptime" },
+];
+
+const chipClass = "absolute flex h-16 w-36 cursor-default items-center justify-center text-center";
+
 export function AIProductivity() {
-  const chips = [
-    { icon: Bot, label: "Agentic AI" },
-    { icon: Activity, label: "Observability Platforms" },
-    { icon: ShieldCheck, label: "Auto-Healing Systems" },
-    { icon: TrendingUp, label: "Predictive Analytics" },
-    { icon: Cpu, label: "Process Automation" },
-    { icon: Network, label: "Operational Intelligence" }
-  ];
-
-  const stats = [
-    { value: "20-30%", label: "EFFICIENCY GAIN" },
-    { value: "30-40%", label: "COST REDUCTION" },
-    { value: "95%", label: "ERROR REDUCTION" },
-    { value: "99.9%", label: "SYSTEM UPTIME" }
-  ];
-
-  const chipClass =
-    "absolute w-36 h-16 flex items-center justify-center p-2 rounded-xl bg-white border border-[#c3d0ea] hover:border-[#0066D6] text-center cursor-default transition-colors duration-300";
-
   return (
-    <section className="py-28 bg-[#fbfcfe] relative overflow-hidden" id="automation">
-      <div className="container mx-auto px-6 max-w-7xl">
-        <div className="grid lg:grid-cols-2 gap-16 items-center">
-
-          {/* Left Column - Circular Flowchart / Mobile Engine Flow */}
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            className="relative w-full min-h-[620px] sm:h-[600px] bg-[#eef3fb] rounded-2xl border border-[#d5deee] overflow-hidden flex items-center justify-center p-6 sm:p-8"
-          >
-            {/* Desktop & Tablet View: Circular Orbiting Network */}
-            <div className="hidden sm:flex relative z-10 w-[500px] h-[500px] items-center justify-center overflow-visible scale-[0.75] md:scale-[0.85] lg:scale-100 transition-transform duration-300">
-              {/* Central Core Node */}
-              <div className="absolute z-20 w-32 h-32 rounded-full bg-[#0066D6] flex flex-col items-center justify-center text-center p-3">
-                <span className="text-base font-display font-bold text-white leading-tight">AI AUTOMATION</span>
+    <Band tone="alt" id="automation" className="overflow-hidden">
+      <div className="grid items-center gap-16 lg:grid-cols-2">
+        {/* Left column: orbiting network on larger screens, a vertical flow on phones */}
+        <Reveal>
+          <GlassPanel padding="none" className="relative flex w-full items-center justify-center overflow-hidden p-6 sm:h-[600px] sm:p-8">
+            <div className="relative z-10 hidden h-[500px] w-[500px] scale-[0.75] items-center justify-center overflow-visible sm:flex md:scale-[0.85]">
+              <div className="absolute z-20 flex h-32 w-32 flex-col items-center justify-center rounded-full bg-primary p-3 text-center">
+                <span className="font-display text-base font-semibold leading-tight text-on-primary">AI automation</span>
               </div>
 
-              {/* Clockwise Orbit (Inner: 3 items) */}
-              <OrbitingCircles radius={135} duration={30} path={true} pathClassName="stroke-[#8a9ac0]">
-                {["Agentic AI", "Observability Platforms", "Auto-Healing Systems"].map((label, i) => (
-                  <div key={i} className={chipClass}>
-                    <span className="text-sm leading-tight font-semibold text-[#0b1326]">{label}</span>
-                  </div>
+              <OrbitingCircles radius={135} duration={30} path pathClassName="stroke-slate-400">
+                {chips.slice(0, 3).map(({ label }) => (
+                  <Card key={label} padding="none" className={`${chipClass} p-2`}>
+                    <span className="text-sm font-semibold leading-tight text-ink">{label}</span>
+                  </Card>
                 ))}
               </OrbitingCircles>
 
-              {/* Counter-Clockwise Orbit (Outer: 3 items, reverse) */}
-              <OrbitingCircles radius={250} duration={40} reverse path={true} pathClassName="stroke-[#8a9ac0]">
-                {["Predictive Analytics", "Process Automation", "Operational Intelligence"].map((label, i) => (
-                  <div key={i} className={chipClass}>
-                    <span className="text-sm leading-tight font-semibold text-[#0b1326]">{label}</span>
-                  </div>
+              <OrbitingCircles radius={250} duration={40} reverse path pathClassName="stroke-slate-400">
+                {chips.slice(3).map(({ label }) => (
+                  <Card key={label} padding="none" className={`${chipClass} p-2`}>
+                    <span className="text-sm font-semibold leading-tight text-ink">{label}</span>
+                  </Card>
                 ))}
               </OrbitingCircles>
             </div>
 
-            {/* Mobile View: Vertical Engine Flow Timeline */}
-            <div className="sm:hidden flex flex-col items-stretch w-full py-4 z-10">
-              <div className="flex items-center gap-4 mb-8">
-                <div className="relative flex-shrink-0 w-24 h-12 rounded-full bg-[#0066D6] flex flex-col items-center justify-center text-center">
-                  <span className="text-xs font-display font-bold text-white leading-tight">AI AUTOMATION</span>
+            <div className="z-10 flex w-full flex-col items-stretch py-4 sm:hidden">
+              <div className="mb-8 flex items-center gap-4">
+                <div className="flex h-12 w-28 flex-shrink-0 items-center justify-center rounded-full bg-primary text-center">
+                  <span className="font-display text-xs font-semibold leading-tight text-on-primary">AI automation</span>
                 </div>
-                <div className="flex-1">
-                  <div className="h-[1px] bg-[#8a9ac0]/60 w-full"></div>
-                </div>
+                <div className="h-px flex-1 bg-edge" aria-hidden="true" />
               </div>
 
-              {/* Vertical Timeline/List */}
-              <div className="relative pl-6 border-l border-[#c3d0ea] flex flex-col gap-4">
-                <div className="absolute top-0 left-[-1px] w-[1px] bg-[#0066D6] animate-scan-down h-full"></div>
-                <div className="absolute top-0 left-[-1px] w-[1px] bg-[#0066D6] animate-scan-down h-full [animation-delay:1.5s]"></div>
-                <div className="absolute top-0 left-[-1px] w-[1px] bg-[#0066D6] animate-scan-down h-full [animation-delay:3s]"></div>
-
-                {chips.map(({ icon: Icon, label }, idx) => (
-                  <motion.div
-                    key={idx}
-                    initial={{ opacity: 0, x: -10 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: idx * 0.08 }}
-                    className="relative group flex items-center"
-                  >
-                    <div className="absolute left-[-24px] w-6 h-[1px] bg-[#c3d0ea] group-hover:bg-[#0066D6] transition-colors duration-300"></div>
-                    <div className="absolute left-[-26px] w-1 h-1 rounded-full bg-[#0066D6]"></div>
-
-                    <div
-                      className="w-full p-3.5 rounded-xl bg-white border border-[#c3d0ea] transition-colors duration-300 hover:border-[#0066D6]"
-                      style={{
-                        animation: "card-glow-light 6s ease-in-out infinite",
-                        animationDelay: `${idx * 1.0}s`
-                      }}
-                    >
-                      <div className="flex items-center gap-3">
-                        <Icon className="w-4 h-4 text-[#0066D6]" aria-hidden="true" />
-                        <span className="text-sm font-semibold text-[#0b1326]">{label}</span>
-                      </div>
-                    </div>
-                  </motion.div>
+              <ul className="relative m-0 flex list-none flex-col gap-4 border-l border-edge p-0 pl-6">
+                {chips.map(({ icon: Icon, label }) => (
+                  <li key={label} className="relative flex items-center">
+                    <span className="absolute left-[-24px] h-px w-6 bg-edge" aria-hidden="true" />
+                    <span className="absolute left-[-26px] h-1 w-1 rounded-full bg-primary" aria-hidden="true" />
+                    <Card padding="none" className="flex w-full items-center gap-3 p-3.5">
+                      <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
+                      <span className="text-sm font-semibold text-ink">{label}</span>
+                    </Card>
+                  </li>
                 ))}
+              </ul>
+            </div>
+          </GlassPanel>
+        </Reveal>
+
+        {/* Right column */}
+        <div className="flex flex-col gap-8">
+          <Reveal>
+            <SectionHeading
+              title="AI-powered productivity"
+              accent="engineering."
+              lead="We move beyond basic script automation. By integrating cognitive AI models and self-healing architectures, we engineer operational systems that learn, adapt, and scale dynamically."
+            />
+          </Reveal>
+
+          <dl className="m-0 grid grid-cols-2 gap-6 border-t border-rule pt-8">
+            {stats.map((stat) => (
+              <div key={stat.label} className="flex flex-col-reverse gap-1">
+                <dt className="text-sm leading-5 text-text-muted">{stat.label}</dt>
+                <dd className="m-0 font-display text-[30px] font-medium leading-none tracking-[-0.02em] text-ink tabular-nums">{stat.value}</dd>
               </div>
-            </div>
-          </motion.div>
-
-          {/* Right Column */}
-          <div className="flex flex-col gap-6">
-            <motion.h2
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="m-0 text-4xl md:text-5xl font-display font-semibold leading-[1.1] tracking-[-0.02em] text-[#0b1326]"
-            >
-              AI-powered productivity <span className="text-[#0066D6]">engineering.</span>
-            </motion.h2>
-
-            <motion.p
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: 0.1 }}
-              className="m-0 text-lg max-w-[520px] leading-relaxed text-[#3a4660]"
-            >
-              We move beyond basic script automation. By integrating cognitive AI models and self-healing architectures, we engineer operational systems that learn, adapt, and scale dynamically.
-            </motion.p>
-
-            <div className="grid grid-cols-2 gap-6 pt-7 mt-6 border-t border-[#c3d0ea]">
-              {stats.map((stat, i) => (
-                <div key={i}>
-                  <div className="text-[30px] font-display font-bold text-[#0b1326] tabular-nums">{stat.value}</div>
-                  <div className="eyebrow text-[13px] tracking-[0.08em] text-[#3a4660]">{stat.label}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-
+            ))}
+          </dl>
         </div>
       </div>
-    </section>
+    </Band>
   );
 }

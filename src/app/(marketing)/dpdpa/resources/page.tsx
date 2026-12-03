@@ -1,8 +1,7 @@
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { dpdpaMetadata, breadcrumbLd, faqLd, type FaqItem } from "@/lib/seo/dpdpa";
 import { MoreDetail } from "@/components/dpdpa/MoreDetail";
-import { Band, Hero, JsonLd, Page, card, ctaBtn, h2, serif, wrap } from "@/components/dpdpa/ui";
+import { Card } from "@/components/ui";
+import { Band, CtaBand, Hero, JsonLd, Page, SectionHeading, body, ruleTop, th, wrap } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/resources";
 const title = "DPDPA questions answered";
@@ -68,14 +67,14 @@ export default function Resources() {
       <Page>
         <Hero title="Your questions," em="answered" />
 
-        <section className="px-6 md:px-12 pb-16 md:pb-24">
+        <section className="px-(--band-x) pb-16 md:pb-24">
           <div className={`${wrap} flex flex-wrap gap-12 lg:gap-16 items-start`}>
             <nav aria-label="Questions" className="flex-[0_0_240px] max-w-full lg:sticky lg:top-28">
-              <h2 className="m-0 mb-3 font-display text-xl font-medium">{faqs.length} questions</h2>
-              <ol className="list-none m-0 p-0 flex flex-col border-l border-[#bfcee9]">
+              <h2 className="m-0 mb-3 font-display text-xl font-medium text-ink">{faqs.length} questions</h2>
+              <ol className="list-none m-0 p-0 flex flex-col border-l border-edge">
                 {nav.map((n, i) => (
                   <li key={n}>
-                    <a href={`#q${i + 1}`} className="block -ml-px pl-4 py-1.5 text-sm text-[#374662] border-l-2 border-transparent hover:text-[#0a55ad] hover:border-[#0066D6] focus-visible:outline-2 focus-visible:outline-[#0066D6]">
+                    <a href={`#q${i + 1}`} className="ui-focusable block -ml-px pl-4 py-2.5 text-sm text-text-muted border-l-2 border-transparent hover:text-link hover:border-primary">
                       {n}
                     </a>
                   </li>
@@ -83,11 +82,11 @@ export default function Resources() {
               </ol>
             </nav>
 
-            <div className="flex-[1_1_520px] min-w-0 border-t-2 border-[#0b1326]">
+            <div className={`flex-[1_1_520px] min-w-0 ${ruleTop}`}>
               {faqs.map((f, i) => (
-                <article key={f.q} id={`q${i + 1}`} className="scroll-mt-28 py-9 border-b border-[#d9e2f1] flex flex-col gap-4">
-                  <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.12]">{f.q}</h2>
-                  <p className="m-0 rounded-xl bg-[#eaf0f9] px-5 py-4 text-base text-[#374662]">{f.a}</p>
+                <article key={f.q} id={`q${i + 1}`} className="scroll-mt-28 py-9 border-b border-rule flex flex-col gap-4">
+                  <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.12] text-ink">{f.q}</h2>
+                  <p className={`${body} rounded-xl bg-surface-alt px-5 py-4`}>{f.a}</p>
                   {f.more && <MoreDetail>{f.more}</MoreDetail>}
                 </article>
               ))}
@@ -96,26 +95,26 @@ export default function Resources() {
         </section>
 
         <Band tone="alt">
-          <h2 className={h2}>Five terms you will hear</h2>
+          <SectionHeading as="h2" title="Five terms" accent="you will hear." />
           <ul className="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {terms.map((t) => (
-              <li key={t.t} className={`${card} p-6 flex flex-col gap-2`}>
-                <h3 className="m-0 font-display text-[24px] font-medium leading-[1.1]">{t.t}</h3>
-                <p className="m-0 text-base text-[#374662]">{t.d}</p>
-              </li>
+              <Card as="li" key={t.t} className="flex flex-col gap-2">
+                <h3 className="m-0 font-display text-[24px] font-medium leading-[1.1] text-ink">{t.t}</h3>
+                <p className={body}>{t.d}</p>
+              </Card>
             ))}
           </ul>
         </Band>
 
         <Band>
-          <h2 className={h2}>DPDPA and CERT-In, side by side</h2>
+          <SectionHeading as="h2" title="DPDPA and CERT-In," accent="side by side." />
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] border-collapse border-t-2 border-[#0b1326] text-base">
+            <table className="w-full min-w-[560px] border-collapse text-base border-t-2 border-ink">
               <thead>
                 <tr>
                   <td className="py-4"></td>
-                  <th scope="col" className="py-4 text-left text-xs font-normal uppercase tracking-wider text-[#566485]">DPDPA</th>
-                  <th scope="col" className="py-4 text-left text-xs font-normal uppercase tracking-wider text-[#566485]">CERT-In Directions</th>
+                  <th scope="col" className={`${th} text-left`}>DPDPA</th>
+                  <th scope="col" className={`${th} text-left`}>CERT-In Directions</th>
                 </tr>
               </thead>
               <tbody>
@@ -123,21 +122,21 @@ export default function Resources() {
                   ["What triggers it", "A personal data breach", "A cyber security incident"],
                   ["Who is told", "Data Protection Board and affected people", "CERT-In"],
                 ].map(([k, a, b]) => (
-                  <tr key={k} className="border-t border-[#d9e2f1]">
+                  <tr key={k} className="border-t border-rule">
                     <th scope="row" className="py-5 pr-6 text-left font-semibold">{k}</th>
-                    <td className="py-5 pr-6 text-[#374662]">{a}</td>
-                    <td className="py-5 text-[#374662]">{b}</td>
+                    <td className="py-5 pr-6 text-text-muted">{a}</td>
+                    <td className="py-5 text-text-muted">{b}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
           <div className="flex flex-col gap-3">
-            <h3 className="m-0 font-display text-[28px] font-medium">Sources</h3>
+            <SectionHeading as="h3" size="sub" title="Sources" />
             <ul className="list-none m-0 p-0 flex flex-col gap-2 text-base">
               {sources.map((s) => (
                 <li key={s.href}>
-                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="text-[#0a55ad] hover:underline underline-offset-4">
+                  <a href={s.href} target="_blank" rel="noopener noreferrer" className="text-link underline underline-offset-4 hover:text-ink">
                     {s.t}
                   </a>
                 </li>
@@ -146,16 +145,7 @@ export default function Resources() {
           </div>
         </Band>
 
-        <section className="px-6 md:px-12 py-16 md:py-24 bg-[#0b1326]">
-          <div className={`${wrap} flex flex-wrap items-center justify-between gap-8`}>
-            <h2 className="m-0 flex-[1_1_480px] font-display font-medium text-[36px] md:text-[56px] leading-[1.04] tracking-[-0.02em] text-white">
-              Now see where <em className={`${serif} text-[#4fc3f0]`}>you stand</em>
-            </h2>
-            <Link href="/dpdpa/readiness" className={ctaBtn}>
-              Start the readiness check <ArrowRight className="w-5 h-5" aria-hidden="true" />
-            </Link>
-          </div>
-        </section>
+        <CtaBand lead="Now see where" em="you stand" label="Start the Readiness Check" href="/dpdpa/readiness" primary />
       </Page>
     </>
   );

@@ -77,12 +77,12 @@ export default function Page() {
   ];
 
   return (
-    <div>
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <ContactSection />
-    </div>
+    </>
   );
 }

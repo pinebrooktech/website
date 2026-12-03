@@ -17,10 +17,10 @@ export default function Readiness() {
         <Hero title="Check your" em="DPDPA readiness">
           <HeroLede>Four details about you, then ten areas of the Act. You get a score, your top gaps and a 90-day roadmap.</HeroLede>
         </Hero>
-        <section className="px-6 md:px-12 pb-20 md:pb-28">
+        <section className="px-(--band-x) pb-20 md:pb-28">
           <div className={`${wrap} flex flex-col gap-8`}>
             <ReadinessCheck />
-            <p className="m-0 text-sm text-[#566485]">
+            <p className="m-0 text-sm text-text-muted">
               Your answers stay in this browser and are not sent to us. Booking a walkthrough asks for your consent first. Not legal advice.
             </p>
           </div>

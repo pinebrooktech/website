@@ -26,7 +26,7 @@ export function MoreDetail({ children }: { children: string }) {
             setHover(false);
           }
         }}
-        className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-[#0a55ad] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0066D6]"
+        className="ui-focusable inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-link"
       >
         More detail
         <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -39,7 +39,7 @@ export function MoreDetail({ children }: { children: string }) {
         }`}
       >
         <div className="overflow-hidden">
-          <p className="m-0 mt-3 max-w-[640px] text-base text-[#374662]">{children}</p>
+          <p className="m-0 mt-3 max-w-[640px] text-base text-text-muted">{children}</p>
         </div>
       </div>
     </div>

@@ -97,13 +97,13 @@ export default function Page() {
   ];
 
   return (
-    <div>
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify([...jsonLd, faqLd(faqs)]) }}
       />
       <Industries />
       <Faq id="faq" title="Industries, answered" items={faqs} />
-    </div>
+    </>
   );
 }
