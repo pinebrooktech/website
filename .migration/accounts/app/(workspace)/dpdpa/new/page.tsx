@@ -5,9 +5,9 @@ import { Disclaimer } from "@/components/dpdpa";
 import { FullAccess } from "@/components/FullAccess";
 import { Denied, Flash, Page } from "@/components/Page";
 import { card, row } from "@/components/parts";
-import { CLIENT_DAILY_LIMIT, GUEST_FREE_SCANS, dpdpaViewer } from "@/lib/dpdpa/access";
+import { GUEST_FREE_SCANS, dpdpaViewer } from "@/lib/dpdpa/access";
 import { dpdpaConfigured, scansEnabled } from "@/lib/dpdpa/client";
-import { runsToday, scansUsed } from "@/lib/dpdpa/runs";
+import { scansUsed } from "@/lib/dpdpa/runs";
 import { listOrganisations } from "@/lib/iam";
 import { queryFor } from "@/lib/queries";
 import { ACCESS_LINK } from "@/lib/queries-links";
@@ -18,7 +18,7 @@ export const metadata = { title: "New DPDPA scan" };
 export const dynamic = "force-dynamic";
 
 export default async function NewScanPage({ searchParams }: { searchParams: Promise<{ error?: string; url?: string; organisation?: string }> }) {
-  const person = await currentUser();
+  const [person, { error, url = "", organisation = "" }] = await Promise.all([currentUser(), searchParams]);
   // Someone with no scanner but the readiness check goes there.
   if (person && !allows(person, "dpdpa.scan") && allows(person, "readiness")) redirect("/readiness");
   const { user, allowed } = await pageAccess("dpdpa.scan", "/dpdpa/new");
@@ -26,15 +26,17 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
   const viewer = dpdpaViewer(user!);
   const team = viewer.tier === "team";
   const guest = viewer.tier === "guest";
-  const { error, url = "", organisation = "" } = await searchParams;
-  const [organisations, enabled, today] = await Promise.all([
+  // The access request is a read only a guest who is out of scans uses, and it does not depend on the count, so it goes out with the rest.
+  const [organisations, enabled, used, request] = await Promise.all([
     team ? listOrganisations() : Promise.resolve([]),
     dpdpaConfigured ? scansEnabled() : Promise.resolve(false),
-    team ? Promise.resolve(0) : guest ? scansUsed(viewer.email) : runsToday("scan", { email: viewer.email, organisationId: viewer.organisationId }),
+    guest ? scansUsed(viewer.email) : Promise.resolve(0),
+    guest ? queryFor(ACCESS_LINK, viewer.email) : Promise.resolve(null),
   ]);
-  const left = Math.max(0, (guest ? GUEST_FREE_SCANS : CLIENT_DAILY_LIMIT) - today);
-  const blocked = !enabled || (!team && left === 0);
-  const help = guest && left === 0 ? await queryFor(ACCESS_LINK, viewer.email) : null;
+  // Only a guest's scans are counted. Clients and the team have none to run out of.
+  const left = Math.max(0, GUEST_FREE_SCANS - used);
+  const blocked = !enabled || (guest && left === 0);
+  const help = guest && left === 0 ? request : null;
 
   return (
     <Page
@@ -95,15 +97,11 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
               Start Scan
             </Button>
             <span style={{ flex: "1 1 240px", font: "var(--text-body-sm)", color: "var(--ink)" }}>
-              {team
-                ? null
-                : guest
-                  ? left === 0
-                    ? `You have used your ${GUEST_FREE_SCANS} free scans. Past results stay open.`
-                    : `${left} of ${GUEST_FREE_SCANS} free scans left.`
-                  : left === 0
-                  ? `Your organisation has run its ${CLIENT_DAILY_LIMIT} scans for today. Past reports stay open.`
-                  : `${left} of ${CLIENT_DAILY_LIMIT} scans left today.`}
+              {guest
+                ? left === 0
+                  ? `You have used your ${GUEST_FREE_SCANS} free scans. Past results stay open.`
+                  : `${left} of ${GUEST_FREE_SCANS} free scans left.`
+                : null}
             </span>
           </div>
         </form>

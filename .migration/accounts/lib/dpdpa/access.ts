@@ -59,8 +59,5 @@ const limit = (value: string | undefined, fallback: number) => {
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 };
 
-/** Scans a client organisation (or a client with none) may run a day. The team has no limit. */
-export const CLIENT_DAILY_LIMIT = limit(process.env.DPDPA_CLIENT_DAILY_LIMIT, 10);
-
 /** Scans a guest may run before they need full access. Never resets. */
 export const GUEST_FREE_SCANS = limit(process.env.DPDPA_GUEST_FREE_SCANS, 3);

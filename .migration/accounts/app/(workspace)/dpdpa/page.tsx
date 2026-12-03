@@ -22,8 +22,8 @@ export type DpdpaSearch = {
 
 /** The DPDPA scanner: a guest's free scans, a client's own scans, or every scan for the team. Readiness is a separate service at /readiness. */
 export default async function DpdpaPage({ searchParams }: { searchParams: Promise<DpdpaSearch> }) {
-  const search = await searchParams;
-  const person = await currentUser();
+  // Both are cheap and independent; currentUser is cached for the request, so pageAccess below reuses it.
+  const [search, person] = await Promise.all([searchParams, currentUser()]);
   if (person && !allows(person, "dpdpa.scan") && allows(person, "readiness")) {
     redirect(search.check ? `/readiness?${new URLSearchParams({ check: search.check })}` : "/readiness");
   }

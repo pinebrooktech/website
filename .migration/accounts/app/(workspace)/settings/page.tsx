@@ -30,10 +30,15 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   return (
     <Page
       title="Settings"
+      actions={
+        <Button type="submit" form="modules-form">
+          Save Modules
+        </Button>
+      }
       lead="Turn parts of PineBrook Accounts on or off, for everyone or for some roles. A change applies on each person's next click, and is in the audit log. Home, your account, People and access, the Audit log and Settings are always on."
     >
       <Flash saved={saved} error={error} />
-      <form action={saveModuleSettings} style={card} aria-labelledby="modules">
+      <form id="modules-form" action={saveModuleSettings} style={card} aria-labelledby="modules">
         <h2 id="modules" style={h2}>
           Modules
         </h2>
@@ -83,9 +88,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           );
         })}
-        <div>
-          <Button type="submit">Save Modules</Button>
-        </div>
       </form>
     </Page>
   );

@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import type { CSSProperties } from "react";
-import { ClientHome, GuestHome, type HomeSearch } from "./Outside";
+import { ClientHome, GuestHome } from "./Outside";
 import { COLUMN_DOT, Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
 import { listUsers } from "@/lib/iam";
 import { runResult, scanHref, when } from "@/components/dpdpa";
@@ -57,11 +56,9 @@ function Stat({ href, title, value, note }: { href: string; title: string; value
   );
 }
 
-export default async function HomePage({ searchParams }: { searchParams: Promise<HomeSearch> }) {
+export default async function HomePage() {
   const user = (await currentUser())!;
-  // Requests moved to Services; old Connect links land there with the service chosen.
-  const { connect } = await searchParams;
-  if (connect) redirect(`/services?${new URLSearchParams({ request: connect })}#request`);
+  // Requests moved to Services. Old /home?connect= links are redirected to it in next.config.ts, before this page starts.
   const name = user.name || user.email.split("@")[0];
   const email = user.email;
   const staff = allows(user, "workflow");
@@ -72,10 +69,14 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const outside = user.role === "guest" || user.role === "client";
   const scannerOn = allows(user, "dpdpa.scan");
   // The one New Scan on the page is here in the header, so a card never repeats it. A guest out of free scans has none.
-  const guestLeft = user.role === "guest" && scannerOn ? Math.max(0, GUEST_FREE_SCANS - (await scansUsed(user.email))) : null;
-  const usage = user.role === "client" ? await usageThisMonth({ email: user.email, organisationId: user.organisationId }) : null;
+  // The two reads belong to different roles, so at most one runs; the guest's count is handed to GuestHome, which would otherwise read it again.
+  const [guestUsed, usage] = await Promise.all([
+    user.role === "guest" && scannerOn ? scansUsed(user.email) : Promise.resolve(null),
+    user.role === "client" ? usageThisMonth({ email: user.email, organisationId: user.organisationId }) : Promise.resolve(null),
+  ]);
+  const guestLeft = guestUsed === null ? null : Math.max(0, GUEST_FREE_SCANS - guestUsed);
   const header = outside ? (
-    <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
+    <header className="page-head" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
         <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>
           {user.role === "client" && user.organisationName ? user.organisationName : user.role === "guest" ? "Free account" : "PineBrook Technologies"}
@@ -86,7 +87,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px" }}>
         {usage ? (
-          <span className="usage" data-usage title="Used this month, for usage-based billing">
+          <span className="usage" data-usage title="Used this month">
             This month · {usage.scans} {usage.scans === 1 ? "scan" : "scans"} · {usage.checks} {usage.checks === 1 ? "check" : "checks"}
           </span>
         ) : null}
@@ -98,7 +99,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       </div>
     </header>
   ) : (
-    <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
+    <header className="page-head" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
         <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{user.role === "client" && user.organisationName ? user.organisationName : "PineBrook Technologies"}</span>
         <h1 style={{ margin: 0, font: "var(--text-h3)", color: "var(--ink)" }}>
@@ -140,7 +141,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     </main>
   );
 
-  if (user.role === "guest") return shell(<GuestHome user={user} services={allows(user, "services")} readiness={allows(user, "readiness")} scanner={scannerOn} />);
+  if (user.role === "guest") return shell(<GuestHome user={user} services={allows(user, "services")} readiness={allows(user, "readiness")} scanner={scannerOn} used={guestUsed ?? 0} />);
   if (user.role === "client")
     return shell(
       <ClientHome

@@ -38,21 +38,23 @@ const FAILURE: Record<string, string> = {
 export default async function JobPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ error?: string }> }) {
   const { id } = await params;
   const path = `/dpdpa/jobs/${id}`;
-  const { user, allowed } = await pageAccess("dpdpa.scan", path);
+  const [{ user, allowed }, { error }] = await Promise.all([pageAccess("dpdpa.scan", path), searchParams]);
   if (!allowed) return <Denied title="DPDPA" accent="scan." />;
   const viewer = dpdpaViewer(user!);
-  const { error } = await searchParams;
   // A client follows only scans in their own history, and gets the same answer as for a missing one otherwise.
   const run = await runByJob(id);
   if (viewer.tier !== "team" && !owns(viewer, run)) {
     await record(actorOf(user), "access.denied", path, { kind: "page", permission: "dpdpa.scan" });
     return <Page title="DPDPA" accent="scan." lead="That scan is not known to the scanner." />;
   }
-  if (run) await syncRuns(viewer.caller, [run]);
-
+  // The sync and the page both need this job. getJob is shared within the request, so the scanner is asked once,
+  // and both must finish before a finished scan is opened, which needs the scan id the sync stores.
+  const [synced, fetched] = await Promise.allSettled([run ? syncRuns(viewer.caller, [run]) : null, getJob(viewer.caller, id)]);
+  if (synced.status === "rejected") throw synced.reason;
   let job;
   try {
-    job = await getJob(viewer.caller, id);
+    if (fetched.status === "rejected") throw fetched.reason;
+    job = fetched.value;
   } catch (failure) {
     if (!(failure instanceof ScannerError)) throw failure;
     return <Page title="DPDPA" accent="scan." lead={failure.status === 404 ? "That scan is not known to the scanner." : failure.message} />;

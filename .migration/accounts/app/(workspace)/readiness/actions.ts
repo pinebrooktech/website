@@ -72,30 +72,34 @@ export async function startReadinessCheck(form: FormData) {
     answers: { ...answers, ...about },
     status: "complete",
   });
-  await saveAreas(jobId, {});
-  await record(actorOf(user), "readiness.check_started", url, { check: jobId, ...about });
   const answerLabel = (value: string) => ANSWERS.find((answer) => answer.value === value)?.label ?? value;
-  const query = await addQuery({
-    source: "readiness",
-    topic: `DPDPA readiness: ${new URL(url!).hostname}`,
-    name: user.name,
-    email: user.email,
-    organisation,
-    data: {
-      website: url,
-      organisation: organisation || null,
-      sector,
-      peopleData: SIZES.find((entry) => entry.value === size)?.label ?? size,
-      servesChildren: kids === "yes" ? "Yes" : "No",
-      answers: Object.fromEntries(
-        areasFor({ kids }).flatMap((area) => area.questions.map((question, index) => [`${area.name}: ${question}`, answerLabel(answers[questionKey(area, index)])])),
-      ),
-      check: jobId,
-    },
-    submittedBy: user.email,
-    submittedRole: user.role,
-    link: checkLink(jobId),
-  });
+  // The run's areas are stored first, so a failure there does not leave a request for the team about an unfinished check;
+  // the audit entry and the request do not depend on one another.
+  await saveAreas(jobId, {});
+  const [, query] = await Promise.all([
+    record(actorOf(user), "readiness.check_started", url, { check: jobId, ...about }),
+    addQuery({
+      source: "readiness",
+      topic: `DPDPA readiness: ${new URL(url!).hostname}`,
+      name: user.name,
+      email: user.email,
+      organisation,
+      data: {
+        website: url,
+        organisation: organisation || null,
+        sector,
+        peopleData: SIZES.find((entry) => entry.value === size)?.label ?? size,
+        servesChildren: kids === "yes" ? "Yes" : "No",
+        answers: Object.fromEntries(
+          areasFor({ kids }).flatMap((area) => area.questions.map((question, index) => [`${area.name}: ${question}`, answerLabel(answers[questionKey(area, index)])])),
+        ),
+        check: jobId,
+      },
+      submittedBy: user.email,
+      submittedRole: user.role,
+      link: checkLink(jobId),
+    }),
+  ]);
   await record(actorOf(user), "queries.sent", query.ref, { topic: query.topic });
   redirect(`${PATH}?${new URLSearchParams({ check: jobId })}`);
 }

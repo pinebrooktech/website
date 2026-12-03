@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { ROLES, isTeam, type Role } from "@/lib/access";
 import { database } from "@/lib/db";
 import { ScannerError, getJob, getScan, type Caller } from "./client";
@@ -193,21 +194,15 @@ export async function runByJob(jobId: string) {
   return rows[0] ? toRun(rows[0]) : null;
 }
 
+// A report's page asks who owns a scan more than once in one request (the access check, then the page itself): one read serves both.
+const runsByScanOnce = cache(async (key: string) => {
+  const rows = await db.query<Row>("select * from dpdpa_runs where scan_id = any($1)", [key.split("\u0000")]);
+  return new Map(rows.map((row) => [row.scan_id!, toRun(row)]));
+});
+
 export async function runsByScan(scanIds: string[]) {
   if (!scanIds.length) return new Map<string, Run>();
-  const rows = await db.query<Row>("select * from dpdpa_runs where scan_id = any($1)", [scanIds]);
-  return new Map(rows.map((row) => [row.scan_id!, toRun(row)]));
-}
-
-/** Runs started today (in UTC) by a person or for an organisation, for the daily limits. */
-export async function runsToday(kind: RunKind, who: { email: string; organisationId?: string | null }) {
-  const [row] = await db.query<{ n: number }>(
-    `select count(*)::int as n from dpdpa_runs
-     where kind = $1 and created_at >= date_trunc('day', now()) and status <> 'failed'
-       and (started_by = $2 or ($3::text is not null and organisation_id = $3))`,
-    [kind, who.email, who.organisationId ?? null],
-  );
-  return row?.n ?? 0;
+  return runsByScanOnce(scanIds.join("\u0000"));
 }
 
 /** What a client has used this month, for usage-based pricing: their organisation's scans and their own readiness checks. */

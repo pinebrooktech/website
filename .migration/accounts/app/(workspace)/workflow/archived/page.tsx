@@ -19,9 +19,8 @@ const COLUMN_NAME = Object.fromEntries(COLUMNS.map((column) => [column.key, colu
 export default async function ArchivedCardsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { user, allowed } = await pageAccess("workflow", "/workflow/archived");
   if (!allowed) return <Denied title="Archived" accent="cards." />;
-  const { saved, error } = await searchParams;
+  const [{ saved, error }, cards] = await Promise.all([searchParams, listArchivedCards()]);
   const canDelete = can(user!.role, "delete");
-  const cards = await listArchivedCards();
 
   return (
     <Page
