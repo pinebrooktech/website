@@ -2,14 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import { motion, useInView } from "motion/react";
+import { Band } from "./ui";
 
 const stats = [
-  { value: "25+", label: "YEARS EXPERIENCE" },
-  { value: "40%", label: "COST REDUCTION" },
-  { value: "50%", label: "PRODUCTIVITY GAIN" },
-  { value: "98%", label: "SLA COMPLIANCE" },
-  { value: "500+", label: "TARGET ORGS" },
-  { value: "12+", label: "GLOBAL PROJECTS" },
+  { value: "25+", label: "Years of experience" },
+  { value: "40%", label: "Cost reduction" },
+  { value: "50%", label: "Productivity gain" },
+  { value: "98%", label: "SLA compliance" },
+  { value: "500+", label: "Target organisations" },
+  { value: "12+", label: "Global projects" },
 ];
 
 function Counter({ value }: { value: string }) {
@@ -36,11 +37,11 @@ function Counter({ value }: { value: string }) {
     const updateCount = (now: number) => {
       const elapsed = now - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      
+
       // Easing out quad
       const easeProgress = progress * (2 - progress);
       const current = Math.floor(easeProgress * target);
-      
+
       setDisplayValue(`${current}${suffix}`);
 
       if (progress < 1) {
@@ -60,28 +61,24 @@ function Counter({ value }: { value: string }) {
 
 export function Statistics() {
   return (
-    <section className="py-[72px] border-y border-[#dde4f0] bg-white">
-      <div className="container mx-auto px-6 max-w-7xl">
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-8 text-center">
-          {stats.map((stat, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              className="flex flex-col items-center justify-center"
-            >
-              <div className="text-4xl md:text-5xl font-display font-bold leading-[1.1] text-[#0b1326] tabular-nums">
-                <Counter value={stat.value} />
-              </div>
-              <div className="eyebrow text-[13px] font-normal tracking-[0.08em] text-[#3a4660]">
-                {stat.label}
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
+    <Band tone="alt" aria-label="PineBrook in numbers" className="py-16 md:py-20">
+      <dl className="m-0 grid grid-cols-2 gap-x-6 gap-y-10 text-center md:grid-cols-3 lg:grid-cols-6">
+        {stats.map((stat, index) => (
+          <motion.div
+            key={stat.label}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.5, delay: index * 0.1 }}
+            className="flex flex-col-reverse items-center justify-center gap-2"
+          >
+            <dt className="text-sm leading-5 text-text-muted">{stat.label}</dt>
+            <dd className="m-0 font-display text-4xl font-medium leading-none tracking-[-0.025em] text-ink tabular-nums md:text-5xl">
+              <Counter value={stat.value} />
+            </dd>
+          </motion.div>
+        ))}
+      </dl>
+    </Band>
   );
 }
