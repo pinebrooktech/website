@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import { fontVars } from "@/lib/fonts";
-import { Navbar } from "@/components/Navbar";
-import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { InquiryModal } from "@/components/InquiryModal";
-import { ScaleOperationsBot } from "@/components/ScaleOperationsBot";
 import { Toast } from "@/components/Toast";
+import { Footer } from "@/components/site/Footer";
+import { Header } from "@/components/site/Header";
+import { InquiryDialog } from "@/components/site/InquiryDialog";
 import { InquiryModalProvider } from "@/contexts/InquiryModalContext";
+import { SessionHintProvider } from "@/contexts/SessionHintContext";
 import "@/styles/tokens.css";
 import "@/index.css";
 
@@ -53,7 +53,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#fbfcfe",
+  // slate-50, written as rgb() because a viewport colour cannot read a CSS variable
+  themeColor: "rgb(248 250 252)",
 };
 
 export default function RootLayout({
@@ -124,22 +125,22 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className={`min-h-screen bg-brand-surface selection:bg-brand-primary/30 selection:text-white`}>
+      {/* The ground is slate with the blue light (--backdrop); inline because src/index.css sets an unlayered body background. */}
+      <body className="min-h-screen selection:bg-brand-primary/30 selection:text-white" style={{ background: "var(--backdrop)", backgroundAttachment: "fixed" }}>
         <InquiryModalProvider>
-          <Navbar />
-          <SmoothScroll>
-            <div className="flex flex-col min-h-screen">
-              <main className="flex-grow">
-                {children}
-              </main>
-              <Footer />
-            </div>
-          </SmoothScroll>
-          <div>
-            <InquiryModal />
-            <ScaleOperationsBot />
+          <SessionHintProvider>
+            <Header />
+            <SmoothScroll>
+              <div className="flex flex-col min-h-screen">
+                <main id="main" className="flex-grow">
+                  {children}
+                </main>
+                <Footer />
+              </div>
+            </SmoothScroll>
+            <InquiryDialog />
             <Toast />
-          </div>
+          </SessionHintProvider>
         </InquiryModalProvider>
       </body>
     </html>
