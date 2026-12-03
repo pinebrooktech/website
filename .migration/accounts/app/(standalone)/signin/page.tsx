@@ -1,7 +1,13 @@
 import { mailConfigured } from "@/lib/signin";
 import { EmailCodeForm } from "./EmailCodeForm";
+import { SOLUTIONS } from "@/lib/services/catalogue";
 import { Preview } from "./Preview";
+import { ServicesReel } from "./ServicesReel";
 import { Testimonials } from "./Testimonials";
+import { Trust } from "./Trust";
+
+// The nine problems PineBrook solves. DPDPA Compliance, the tenth service, is what the preview above already shows.
+const SERVICES = SOLUTIONS.filter((item) => !item.href).map(({ title, description, icon }) => ({ title, description, icon }));
 
 export const metadata = { title: "Sign in" };
 
@@ -28,9 +34,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <main className="signin__main">
         <div className="signin__intro">
           <h1 className="signin__headline">
-            Check your website against <span>DPDPA</span>
+            Check your <span>DPDP</span> Readiness
           </h1>
           <Preview />
+          <ServicesReel items={SERVICES} />
           <Testimonials />
         </div>
         <section className="signin__card" aria-labelledby="signin-title">
@@ -54,6 +61,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
           )}
         </section>
       </main>
+      <Trust />
     </div>
   );
 }
