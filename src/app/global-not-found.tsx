@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { inter, jetBrainsMono, newsreader, spaceGrotesk } from "@/lib/fonts";
+import { fontVars } from "@/lib/fonts";
 import NotFound from "./(marketing)/not-found";
 import "@/styles/tokens.css";
 import "@/index.css";
@@ -13,8 +13,8 @@ export const metadata: Metadata = {
 
 export default function GlobalNotFound() {
   return (
-    <html lang="en-IN">
-      <body className={`${inter.variable} ${spaceGrotesk.variable} ${jetBrainsMono.variable} ${newsreader.variable} min-h-screen bg-brand-surface`}>
+    <html lang="en-IN" className={fontVars}>
+      <body className={`min-h-screen bg-brand-surface`}>
         <NotFound />
       </body>
     </html>

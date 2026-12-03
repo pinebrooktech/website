@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { inter, jetBrainsMono, newsreader, spaceGrotesk } from "@/lib/fonts";
+import { fontVars } from "@/lib/fonts";
 import { Navbar } from "@/components/Navbar";
 import { Footer } from "@/components/Footer";
 import { SmoothScroll } from "@/components/SmoothScroll";
@@ -115,7 +115,7 @@ export default function RootLayout({
   ];
 
   return (
-    <html lang="en-IN">
+    <html lang="en-IN" className={fontVars}>
       <head>
         <link rel="preload" href="/logo.webp" as="image" type="image/webp" />
         <link rel="preload" href="/pinebrook_logo.webp" as="image" type="image/webp" />
@@ -124,7 +124,7 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
         />
       </head>
-      <body className={`${inter.variable} ${spaceGrotesk.variable} ${jetBrainsMono.variable} ${newsreader.variable} min-h-screen bg-brand-surface selection:bg-brand-primary/30 selection:text-white`}>
+      <body className={`min-h-screen bg-brand-surface selection:bg-brand-primary/30 selection:text-white`}>
         <InquiryModalProvider>
           <Navbar />
           <SmoothScroll>
