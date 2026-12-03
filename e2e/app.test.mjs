@@ -17,7 +17,6 @@ import { chromium } from "playwright";
 const DATABASE_URL = process.env.E2E_DATABASE_URL;
 const CRON_SECRET = randomBytes(12).toString("hex");
 const DPDP_SECRET = randomBytes(32).toString("hex");
-const INTAKE_SECRET = randomBytes(24).toString("hex");
 
 const ACCOUNTS = {
   // Admin through ADMIN_EMAILS. The colleague is staff an admin adds as an employee.
@@ -331,7 +330,6 @@ before(async () => {
     ACCESS_BLOCKED_EMAILS: ACCOUNTS.blocked.email,
     ROLE_SWITCH_EMAILS: ACCOUNTS.switcher.email,
     CRON_SECRET,
-    QUERIES_INTAKE_SECRET: INTAKE_SECRET,
     ALERT_WEBHOOK_URL: `${target.url}/hook`,
     RESEND_API_KEY: "e2e-resend-key",
     RESEND_API_URL: `${target.url}/mail`,
@@ -843,53 +841,52 @@ test("a new address signs in as a guest and sees nothing but their account", asy
 });
 
 test("queries: the team works on requests, the website sends its forms, nothing leaves", async () => {
-  // The website's server sends its forms with the intake secret; nobody else can.
-  const intake = (body, secret = INTAKE_SECRET, type = "application/json") =>
-    fetch(`${base}/api/queries`, { method: "POST", headers: { authorization: `Bearer ${secret}`, "content-type": type }, body });
-  assert.equal((await intake("{}", "wrong-secret-wrong-secret-wrong")).status, 401);
-  assert.equal((await fetch(`${base}/api/queries`, { method: "POST", body: "{}" })).status, 401);
-  assert.equal((await intake("[1]")).status, 400);
-  assert.equal((await intake(JSON.stringify({ message: "No way to reach me" }))).status, 422);
+  // Every website form posts to /api/inquire in-process; there is no secret to send. The JSON is what ContactSection and InquiryModal send.
+  const intake = (body) => fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const form = (extra) => ({ firstname: "Test", companyName: "Test Co", phoneExtension: "+91", phoneNumber: "90000 00000", consent: true, ...extra });
+  assert.equal((await fetch(`${base}/api/inquire`)).status, 405);
+  assert.equal((await fetch(`${base}/api/inquire`, { method: "POST", body: "[1]" })).status, 400);
+  assert.equal((await intake({ message: "No way to reach me", consent: true })).status, 400);
+  assert.equal((await intake(form({ consent: false }))).status, 400, "an enquiry was taken without consent");
+  assert.equal((await intake({ kind: "lead", email: "not-an-email", consent: true })).status, 400);
   // An enquiry past the website's 90-day promise goes when the next one arrives.
   await db.query("insert into queries (id, source, topic, email, created_at) values (9999, 'website', 'Old enquiry', 'old@past.example', now() - interval '91 days')");
   const website = await intake(
-    JSON.stringify({ form: "contact", name: "Meera Joshi", email: "Meera@Hillside.example", company: "Hillside Schools", subject: "DPDPA Compliance", message: "We run three schools.", students: 1200, consent: true }),
+    form({ form: "contact", firstname: "Meera", lastname: "Joshi", email: "Meera@Hillside.example", companyName: "Hillside Schools", location: "Mussoorie", topic: "DPDPA Compliance", phoneNumber: "98765 43210" }),
   );
-  assert.equal(website.status, 201);
+  assert.equal(website.status, 200);
   const sentBody = await website.json();
+  assert.equal(sentBody.success, true);
   assert.equal(sentBody.ref, "Q-0003");
   assert.match(sentBody.track, /^[\w-]{20,}$/);
   // The visitor follows their enquiry with the token; nobody else can, and the team never sees it.
-  const status = (ref, track, secret = INTAKE_SECRET) => fetch(`${base}/api/queries/status?${new URLSearchParams({ ref, track })}`, { headers: { authorization: `Bearer ${secret}` } });
-  assert.equal((await status("Q-0003", sentBody.track, "wrong-secret-wrong-secret-wrong")).status, 401);
-  assert.equal((await fetch(`${base}/api/queries/status?ref=Q-0003&track=${sentBody.track}`)).status, 401);
+  const status = (ref, track) => fetch(`${base}/api/inquire-status`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref, track }) });
+  assert.equal((await status("Q-0003", "")).status, 400);
   assert.equal((await status("Q-0003", "not-the-token-not-the-token")).status, 404);
   assert.equal((await status("Q-0001", sentBody.track)).status, 404, "a token opened someone else's request");
+  assert.equal((await fetch(`${base}/api/inquire-status`)).status, 405);
   const initial = await (await status("Q-0003", sentBody.track)).json();
   assert.deepEqual(Object.keys(initial).sort(), ["label", "receivedAt", "ref", "repliedAt", "reply", "status"]);
   assert.equal(initial.label, "New");
   assert.equal((await db.query("select count(*)::int as n from queries where id = 9999")).rows[0].n, 0, "an expired enquiry was kept");
-  // What the website's own /api/inquire sends: its columns, the original fields and readiness results.
+  // A readiness booking, with the readiness results nested as the page sends them.
   const booking = await intake(
-    JSON.stringify({
+    form({
       form: "readiness-booking",
-      name: "Kavya Rawat",
-      email: "kavya@clinic.example",
-      organisation: "Doon Clinic",
-      phone: "+91 98111 22233",
-      topic: "DPDPA readiness check",
       firstname: "Kavya",
       lastname: "Rawat",
+      email: "kavya@clinic.example",
+      companyName: "Doon Clinic",
+      phoneNumber: "98111 22233",
+      topic: "DPDPA readiness check",
       page: "/dpdpa/readiness",
-      kind: "inquiry",
-      consent: "Given on the form, per pinebrooktechnologies.com/privacy",
-      readiness: { overallScore: "48%", areaScores: { Notice: "50% (Amber)", Consent: "25% (Red)" }, answers: { "Notice: The notice is offered in the languages your users use": "Partly" } },
+      details: { overallScore: "48%", areaScores: { Notice: "50% (Amber)", Consent: "25% (Red)" }, answers: { "Notice: The notice is offered in the languages your users use": "Partly" } },
     }),
   );
-  assert.equal(booking.status, 201);
+  assert.equal(booking.status, 200);
   const bookingBody = await booking.json();
-  const posted = await intake(new URLSearchParams({ name: "Arjun", phone: "+91 90000 00000", interest: "Talent Constraints" }).toString(), INTAKE_SECRET, "application/x-www-form-urlencoded");
-  assert.equal(posted.status, 201);
+  const posted = await intake(form({ firstname: "Arjun", companyName: "Arjun Traders", topic: "Talent Constraints" }));
+  assert.equal(posted.status, 200);
 
   const team = await signIn(ACCOUNTS.colleague);
   assert.match(await text(team.locator("section", { hasText: "Needs attention" })), /5 new queries/);
@@ -900,7 +897,7 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.match(await text(meera), /DPDPA Compliance .*New .*Meera Joshi · meera@hillside\.example · Hillside Schools .*Website form/);
   await meera.locator("summary").click();
   // Every field the form sent, not just the ones with columns.
-  for (const field of [/Students 1200/, /Consent true/, /Form contact/]) assert.match(await text(meera), field);
+  for (const field of [/Location Mussoorie/, /Consent Given on the form/, /Form contact/]) assert.match(await text(meera), field);
   // The team answers the first website enquiry; the visitor's token now shows the reply and status.
   await meera.locator("textarea[name=reply]").fill("Thanks Meera, we will call on Monday.");
   await meera.locator("select[name=status]").selectOption("progress");
@@ -1900,4 +1897,16 @@ test("flush-logs empties the logs, and only when told which database", async () 
   await admin.goto(`${base}/audit?group=system`);
   assert.match(await text(admin.locator("table")), /Flushed the logs system\.logs_flushed/);
   await admin.context().close();
+});
+
+test("the public form limits how fast one visitor can post", async () => {
+  // Invalid posts count too and write nothing: after a burst the answer is 429 with a Retry-After, never a server error.
+  const answers = [];
+  for (let i = 0; i < 25; i++) {
+    const response = await fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    answers.push(response.status);
+    if (response.status === 429) assert.equal(response.headers.get("retry-after"), "60");
+  }
+  assert.ok(answers.includes(429), `no limit was applied: ${answers.join(",")}`);
+  assert.ok(answers.every((code) => code === 400 || code === 429), `unexpected answers: ${answers.join(",")}`);
 });
