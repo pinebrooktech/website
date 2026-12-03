@@ -46,6 +46,10 @@ jobs:
         run: npm run test:unit
       - name: Workspace paths go through appPath
         run: npm run check:paths
+      # Colour literals belong in src/styles/tokens.css. The baseline (scripts/colors-baseline.json) lists what the old pages still carry;
+      # it may only go down, and src/components/ui and src/styles must have none.
+      - name: No new colour literals
+        run: npm run check:colors
 
       - run: npx playwright install --with-deps chromium
 
