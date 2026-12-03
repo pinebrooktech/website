@@ -241,6 +241,11 @@ export function Sidebar({
               <span>{email}</span>
             </span>
           </Link>
+          {/* A different root layout, so this is a full page load of the website. */}
+          <Link href="/" className="shell__link" title={collapsed ? "pinebrooktechnologies.com" : undefined}>
+            <Icon d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M2 12h20 M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" size={18} />
+            <span className="shell__hide">pinebrooktechnologies.com</span>
+          </Link>
           <form action={leave}>
             <button type="submit" className="shell__link shell__signout" title={collapsed ? "Sign Out" : undefined}>
               <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9" size={18} />
