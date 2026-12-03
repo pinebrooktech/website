@@ -3,7 +3,7 @@ import { defineConfig } from "@neon/config/v1";
 export default defineConfig({
   preview: {
     // Browsers may only open live queries from these origins.
-    realtime: { allowedOrigins: ["https://accounts.pinebrooktechnologies.com", "http://localhost:3000"] },
+    realtime: { allowedOrigins: ["https://pinebrooktechnologies.com", "https://id.pinebrooktechnologies.com", "http://localhost:3000"] },
   },
   auth: false,
   functions: {
