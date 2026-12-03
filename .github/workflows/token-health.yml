@@ -2,6 +2,7 @@ name: Token health check
 
 # Runs daily. A failed run triggers GitHub's normal workflow-failure email, so
 # you hear about an expiring/revoked token before a deploy silently stops.
+# Only the Vercel token is checked: GitHub automation uses the built-in GITHUB_TOKEN.
 on:
   schedule:
     - cron: "17 4 * * *"
@@ -13,35 +14,7 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    env:
-      EXPECTED_USER: pinebrooktech
-      WARN_DAYS: "14"
     steps:
-      - name: GitHub PAT
-        env:
-          GH_TOKEN: ${{ secrets.PINEBROOK_PAT }}
-        run: |
-          set -euo pipefail
-          [ -n "${GH_TOKEN:-}" ] || { echo "::error::PINEBROOK_PAT is not set"; exit 1; }
-
-          login=$(gh api /user --jq .login)
-          [ "$login" = "$EXPECTED_USER" ] || {
-            echo "::error::PAT belongs to '$login', expected '$EXPECTED_USER'"; exit 1; }
-
-          push=$(gh api "repos/$GITHUB_REPOSITORY" --jq .permissions.push)
-          [ "$push" = "true" ] || { echo "::error::PAT lacks push access to $GITHUB_REPOSITORY"; exit 1; }
-
-          exp=$(gh api -i /user | tr -d '\r' | awk -F': ' 'tolower($1)=="github-authentication-token-expiration"{print $2}')
-          if [ -n "$exp" ]; then
-            days=$(( ( $(date -d "$exp" +%s) - $(date +%s) ) / 86400 ))
-            echo "PAT expires $exp ($days days)"
-            if [ "$days" -lt "$WARN_DAYS" ]; then
-              echo "::error::PAT expires in $days days. Rotate PINEBROOK_PAT."; exit 1
-            fi
-          else
-            echo "PAT has no expiry header (classic token without expiry)."
-          fi
-
       - name: Vercel token
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
