@@ -1,13 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, JetBrains_Mono, Newsreader, Space_Grotesk } from "next/font/google";
-import { Navbar } from "../components/Navbar";
-import { Footer } from "../components/Footer";
-import { SmoothScroll } from "../components/SmoothScroll";
-import { InquiryModal } from "../components/InquiryModal";
-import { ScaleOperationsBot } from "../components/ScaleOperationsBot";
-import { Toast } from "../components/Toast";
-import { InquiryModalProvider } from "../contexts/InquiryModalContext";
-import "../index.css";
+import { Navbar } from "@/components/Navbar";
+import { Footer } from "@/components/Footer";
+import { SmoothScroll } from "@/components/SmoothScroll";
+import { InquiryModal } from "@/components/InquiryModal";
+import { ScaleOperationsBot } from "@/components/ScaleOperationsBot";
+import { Toast } from "@/components/Toast";
+import { InquiryModalProvider } from "@/contexts/InquiryModalContext";
+import "@/index.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const spaceGrotesk = Space_Grotesk({ subsets: ["latin"], variable: "--font-space-grotesk", display: "swap" });

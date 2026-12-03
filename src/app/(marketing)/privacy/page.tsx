@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DATA_CONTACT, RETENTION } from "../../components/ConsentNotice";
+import { DATA_CONTACT, RETENTION } from "@/components/ConsentNotice";
 
 const title = "Privacy Policy | PineBrook Technologies";
 const description =

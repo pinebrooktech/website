@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { dpdpaMetadata, breadcrumbLd } from "../../../lib/dpdpa";
-import { dataKinds, sectors } from "../../../components/dpdpa/sectors";
-import { AskLink } from "../../../components/dpdpa/Cta";
-import { Band, CtaBand, Hero, HeroLede, JsonLd, Page, card, h2, h3, linkCls } from "../../../components/dpdpa/ui";
+import { dpdpaMetadata, breadcrumbLd } from "@/lib/seo/dpdpa";
+import { dataKinds, sectors } from "@/components/dpdpa/sectors";
+import { AskLink } from "@/components/dpdpa/Cta";
+import { Band, CtaBand, Hero, HeroLede, JsonLd, Page, card, h2, h3, linkCls } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/industries";
 const title = "DPDPA, sector by sector";
