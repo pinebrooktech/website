@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { Button } from "@/components/Button";
-import { ConfirmButton } from "@/components/ConfirmButton";
-import { Denied, Flash, Page } from "@/components/Page";
-import { Refresh } from "@/components/Refresh";
-import { StatusDot, card, h2, label, muted, row } from "@/components/parts";
+import { Button } from "@/components/app/Button";
+import { ConfirmButton } from "@/components/app/ConfirmButton";
+import { Denied, Flash, Page } from "@/components/app/Page";
+import { Refresh } from "@/components/app/Refresh";
+import { StatusDot, card, h2, label, muted, row } from "@/components/app/parts";
 import { can } from "@/lib/access";
 import { QUERY_SOURCES, QUERY_STATUSES, WEBSITE_RETENTION_DAYS, countQueries, isSource, listQueries, purgeIfDue, statusLabel, type Query, type QueryFilter } from "@/lib/queries";
 import { hrefOf } from "@/lib/queries-links";
@@ -264,11 +264,9 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
           From the website
         </h2>
         <p style={{ margin: 0, ...muted }}>
-          The website&apos;s server sends each form to <span style={{ fontFamily: "var(--font-mono)" }}>POST /api/queries</span> with{" "}
-          <span style={{ fontFamily: "var(--font-mono)" }}>Authorization: Bearer QUERIES_INTAKE_SECRET</span>, as JSON or form fields. Name, email,
-          organisation, phone, topic and message fill the columns; every field is kept in the full submission. Website enquiries are deleted{" "}
+          Every form on the website saves its enquiry here directly (<span style={{ fontFamily: "var(--font-mono)" }}>POST /api/inquire</span>).
+          Name, email, organisation, phone and topic fill the columns; every field is kept in the full submission. Website enquiries are deleted{" "}
           {WEBSITE_RETENTION_DAYS} days after they arrive, as the website&apos;s privacy notice promises.
-          {process.env.QUERIES_INTAKE_SECRET ? "" : " QUERIES_INTAKE_SECRET is not set, so the website cannot send yet."}
         </p>
         <span style={label}>Kept in PineBrook Accounts only</span>
       </section>
