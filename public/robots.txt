@@ -1,49 +1,61 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 User-agent: GPTBot
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 User-agent: OAI-SearchBot
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 User-agent: ChatGPT-User
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 User-agent: ClaudeBot
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 User-agent: Claude-SearchBot
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 User-agent: Claude-User
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 User-agent: PerplexityBot
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 User-agent: Perplexity-User
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 User-agent: Google-Extended
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 User-agent: Applebot-Extended
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 User-agent: Bingbot
 Allow: /
 Disallow: /api/
+Disallow: /id/
 
 Sitemap: https://pinebrooktechnologies.com/sitemap.xml

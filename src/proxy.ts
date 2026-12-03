@@ -20,5 +20,7 @@ export async function proxy(request: NextRequest, event: NextFetchEvent) {
 }
 
 export const config = {
-  matcher: ["/((?!api/auth|api/cron|api/queries|api/version|_next/static|_next/image|favicon.ico|logo.png|logo.webp).*)"],
+  // Only the workspace and the signed-in APIs. Marketing pages, /api/auth, /api/cron, /api/version, /api/inquire* and /api/session/hint never
+  // reach the proxy, so they stay static or public and Auth.js never decodes a cookie for them.
+  matcher: ["/id/:path*", "/api/audit/:path*", "/api/dpdpa/:path*", "/api/workflow/:path*"],
 };
