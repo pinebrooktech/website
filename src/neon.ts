@@ -6,20 +6,6 @@ export default defineConfig({
     realtime: { allowedOrigins: ["https://pinebrooktechnologies.com", "https://id.pinebrooktechnologies.com", "http://localhost:3000"] },
   },
   auth: false,
-  functions: {
-    uptime: {
-      name: "Uptime relay",
-      source: "./functions/uptime.ts",
-      env: {
-        // Kept as deployed when unset locally, so a plain `neon deploy` never wipes them.
-        APP_URL: { value: process.env.APP_URL, required: false, onUndefined: "skip" },
-        CRON_SECRET: { value: process.env.CRON_SECRET, required: false, onUndefined: "skip" },
-      },
-    },
-  },
-  triggers: {
-    "uptime-every-5-min": { type: "schedule", function: "uptime", cron: "*/5 * * * *" },
-  },
   // Branch policy: per-branch tuning
   branch: (branch) => {
     if (branch.isDefault) return {};

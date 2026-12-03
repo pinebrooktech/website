@@ -1,5 +1,4 @@
 import type { CSSProperties, ReactNode } from "react";
-import type { Bar, Tone } from "@/lib/uptime/view";
 import type { Column } from "@/lib/workflow/types";
 
 export const card: CSSProperties = {
@@ -37,13 +36,6 @@ export const kicker: CSSProperties = { font: "500 13px/20px var(--font-mono)", c
 export const strong: CSSProperties = { font: "600 14px/20px var(--font-sans)", color: "var(--ink)" };
 export const row: CSSProperties = { paddingTop: 12, borderTop: "1px solid var(--rule)" };
 
-const DOT: Record<Tone, string> = {
-  ok: "var(--status-ok)",
-  warn: "var(--status-warn)",
-  bad: "var(--danger)",
-  off: "var(--text-muted)",
-};
-
 /** A workflow column's colour, shown as its dot. */
 export const COLUMN_DOT: Record<Column, string> = {
   backlog: "var(--text-muted)",
@@ -69,31 +61,4 @@ export function StatusDot({ color, children }: { color: string; children: ReactN
       {children}
     </span>
   );
-}
-
-export function Status({ tone, children }: { tone: Tone; children: ReactNode }) {
-  return <StatusDot color={DOT[tone]}>{children}</StatusDot>;
-}
-
-export function UptimeBars({ bars, label: ariaLabel }: { bars: Bar[]; label: string }) {
-  return (
-    <div role="img" aria-label={ariaLabel} style={{ display: "flex", alignItems: "flex-end", gap: 2, height: 28 }}>
-      {bars.map((bar, index) => (
-        <span
-          key={index}
-          title={bar.label}
-          style={{ flex: "1 1 0", minWidth: 2, height: bar.height, borderRadius: 2, background: bar.color }}
-        />
-      ))}
-    </div>
-  );
-}
-
-export function Timeline({ events }: { events: { t: number; when: string; text: string }[] }) {
-  return events.map((event) => (
-    <div key={`${event.t}-${event.text}`} style={{ display: "flex", gap: 12, ...row }}>
-      <span style={{ flexShrink: 0, width: 52, font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{event.when}</span>
-      <span style={{ minWidth: 0, font: "var(--text-body-sm)", color: "var(--text)" }}>{event.text}</span>
-    </div>
-  ));
 }

@@ -11,7 +11,7 @@ const ROOT = process.cwd();
 const SCAN = ["src/app/(app)", "src/components/app", "src/lib", "src/auth.ts", "src/proxy.ts", "next.config.ts", "e2e"];
 const SKIP = new Set(["src/lib/paths.ts"]);
 
-const SEGMENTS = "home|workflow|queries|uptime|organisations|members|audit|settings|data|readiness|services|status|account|signin|id|dpdpa/new|dpdpa/scans|dpdpa/jobs|dpdpa/law|dpdpa";
+const SEGMENTS = "home|workflow|queries|organisations|members|audit|settings|data|readiness|services|account|signin|id|dpdpa/new|dpdpa/scans|dpdpa/jobs|dpdpa/law|dpdpa";
 // A string, template or selector that starts with one of those paths, or has one after href=" / href^=" / action=".
 const QUOTED = new RegExp(`(?:["'\`]|href\\^?=\\\\?["']|action=\\\\?["'])/(?:${SEGMENTS})(?![A-Za-z0-9_-])`, "g");
 // Marketing routes under /dpdpa (src/app/(marketing)/dpdpa): readiness, industries, organisations, professionals, resources, services/*.

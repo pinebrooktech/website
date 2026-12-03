@@ -1,4 +1,4 @@
-// Empties the database's logs: the audit log and the raw uptime check results. Nothing else.
+// Empties the database's logs: the audit log. Nothing else.
 //
 //   node --env-file=.env.local scripts/flush-logs.mjs                               look only: counts rows, changes nothing
 //   node --env-file=.env.local scripts/flush-logs.mjs --confirm=<database>@<host>   flush, naming the database it will empty
@@ -14,10 +14,9 @@ import pg from "pg";
 // A flush's own audit entry is not counted, so running it twice does not overwrite the record of the first.
 const LOGS = [
   { table: "audit_log", what: "Every sign-in, access change and edit", count: "count(*) filter (where action <> 'system.logs_flushed')" },
-  { table: "uptime_checks", what: "Raw monitor check results", count: "count(*)" },
 ];
 const KEPT =
-  "people and roles, organisations, workflow cards, queries, DPDPA runs, monitors, incidents and their timelines, daily uptime totals, module settings and sign-in codes";
+  "people and roles, organisations, workflow cards, queries, DPDPA runs, module settings and sign-in codes";
 
 const usage = () =>
   console.log("Usage: node --env-file=.env.local scripts/flush-logs.mjs [--confirm=<database>@<host>]\nWithout --confirm it only counts what would be flushed.");

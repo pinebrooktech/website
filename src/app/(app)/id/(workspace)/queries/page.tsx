@@ -14,7 +14,7 @@ import { appPath } from "@/lib/paths";
 export const metadata = { title: "Queries" };
 export const dynamic = "force-dynamic";
 
-const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 
 type Search = { view?: string; source?: string; q?: string; saved?: string; error?: string };
 
