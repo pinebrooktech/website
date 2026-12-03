@@ -1,3 +1,5 @@
+import type { Role } from "@/lib/access";
+import { isTeam } from "@/lib/access";
 import { READINESS_AREAS, type Area } from "@/lib/services/catalogue";
 import type { AreaBand, Run } from "./runs";
 
@@ -93,4 +95,34 @@ export function bandsOf(run: Pick<Run, "areas" | "answers">): Record<string, Are
 export function previewSummary(run: Pick<Run, "areas" | "answers">) {
   const bands = Object.values(bandsOf(run));
   return `${bands.filter((band) => band === "work").length} of ${bands.length} areas need work`;
+}
+
+/**
+ * How much of a readiness check a person sees. There is no limit on checks, for anyone; what changes is the detail.
+ * Guest: the state of each area. Client: the score and what to fix, area by area. The team: the full audit, every
+ * answer with its points and each area's weight in the score.
+ */
+export type Level = "partial" | "full" | "audit";
+export const readinessLevel = (role: Role): Level => (role === "guest" ? "partial" : isTeam(role) ? "audit" : "full");
+
+/** The points one area scored from the answers, or null when none of its questions was answered. */
+export function areaScore(area: Area, answers: Record<string, string>) {
+  const given = area.questions.map((_, index) => answers[questionKey(area, index)]).filter(isAnswer);
+  if (given.length === 0) return null;
+  const points = given.reduce((sum, answer) => sum + ANSWERS.find((entry) => entry.value === answer)!.points, 0);
+  const max = 2 * area.questions.length;
+  return { points, max, percent: Math.round((points / max) * 100) };
+}
+
+/** The whole check out of 100: each area's percent, weighted by the area's share of the score, over the areas that apply. */
+export function overallScore(run: Pick<Run, "answers">) {
+  let weighted = 0;
+  let weights = 0;
+  for (const area of areasFor(run.answers)) {
+    const score = areaScore(area, run.answers);
+    if (!score) continue;
+    weighted += score.percent * area.weight;
+    weights += area.weight;
+  }
+  return weights ? Math.round(weighted / weights) : null;
 }

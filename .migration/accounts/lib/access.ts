@@ -79,12 +79,12 @@ export const MODULES = {
   organisations: { name: "Organisations", note: "Client organisations and their email domains.", roles: ["employee", "admin"] },
   data: { name: "Data view", note: "Read-only views of Postgres databases and CSV files.", roles: ["employee", "admin"] },
   readiness: {
-    name: "Readiness",
+    name: "Readiness check",
     note: "The DPDPA readiness check: a questionnaire, a preview by area and Connect, which sends it to Queries. Always on, for everyone.",
     roles: ["guest", "client", "employee", "admin"],
   },
   dpdpa: {
-    name: "DPDPA scanner",
+    name: "Website scan",
     note: "Website scans and full reports. Guests: three free scans with a partial report. Clients: their own organisation's. Team: every scan.",
     roles: ["guest", "client", "employee", "admin"],
   },

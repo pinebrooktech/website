@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@/components/Button";
-import { Chip, Disclaimer, Strip, runResult, scoreColour, when } from "@/components/dpdpa";
+import { Chip, Disclaimer, Strip, runResult, scanHref, scoreColour, when } from "@/components/dpdpa";
 import { Flash, Page } from "@/components/Page";
 import { StatusDot, card, cardHead, h2, label, row } from "@/components/parts";
 import { Refresh } from "@/components/Refresh";
@@ -10,7 +10,6 @@ import { isRunning, listRuns, monthCounts, runsByScan, syncRuns } from "@/lib/dp
 import type { ScanSummary } from "@/lib/dpdpa/types";
 import { listOrganisations } from "@/lib/iam";
 import { ROLE_NAME } from "@/lib/access";
-import { runLink } from "./Client";
 import type { DpdpaSearch } from "./page";
 import { muted, strong } from "./parts";
 
@@ -63,8 +62,8 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
 
   return (
     <Page
-      title="DPDPA"
-      accent="scanner."
+      title="Website"
+      accent="scans."
       actions={
         <>
         <Link href="/dpdpa/law" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
@@ -155,7 +154,7 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
                         </span>
                       </td>
                       <td data-label="Open">
-                        <Link href={runLink(run)} aria-label={`Open ${run.site}, ${when(run.createdAt)}`}>
+                        <Link href={scanHref(run)} aria-label={`Open ${run.site}, ${when(run.createdAt)}`}>
                           Open
                         </Link>
                       </td>

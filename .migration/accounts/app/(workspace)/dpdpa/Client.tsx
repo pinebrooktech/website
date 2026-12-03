@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Disclaimer, runResult, when } from "@/components/dpdpa";
+import { Disclaimer, runResult, scanHref, when } from "@/components/dpdpa";
 import { Flash, Page } from "@/components/Page";
 import { StatusDot, card, h2, row } from "@/components/parts";
 import { Refresh } from "@/components/Refresh";
@@ -9,10 +9,6 @@ import { isRunning, listRuns, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import type { DpdpaSearch } from "./page";
 import { kicker, muted, strong } from "./parts";
 
-export function runLink(run: Run) {
-  return run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`;
-}
-
 export const ranBy = (run: Run) => (isTeam(run.startedRole) ? "PineBrook team" : run.startedBy);
 
 /** A client's own history: every scan their organisation ran, and every scan the team ran for it. Nobody else's. */
@@ -21,8 +17,8 @@ export async function ClientScans({ viewer, search }: { viewer: DpdpaViewer; sea
 
   return (
     <Page
-      title="DPDPA"
-      accent="scanner."
+      title="Website"
+      accent="scans."
       lead={<span style={kicker}>{viewer.organisationName ?? "Your organisation"}</span>}
       actions={
         <>
@@ -58,7 +54,7 @@ export async function ClientScans({ viewer, search }: { viewer: DpdpaViewer; sea
                   <StatusDot color={result.colour}>{result.text}</StatusDot>
                   <span style={muted}>{result.sub}</span>
                 </span>
-                <Link href={runLink(run)} aria-label={`${run.scanId ? "Open report for" : "Follow the scan of"} ${run.site}, ${when(run.createdAt)}`} className="link-action">
+                <Link href={scanHref(run)} aria-label={`${run.scanId ? "Open report for" : "Follow the scan of"} ${run.site}, ${when(run.createdAt)}`} className="link-action">
                   {run.scanId ? "Open report" : isRunning(run) ? "Follow scan" : "Details"}
                 </Link>
               </div>

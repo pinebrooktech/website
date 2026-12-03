@@ -40,6 +40,10 @@ export function runResult(run: Run): { colour: string; text: string; sub: string
   };
 }
 
+/** Where a run opens: its report once there is one, the progress page while it is still going. */
+export const scanHref = (run: Pick<Run, "scanId" | "jobId">) =>
+  run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`;
+
 /** One mark per control, in catalogue order: the scanner's "control strip". */
 export function Strip({ strip }: { strip: [string, Status][] }) {
   return (

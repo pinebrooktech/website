@@ -759,7 +759,8 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   // A card with nothing to show (no requests yet) is left out.
   assert.equal(await page.locator("[aria-labelledby=services-preview] .chips li").count(), 6);
   assert.equal(await page.locator("[aria-labelledby=requests-preview]").count(), 0, "an empty requests card is shown");
-  assert.match(await text(page.locator("[aria-labelledby=free-scans]")), /Free scans .*3 left .*Scan your website .*New Scan/);
+  assert.match(await text(page.locator("[aria-labelledby=free-scans]")), /Free scans .*3 left/);
+  assert.equal(await page.locator("main").getByRole("link", { name: "New Scan" }).count(), 1, "New Scan is on Home more than once");
   assert.match(await text(page.locator("[aria-labelledby=readiness-preview]")), /Readiness check .*Start the Check/);
   assert.match(await text(page.locator("[aria-labelledby=full-access]")), /Get full access .*Get Full Access/);
   // Old Home links with ?connect= land on the hub with the service chosen.
@@ -974,6 +975,8 @@ test("an admin adds organisations, and people from their domains become clients"
   assert.equal(await outsider.locator('[data-home=organisation] li[title*="ananya@doonretail.example"]').count(), 1, "the client's own person is not on their card");
   assert.doesNotMatch(main, /Partner Co/);
   assert.match(main, /Service status .*Customer portal/);
+  assert.equal(await outsider.locator("main").getByRole("link", { name: "New Scan" }).count(), 1, "New Scan is on Home more than once");
+  assert.match(await text(outsider.locator("[data-usage]")), /This month · 0 scans · 0 checks/);
   // Nothing to show, no card: this client has no scans or checks yet, and the requests they sent as a guest are still there.
   assert.match(await text(outsider.locator("[aria-labelledby=requests-preview]")), /Q-0002 Something else .*Q-0001 Manual Processes/);
   for (const id of ["dpdpa-preview", "readiness-preview"]) assert.equal(await outsider.locator(`[aria-labelledby=${id}]`).count(), 0, `an empty ${id} card is shown`);
@@ -1161,7 +1164,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   for (const input of await guest.locator("[data-area-form]:not(.dp-kids) .seg input[value=yes]").all()) await input.check({ force: true });
   for (const name of ["purpose.0", "purpose.1"]) await guest.locator(`input[name="${name}"][value=partly]`).check({ force: true });
   for (const name of ["governance.0", "governance.1"]) await guest.locator(`input[name="${name}"][value=no]`).check({ force: true });
-  await guest.getByRole("button", { name: "See My Preview" }).click();
+  await guest.getByRole("button", { name: "See My Result" }).click();
   await guest.waitForURL(/\/readiness\?check=answers-/);
   const checkId = new URL(guest.url()).searchParams.get("check");
   const preview = await text(guest.locator("main"));
@@ -1173,13 +1176,12 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(await text(guest.locator('[data-area="notice"]')), /In place/);
   assert.equal(await guest.locator('[data-area="children"]').count(), 0);
   assert.doesNotMatch(preview, /scan|Checking|full report|Google Analytics/i);
-  // Connect sends the preview to Queries, and the guest tracks it on the same screen.
-  assert.equal(await guest.locator("[aria-labelledby=connect] [data-help]").count(), 0);
-  await guest.getByRole("button", { name: "Connect" }).click();
-  await guest.waitForURL(/saved=/);
-  assert.match(await text(guest.locator("[aria-labelledby=connect] [data-help]")), /Q-\d+ New/);
-  assert.equal(await guest.getByRole("button", { name: "Connect" }).count(), 0, "the button stayed after the request");
-  // Home previews the check and the request.
+  // A guest's result is partial: the state of each area and the way to full access, no score, no advice, no Connect.
+  assert.equal(await guest.locator("[data-score], [data-fix], [data-audit]").count(), 0, "a guest sees more than the areas");
+  assert.equal(await guest.locator("[aria-labelledby=full-access] [data-locked]").count(), 1);
+  assert.equal(await guest.getByRole("button", { name: "Connect" }).count(), 0, "a guest has Connect and Get Full Access both");
+  assert.equal(await guest.getByRole("button", { name: "Get Full Access" }).count(), 1);
+  // Home previews the check and the request the form made.
   await guest.goto(`${base}/home`);
   assert.match(await text(guest.locator("[aria-labelledby=readiness-preview]")), /other\.example .*Preview/);
   assert.match(await text(guest.locator("[aria-labelledby=requests-preview]")), /DPDPA readiness: other\.example/);
@@ -1193,6 +1195,21 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(await text(guest.locator("main")), /There is no report with that id/);
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/report`)).status(), 403);
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/pdf`)).status(), 403);
+
+  // Made a client, the same check shows its score and what to fix, and Connect asks PineBrook for help.
+  await db.query("update iam_users set role = 'client' where email = $1", [ACCOUNTS.visitor.email]);
+  await guest.goto(`${base}/readiness?${new URLSearchParams({ check: checkId })}`);
+  assert.match(await text(guest.locator("[data-score]")), /^85 \/ 100$/);
+  assert.equal(await guest.locator("[data-fix]").count(), 2, "one line of advice for each area that is not in place");
+  assert.match(await text(guest.locator('[data-area="governance"] [data-fix]')), /Name an owner, publish the grievance contact, start staff training/);
+  assert.equal(await guest.locator("[data-audit]").count(), 0, "a client sees the team's audit");
+  assert.equal(await guest.locator("[aria-labelledby=full-access]").count(), 0);
+  // Connect sends the result to Queries, and the client tracks it on the same screen.
+  assert.equal(await guest.locator("[aria-labelledby=connect] [data-help]").count(), 0);
+  await guest.getByRole("button", { name: "Connect" }).click();
+  await guest.waitForURL(/saved=/);
+  assert.match(await text(guest.locator("[aria-labelledby=connect] [data-help]")), /Q-\d+ New/);
+  assert.equal(await guest.getByRole("button", { name: "Connect" }).count(), 0, "the button stayed after the request");
   await guest.context().close();
 
   // The whole readiness form reaches Queries, each answer with its question, and Connect marked it as a help request.
@@ -1322,6 +1339,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   await answered.goto(`${base}/services`);
   assert.match(await text(answered.locator("#requests")), /DPDPA readiness: other\.example .*In progress .*Open the check/);
   await answered.context().close();
+  await db.query("update iam_users set role = 'guest' where email = $1", [ACCOUNTS.visitor.email]);
 
   // A client scans from their own organisation, and sees its history only: the team's scan for it and their own.
   const client = await signIn(ACCOUNTS.outsider);
@@ -1388,7 +1406,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   const seen = rows.map((row) => `${row.action}:${row.actor_role}`);
   for (const entry of [
     "readiness.check_started:guest",
-    "queries.help_requested:guest",
     "queries.help_requested:client",
     "dpdpa.scan_started:employee",
     "dpdpa.scan_started:client",
@@ -1487,6 +1504,39 @@ test("a guest runs three free scans with a partial report, asks for full access 
   assert.equal(await guest.locator('article[data-control="C-01"]').count(), 1, "a client does not see the findings");
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-guest/pdf`)).status(), 200);
   await guest.context().close();
+});
+
+test("readiness has no limit, and the team sees the full audit", async () => {
+  const team = await signIn(ACCOUNTS.colleague);
+  const check = async (site) => {
+    await team.goto(`${base}/readiness?new=1`);
+    await team.fill("input[name=url]", site);
+    await team.selectOption("select[name=sector]", "BFSI");
+    await team.locator("input[name=size][value=L]").check({ force: true });
+    await team.locator("input[name=kids][value=no]").check({ force: true });
+    for (const input of await team.locator("[data-area-form]:not(.dp-kids) .seg input[value=yes]").all()) await input.check({ force: true });
+    await team.locator("input[name='security.0'][value=partly]").check({ force: true });
+    await team.getByRole("button", { name: "See My Result" }).click();
+    await team.waitForURL(/\/readiness\?check=answers-/);
+  };
+  // The form counts the questions answered.
+  await team.goto(`${base}/readiness?new=1`);
+  assert.equal(await team.locator(".form-progress [role=progressbar]").getAttribute("aria-valuenow"), "0");
+  await team.locator("input[name=size][value=L]").check({ force: true });
+  assert.notEqual(await team.locator(".form-progress [role=progressbar]").getAttribute("aria-valuenow"), "0");
+  // Five checks in a row: there is no daily limit for anyone.
+  for (const site of ["one.example", "two.example", "three.example", "four.example", "five.example"]) await check(site);
+  assert.equal(await team.getByRole("button", { name: "See My Result" }).count(), 0);
+  assert.equal(await team.locator('a[href^="/readiness?check="]').count(), 5, "not every check is listed");
+  // The audit: the score, advice, and every answer with its points; no Connect and no Get Full Access.
+  assert.equal(await team.locator("[data-preview]").getAttribute("data-level"), "audit");
+  assert.match(await text(team.locator("[data-score]")), /^\d+ \/ 100$/);
+  const detail = team.locator('[data-audit="security"]');
+  assert.match(await text(detail.locator("summary")), /5 of 6 points · 16% of the score/);
+  await detail.locator("summary").click();
+  assert.match(await text(detail), /Personal data is encrypted in transit and at rest Partly/);
+  assert.equal(await team.getByRole("button", { name: /Connect|Get Full Access/ }).count(), 0);
+  await team.context().close();
 });
 
 test("only a super sees Settings, and turns modules on and off there", async () => {

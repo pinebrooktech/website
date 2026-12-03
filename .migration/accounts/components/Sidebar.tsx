@@ -35,13 +35,13 @@ const GROUPS: { label: string; items: Item[] }[] = [
       },
       {
         href: "/readiness",
-        label: "Readiness",
+        label: "Readiness check",
         icon: "M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
         permission: "readiness",
       },
       {
         href: "/dpdpa",
-        label: "DPDPA scanner",
+        label: "Website scan",
         icon: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4",
         permission: "dpdpa.scan",
       },

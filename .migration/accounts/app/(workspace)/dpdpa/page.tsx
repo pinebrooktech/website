@@ -6,7 +6,7 @@ import { ClientScans } from "./Client";
 import { GuestScans } from "./Guest";
 import { TeamScans } from "./Team";
 
-export const metadata = { title: "DPDPA scanner" };
+export const metadata = { title: "Website scan" };
 export const dynamic = "force-dynamic";
 
 export type DpdpaSearch = {
