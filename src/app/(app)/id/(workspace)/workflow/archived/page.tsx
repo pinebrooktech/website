@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { Button } from "@/components/app/Button";
+import { Button, Card } from "@/components/ui";
 import { Denied, Flash, Page } from "@/components/app/Page";
-import { card, h2, muted } from "@/components/app/parts";
+import { h2, muted } from "@/components/app/parts";
 import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { can } from "@/lib/access";
 import { listArchivedCards } from "@/lib/workflow/cards";
@@ -28,10 +27,10 @@ export default async function ArchivedCardsPage({ searchParams }: { searchParams
       title="Archived"
       accent="cards."
       lead={`Cards taken off the board. Restoring puts a card back in the column it left.${canDelete ? " Deleting removes it for good." : " Only admins can delete."}`}
-      actions={<Link href={appPath("/workflow")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>Back to Board</Link>}
+      actions={<Button href={appPath("/workflow")} variant="secondary">Back to Board</Button>}
     >
       <Flash saved={saved} error={error} />
-      <section style={card} aria-labelledby="archived">
+      <Card as="section" className="stack" aria-labelledby="archived">
         <h2 id="archived" style={h2}>
           {cards.length} archived {cards.length === 1 ? "card" : "cards"}
         </h2>
@@ -66,7 +65,7 @@ export default async function ArchivedCardsPage({ searchParams }: { searchParams
                       <div className="inline-form">
                         <form action={restoreCard}>
                           <input type="hidden" name="id" value={entry.id} />
-                          <Button type="submit" variant="outline">
+                          <Button type="submit" variant="secondary">
                             Restore
                           </Button>
                         </form>
@@ -84,7 +83,7 @@ export default async function ArchivedCardsPage({ searchParams }: { searchParams
             </table>
           </div>
         )}
-      </section>
+      </Card>
     </Page>
   );
 }

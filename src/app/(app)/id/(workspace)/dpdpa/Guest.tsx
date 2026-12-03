@@ -1,9 +1,10 @@
+import { Button, Card } from "@/components/ui";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BAND, Disclaimer, runResult, scanHref, scoreColour, when } from "@/components/app/dpdpa";
+import { BAND, Disclaimer, runResult, scanHref, scoreColour, scoreTone, when } from "@/components/app/dpdpa";
 import { FullAccess, FullAccessAction } from "@/components/app/FullAccess";
 import { Flash, Page } from "@/components/app/Page";
-import { StatusDot, card, h2, muted, row } from "@/components/app/parts";
+import { StatusDot, h2, muted, row } from "@/components/app/parts";
 import { Refresh } from "@/components/app/Refresh";
 import { GUEST_FREE_SCANS, type DpdpaViewer } from "@/lib/dpdpa/access";
 import { isRunning, listRuns, scansUsed, syncRuns, type Run } from "@/lib/dpdpa/runs";
@@ -34,7 +35,7 @@ async function GuestRuns({ viewer }: { viewer: DpdpaViewer }) {
     <>
       {runs.some(isRunning) ? <Refresh every={8000} /> : null}
       {runs.length ? (
-        <section style={card} aria-labelledby="your-scans">
+        <Card as="section" className="stack" aria-labelledby="your-scans">
           <h2 id="your-scans" style={h2}>
             Your scans
           </h2>
@@ -47,7 +48,7 @@ async function GuestRuns({ viewer }: { viewer: DpdpaViewer }) {
                   <span style={muted}>{when(run.createdAt)}</span>
                 </span>
                 <span style={{ flex: "0 1 200px" }}>
-                  {run.score !== null ? <StatusDot color={scoreColour(run.score)}>{run.score} / 100</StatusDot> : <StatusDot color={result.colour}>{result.text}</StatusDot>}
+                  {run.score !== null ? <StatusDot tone={scoreTone(run.score)}>{run.score} / 100</StatusDot> : <StatusDot tone={result.tone}>{result.text}</StatusDot>}
                 </span>
                 <Link href={scanHref(run)} className="link-action">
                   {run.scanId ? "Open" : isRunning(run) ? "Follow scan" : "Details"}
@@ -55,7 +56,7 @@ async function GuestRuns({ viewer }: { viewer: DpdpaViewer }) {
               </div>
             );
           })}
-        </section>
+        </Card>
       ) : null}
     </>
   );
@@ -79,9 +80,9 @@ export async function GuestScans({ viewer, search }: { viewer: DpdpaViewer; sear
         <>
           <FullAccessAction query={help} from={appPath("/dpdpa")} />
           {left > 0 ? (
-            <Link href={appPath("/dpdpa/new")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+            <Button href={appPath("/dpdpa/new")}>
               New Scan
-            </Link>
+            </Button>
           ) : null}
         </>
       }
@@ -141,20 +142,20 @@ export async function GuestReport({ viewer, run, scanId, search }: { viewer: Dpd
       lead={<span style={kicker}>Free scan · {when(run.createdAt)}</span>}
       actions={
         <>
-          <Link href={appPath("/dpdpa")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+          <Button href={appPath("/dpdpa")} variant="secondary">
             Your Scans
-          </Link>
+          </Button>
           <FullAccessAction query={help} from={appPath(`/dpdpa/scans/${encodeURIComponent(scanId)}`)} />
           {left > 0 ? (
-            <Link href={appPath(`/dpdpa/new?${new URLSearchParams({ url: run.url })}`)} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+            <Button href={appPath(`/dpdpa/new?${new URLSearchParams({ url: run.url })}`)} variant="secondary">
               Scan Again
-            </Link>
+            </Button>
           ) : null}
         </>
       }
     >
       <Flash saved={search.saved} error={search.error} />
-      <section style={card} aria-labelledby="guest-score" data-guest-report={scanId}>
+      <Card as="section" className="stack" aria-labelledby="guest-score" data-guest-report={scanId}>
         <h2 id="guest-score" className="sr-only" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>
           Result
         </h2>
@@ -171,12 +172,12 @@ export async function GuestReport({ viewer, run, scanId, search }: { viewer: Dpd
             <div key={area.key} data-area={area.key} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", ...row }}>
               <span style={{ flex: "1 1 200px", ...strong }}>{area.name}</span>
               <span style={{ flex: "0 0 170px" }}>
-                <StatusDot color={band.colour}>{band.name}</StatusDot>
+                <StatusDot tone={band.tone}>{band.name}</StatusDot>
               </span>
             </div>
           );
         })}
-      </section>
+      </Card>
       <FullAccess query={help} from={appPath(`/dpdpa/scans/${encodeURIComponent(scanId)}`)} teaser={["Which requirement fails, and where", "How to fix it, step by step", "Screenshots from three visits"]} action={false} />
       <Disclaimer />
     </Page>

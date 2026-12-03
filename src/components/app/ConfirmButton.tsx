@@ -1,6 +1,6 @@
 "use client";
 
-import { Button } from "@/components/app/Button";
+import { Button } from "@/components/ui";
 
 export function ConfirmButton({ message, children }: { message: string; children: React.ReactNode }) {
   return (

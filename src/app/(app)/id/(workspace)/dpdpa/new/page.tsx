@@ -1,10 +1,9 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Button } from "@/components/app/Button";
+import { Button, Card, Input, Select } from "@/components/ui";
 import { Disclaimer } from "@/components/app/dpdpa";
 import { FullAccess } from "@/components/app/FullAccess";
 import { Denied, Flash, Page } from "@/components/app/Page";
-import { card, row } from "@/components/app/parts";
+import { row } from "@/components/app/parts";
 import { GUEST_FREE_SCANS, dpdpaViewer } from "@/lib/dpdpa/access";
 import { dpdpaConfigured, scansEnabled } from "@/lib/dpdpa/client";
 import { scansUsed } from "@/lib/dpdpa/runs";
@@ -44,9 +43,9 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
       title="Scan a"
       accent="website."
       actions={
-        <Link href={appPath("/dpdpa")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+        <Button href={appPath("/dpdpa")} variant="secondary">
           {team ? "All Scans" : guest ? "Free Scans" : "Your Scans"}
-        </Link>
+        </Button>
       }
     >
       <Flash
@@ -56,23 +55,17 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
         }
       />
       <div className="dp-main" style={{ maxWidth: 720 }}>
-        <form action={startDpdpaScan} style={{ ...card, gap: 20 }} aria-label="New scan">
-          <label className="form-field">
-            Website address
-            <input name="url" type="text" required defaultValue={url} inputMode="url" placeholder="https://www.example.com" className="input" style={{ minHeight: 44, fontFamily: "var(--font-mono)" }} />
-          </label>
+        <Card as="form" className="stack" action={startDpdpaScan}  aria-label="New scan" style={{ gap: 20 }}>
+          <Input label="Website address" name="url" type="text" required defaultValue={url} inputMode="url" placeholder="https://www.example.com" style={{ fontFamily: "var(--font-mono)" }} />
           {team ? (
-            <label className="form-field">
-              Organisation
-              <select name="organisation" defaultValue={organisation || "none"} className="input" style={{ minHeight: 44 }}>
+            <Select label="Organisation" name="organisation" defaultValue={organisation || "none"}>
                 {organisations.map((entry) => (
                   <option key={entry.id} value={entry.id}>
                     {entry.name}
                   </option>
                 ))}
                 <option value="none">No organisation</option>
-              </select>
-            </label>
+              </Select>
           ) : null}
           <fieldset className="question" style={{ borderTop: 0, paddingTop: 0 }}>
             <legend>Does this website collect children&apos;s data?</legend>
@@ -89,6 +82,7 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
               ))}
             </div>
           </fieldset>
+          {/* A native checkbox: the shared Checkbox hides its input under a drawn box, which a scripted check() cannot hit. */}
           <label style={{ display: "flex", alignItems: "flex-start", gap: 12, minHeight: 44, font: "500 14px/20px var(--font-sans)", color: "var(--ink)", cursor: "pointer" }}>
             <input type="checkbox" name="attest" required style={{ width: 20, height: 20, margin: 0, flexShrink: 0, accentColor: "var(--primary)" }} />
             I&apos;m authorised to assess this website
@@ -105,7 +99,7 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
                 : null}
             </span>
           </div>
-        </form>
+        </Card>
         {guest && left === 0 ? <FullAccess query={help} from={appPath("/dpdpa")} title="Free scans used. Get full access" /> : null}
         <Disclaimer />
       </div>

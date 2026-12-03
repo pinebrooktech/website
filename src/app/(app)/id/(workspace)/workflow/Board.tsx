@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition, type DragEvent, type FormEvent, type KeyboardEvent, type MouseEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/app/Button";
+import { Button, Input, Textarea } from "@/components/ui";
 import { COLUMN_DOT } from "@/components/app/parts";
 import { COLUMNS, DONE_WINDOW_DAYS, LIMITS, type Card, type Column } from "@/lib/workflow/types";
 import Link from "next/link";
@@ -232,7 +232,7 @@ export function Board({
           <Link href={appPath("/workflow/archived")} className="link-action">
             Archived{access.archived ? ` (${access.archived})` : ""}
           </Link>
-          <Button variant="outline" onClick={(event: MouseEvent<HTMLButtonElement>) => open({ kind: "import" }, event.currentTarget)}>
+          <Button variant="secondary" onClick={(event: MouseEvent<HTMLButtonElement>) => open({ kind: "import" }, event.currentTarget)}>
             Import Work
           </Button>
           <Button onClick={(event: MouseEvent<HTMLButtonElement>) => open({ kind: "new" }, event.currentTarget)}>New Card</Button>
@@ -377,39 +377,23 @@ export function Board({
               );
             }}
           >
-            <label className="wf-field">
-              <span className="wf-label">Title</span>
-              <input name="title" type="text" required maxLength={LIMITS.title} defaultValue={selected.title} className="wf-input" />
-            </label>
-            <label className="wf-field">
-              <span className="wf-label">Description</span>
-              <textarea
+            <Input label="Title" name="title" type="text" required maxLength={LIMITS.title} defaultValue={selected.title} />
+            <Textarea label="Description"
                 name="description"
                 rows={4}
                 maxLength={LIMITS.description}
-                defaultValue={selected.description}
-                className="wf-input wf-textarea"
-              />
-            </label>
-            <label className="wf-field">
-              <span className="wf-label">Assignees, comma separated</span>
-              <input
+                defaultValue={selected.description} />
+            <Input label="Assignees, comma separated"
                 name="assignees"
                 type="text"
                 maxLength={LIMITS.assignees}
-                defaultValue={selected.assignees.join(", ")}
-                className="wf-input"
-              />
-            </label>
-            <label className="wf-field">
-              <span className="wf-label">Source link</span>
-              <input name="url" type="url" maxLength={LIMITS.url} defaultValue={selected.sourceUrl} className="wf-input" />
-            </label>
+                defaultValue={selected.assignees.join(", ")} />
+            <Input label="Source link" name="url" type="url" maxLength={LIMITS.url} defaultValue={selected.sourceUrl} />
             <p className="wf-error" role="alert">
               {formError}
             </p>
             <div>
-              <Button type="submit" variant="outline">
+              <Button type="submit" variant="secondary">
                 Save Changes
               </Button>
             </div>
@@ -418,7 +402,7 @@ export function Board({
             <span className="wf-label">Move to</span>
             <div className="wf-row">
               {COLUMNS.filter((column) => column.key !== selected.col).map((column) => (
-                <Button key={column.key} variant="outline" onClick={() => move(selected.id, column.key)}>
+                <Button key={column.key} variant="secondary" onClick={() => move(selected.id, column.key)}>
                   {column.name}
                 </Button>
               ))}
@@ -442,7 +426,7 @@ export function Board({
               </Button>
             ) : null}
             <Button
-              variant="outline"
+              variant="secondary"
               onClick={() => {
                 setPanel(null);
                 run(
@@ -465,33 +449,19 @@ export function Board({
           </h2>
           <p className="wf-body">New cards land in To Do. Only the title is required. You are recorded as the author.</p>
           <form className="wf-form" onSubmit={submitNew} noValidate>
-            <label className="wf-field">
-              <span className="wf-label">Title</span>
-              <input name="title" type="text" maxLength={LIMITS.title} required className="wf-input" />
-            </label>
-            <label className="wf-field">
-              <span className="wf-label">Description</span>
-              <textarea name="description" maxLength={LIMITS.description} rows={4} className="wf-input wf-textarea" />
-            </label>
-            <label className="wf-field">
-              <span className="wf-label">Assignees, comma separated</span>
-              <input name="assignees" type="text" maxLength={LIMITS.assignees} placeholder="Asha, Ravi" className="wf-input" />
-            </label>
-            <label className="wf-field">
-              <span className="wf-label">Source link, optional</span>
-              <input
+            <Input label="Title" name="title" type="text" maxLength={LIMITS.title} required />
+            <Textarea label="Description" name="description" maxLength={LIMITS.description} rows={4} />
+            <Input label="Assignees, comma separated" name="assignees" type="text" maxLength={LIMITS.assignees} placeholder="Asha, Ravi" />
+            <Input label="Source link, optional"
                 name="url"
                 type="url"
                 maxLength={LIMITS.url}
-                placeholder="https://github.com/org/repo/issues/12"
-                className="wf-input"
-              />
-            </label>
+                placeholder="https://github.com/org/repo/issues/12" />
             <p role="alert" className="wf-error">
               {formError}
             </p>
             <div className="wf-row wf-row--end">
-              <Button variant="outline" onClick={close}>
+              <Button variant="secondary" onClick={close}>
                 Cancel
               </Button>
               <Button type="submit" disabled={pending}>
@@ -512,33 +482,24 @@ export function Board({
             Separate several assignees with a semicolon. New cards land in To Do.
           </p>
           <form className="wf-form" onSubmit={submitImport}>
-            <label className="wf-field">
-              <span className="wf-label">Rows to import</span>
-              <textarea
+            <Textarea label="Rows to import"
                 ref={importText}
                 name="rows"
                 rows={9}
-                className="wf-input wf-textarea"
                 style={{ fontFamily: "var(--font-mono)" }}
-                placeholder="Fix login timeout, Sessions drop after 5 minutes, Asha, https://github.com/org/repo/issues/12"
-              />
-            </label>
-            <label className="wf-field">
-              <span className="wf-label">Or load a .csv file</span>
-              <input
+                placeholder="Fix login timeout, Sessions drop after 5 minutes, Asha, https://github.com/org/repo/issues/12" />
+            <Input label="Or load a .csv file"
                 type="file"
                 accept=".csv,.tsv,.txt,text/csv,text/plain"
                 onChange={async (event) => {
                   const file = event.currentTarget.files?.[0];
                   if (file && importText.current) importText.current.value = await file.text();
-                }}
-              />
-            </label>
+                }} />
             <p role="alert" className="wf-error">
               {formError}
             </p>
             <div className="wf-row wf-row--end">
-              <Button variant="outline" onClick={close}>
+              <Button variant="secondary" onClick={close}>
                 Cancel
               </Button>
               <Button type="submit" disabled={pending}>

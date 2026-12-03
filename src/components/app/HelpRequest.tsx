@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { askForHelp } from "@/app/(app)/id/(workspace)/dpdpa/actions";
 import { connectReadiness } from "@/app/(app)/id/(workspace)/readiness/actions";
-import { Button } from "@/components/app/Button";
-import { STATUS_DOT } from "@/components/app/Services";
-import { StatusDot, card, h2, muted } from "@/components/app/parts";
+import { Button, Card } from "@/components/ui";
+import { STATUS_TONE } from "@/components/app/Services";
+import { StatusDot, h2, muted } from "@/components/app/parts";
 import { statusLabel, type Query } from "@/lib/queries";
 import { appPath } from "@/lib/paths";
 
@@ -16,7 +16,7 @@ export function RequestStatus({ query }: { query: Query }) {
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-help={query.ref}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px" }}>
         <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{query.ref}</span>
-        <StatusDot color={STATUS_DOT[query.status] ?? "var(--text-muted)"}>{statusLabel(query.status)}</StatusDot>
+        <StatusDot tone={STATUS_TONE[query.status] ?? "neutral"}>{statusLabel(query.status)}</StatusDot>
         <span style={muted}>Sent {day(query.requestedAt ?? query.createdAt)}</span>
       </div>
       {query.reply ? (
@@ -42,12 +42,12 @@ export function Connect({ id, query }: { id: string; query: Query | null }) {
   // A check's own record exists before anyone connects, so only a request that was sent counts.
   if (!query?.requestedAt) return null;
   return (
-    <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby="connect" className="no-print">
+    <Card as="section" className="stack card--selected no-print" aria-labelledby="connect">
       <h2 id="connect" style={h2}>
         Connect with PineBrook
       </h2>
       <RequestStatus query={query} />
-    </section>
+    </Card>
   );
 }
 
@@ -66,12 +66,12 @@ export function ConnectAction({ id, query }: { id: string; query: Query | null }
 export function HelpRequest({ id, query }: { id: string; query: Query | null }) {
   if (!query?.requestedAt) return null;
   return (
-    <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby="help-scan" className="no-print">
+    <Card as="section" className="stack card--selected no-print" aria-labelledby="help-scan">
       <h2 id="help-scan" style={h2}>
         Need help fixing these?
       </h2>
       <RequestStatus query={query} />
-    </section>
+    </Card>
   );
 }
 

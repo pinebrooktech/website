@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { Button } from "@/components/app/Button";
+import { Button, Card, Input, Select } from "@/components/ui";
 import { BAND, Disclaimer, scoreColour, when } from "@/components/app/dpdpa";
 import { FormProgress } from "@/components/app/FormProgress";
 import { FullAccess, FullAccessAction } from "@/components/app/FullAccess";
 import { Connect, ConnectAction } from "@/components/app/HelpRequest";
 import { Denied, Flash, Page } from "@/components/app/Page";
-import { StatusDot, card, cardHead, h2, kicker, muted, row, strong } from "@/components/app/parts";
+import { StatusDot, cardHead, h2, kicker, muted, row, strong } from "@/components/app/parts";
 import { Refresh } from "@/components/app/Refresh";
 import { dpdpaViewer, ownsCheck } from "@/lib/dpdpa/access";
 import { ANSWERS, SECTORS, SIZES, areaScore, areasFor, bandsOf, overallScore, previewSummary, questionKey, readinessLevel, type Level } from "@/lib/dpdpa/readiness";
@@ -41,7 +41,7 @@ function Choice({ name, text, options, required = true }: { name: string; text: 
 
 function Form() {
   return (
-    <form id="readiness-form" action={startReadinessCheck} className="dp-form" style={{ ...card, gap: 20 }} aria-labelledby="form-title">
+    <Card as="form" className="stack dp-form" id="readiness-form" action={startReadinessCheck}  aria-labelledby="form-title" style={{ gap: 20 }}>
       <h2 id="form-title" style={h2}>
         Readiness form
       </h2>
@@ -50,25 +50,16 @@ function Form() {
           <span className="dp-num">00</span>About you
         </legend>
         <div className="form-grid">
-          <label className="form-field">
-            Website address
-            <input name="url" type="text" required inputMode="url" placeholder="https://www.example.com" className="input" style={{ minHeight: 44, fontFamily: "var(--font-mono)" }} />
-          </label>
-          <label className="form-field">
-            Organisation (optional)
-            <input name="organisation" type="text" maxLength={120} className="input" style={{ minHeight: 44 }} />
-          </label>
-          <label className="form-field">
-            Sector
-            <select name="sector" required className="input" style={{ minHeight: 44 }} defaultValue="">
+          <Input label="Website address" name="url" type="text" required inputMode="url" placeholder="https://www.example.com" style={{ fontFamily: "var(--font-mono)" }} />
+          <Input label="Organisation (optional)" name="organisation" type="text" maxLength={120} />
+          <Select label="Sector" name="sector" required defaultValue="">
               <option value="" disabled>
                 Choose one
               </option>
               {SECTORS.map((sector) => (
                 <option key={sector}>{sector}</option>
               ))}
-            </select>
-          </label>
+            </Select>
         </div>
         <Choice name="size" text="People whose data you hold" options={SIZES.map((size) => [size.value, size.label])} />
         <Choice
@@ -92,7 +83,7 @@ function Form() {
           ))}
         </fieldset>
       ))}
-    </form>
+    </Card>
   );
 }
 
@@ -110,7 +101,7 @@ async function Preview({ run, level, help, access }: { run: Run; level: Level; h
   const score = running || failed ? null : overallScore(run);
   return (
     <>
-      <section style={card} aria-labelledby="preview-title" data-preview={run.jobId} data-level={level}>
+      <Card as="section" className="stack" aria-labelledby="preview-title" data-preview={run.jobId} data-level={level}>
         {running ? <Refresh /> : null}
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <span style={kicker}>{run.url}</span>
@@ -132,7 +123,7 @@ async function Preview({ run, level, help, access }: { run: Run; level: Level; h
             <div key={area.key} data-area={area.key} style={{ display: "flex", flexDirection: "column", gap: 4, ...row }}>
               <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px" }}>
                 <span style={{ flex: "1 1 220px", ...strong }}>{area.name}</span>
-                <span style={{ flex: "0 0 170px" }}>{running ? <StatusDot color="var(--primary)">Checking</StatusDot> : <StatusDot color={band.colour}>{band.name}</StatusDot>}</span>
+                <span style={{ flex: "0 0 170px" }}>{running ? <StatusDot tone="info">Checking</StatusDot> : <StatusDot tone={band.tone}>{band.name}</StatusDot>}</span>
               </div>
               {!running && level !== "partial" && open ? <span data-fix style={muted}>{area.fix}</span> : null}
               {!running && level === "audit" && points ? (
@@ -153,7 +144,7 @@ async function Preview({ run, level, help, access }: { run: Run; level: Level; h
             </div>
           );
         })}
-      </section>
+      </Card>
       {run.status === "complete" && level === "partial" ? (
         <FullAccess query={access} from={appPath(`/readiness?${new URLSearchParams({ check: run.jobId })}`)} teaser={["Your score out of 100", "What to fix, area by area", "Every answer reviewed"]} action={false} />
       ) : null}
@@ -195,9 +186,9 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
       actions={
         showing ? (
           <>
-            <Link href={appPath("/readiness?new=1")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+            <Button href={appPath("/readiness?new=1")} variant="secondary">
               New Check
-            </Link>
+            </Button>
             {finished && level === "full" ? <ConnectAction id={showing.jobId} query={help} /> : null}
             {finished && level === "partial" ? <FullAccessAction query={access} from={appPath(`/readiness?${new URLSearchParams({ check: showing.jobId })}`)} /> : null}
           </>
@@ -215,7 +206,7 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
       {showing ? <Preview run={showing} level={level} help={finished && level === "full" ? help : null} access={finished && level === "partial" ? access : null} /> : <Form />}
       {/* A list of one, under that one check, only repeats it. */}
       {runs.length > 1 || (runs.length === 1 && (search.new || !chosen)) ? (
-        <section style={card} aria-labelledby="your-checks">
+        <Card as="section" className="stack" aria-labelledby="your-checks">
           <div style={cardHead}>
             <h2 id="your-checks" style={h2}>
               Your checks
@@ -234,7 +225,7 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
               </span>
             </Link>
           ))}
-        </section>
+        </Card>
       ) : null}
       <Disclaimer preview />
     </Page>
