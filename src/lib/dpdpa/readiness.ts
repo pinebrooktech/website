@@ -1,13 +1,23 @@
 import type { Role } from "@/lib/access";
 import { isTeam } from "@/lib/access";
 import { READINESS_AREAS, type Area } from "@/lib/services/catalogue";
-import type { AreaBand, Run } from "./runs";
+import type { AreaBand, Areas } from "./runs";
 
 /**
- * The readiness form: the assessment on pinebrooktechnologies.com/dpdpa/readiness, four details about the
- * organisation, then the ten areas of the Act. Its questions live in lib/services/catalogue.ts. It scores
+ * The readiness form: the assessment on pinebrooktechnologies.com/dpdpa/readiness and in the workspace, details
+ * about the organisation, then the ten areas of the Act. Its questions live in lib/services/catalogue.ts. It scores
  * the answers alone; the website scan is the DPDPA scanner, a separate service.
+ *
+ * This file is the one scoring engine (decision D8). The public check, the workspace check and a saved check all
+ * call scoreAnswers(), so the same answers give the same score and the same band on every surface:
+ *   Yes 2, Partly 1, No 0, Not sure 0. An area's percent is its points over its maximum, rounded. The score out of
+ *   100 weights each area's rounded percent by the area's share, over the areas that apply. Under 40 percent is
+ *   "work", under 70 "mostly", the rest "ok"; an area answered Not sure throughout is "ask". The Children's data
+ *   area counts when the visitor says they serve children (a check made before the question existed counts it).
+ * It imports nothing that needs the server, so the unit tests run it as it is.
  */
+
+type Scorable = { areas?: Areas | null; answers: Record<string, string> };
 
 export const SECTORS = ["Healthcare", "BFSI", "EdTech", "Retail / E-commerce", "Other"] as const;
 
@@ -68,7 +78,7 @@ function answeredBand(area: Area, answers: Record<string, string>): AreaBand {
 const RANK: Record<AreaBand, number> = { none: 0, ok: 1, ask: 2, mostly: 3, work: 4 };
 
 /** The worst of the scanner's findings in the areas that speak to this one, ignoring what it could not tell. */
-function scannedBand(area: Area, run: Pick<Run, "areas">): AreaBand {
+function scannedBand(area: Area, run: Pick<Scorable, "areas">): AreaBand {
   let band: AreaBand = "none";
   for (const key of SCANNED[area.key] ?? []) {
     const found = run.areas?.[key]?.band;
@@ -81,7 +91,7 @@ function scannedBand(area: Area, run: Pick<Run, "areas">): AreaBand {
  * Each area's band in a preview: the worse of the guest's answers and what the scan found, so a
  * site that shows a gap is never "In place" because the answer said so.
  */
-export function bandsOf(run: Pick<Run, "areas" | "answers">): Record<string, AreaBand> {
+export function bandsOf(run: Scorable): Record<string, AreaBand> {
   return Object.fromEntries(
     areasFor(run.answers).map((area) => {
       const answered = answeredBand(area, run.answers);
@@ -92,7 +102,7 @@ export function bandsOf(run: Pick<Run, "areas" | "answers">): Record<string, Are
 }
 
 /** "3 of 10 areas need work". */
-export function previewSummary(run: Pick<Run, "areas" | "answers">) {
+export function previewSummary(run: Scorable) {
   const bands = Object.values(bandsOf(run));
   return `${bands.filter((band) => band === "work").length} of ${bands.length} areas need work`;
 }
@@ -115,7 +125,7 @@ export function areaScore(area: Area, answers: Record<string, string>) {
 }
 
 /** The whole check out of 100: each area's percent, weighted by the area's share of the score, over the areas that apply. */
-export function overallScore(run: Pick<Run, "answers">) {
+export function overallScore(run: Pick<Scorable, "answers">) {
   let weighted = 0;
   let weights = 0;
   for (const area of areasFor(run.answers)) {
@@ -125,4 +135,42 @@ export function overallScore(run: Pick<Run, "answers">) {
     weights += area.weight;
   }
   return weights ? Math.round(weighted / weights) : null;
+}
+
+/** The answers of one form, read from whatever holds them (a FormData, a stored check): each question the areas that apply ask, and how many are open. */
+export function collectAnswers(kids: "yes" | "no", read: (key: string) => unknown) {
+  const answers: Record<string, string> = { kids };
+  let missing = 0;
+  for (const area of areasFor({ kids })) {
+    area.questions.forEach((_, index) => {
+      const key = questionKey(area, index);
+      const value = read(key);
+      if (isAnswer(value)) answers[key] = value;
+      else missing += 1;
+    });
+  }
+  return { answers, missing };
+}
+
+/** A question that did not score full marks. Severity is the area's weight times the points missed, so the gaps that cost most come first. */
+export type Gap = { area: Area; index: number; question: string; answer: Answer | undefined; severity: number };
+
+export type AreaResult = { area: Area; score: ReturnType<typeof areaScore>; band: AreaBand };
+
+/** Everything a results screen shows: the score out of 100, each area's score and band, and the gaps in order of cost. */
+export function scoreAnswers(answers: Record<string, string>, areas: Areas | null = null) {
+  const bands = bandsOf({ areas, answers });
+  const results: AreaResult[] = areasFor(answers).map((area) => ({ area, score: areaScore(area, answers), band: bands[area.key] }));
+  const gaps: Gap[] = results
+    .flatMap(({ area }) =>
+      area.questions.map((question, index): Gap => {
+        const given = answers[questionKey(area, index)];
+        const answer = isAnswer(given) ? given : undefined;
+        const points = ANSWERS.find((entry) => entry.value === answer)?.points ?? 0;
+        return { area, index, question, answer, severity: area.weight * (2 - points) };
+      }),
+    )
+    .filter((gap) => gap.answer !== "yes")
+    .sort((a, b) => b.severity - a.severity);
+  return { overall: overallScore({ answers }), bands, areas: results, gaps };
 }
