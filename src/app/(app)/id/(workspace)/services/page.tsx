@@ -6,6 +6,7 @@ import { dpdpaViewer } from "@/lib/dpdpa/access";
 import { countQueries, listMine } from "@/lib/queries";
 import { hrefOf } from "@/lib/queries-links";
 import { allows, pageAccess } from "@/lib/session";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Services" };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ type Search = { request?: string; sent?: string; error?: string };
 /** PineBrook's ten services, a request form, and every request the person has sent with its status and reply. */
 export default async function ServicesPage({ searchParams }: { searchParams: Promise<Search> }) {
   // The address is already known, so it is read alongside the access check; nothing is read for a refused viewer.
-  const [{ user, allowed }, search] = await Promise.all([pageAccess("services", "/services"), searchParams]);
+  const [{ user, allowed }, search] = await Promise.all([pageAccess("services", appPath("/services")), searchParams]);
   if (!allowed) return <Denied title="Our" accent="services." />;
   const tier = dpdpaViewer(user!).tier;
   const team = allows(user, "queries");
@@ -28,14 +29,14 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       accent="services."
       lead="Ten ways PineBrook helps."
       actions={
-        <a href="/services?request=something-else#request" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+        <a href={appPath("/services?request=something-else#request")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
           Share a Requirement
         </a>
       }
     >
       {team && counts ? (
         <p className="notice notice--ok">
-          {counts.fresh} new and {counts.open} open requests from everyone are in <Link href="/queries">Queries</Link>.
+          {counts.fresh} new and {counts.open} open requests from everyone are in <Link href={appPath("/queries")}>Queries</Link>.
         </p>
       ) : null}
 

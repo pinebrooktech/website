@@ -6,10 +6,11 @@ import { UpdateToast } from "@/components/app/UpdateToast";
 import { initials, isRoleSwitcher } from "@/lib/access";
 import { configured } from "@/lib/db";
 import { currentUser } from "@/lib/session";
+import { appPath } from "@/lib/paths";
 
 async function leave() {
   "use server";
-  await signOut({ redirectTo: "/signin" });
+  await signOut({ redirectTo: appPath("/signin") });
 }
 
 export default async function WorkspaceLayout({ children }: { children: React.ReactNode }) {

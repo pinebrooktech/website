@@ -6,10 +6,11 @@ import { record } from "@/lib/audit";
 import { addQuery, sentToday } from "@/lib/queries";
 import { GENERAL, SOLUTIONS, slugOf } from "@/lib/services/catalogue";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
+import { appPath } from "@/lib/paths";
 
 const DAILY_LIMIT = 10;
 
-const back = (query: Record<string, string>, hash = "request"): never => redirect(`/services?${new URLSearchParams(query)}#${hash}`);
+const back = (query: Record<string, string>, hash = "request"): never => redirect(appPath(`/services?${new URLSearchParams(query)}#${hash}`));
 
 /** A request from the Services hub. It lands in Queries and nowhere else. */
 export async function sendRequest(form: FormData) {
@@ -44,6 +45,6 @@ export async function sendRequest(form: FormData) {
     submittedRole: user!.role,
   });
   await record(actorOf(user!), "queries.sent", query.ref, { topic });
-  revalidatePath("/queries");
+  revalidatePath(appPath("/queries"));
   back({ sent: query.ref }, "requests");
 }

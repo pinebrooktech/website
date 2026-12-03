@@ -5,6 +5,7 @@ import { Button } from "@/components/app/Button";
 import { STATUS_DOT } from "@/components/app/Services";
 import { StatusDot, card, h2, muted } from "@/components/app/parts";
 import { statusLabel, type Query } from "@/lib/queries";
+import { appPath } from "@/lib/paths";
 
 const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
 const day = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(at);
@@ -26,7 +27,7 @@ export function RequestStatus({ query }: { query: Query }) {
           {query.reply}
         </p>
       ) : null}
-      <Link href="/services#requests" className="link-action" style={{ minHeight: 0 }}>
+      <Link href={appPath("/services#requests")} className="link-action" style={{ minHeight: 0 }}>
         All your requests
       </Link>
     </div>

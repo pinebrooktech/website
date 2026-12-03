@@ -3,6 +3,7 @@ import { pageAccess } from "@/lib/session";
 import { Status, Timeline, UptimeBars, card, cardHead, cardSelected, h2, mono, muted, row } from "@/components/app/parts";
 import { readSnapshot } from "@/lib/uptime/engine";
 import { bars, dateOnly, incidentTitle, percent, resolvedSummary, stamp, stateOf, timeline, uptimeRatio } from "@/lib/uptime/view";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Service status" };
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ function headline(total: number, down: number, degraded: number): [string, strin
 
 /** Clients and the team only, inside the workspace. Guests and signed-out visitors do not see it. */
 export default async function StatusPage() {
-  if (!(await pageAccess("status", "/status")).allowed) return <Denied title="Service" accent="status." />;
+  if (!(await pageAccess("status", appPath("/status"))).allowed) return <Denied title="Service" accent="status." />;
   const snapshot = await readSnapshot();
   const services = snapshot.monitors.filter(({ config }) => config.public && !config.paused && !config.archived);
   const incidents = snapshot.incidents.filter((incident) => incident.public);

@@ -4,6 +4,7 @@ import { Denied, Page } from "@/components/app/Page";
 import { card, h2, muted } from "@/components/app/parts";
 import { AUDIT_GROUPS, AUDIT_RETENTION_DAYS, readAudit, type AuditEntry } from "@/lib/audit";
 import { pageAccess } from "@/lib/session";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Audit log" };
 export const dynamic = "force-dynamic";
@@ -102,12 +103,12 @@ function Entry({ entry }: { entry: AuditEntry }) {
 }
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ group?: string; q?: string; before?: string }> }) {
-  const [access, { group = "", q = "", before }] = await Promise.all([pageAccess("audit", "/audit"), searchParams]);
+  const [access, { group = "", q = "", before }] = await Promise.all([pageAccess("audit", appPath("/audit")), searchParams]);
   if (!access.allowed) return <Denied title="Audit" accent="log." />;
   const actor = q.trim().slice(0, 120);
   const { entries, more } = await readAudit({ group, actor, before: Number(before) || undefined });
   const query = (extra: Record<string, string>) =>
-    `/audit?${new URLSearchParams(Object.entries({ group, q: actor, ...extra }).filter(([, value]) => value))}`;
+    appPath(`/audit?${new URLSearchParams(Object.entries({ group, q: actor, ...extra }).filter(([, value]) => value))}`);
 
   return (
     <Page
@@ -120,7 +121,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         </a>
       }
     >
-      <form method="get" action="/audit" className="inline-form" role="search">
+      <form method="get" action={appPath("/audit")} className="inline-form" role="search">
         <select name="group" defaultValue={group} className="input" aria-label="Kind of entry">
           <option value="">Everything</option>
           {Object.entries(AUDIT_GROUPS).map(([key, name]) => (
@@ -133,7 +134,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         <Button type="submit" variant="outline">
           Filter
         </Button>
-        {group || actor ? <Link href="/audit">Clear</Link> : null}
+        {group || actor ? <Link href={appPath("/audit")}>Clear</Link> : null}
       </form>
 
       <section style={card} aria-labelledby="entries">

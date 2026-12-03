@@ -6,6 +6,7 @@ import { listOrganisations, type Organisation } from "@/lib/iam";
 import { pageAccess } from "@/lib/session";
 import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { addOrganisation, archiveOrganisation, editOrganisation, removeOrganisation, restoreOrganisation } from "./actions";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Organisations" };
 export const dynamic = "force-dynamic";
@@ -47,7 +48,7 @@ function DeleteOrganisation({ organisation }: { organisation: Organisation }) {
 }
 
 export default async function OrganisationsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const { user, allowed } = await pageAccess("organisations.view", "/organisations");
+  const { user, allowed } = await pageAccess("organisations.view", appPath("/organisations"));
   if (!allowed) return <Denied title="Organisations" />;
   const [{ saved, error }, all] = await Promise.all([searchParams, listOrganisations()]);
   const editable = can(user!.role, "organisations.edit");
