@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
 import { dpdpaMetadata, breadcrumbLd, faqLd } from "@/lib/seo/dpdpa";
 import { getSector, sectors } from "@/components/dpdpa/sectors";
-import { Band, Faq, FormBand, JsonLd, Page, card, h3, linkCls, serif, wrap } from "@/components/dpdpa/ui";
+import { Button, Card, GlassPanel } from "@/components/ui";
+import { Band, Faq, FormBand, JsonLd, Page, SectionHeading, body, ruleTop, stop, wrap } from "@/components/dpdpa/ui";
 
 // The site is a static export, so every sector page is generated at build time.
 export const dynamicParams = false;
@@ -50,57 +50,55 @@ export default async function SectorPage({ params }: Props) {
         ]}
       />
       <Page>
-        <section className="px-6 md:px-12 pt-40 md:pt-48 pb-16 md:pb-24">
+        <section className="px-(--band-x) pt-40 md:pt-48 pb-16 md:pb-24">
           <div className={`${wrap} flex flex-wrap items-center justify-between gap-12`}>
             <div className="flex-[1_1_440px] min-w-0 flex flex-col gap-8">
-              <h1 className="m-0 font-display font-medium text-[44px] sm:text-[56px] lg:text-[72px] leading-[1.04] tracking-[-0.025em]">
-                {s.title} <em className={`${serif} text-[#0066D6]`}>{s.em}</em>
-              </h1>
-              <p className="m-0 max-w-[560px] text-xl leading-normal text-[#374662]">{s.lede}</p>
+              <SectionHeading as="h1" title={s.title} accent={stop(s.em)} />
+              <p className="m-0 max-w-[560px] text-xl leading-normal text-text-muted">{s.lede}</p>
             </div>
-            <div className="flex-[1_1_380px] max-w-[480px] bg-[#0b1326] rounded-[28px] p-7 flex flex-col gap-5">
-              <h2 className="m-0 font-display font-medium text-[28px] text-white">Customer journey</h2>
+            <GlassPanel padding="md" className="flex-[1_1_380px] max-w-[480px] flex flex-col gap-5">
+              <SectionHeading as="h2" size="sub" title="Customer journey" />
               <ol className="list-none m-0 p-0 flex flex-col gap-3">
                 {s.journey.map((j, i) => (
                   <li
                     key={j.t}
-                    className={`flex items-center justify-between gap-4 px-5 py-4 rounded-xl border text-xl text-white ${i === s.journey.length - 1 ? "border-[#4fc3f0]" : "border-[#26304d]"}`}
+                    className={`flex items-center justify-between gap-4 px-5 py-4 rounded-xl border text-xl text-ink ${i === s.journey.length - 1 ? "border-primary" : "border-rule"}`}
                   >
                     <span className="flex items-baseline gap-3">
-                      <span className="font-mono text-xs text-[#c4cfe2] tabular-nums">{i + 1}</span>
+                      <span className="font-mono text-xs text-text-muted tabular-nums">{i + 1}</span>
                       {j.t}
                     </span>
-                    <span className="font-mono text-[11px] tracking-wider text-[#4fc3f0]">{j.tag}</span>
+                    <span className="font-mono text-xs text-accent-text">{j.tag.charAt(0) + j.tag.slice(1).toLowerCase()}</span>
                   </li>
                 ))}
               </ol>
-            </div>
+            </GlassPanel>
           </div>
         </section>
 
         <Band tone="alt">
-          <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px]">Where {s.name} gets hard</h2>
+          <SectionHeading as="h2" title={`Where ${s.name}`} accent="gets hard." />
           <ul className="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {s.hard.map((h) => (
-              <li key={h.t} className={`${card} p-6 flex flex-col gap-3`}>
-                <h3 className="m-0 font-display text-[26px] font-medium leading-[1.1]">{h.t}</h3>
-                <p className="m-0 text-base text-[#374662]">{h.d}</p>
-              </li>
+              <Card as="li" key={h.t} className="flex flex-col gap-3">
+                <h3 className="m-0 font-display text-[26px] font-medium leading-[1.1] text-ink">{h.t}</h3>
+                <p className={body}>{h.d}</p>
+              </Card>
             ))}
           </ul>
         </Band>
 
         <Band>
-          <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px]">How the three stages apply</h2>
-          <ol className="list-none m-0 p-0 grid grid-cols-1 md:grid-cols-3 border-t-2 border-[#0b1326]">
+          <SectionHeading as="h2" title="How the three stages" accent="apply." />
+          <ol className={`list-none m-0 p-0 grid grid-cols-1 md:grid-cols-3 ${ruleTop}`}>
             {stageLinks.map((st, i) => (
-              <li key={st.t} className="py-8 md:px-8 first:md:pl-0 last:md:pr-0 md:border-l border-[#d9e2f1] first:md:border-l-0 flex flex-col gap-3">
-                <div className="font-display text-[56px] leading-none text-[#0066D6]" aria-hidden="true">{st.n}</div>
-                <h3 className={h3}>{st.t}</h3>
-                <p className="m-0 text-base text-[#374662]">{s.stages[i]}</p>
-                <Link href={st.href} className={`${linkCls} inline-flex items-center gap-1.5 text-base`}>
+              <li key={st.t} className="py-8 md:px-8 first:md:pl-0 last:md:pr-0 md:border-l border-rule first:md:border-l-0 flex flex-col gap-3">
+                <div className="font-display text-[56px] leading-none text-accent-text" aria-hidden="true">{st.n}</div>
+                <SectionHeading as="h3" size="sub" title={st.t} />
+                <p className={body}>{s.stages[i]}</p>
+                <Button href={st.href} variant="ghost" className="self-start">
                   {st.label} <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                </Link>
+                </Button>
               </li>
             ))}
           </ol>
@@ -114,7 +112,7 @@ export default async function SectorPage({ params }: Props) {
           note={s.checklistLine}
           id={`sector-${s.slug}`}
           topic={`dpdpa-checklist-${s.slug}`}
-          button={`Get the ${s.checklist}`}
+          button="Email Me the Checklist"
           purpose="send this checklist"
           full
           sector={s.name}
