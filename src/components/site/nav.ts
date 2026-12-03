@@ -3,7 +3,7 @@ import {
   ShieldCheck, Truck, UserRound, Users, Wrench, Zap, type LucideIcon,
 } from "lucide-react";
 import { appPath } from "@/lib/paths";
-import { SOLUTIONS, slugOf } from "@/lib/services/catalogue";
+import { PROBLEMS, slugOf } from "@/lib/services/catalogue";
 
 /** The website's menu tree, written once for the header, the mobile menu and the footer (migration/PLAN.md section 4.5). */
 export type NavLink = { label: string; href: string; note: string; icon: LucideIcon };
@@ -87,7 +87,7 @@ export const NAV: NavEntry[] = [
 ];
 
 /** The footer's Solutions column: the catalogue's nine problems (DPDPA, the tenth service, has its own column), each at its card on Home. */
-export const FOOTER_SOLUTIONS = SOLUTIONS.filter((item) => !item.href).map((item) => ({ label: item.title, href: `/#${slugOf(item.title)}` }));
+export const FOOTER_SOLUTIONS = PROBLEMS.map((item) => ({ label: item.title, href: `/#${slugOf(item.title)}` }));
 
 /** Which top-level menu a page belongs to, so the current one is marked. Company covers Mission, Contact and Privacy. */
 export function entryIsCurrent(entry: NavEntry, pathname: string | null): boolean {
