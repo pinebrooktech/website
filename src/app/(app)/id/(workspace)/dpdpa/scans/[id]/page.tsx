@@ -1,9 +1,10 @@
+import { Button, Card } from "@/components/ui";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Disclaimer } from "@/components/app/dpdpa";
 import { HelpAction, HelpRequest, RequestStatus } from "@/components/app/HelpRequest";
 import { Denied, Flash, Page } from "@/components/app/Page";
-import { card, h2, muted, row } from "@/components/app/parts";
+import { h2, muted, row } from "@/components/app/parts";
 import { PrintButton } from "@/components/app/PrintButton";
 import { record } from "@/lib/audit";
 import { dpdpaViewer, mayOpenScan, owns, type DpdpaViewer } from "@/lib/dpdpa/access";
@@ -121,7 +122,7 @@ function Detail({ view, trackers }: { view: ReportView; trackers: TrackerGrid | 
   const { report } = view;
   const shots = view.scenarios.filter((scenario) => scenario.screenshots.length);
   return (
-    <section style={card} aria-labelledby="detail" className="no-print">
+    <Card as="section" className="stack no-print" aria-labelledby="detail">
       <h2 id="detail" style={h2}>
         Trackers, third parties and screenshots
       </h2>
@@ -146,7 +147,7 @@ function Detail({ view, trackers }: { view: ReportView; trackers: TrackerGrid | 
       <p style={{ margin: 0, ...muted }}>
         Scanner {report.tool_version} · scan {report.scan_id}
       </p>
-    </section>
+    </Card>
   );
 }
 
@@ -237,20 +238,20 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
       }
       actions={
         <>
-          <Link href={appPath("/dpdpa")} className="pb-btn pb-btn--outline pb-btn--md no-print" style={{ textDecoration: "none" }}>
+          <Button href={appPath("/dpdpa")} variant="secondary" className="no-print">
             {viewer.tier === "team" ? "All Scans" : "Your Scans"}
-          </Link>
-          <a href={`/api/dpdpa/scans/${encodeURIComponent(id)}/report`} className="pb-btn pb-btn--outline pb-btn--md no-print" style={{ textDecoration: "none" }}>
+          </Button>
+          <a href={`/api/dpdpa/scans/${encodeURIComponent(id)}/report`} className="ui-btn ui-btn--secondary ui-btn--md no-print">
             Download JSON
           </a>
-          <a href={`/api/dpdpa/scans/${encodeURIComponent(id)}/pdf`} className="pb-btn pb-btn--outline pb-btn--md no-print" style={{ textDecoration: "none" }}>
+          <a href={`/api/dpdpa/scans/${encodeURIComponent(id)}/pdf`} className="ui-btn ui-btn--secondary ui-btn--md no-print">
             Gap Report (PDF)
           </a>
           <PrintButton />
           {viewer.tier === "team" ? null : <HelpAction id={id} query={help} />}
-          <Link href={scanAgain} className="pb-btn pb-btn--primary pb-btn--md no-print" style={{ textDecoration: "none" }}>
+          <Button href={scanAgain} className="no-print">
             Scan Again
-          </Link>
+          </Button>
         </>
       }
     >
@@ -267,7 +268,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
 
         {viewer.tier === "team" ? (
           help?.requestedAt ? (
-            <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby="help-scan" className="no-print">
+            <Card as="section" className="stack card--selected no-print" aria-labelledby="help-scan">
               <h2 id="help-scan" style={h2}>
                 Help requested by {help.name || help.email}
               </h2>
@@ -275,7 +276,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
               <Link href={appPath(`/queries?${new URLSearchParams({ q: help.ref })}`)} className="link-action">
                 Answer it in Queries
               </Link>
-            </section>
+            </Card>
           ) : null
         ) : (
           <HelpRequest id={id} query={help} />

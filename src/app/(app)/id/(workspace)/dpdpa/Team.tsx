@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Button } from "@/components/app/Button";
-import { Chip, Disclaimer, Strip, runResult, scanHref, scoreColour, when } from "@/components/app/dpdpa";
+import { Badge, Button, Card, Input, Select } from "@/components/ui";
+import { Disclaimer, Strip, runResult, scanHref, scoreColour, when } from "@/components/app/dpdpa";
 import { Flash, Page } from "@/components/app/Page";
-import { StatusDot, card, cardHead, h2, label, row } from "@/components/app/parts";
+import { StatusDot, cardHead, h2, label, row } from "@/components/app/parts";
 import { Refresh } from "@/components/app/Refresh";
 import type { DpdpaViewer } from "@/lib/dpdpa/access";
 import { ScannerError, dpdpaConfigured, listScans } from "@/lib/dpdpa/client";
@@ -24,11 +24,11 @@ const RESULTS: [string, string][] = [
 
 function Stat({ title, value, note, href }: { title: string; value: number; note: string; href: string }) {
   return (
-    <Link href={href} style={{ ...card, flex: "1 1 200px", minWidth: 0, gap: 4, textDecoration: "none" }}>
+    <Card as={Link} href={href} interactive className="stack" style={{ flex: "1 1 200px", gap: 4, textDecoration: "none" }}>
       <span style={label}>{title}</span>
       <span style={{ font: "var(--text-stat)", color: "var(--ink)" }}>{value}</span>
       <span style={muted}>{note}</span>
-    </Link>
+    </Card>
   );
 }
 
@@ -62,7 +62,7 @@ async function LatestRuns({ all, synced, result }: { all: Run[]; synced: Promise
   return (
     <>
       {runs.some(isRunning) ? <Refresh every={8000} /> : null}
-      <section style={card} aria-labelledby="latest">
+      <Card as="section" className="stack" aria-labelledby="latest">
         <h2 id="latest" style={h2}>
           Latest scans
         </h2>
@@ -95,7 +95,7 @@ async function LatestRuns({ all, synced, result }: { all: Run[]; synced: Promise
                       <td data-label="Run by">
                         <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                           <span style={{ overflowWrap: "anywhere" }}>{run.startedBy}</span>
-                          <Chip>{ROLE_NAME[run.startedRole] ?? run.startedRole}</Chip>
+                          <Badge style={{ alignSelf: "flex-start" }}>{ROLE_NAME[run.startedRole] ?? run.startedRole}</Badge>
                         </span>
                       </td>
                       <td data-label="When" style={{ whiteSpace: "nowrap", fontFamily: "var(--font-mono)", fontSize: 13 }}>
@@ -103,7 +103,7 @@ async function LatestRuns({ all, synced, result }: { all: Run[]; synced: Promise
                       </td>
                       <td data-label="Result">
                         <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                          <StatusDot color={outcome.colour}>{outcome.text}</StatusDot>
+                          <StatusDot tone={outcome.tone}>{outcome.text}</StatusDot>
                           <span style={muted}>{outcome.sub}</span>
                         </span>
                       </td>
@@ -119,7 +119,7 @@ async function LatestRuns({ all, synced, result }: { all: Run[]; synced: Promise
             </table>
           </div>
         )}
-      </section>
+      </Card>
     </>
   );
 }
@@ -147,12 +147,12 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
       accent="scans."
       actions={
         <>
-        <Link href={appPath("/dpdpa/law")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+        <Button href={appPath("/dpdpa/law")} variant="secondary">
           What We Check
-        </Link>
-          <Link href={appPath("/dpdpa/new")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+        </Button>
+          <Button href={appPath("/dpdpa/new")}>
             New Scan
-          </Link>
+          </Button>
         </>
       }
     >
@@ -165,7 +165,7 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
       </section>
 
       <form method="get" action={appPath("/dpdpa")} className="inline-form" role="search" aria-label="Filter scans">
-        <select name="organisation" defaultValue={organisation} aria-label="Organisation" className="input" style={{ minHeight: 44, flex: "0 1 228px" }}>
+        <Select name="organisation" defaultValue={organisation} aria-label="Organisation"  style={{ flex: "0 1 228px" }}>
           <option value="">All organisations</option>
           {organisations.map((entry) => (
             <option key={entry.id} value={entry.id}>
@@ -173,16 +173,16 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
             </option>
           ))}
           <option value="none">No organisation</option>
-        </select>
-        <select name="result" defaultValue={result} aria-label="Result" className="input" style={{ minHeight: 44, flex: "0 1 228px" }}>
+        </Select>
+        <Select name="result" defaultValue={result} aria-label="Result"  style={{ flex: "0 1 228px" }}>
           {RESULTS.map(([value, text]) => (
             <option key={value} value={value}>
               {text}
             </option>
           ))}
-        </select>
-        <input name="site" defaultValue={site} placeholder="Website" aria-label="Website" className="input" style={{ minHeight: 44, flex: "1 1 240px" }} />
-        <Button type="submit" variant="outline">
+        </Select>
+        <Input name="site" defaultValue={site} placeholder="Website" aria-label="Website"  style={{ flex: "1 1 240px" }} />
+        <Button type="submit" variant="secondary">
           Filter
         </Button>
         {organisation || result || site ? <Link href={appPath("/dpdpa")}>Clear</Link> : null}
@@ -192,7 +192,7 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
         <LatestRuns all={all} synced={synced} result={result} />
       </Suspense>
 
-      <section style={card} aria-labelledby="archive">
+      <Card as="section" className="stack" aria-labelledby="archive">
         <div style={cardHead}>
           <h2 id="archive" style={h2}>
             Every report in the scanner
@@ -236,7 +236,7 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
             Older reports
           </Link>
         ) : null}
-      </section>
+      </Card>
 
       <Disclaimer />
     </Page>

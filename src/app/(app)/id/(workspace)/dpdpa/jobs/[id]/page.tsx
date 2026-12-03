@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Button } from "@/components/app/Button";
+import { Button, Card } from "@/components/ui";
 import { when } from "@/components/app/dpdpa";
 import { Denied, Flash, Page } from "@/components/app/Page";
-import { card, h2, muted, row } from "@/components/app/parts";
+import { h2, muted, row } from "@/components/app/parts";
 import { Refresh } from "@/components/app/Refresh";
 import { ScanProgress } from "@/components/app/ScanProgress";
 import { dpdpaViewer, owns } from "@/lib/dpdpa/access";
@@ -90,11 +89,11 @@ export default async function JobPage({ params, searchParams }: { params: Promis
       title="Scanning"
       accent={`${new URL(job.url).hostname}.`}
       lead={`Started ${when(job.created_at)}${run?.organisationName ? ` for ${run.organisationName}` : ""}.`}
-      actions={<Link href={appPath("/dpdpa")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>{viewer.tier === "team" ? "All Scans" : "Your Scans"}</Link>}
+      actions={<Button href={appPath("/dpdpa")} variant="secondary">{viewer.tier === "team" ? "All Scans" : "Your Scans"}</Button>}
     >
       {running ? <Refresh /> : null}
       <Flash error={error} />
-      <section style={card} aria-labelledby="progress">
+      <Card as="section" className="stack" aria-labelledby="progress">
         <h2 id="progress" style={h2}>
           {job.status === "queued"
             ? `Waiting in the queue${job.queue_position ? `, position ${job.queue_position}` : ""}`
@@ -115,12 +114,12 @@ export default async function JobPage({ params, searchParams }: { params: Promis
         {running ? (
           <form action={cancelDpdpaScan}>
             <input type="hidden" name="id" value={job.job_id} />
-            <Button type="submit" variant="outline">
+            <Button type="submit" variant="secondary">
               Cancel Scan
             </Button>
           </form>
         ) : null}
-      </section>
+      </Card>
     </Page>
   );
 }
