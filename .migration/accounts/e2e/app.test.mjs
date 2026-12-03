@@ -1425,6 +1425,13 @@ test("a guest runs three free scans with a partial report, asks for full access 
 
   // The first scan finishes: the guest gets the score and the state of each area, and nothing finer.
   const first = await scan("visitor-shop.example");
+  // While it runs the job page fills a progress bar: the visit in progress is half of its 20 percent, and the bar creeps on, never past the end of that stage.
+  const bar = guest.locator("[role=progressbar]");
+  await bar.waitFor();
+  await guest.waitForFunction(() => Number(document.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow")) >= 10);
+  const filled = Number(await bar.getAttribute("aria-valuenow"));
+  assert.ok(filled >= 10 && filled <= 19, `the bar says ${filled} percent with one visit under way`);
+  assert.match(await text(guest.locator(".scanbar")), /^\d+% Scanning/);
   finishJob(first, "scan-guest");
   await guest.reload();
   await guest.waitForURL(/\/dpdpa\/scans\/scan-guest/);

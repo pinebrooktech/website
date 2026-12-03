@@ -5,6 +5,7 @@ import { when } from "@/components/dpdpa";
 import { Denied, Flash, Page } from "@/components/Page";
 import { card, h2, muted, row } from "@/components/parts";
 import { Refresh } from "@/components/Refresh";
+import { ScanProgress } from "@/components/ScanProgress";
 import { dpdpaViewer, owns } from "@/lib/dpdpa/access";
 import { ScannerError, getJob } from "@/lib/dpdpa/client";
 import { runByJob, syncRuns } from "@/lib/dpdpa/runs";
@@ -23,6 +24,9 @@ const STAGES: [string, string][] = [
   ["discovery", "Reading the privacy notice and contact pages"],
   ["analysis", "Checking the controls"],
 ];
+
+/** What share of a scan each stage is, in percent. The three visits are the long part. */
+const WEIGHT: Record<string, number> = { start: 5, S1: 20, S2: 20, S3: 20, discovery: 15, analysis: 20 };
 
 const FAILURE: Record<string, string> = {
   url_rejected: "The scanner refused that address.",
@@ -64,6 +68,20 @@ export default async function JobPage({ params, searchParams }: { params: Promis
     return "Waiting";
   };
 
+  // Progress from the stages: a finished one counts in full, the one running as half. The bar may creep on
+  // to the end of the running stage, never beyond it, until the scanner reports the next step.
+  let target = 0;
+  let ceiling = 0;
+  for (const [stage] of STAGES) {
+    const weight = WEIGHT[stage];
+    const now = state(stage);
+    if (now === "Done") target += weight;
+    else if (now === "Working") target += weight / 2;
+    if (now === "Done" || now === "Working") ceiling += weight;
+    if (now === "Working") ceiling -= 1;
+  }
+  const bar = job.status === "complete" ? "done" : job.status === "queued" ? "queued" : job.status === "running" ? "running" : "failed";
+
   return (
     <Page
       title="Scanning"
@@ -84,6 +102,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
                 : (FAILURE[job.failure ?? ""] ?? "Stopped")}
         </h2>
         {job.failure_reason ? <p style={{ margin: 0, ...muted }}>{job.failure_reason}</p> : null}
+        <ScanProgress target={Math.min(target, 99)} ceiling={Math.min(Math.max(ceiling, target), 99)} state={bar} />
         {STAGES.map(([stage, name]) => (
           <div key={stage} style={{ display: "flex", justifyContent: "space-between", gap: 16, ...row }}>
             <span style={{ font: "var(--text-body-sm)", color: "var(--ink)" }}>{name}</span>
