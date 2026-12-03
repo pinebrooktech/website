@@ -2,22 +2,12 @@
 
 import { useEffect, useState } from "react";
 
-// Placeholder copy for the sign-in page. Swap in real, approved quotes before relying on them.
+// The quote's wording is a draft: get Uttara Care Hospital's approval before relying on it. Add more entries and the carousel controls return.
 const TESTIMONIALS = [
   {
-    quote: "PineBrook rebuilt our website in six weeks and the monthly reports finally make sense to our whole team. Support replies the same day, every time.",
-    name: "Ananya Rao",
-    role: "Head of Operations, Lotus Ledger",
-  },
-  {
-    quote: "Their DPDP readiness check gave us a clear, prioritised list in an afternoon. We knew exactly what to fix first and who should own it.",
-    name: "Karthik Menon",
-    role: "Founder, Brightleaf Foods",
-  },
-  {
-    quote: "One login for requests, status and scans. I no longer chase anyone for updates, because it is all in PineBrook Accounts.",
-    name: "Meera Iyer",
-    role: "COO, Harbourline Logistics",
+    quote: "PineBrook took us through our DPDPA compliance work step by step, in plain language. We now know where we stand on patient data and what to do next.",
+    name: "Uttara Care Hospital",
+    role: "Pauri · DPDPA compliance client",
   },
 ];
 
@@ -38,7 +28,7 @@ export function Testimonials() {
   }, []);
 
   useEffect(() => {
-    if (paused || reduced) return;
+    if (paused || reduced || count < 2) return;
     const timer = window.setTimeout(() => setIndex((current) => (current + 1) % count), INTERVAL);
     return () => window.clearTimeout(timer);
   }, [index, paused, reduced, count]);
@@ -70,6 +60,7 @@ export function Testimonials() {
                 <span className="testimonials__avatar" aria-hidden="true">
                   {item.name
                     .split(" ")
+                    .slice(0, 2)
                     .map((word) => word[0])
                     .join("")}
                 </span>
@@ -82,6 +73,7 @@ export function Testimonials() {
           ))}
         </div>
       </div>
+      {count > 1 ? (
       <div className="testimonials__controls">
         <button type="button" className="testimonials__arrow" onClick={() => go(index - 1)} aria-label="Previous testimonial">
           <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -99,6 +91,7 @@ export function Testimonials() {
           </svg>
         </button>
       </div>
+      ) : null}
     </section>
   );
 }
