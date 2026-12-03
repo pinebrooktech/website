@@ -2,15 +2,15 @@ import Link from "next/link";
 import { Button } from "@/components/Button";
 import { BAND, Disclaimer, scoreColour, when } from "@/components/dpdpa";
 import { FormProgress } from "@/components/FormProgress";
-import { FullAccess } from "@/components/FullAccess";
-import { Connect } from "@/components/HelpRequest";
+import { FullAccess, FullAccessAction } from "@/components/FullAccess";
+import { Connect, ConnectAction } from "@/components/HelpRequest";
 import { Denied, Flash, Page } from "@/components/Page";
 import { StatusDot, card, cardHead, h2, kicker, muted, row, strong } from "@/components/parts";
 import { Refresh } from "@/components/Refresh";
 import { dpdpaViewer, ownsCheck } from "@/lib/dpdpa/access";
 import { ANSWERS, SECTORS, SIZES, areaScore, areasFor, bandsOf, overallScore, previewSummary, questionKey, readinessLevel, type Level } from "@/lib/dpdpa/readiness";
 import { isRunning, listRuns, runByJob, syncRuns, type Run } from "@/lib/dpdpa/runs";
-import { queryFor } from "@/lib/queries";
+import { queryFor, type Query } from "@/lib/queries";
 import { ACCESS_LINK, checkLink } from "@/lib/queries-links";
 import { READINESS_AREAS } from "@/lib/services/catalogue";
 import { pageAccess } from "@/lib/session";
@@ -40,11 +40,10 @@ function Choice({ name, text, options, required = true }: { name: string; text: 
 
 function Form() {
   return (
-    <form action={startReadinessCheck} className="dp-form" style={{ ...card, gap: 20 }} aria-labelledby="form-title">
+    <form id="readiness-form" action={startReadinessCheck} className="dp-form" style={{ ...card, gap: 20 }} aria-labelledby="form-title">
       <h2 id="form-title" style={h2}>
         Readiness form
       </h2>
-      <FormProgress />
       <fieldset className="dp-group">
         <legend>
           <span className="dp-num">00</span>About you
@@ -92,9 +91,6 @@ function Form() {
           ))}
         </fieldset>
       ))}
-      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16 }}>
-        <Button type="submit">See My Result</Button>
-      </div>
     </form>
   );
 }
@@ -105,16 +101,12 @@ const ANSWER_LABEL = Object.fromEntries(ANSWERS.map((answer) => [answer.value, a
  * One check's result, in the detail the role gets. Guest: each area's state, and the way to full access.
  * Client: the score and what to fix, and Connect to ask PineBrook for help. The team: the full audit, every answer with its points.
  */
-async function Preview({ run, email, level }: { run: Run; email: string; level: Level }) {
+async function Preview({ run, level, help, access }: { run: Run; level: Level; help: Query | null; access: Query | null }) {
   const running = isRunning(run);
   const failed = run.status === "failed" || run.status === "cancelled";
   const bands = bandsOf(run);
   const areas = areasFor(run.answers);
   const score = running || failed ? null : overallScore(run);
-  const [help, access] = await Promise.all([
-    level === "full" ? queryFor(checkLink(run.jobId), email) : Promise.resolve(null),
-    level === "partial" ? queryFor(ACCESS_LINK, email) : Promise.resolve(null),
-  ]);
   return (
     <>
       <section style={card} aria-labelledby="preview-title" data-preview={run.jobId} data-level={level}>
@@ -160,14 +152,9 @@ async function Preview({ run, email, level }: { run: Run; email: string; level: 
             </div>
           );
         })}
-        <div style={{ ...row }}>
-          <Link href="/readiness?new=1" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
-            New Check
-          </Link>
-        </div>
       </section>
       {run.status === "complete" && level === "partial" ? (
-        <FullAccess query={access} from={`/readiness?${new URLSearchParams({ check: run.jobId })}`} teaser={["Your score out of 100", "What to fix, area by area", "Every answer reviewed"]} />
+        <FullAccess query={access} from={`/readiness?${new URLSearchParams({ check: run.jobId })}`} teaser={["Your score out of 100", "What to fix, area by area", "Every answer reviewed"]} action={false} />
       ) : null}
       {run.status === "complete" && level === "full" ? <Connect id={run.jobId} query={help} /> : null}
     </>
@@ -176,21 +163,55 @@ async function Preview({ run, email, level }: { run: Run; email: string; level: 
 
 /** The readiness check: a questionnaire scored by area, for guests and clients. The website scanner is a separate service. */
 export default async function ReadinessPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { user, allowed } = await pageAccess("readiness", "/readiness");
+  // The address is already known, so it is read alongside the access check; nothing is read for a refused viewer.
+  const [{ user, allowed }, search] = await Promise.all([pageAccess("readiness", "/readiness"), searchParams]);
   if (!allowed) return <Denied title="DPDP" accent="readiness." />;
-  const search = await searchParams;
   const viewer = dpdpaViewer(user!);
-  const runs = await listRuns({ kind: "preview", email: viewer.email, limit: 10 });
-  const asked = search.check ? (runs.find((run) => run.jobId === search.check) ?? (await runByJob(search.check))) : null;
+  // The asked-for check is looked up beside the list, and used only when the list does not hold it.
+  const [runs, lookup] = await Promise.all([
+    listRuns({ kind: "preview", email: viewer.email, limit: 10 }),
+    search.check ? runByJob(search.check) : Promise.resolve(null),
+  ]);
+  const asked = search.check ? (runs.find((run) => run.jobId === search.check) ?? lookup) : null;
   const chosen = ownsCheck(viewer.email, asked) ? asked : search.new ? null : (runs[0] ?? null);
-  // Checks made before readiness and the scanner were separated were scanned, and may still be finishing.
-  await syncRuns(viewer.caller, chosen && !runs.includes(chosen) ? [chosen, ...runs] : runs);
   const level = readinessLevel(viewer.role);
+  const showing = chosen && !search.new ? chosen : null;
+  // The request lookups only need the check's id, so they run while the scanner sync below brings it up to date;
+  // each is used only if the check turns out finished.
+  const [, help, access] = await Promise.all([
+    // Checks made before readiness and the scanner were separated were scanned, and may still be finishing.
+    syncRuns(viewer.caller, chosen && !runs.includes(chosen) ? [chosen, ...runs] : runs),
+    showing && level === "full" ? queryFor(checkLink(showing.jobId), viewer.email) : Promise.resolve(null),
+    showing && level === "partial" ? queryFor(ACCESS_LINK, viewer.email) : Promise.resolve(null),
+  ]);
+  const finished = showing?.status === "complete";
 
   return (
-    <Page title="DPDP" accent="readiness." lead="Answer for how things stand today.">
+    <Page
+      title="DPDP"
+      accent="readiness."
+      lead="Answer for how things stand today."
+      actions={
+        showing ? (
+          <>
+            <Link href="/readiness?new=1" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+              New Check
+            </Link>
+            {finished && level === "full" ? <ConnectAction id={showing.jobId} query={help} /> : null}
+            {finished && level === "partial" ? <FullAccessAction query={access} from={`/readiness?${new URLSearchParams({ check: showing.jobId })}`} /> : null}
+          </>
+        ) : (
+          <>
+            <FormProgress form="readiness-form" />
+            <Button type="submit" form="readiness-form">
+              See My Result
+            </Button>
+          </>
+        )
+      }
+    >
       <Flash error={search.error} saved={search.saved} />
-      {chosen && !search.new ? <Preview run={chosen} email={viewer.email} level={level} /> : <Form />}
+      {showing ? <Preview run={showing} level={level} help={finished && level === "full" ? help : null} access={finished && level === "partial" ? access : null} /> : <Form />}
       {/* A list of one, under that one check, only repeats it. */}
       {runs.length > 1 || (runs.length === 1 && (search.new || !chosen)) ? (
         <section style={card} aria-labelledby="your-checks">

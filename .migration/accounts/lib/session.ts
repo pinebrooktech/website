@@ -22,9 +22,13 @@ export const currentUser = cache(async (): Promise<Viewer | null> => {
   const email = (await auth())?.user?.email?.toLowerCase();
   if (!email) return null;
   if (!configured) throw new Error("DATABASE_URL is not set");
+  // The module settings do not depend on who is asking, so they are read while the person is looked up.
+  const modulesRead = readModules();
+  modulesRead.catch(() => {}); // if ensureUser throws first, this must not surface as an unhandled rejection
   const { user, created } = await ensureUser(email, nameFromEmail(email));
   if (created) await record({ email, role: user.role }, "iam.user_created", email, { role: user.role, organisation: user.organisationName });
-  const [modules] = await Promise.all([readModules(), touch(email)]);
+  // "Last seen" is written before the page reads, not after the response: the People page shows it, and must show this click.
+  const [modules] = await Promise.all([modulesRead, touch(email)]);
   return { ...user, blocked: isBlocked(email) || user.suspended, modules };
 });
 

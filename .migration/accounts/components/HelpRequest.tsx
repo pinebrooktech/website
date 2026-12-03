@@ -39,39 +39,48 @@ export function RequestStatus({ query }: { query: Query }) {
  */
 export function Connect({ id, query }: { id: string; query: Query | null }) {
   // A check's own record exists before anyone connects, so only a request that was sent counts.
-  const asked = query?.requestedAt ? query : null;
+  if (!query?.requestedAt) return null;
   return (
     <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby="connect" className="no-print">
       <h2 id="connect" style={h2}>
         Connect with PineBrook
       </h2>
-      {asked ? (
-        <RequestStatus query={asked} />
-      ) : (
-        <form action={connectReadiness}>
-          <input type="hidden" name="id" value={id} />
-          <Button type="submit">Connect</Button>
-        </form>
-      )}
+      <RequestStatus query={query} />
     </section>
+  );
+}
+
+/** The button itself, for the page header where it stays in reach: nothing once the request has been sent. */
+export function ConnectAction({ id, query }: { id: string; query: Query | null }) {
+  if (query?.requestedAt) return null;
+  return (
+    <form action={connectReadiness}>
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit">Connect</Button>
+    </form>
   );
 }
 
 /** Asks PineBrook for help with a DPDPA report. Once sent, the card shows its status and the team's reply. */
 export function HelpRequest({ id, query }: { id: string; query: Query | null }) {
+  if (!query?.requestedAt) return null;
   return (
     <section style={{ ...card, border: "1.5px solid var(--primary)" }} aria-labelledby="help-scan" className="no-print">
       <h2 id="help-scan" style={h2}>
         Need help fixing these?
       </h2>
-      {query?.requestedAt ? (
-        <RequestStatus query={query} />
-      ) : (
-        <form action={askForHelp}>
-          <input type="hidden" name="id" value={id} />
-          <Button type="submit">Ask PineBrook to Help</Button>
-        </form>
-      )}
+      <RequestStatus query={query} />
     </section>
+  );
+}
+
+/** The button itself, for the page header: nothing once the request has been sent. */
+export function HelpAction({ id, query }: { id: string; query: Query | null }) {
+  if (query?.requestedAt) return null;
+  return (
+    <form action={askForHelp}>
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit">Ask PineBrook to Help</Button>
+    </form>
   );
 }

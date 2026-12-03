@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Button } from "@/components/Button";
 import { Chip, Disclaimer, Strip, runResult, scanHref, scoreColour, when } from "@/components/dpdpa";
 import { Flash, Page } from "@/components/Page";
@@ -6,10 +7,11 @@ import { StatusDot, card, cardHead, h2, label, row } from "@/components/parts";
 import { Refresh } from "@/components/Refresh";
 import type { DpdpaViewer } from "@/lib/dpdpa/access";
 import { ScannerError, dpdpaConfigured, listScans } from "@/lib/dpdpa/client";
-import { isRunning, listRuns, monthCounts, runsByScan, syncRuns } from "@/lib/dpdpa/runs";
+import { isRunning, listRuns, monthCounts, runsByScan, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import type { ScanSummary } from "@/lib/dpdpa/types";
 import { listOrganisations } from "@/lib/iam";
 import { ROLE_NAME } from "@/lib/access";
+import { ScansFallback } from "./Client";
 import type { DpdpaSearch } from "./page";
 import { muted, strong } from "./parts";
 
@@ -29,25 +31,14 @@ function Stat({ title, value, note, href }: { title: string; value: number; note
   );
 }
 
-/** The team's view: every scan started in Accounts, who ran it and for whom, and every report the scanner holds. */
-export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; search: DpdpaSearch }) {
-  const site = (search.site ?? "").trim().toLowerCase();
-  const organisation = search.organisation ?? "";
-  const result = search.result ?? "";
-  const [counts, organisations, all] = await Promise.all([
-    monthCounts(),
-    listOrganisations(),
-    listRuns({ organisation: organisation || undefined, site: site || undefined, kind: "scan", limit: 100 }),
-  ]);
-  await syncRuns(viewer.caller, all);
-  const runs = all.filter((run) => (result === "action" ? (run.counts?.GAP ?? 0) > 0 : result === "running" ? isRunning(run) : true)).slice(0, 50);
-
+/** Every report the scanner holds, with the runs Accounts knows for them. A scanner that is down is a message, not an error. */
+async function archiveOf(viewer: DpdpaViewer, site: string, cursor: string | undefined, synced: Promise<unknown>) {
   let archive: ScanSummary[] = [];
   let next: string | null = null;
   let problem: string | null = null;
   if (dpdpaConfigured) {
     try {
-      const page = await listScans(viewer.caller, { site: site || undefined, cursor: search.cursor, limit: 25 });
+      const page = await listScans(viewer.caller, { site: site || undefined, cursor, limit: 25 });
       archive = page.items;
       next = page.next_cursor;
     } catch (failure) {
@@ -57,57 +48,19 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
   } else {
     problem = "The scanner is not connected. Set DPDP_API_URL and DPDP_API_AUTH_SECRET.";
   }
+  // The sync stores the scan id of a run that just finished; read who ran each scan only after it, as before.
+  await synced;
   const known = await runsByScan(archive.map((scan) => scan.scan_id));
-  const month = new Intl.DateTimeFormat("en-GB", { month: "long" }).format(new Date());
+  return { archive, next, problem, known };
+}
 
+/** The runs table. Kept apart so the rest of the page shows while the scanner is asked about unfinished scans. */
+async function LatestRuns({ all, synced, result }: { all: Run[]; synced: Promise<unknown>; result: string }) {
+  await synced;
+  const runs = all.filter((run) => (result === "action" ? (run.counts?.GAP ?? 0) > 0 : result === "running" ? isRunning(run) : true)).slice(0, 50);
   return (
-    <Page
-      title="Website"
-      accent="scans."
-      actions={
-        <>
-        <Link href="/dpdpa/law" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
-          What We Check
-        </Link>
-          <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
-            New Scan
-          </Link>
-        </>
-      }
-    >
+    <>
       {runs.some(isRunning) ? <Refresh every={8000} /> : null}
-      <Flash error={search.error ?? problem ?? undefined} saved={search.saved} />
-
-      <section style={{ display: "flex", flexWrap: "wrap", gap: 16 }} aria-label={`DPDPA scans in ${month}`}>
-        <Stat title={`Scans, ${month}`} value={counts.scans} note={`${counts.running} running now`} href="/dpdpa?result=running" />
-        <Stat title="Client scans" value={counts.client} note={`Run by clients in ${month}`} href="/dpdpa" />
-        <Stat title="Team scans" value={counts.team} note={`Run by the team in ${month}`} href="/dpdpa" />
-      </section>
-
-      <form method="get" action="/dpdpa" className="inline-form" role="search" aria-label="Filter scans">
-        <select name="organisation" defaultValue={organisation} aria-label="Organisation" className="input" style={{ minHeight: 44, flex: "0 1 228px" }}>
-          <option value="">All organisations</option>
-          {organisations.map((entry) => (
-            <option key={entry.id} value={entry.id}>
-              {entry.name}
-            </option>
-          ))}
-          <option value="none">No organisation</option>
-        </select>
-        <select name="result" defaultValue={result} aria-label="Result" className="input" style={{ minHeight: 44, flex: "0 1 228px" }}>
-          {RESULTS.map(([value, text]) => (
-            <option key={value} value={value}>
-              {text}
-            </option>
-          ))}
-        </select>
-        <input name="site" defaultValue={site} placeholder="Website" aria-label="Website" className="input" style={{ minHeight: 44, flex: "1 1 240px" }} />
-        <Button type="submit" variant="outline">
-          Filter
-        </Button>
-        {organisation || result || site ? <Link href="/dpdpa">Clear</Link> : null}
-      </form>
-
       <section style={card} aria-labelledby="latest">
         <h2 id="latest" style={h2}>
           Latest scans
@@ -166,6 +119,77 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
           </div>
         )}
       </section>
+    </>
+  );
+}
+
+/** The team's view: every scan started in Accounts, who ran it and for whom, and every report the scanner holds. */
+export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; search: DpdpaSearch }) {
+  const site = (search.site ?? "").trim().toLowerCase();
+  const organisation = search.organisation ?? "";
+  const result = search.result ?? "";
+  // The database reads go out together; the counts are read before the sync, as before. The sync of unfinished runs
+  // then runs beside the scanner's archive instead of before it.
+  const [counts, organisations, all] = await Promise.all([
+    monthCounts(),
+    listOrganisations(),
+    listRuns({ organisation: organisation || undefined, site: site || undefined, kind: "scan", limit: 100 }),
+  ]);
+  const synced = syncRuns(viewer.caller, all);
+  synced.catch(() => {}); // awaited below; this only keeps an early failure elsewhere from leaving it unhandled
+  const { archive, next, problem, known } = await archiveOf(viewer, site, search.cursor, synced);
+  const month = new Intl.DateTimeFormat("en-GB", { month: "long" }).format(new Date());
+
+  return (
+    <Page
+      title="Website"
+      accent="scans."
+      actions={
+        <>
+        <Link href="/dpdpa/law" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+          What We Check
+        </Link>
+          <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+            New Scan
+          </Link>
+        </>
+      }
+    >
+      <Flash error={search.error ?? problem ?? undefined} saved={search.saved} />
+
+      <section style={{ display: "flex", flexWrap: "wrap", gap: 16 }} aria-label={`DPDPA scans in ${month}`}>
+        <Stat title={`Scans, ${month}`} value={counts.scans} note={`${counts.running} running now`} href="/dpdpa?result=running" />
+        <Stat title="Client scans" value={counts.client} note={`Run by clients in ${month}`} href="/dpdpa" />
+        <Stat title="Team scans" value={counts.team} note={`Run by the team in ${month}`} href="/dpdpa" />
+      </section>
+
+      <form method="get" action="/dpdpa" className="inline-form" role="search" aria-label="Filter scans">
+        <select name="organisation" defaultValue={organisation} aria-label="Organisation" className="input" style={{ minHeight: 44, flex: "0 1 228px" }}>
+          <option value="">All organisations</option>
+          {organisations.map((entry) => (
+            <option key={entry.id} value={entry.id}>
+              {entry.name}
+            </option>
+          ))}
+          <option value="none">No organisation</option>
+        </select>
+        <select name="result" defaultValue={result} aria-label="Result" className="input" style={{ minHeight: 44, flex: "0 1 228px" }}>
+          {RESULTS.map(([value, text]) => (
+            <option key={value} value={value}>
+              {text}
+            </option>
+          ))}
+        </select>
+        <input name="site" defaultValue={site} placeholder="Website" aria-label="Website" className="input" style={{ minHeight: 44, flex: "1 1 240px" }} />
+        <Button type="submit" variant="outline">
+          Filter
+        </Button>
+        {organisation || result || site ? <Link href="/dpdpa">Clear</Link> : null}
+      </form>
+
+      <Suspense fallback={<ScansFallback />}>
+        <LatestRuns all={all} synced={synced} result={result} />
+      </Suspense>
 
       <section style={card} aria-labelledby="archive">
         <div style={cardHead}>
