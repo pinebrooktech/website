@@ -9,6 +9,7 @@ import { dpdpaViewer, mayOpenScan, owns, type DpdpaViewer } from "@/lib/dpdpa/ac
 import { ScannerError, getLaw, getScan, getTrackers, listScans } from "@/lib/dpdpa/client";
 import { bandNote, changeSince, countsOf, daysLeft, domainsOf, entriesOf, foundOnSite, scoreHistory } from "@/lib/dpdpa/report";
 import { runsByScan } from "@/lib/dpdpa/runs";
+import { GuestReport } from "../../Guest";
 import { type LawExcerpt, type ReportView, type ScanSummary, type ThirdParty, type TrackerGrid } from "@/lib/dpdpa/types";
 import { queriesForLinks, queryFor } from "@/lib/queries";
 import { scanLink } from "@/lib/queries-links";
@@ -159,6 +160,13 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   if (!(await mayOpenScan(viewer, id))) {
     await record(actorOf(user), "access.denied", path, { kind: "page", permission: "dpdpa.scan" });
     return <Page title="DPDPA" accent="report." lead="There is no report with that id." />;
+  }
+
+  // A guest gets the partial report, built from the stored result alone: the full report is never fetched for them.
+  if (viewer.tier === "guest") {
+    const own = (await runsByScan([id])).get(id);
+    await record(actorOf(user), "dpdpa.report_viewed", id, { site: own?.site, tier: "guest" });
+    return own ? <GuestReport viewer={viewer} run={own} scanId={id} search={search} /> : <Page title="DPDPA" accent="report." lead="There is no report with that id." />;
   }
 
   let view: ReportView;

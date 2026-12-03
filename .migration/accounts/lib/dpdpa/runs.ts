@@ -210,6 +210,12 @@ export async function runsToday(kind: RunKind, who: { email: string; organisatio
   return row?.n ?? 0;
 }
 
+/** Every scan this person has started, for the guest's free allowance. Failed scans do not count. */
+export async function scansUsed(email: string) {
+  const [row] = await db.query<{ n: number }>("select count(*)::int as n from dpdpa_runs where kind = 'scan' and started_by = $1 and status <> 'failed'", [email]);
+  return row?.n ?? 0;
+}
+
 export async function monthCounts() {
   const [row] = await db.query<{ scans: number; running: number; client: number; team: number }>(
     `select

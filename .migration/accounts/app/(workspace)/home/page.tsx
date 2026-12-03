@@ -68,7 +68,25 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const admin = allows(user, "members");
   const first = name.split(/\s+/)[0];
 
-  const header = (
+  const outside = user.role === "guest" || user.role === "client";
+  const scannerOn = allows(user, "dpdpa.scan");
+  const header = outside ? (
+    <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+        <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>
+          {user.role === "client" && user.organisationName ? user.organisationName : user.role === "guest" ? "Free account" : "PineBrook Technologies"}
+        </span>
+        <h1 style={{ margin: 0, font: "var(--text-h3)", color: "var(--ink)" }}>
+          Hello, <span style={{ color: "var(--accent-text)" }}>{first}.</span>
+        </h1>
+      </div>
+      {scannerOn ? (
+        <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          New Scan
+        </Link>
+      ) : null}
+    </header>
+  ) : (
     <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
         <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{user.role === "client" && user.organisationName ? user.organisationName : "PineBrook Technologies"}</span>
@@ -94,6 +112,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const shell = (children: React.ReactNode) => (
     <main
       data-theme="light"
+      className={user.role === "client" ? "home home--fit" : "home"}
       style={{
         flex: "999 1 560px",
         minWidth: 0,
@@ -110,13 +129,13 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     </main>
   );
 
-  if (user.role === "guest") return shell(<GuestHome user={user} services={allows(user, "services")} readiness={allows(user, "readiness")} />);
+  if (user.role === "guest") return shell(<GuestHome user={user} services={allows(user, "services")} readiness={allows(user, "readiness")} scanner={scannerOn} />);
   if (user.role === "client")
     return shell(
       <ClientHome
         user={user}
         status={allows(user, "status")}
-        scanner={allows(user, "dpdpa.scan")}
+        scanner={scannerOn}
         readiness={allows(user, "readiness")}
         services={allows(user, "services")}
       />,

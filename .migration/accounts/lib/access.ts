@@ -18,7 +18,7 @@ export const ROLE_NAME: Record<Role, string> = {
 };
 
 export const ROLE_NOTE: Record<Role, string> = {
-  guest: "Sees PineBrook's services, sends requests and takes the DPDPA readiness check.",
+  guest: "Sees PineBrook's services, sends requests, takes the DPDPA readiness check and runs three free website scans with a partial report. Asks for full access to become a client.",
   client: "Sees their organisation and the service status, sends requests, takes the readiness check and runs the DPDPA scanner on their own organisation's websites.",
   employee: "Adds, edits and archives cards, monitors, organisations and queries; takes the readiness check; runs the DPDPA scanner and sees every scan. Cannot delete.",
   admin: "Everything employees do, plus deleting, people and roles, and the audit log.",
@@ -53,9 +53,10 @@ const PERMISSIONS = {
   data: ["employee", "admin"],
   // Two separate services. Readiness: a questionnaire and a preview by area, for every role; the
   // team also reads everyone's answers in Queries. The DPDPA scanner: clients scan and open full reports of their
-  // own organisation's scans; the team sees every scan.
+  // own organisation's scans; the team sees every scan. A guest has the scanner too, for a few free scans and a
+  // partial report (lib/dpdpa/access.ts says how many and what the report leaves out).
   readiness: ["guest", "client", "employee", "admin"],
-  "dpdpa.scan": ["client", "employee", "admin"],
+  "dpdpa.scan": ["guest", "client", "employee", "admin"],
   "dpdpa.all": ["employee", "admin"],
   services: ["guest", "client", "employee", "admin"],
   queries: ["employee", "admin"],
@@ -84,8 +85,8 @@ export const MODULES = {
   },
   dpdpa: {
     name: "DPDPA scanner",
-    note: "Website scans and full reports. Clients: their own organisation's. Team: every scan.",
-    roles: ["client", "employee", "admin"],
+    note: "Website scans and full reports. Guests: three free scans with a partial report. Clients: their own organisation's. Team: every scan.",
+    roles: ["guest", "client", "employee", "admin"],
   },
   services: {
     name: "Services",

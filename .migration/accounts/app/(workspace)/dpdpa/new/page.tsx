@@ -2,12 +2,15 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Button } from "@/components/Button";
 import { Disclaimer } from "@/components/dpdpa";
+import { FullAccess } from "@/components/FullAccess";
 import { Denied, Flash, Page } from "@/components/Page";
 import { card, row } from "@/components/parts";
-import { CLIENT_DAILY_LIMIT, dpdpaViewer } from "@/lib/dpdpa/access";
+import { CLIENT_DAILY_LIMIT, GUEST_FREE_SCANS, dpdpaViewer } from "@/lib/dpdpa/access";
 import { dpdpaConfigured, scansEnabled } from "@/lib/dpdpa/client";
-import { runsToday } from "@/lib/dpdpa/runs";
+import { runsToday, scansUsed } from "@/lib/dpdpa/runs";
 import { listOrganisations } from "@/lib/iam";
+import { queryFor } from "@/lib/queries";
+import { ACCESS_LINK } from "@/lib/queries-links";
 import { allows, currentUser, pageAccess } from "@/lib/session";
 import { startDpdpaScan } from "../actions";
 
@@ -16,20 +19,22 @@ export const dynamic = "force-dynamic";
 
 export default async function NewScanPage({ searchParams }: { searchParams: Promise<{ error?: string; url?: string; organisation?: string }> }) {
   const person = await currentUser();
-  // Guests have the readiness check instead of the scanner.
+  // Someone with no scanner but the readiness check goes there.
   if (person && !allows(person, "dpdpa.scan") && allows(person, "readiness")) redirect("/readiness");
   const { user, allowed } = await pageAccess("dpdpa.scan", "/dpdpa/new");
   if (!allowed) return <Denied title="Scan a" accent="website." />;
   const viewer = dpdpaViewer(user!);
   const team = viewer.tier === "team";
+  const guest = viewer.tier === "guest";
   const { error, url = "", organisation = "" } = await searchParams;
   const [organisations, enabled, today] = await Promise.all([
     team ? listOrganisations() : Promise.resolve([]),
     dpdpaConfigured ? scansEnabled() : Promise.resolve(false),
-    team ? Promise.resolve(0) : runsToday("scan", { email: viewer.email, organisationId: viewer.organisationId }),
+    team ? Promise.resolve(0) : guest ? scansUsed(viewer.email) : runsToday("scan", { email: viewer.email, organisationId: viewer.organisationId }),
   ]);
-  const left = Math.max(0, CLIENT_DAILY_LIMIT - today);
+  const left = Math.max(0, (guest ? GUEST_FREE_SCANS : CLIENT_DAILY_LIMIT) - today);
   const blocked = !enabled || (!team && left === 0);
+  const help = guest && left === 0 ? await queryFor(ACCESS_LINK, viewer.email) : null;
 
   return (
     <Page
@@ -37,7 +42,7 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
       accent="website."
       actions={
         <Link href="/dpdpa" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
-          {team ? "All Scans" : "Your Scans"}
+          {team ? "All Scans" : guest ? "Free Scans" : "Your Scans"}
         </Link>
       }
     >
@@ -92,12 +97,17 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
             <span style={{ flex: "1 1 240px", font: "var(--text-body-sm)", color: "var(--ink)" }}>
               {team
                 ? null
-                : left === 0
+                : guest
+                  ? left === 0
+                    ? `You have used your ${GUEST_FREE_SCANS} free scans. Past results stay open.`
+                    : `${left} of ${GUEST_FREE_SCANS} free scans left.`
+                  : left === 0
                   ? `Your organisation has run its ${CLIENT_DAILY_LIMIT} scans for today. Past reports stay open.`
                   : `${left} of ${CLIENT_DAILY_LIMIT} scans left today.`}
             </span>
           </div>
         </form>
+        {guest && left === 0 ? <FullAccess query={help} from="/dpdpa" title="Free scans used. Get full access" /> : null}
         <Disclaimer />
       </div>
     </Page>

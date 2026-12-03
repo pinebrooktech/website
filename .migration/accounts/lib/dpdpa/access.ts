@@ -7,8 +7,10 @@ import { runsByScan, type Run } from "./runs";
 
 /**
  * Who is using the DPDPA scanner. Clients: scans and full reports, of their own organisation's history
- * only. The team: every scan and report. Everyone else ("guest") has no scanner; their readiness check is
- * a separate service (`ownsCheck`).
+ * only. The team: every scan and report. A guest has a few free scans (GUEST_FREE_SCANS, for good, not a
+ * day) and sees a partial report: the score and each area's state, never a finding, the plan, the
+ * evidence or a download. Asking for full access is how a guest becomes a client. Their readiness check is a
+ * separate service (`ownsCheck`).
  */
 export type Tier = "guest" | "client" | "team";
 
@@ -22,7 +24,7 @@ export type DpdpaViewer = {
 };
 
 export function dpdpaViewer(user: Viewer): DpdpaViewer {
-  const tier: Tier = allows(user, "dpdpa.all") ? "team" : allows(user, "dpdpa.scan") ? "client" : "guest";
+  const tier: Tier = allows(user, "dpdpa.all") ? "team" : user.role === "guest" ? "guest" : "client";
   return {
     caller: { email: user.email, admin: isAdmin(user.role) },
     tier,
@@ -37,7 +39,7 @@ export function dpdpaViewer(user: Viewer): DpdpaViewer {
 export function owns(viewer: DpdpaViewer, run: Run | null | undefined) {
   if (!run) return false;
   if (viewer.tier === "team") return true;
-  if (viewer.tier === "guest") return false;
+  if (viewer.tier === "guest") return run.kind === "scan" && run.startedBy === viewer.email;
   return run.kind === "scan" && (run.startedBy === viewer.email || Boolean(viewer.organisationId && run.organisationId === viewer.organisationId));
 }
 
@@ -49,7 +51,6 @@ export function ownsCheck(email: string, run: Run | null | undefined): run is Ru
 /** Whether this person may open a report: the team any, a client only one from their own history. */
 export async function mayOpenScan(viewer: DpdpaViewer, scanId: string) {
   if (viewer.tier === "team") return true;
-  if (viewer.tier === "guest") return false;
   return owns(viewer, (await runsByScan([scanId])).get(scanId));
 }
 
@@ -62,3 +63,6 @@ const limit = (value: string | undefined, fallback: number) => {
 export const READINESS_DAILY_LIMIT = limit(process.env.DPDPA_GUEST_DAILY_LIMIT, 3);
 /** Scans a client organisation (or a client with none) may run a day. The team has no limit. */
 export const CLIENT_DAILY_LIMIT = limit(process.env.DPDPA_CLIENT_DAILY_LIMIT, 10);
+
+/** Scans a guest may run before they need full access. Never resets. */
+export const GUEST_FREE_SCANS = limit(process.env.DPDPA_GUEST_FREE_SCANS, 3);
