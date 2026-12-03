@@ -79,7 +79,7 @@ export const MODULES = {
   data: { name: "Data view", note: "Read-only views of Postgres databases and CSV files.", roles: ["employee", "admin"] },
   readiness: {
     name: "Readiness",
-    note: "The DPDPA readiness check: a questionnaire, a preview by area and Connect, which sends it to Queries.",
+    note: "The DPDPA readiness check: a questionnaire, a preview by area and Connect, which sends it to Queries. Always on, for everyone.",
     roles: ["guest", "client", "employee", "admin"],
   },
   dpdpa: {
@@ -101,6 +101,9 @@ export const MODULES = {
 } as const satisfies Record<string, { name: string; note: string; roles: readonly Role[] }>;
 
 export type ModuleId = keyof typeof MODULES;
+/** Modules a super cannot turn off or narrow: on for every role that has the permission, whatever Settings holds. */
+export const ALWAYS_ON: readonly ModuleId[] = ["readiness"];
+export const isAlwaysOn = (id: ModuleId) => ALWAYS_ON.includes(id);
 export const MODULE_IDS = Object.keys(MODULES) as ModuleId[];
 export const isModule = (value: unknown): value is ModuleId => typeof value === "string" && value in MODULES;
 
@@ -129,7 +132,7 @@ const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
 /** Whether the module behind a permission is on for this role. Permissions outside any module always are. */
 export function moduleOn(modules: ModuleState | null | undefined, permission: Permission, role: Role) {
   const id = PERMISSION_MODULE[permission];
-  if (!id || !modules) return true;
+  if (!id || !modules || isAlwaysOn(id)) return true;
   const setting = modules[id];
   return setting.enabled && setting.roles.includes(inherited(role));
 }

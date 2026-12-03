@@ -1439,9 +1439,10 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   await nav.locator('a[href="/settings"]').click();
   await owner.waitForURL(/\/settings/);
   await owner.locator('[data-module="data"] input[name="data.enabled"]').uncheck({ force: true });
-  await owner.locator('[data-module="readiness"] input[name="readiness.guest"]').uncheck();
+  // Readiness is always on for everyone: Settings shows it with no switch and no role ticks.
+  assert.equal(await owner.locator('[data-module="readiness"] input').count(), 0);
   await owner.getByRole("button", { name: "Save Modules" }).click();
-  assert.match(await text(owner.locator("p[role=status]")), /Saved\. Data view, Readiness changed/);
+  assert.match(await text(owner.locator("p[role=status]")), /Saved\. Data view changed/);
   await nav.locator('a[href="/data"]').waitFor({ state: "detached" });
 
   // Off for everyone: the menu drops it, the page says so, and so do its actions.
@@ -1452,13 +1453,13 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   assert.match(await text(colleague.locator("main")), /turned off for your role/);
   await colleague.context().close();
 
-  // Off for one role: guests lose the readiness check, clients keep it and the scanner.
+  // Readiness stays visible to guests and clients, even with a stale narrowing saved in app_modules.
+  await db.query("insert into app_modules (id, enabled, roles) values ('readiness', false, '{}') on conflict (id) do update set enabled = false, roles = '{}'");
   const guest = await signIn(ACCOUNTS.visitor);
-  assert.equal(await guest.locator('nav a[href="/readiness"]').count(), 0);
+  assert.equal(await guest.locator('nav a[href="/readiness"]').count(), 1);
   await guest.goto(`${base}/readiness`);
-  assert.match(await text(guest.locator("main")), /turned off for your role/);
-  await guest.goto(`${base}/home`);
-  assert.doesNotMatch(await text(guest.locator("main")), /Your readiness checks/);
+  assert.match(await text(guest.locator("main")), /DPDP readiness/);
+  await db.query("delete from app_modules where id = 'readiness'");
   await guest.context().close();
   const client = await signIn(ACCOUNTS.outsider);
   assert.equal(await client.locator('nav a[href="/readiness"]').count(), 1);
@@ -1468,13 +1469,12 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   const { rows } = await db.query("select target, detail from audit_log where action = 'settings.module_changed' order by id");
   assert.deepEqual(
     rows.map((row) => `${row.target}: ${row.detail.from} to ${row.detail.to}`),
-    ["Data view: Employee, Admin to Off", "Readiness: Guest, Client to Client"],
+    ["Data view: Employee, Admin to Off"],
   );
 
   // Back on, as the other tests expect.
   await owner.goto(`${base}/settings`);
   await owner.locator('[data-module="data"] input[name="data.enabled"]').check({ force: true });
-  await owner.locator('[data-module="readiness"] input[name="readiness.guest"]').check();
   await owner.getByRole("button", { name: "Save Modules" }).click();
   await owner.locator("p[role=status]", { hasText: "Saved." }).waitFor();
 

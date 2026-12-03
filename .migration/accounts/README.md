@@ -171,9 +171,9 @@ email = '…'` makes one too.) A super is an admin who also has Settings, so sup
 
 Each module (Workflow, Uptime, Organisations, Data view, Readiness, DPDPA scanner, Services, Queries, Service status)
 has an on/off switch and a tick per role. A module only narrows what a role may do: unticking
-Guests on Readiness removes the readiness check from guests, but ticking a role can never
+Guests on a module removes it from guests, but ticking a role can never
 give it more than the table above. Home, your account, People and access, the Audit log and
-Settings are always on. Switches live in the `app_modules` table (`lib/modules.ts`), are checked
+Settings are always on, and so is Readiness: it cannot be switched off or narrowed, and any saved setting for it is ignored. Switches live in the `app_modules` table (`lib/modules.ts`), are checked
 with the role on every page, action and download (`can` in `lib/access.ts`, `allows` in
 `lib/session.ts`), apply on each person's next click, and each change is in the audit log. A page
 whose module is off says so instead of "your role does not include this screen". Uptime's

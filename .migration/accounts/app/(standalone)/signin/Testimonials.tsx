@@ -1,0 +1,104 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+// Placeholder copy for the sign-in page. Swap in real, approved quotes before relying on them.
+const TESTIMONIALS = [
+  {
+    quote: "PineBrook rebuilt our website in six weeks and the monthly reports finally make sense to our whole team. Support replies the same day, every time.",
+    name: "Ananya Rao",
+    role: "Head of Operations, Lotus Ledger",
+  },
+  {
+    quote: "Their DPDP readiness check gave us a clear, prioritised list in an afternoon. We knew exactly what to fix first and who should own it.",
+    name: "Karthik Menon",
+    role: "Founder, Brightleaf Foods",
+  },
+  {
+    quote: "One login for requests, status and scans. I no longer chase anyone for updates, because it is all in PineBrook Accounts.",
+    name: "Meera Iyer",
+    role: "COO, Harbourline Logistics",
+  },
+];
+
+const INTERVAL = 7000;
+
+export function Testimonials() {
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [reduced, setReduced] = useState(true);
+  const count = TESTIMONIALS.length;
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduced(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  useEffect(() => {
+    if (paused || reduced) return;
+    const timer = window.setTimeout(() => setIndex((current) => (current + 1) % count), INTERVAL);
+    return () => window.clearTimeout(timer);
+  }, [index, paused, reduced, count]);
+
+  const go = (next: number) => setIndex((next + count) % count);
+
+  return (
+    <section
+      className="testimonials"
+      aria-roledescription="carousel"
+      aria-label="What PineBrook's customers say"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
+      onKeyDown={(event) => {
+        if (event.key === "ArrowRight") go(index + 1);
+        if (event.key === "ArrowLeft") go(index - 1);
+      }}
+    >
+      <div className="testimonials__viewport">
+        <div className="testimonials__track" style={{ transform: `translateX(-${index * 100}%)` }} aria-live={paused || reduced ? "polite" : "off"}>
+          {TESTIMONIALS.map((item, i) => (
+            <figure key={item.name} className="testimonials__slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${count}`} aria-hidden={i !== index} inert={i !== index}>
+              <blockquote>
+                <p>{item.quote}</p>
+              </blockquote>
+              <figcaption>
+                <span className="testimonials__avatar" aria-hidden="true">
+                  {item.name
+                    .split(" ")
+                    .map((word) => word[0])
+                    .join("")}
+                </span>
+                <span>
+                  <strong>{item.name}</strong>
+                  <small>{item.role}</small>
+                </span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
+      <div className="testimonials__controls">
+        <button type="button" className="testimonials__arrow" onClick={() => go(index - 1)} aria-label="Previous testimonial">
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <div className="testimonials__dots">
+          {TESTIMONIALS.map((item, i) => (
+            <button key={item.name} type="button" className="testimonials__dot" aria-label={`Show testimonial ${i + 1}`} aria-current={i === index} onClick={() => go(i)} />
+          ))}
+        </div>
+        <button type="button" className="testimonials__arrow" onClick={() => go(index + 1)} aria-label="Next testimonial">
+          <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+      </div>
+    </section>
+  );
+}
