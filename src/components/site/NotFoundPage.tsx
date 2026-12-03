@@ -12,7 +12,7 @@ export function NotFoundPage() {
       <section className="site-nf">
         <div className="site-nf__panel">
           <p className="site-nf__code">404</p>
-          <SectionHeading as="h1" align="center" title="Looks like you're" accent="off-grid." lead="This page is off the map. Head back to the start, check how ready you are for the DPDP Act, or tell us what you were looking for." />
+          <SectionHeading as="h1" align="center" title="Looks like you're" accent="off-grid." lead="This page is off the map. Head back to the start, check how ready you are for DPDPA, or tell us what you were looking for." />
           <div className="site-nf__actions">
             <Button href="/" size="lg">Back to Home</Button>
             <Button href="/dpdpa" size="lg" variant="secondary">Explore DPDPA</Button>
