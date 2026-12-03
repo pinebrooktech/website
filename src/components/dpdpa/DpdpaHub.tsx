@@ -1,6 +1,8 @@
 import { ArrowRight } from "lucide-react";
-import { appPath } from "@/lib/paths";
 import { Button, Card, Chip, GlassPanel, SectionHeading } from "../ui";
+import { ScanBand } from "../site/ScanBand";
+import { TestimonialsBand } from "../site/TestimonialsBand";
+import { TrustBand } from "../site/TrustBand";
 import { Band, CtaBand, Page, body, lede, ruleTop, wrap } from "./ui";
 
 /*
@@ -167,20 +169,11 @@ export function DpdpaHub() {
       </Band>
 
       {/* SCAN */}
-      <Band tone="alt" id="scan">
-        <div className="flex flex-wrap items-end justify-between gap-10">
-          <SectionHeading
-            as="h2"
-            title="Scan your"
-            accent="website."
-            lead="Run a DPDPA scan of your website and see what it collects. Your first 3 scans are free, and you sign in to start."
-            className="flex-[1_1_480px]"
-          />
-          <Button href={appPath("/dpdpa/new")} variant="secondary" size="lg">
-            Scan Your Website <ArrowRight className="w-5 h-5" aria-hidden="true" />
-          </Button>
-        </div>
-      </Band>
+      <ScanBand />
+
+      {/* TESTIMONIALS AND TRUST */}
+      <TestimonialsBand />
+      <TrustBand />
 
       {/* CTA BAND */}
       <CtaBand lead="See where you stand in" em="a minute" label="Start the Readiness Check" href="/dpdpa/readiness" primary />
