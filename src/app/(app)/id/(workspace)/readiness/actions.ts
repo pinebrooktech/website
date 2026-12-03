@@ -7,7 +7,7 @@ import { BAND } from "@/components/app/dpdpa";
 import { record } from "@/lib/audit";
 import { ownsCheck } from "@/lib/dpdpa/access";
 import { addressOf } from "@/lib/dpdpa/address";
-import { ANSWERS, SECTORS, SIZES, areasFor, bandsOf, isAnswer, previewSummary, questionKey } from "@/lib/dpdpa/readiness";
+import { ANSWERS, SECTORS, SIZES, areasFor, bandsOf, collectAnswers, previewSummary, questionKey } from "@/lib/dpdpa/readiness";
 import { addRun, runByJob, saveAreas } from "@/lib/dpdpa/runs";
 import type { ChildrenData } from "@/lib/dpdpa/types";
 import { addQuery, requestHelp } from "@/lib/queries";
@@ -46,16 +46,7 @@ export async function startReadinessCheck(form: FormData) {
   if (!url) back({ new: "1", error: "Enter your website address, like https://www.example.com." });
   if (!sector || !size || !kids) back({ new: "1", error: "Tell us your sector, how many people's data you hold and whether you serve children." });
   // Every question in every area that applies; the Children's data area only where children may use the service.
-  const answers: Record<string, string> = { kids };
-  let missing = 0;
-  for (const area of areasFor({ kids })) {
-    area.questions.forEach((_, index) => {
-      const key = questionKey(area, index);
-      const value = form.get(key);
-      if (isAnswer(value)) answers[key] = value;
-      else missing += 1;
-    });
-  }
+  const { answers, missing } = collectAnswers(kids as "yes" | "no", (key) => form.get(key));
   if (missing) back({ new: "1", error: `Answer every question. ${missing} ${missing === 1 ? "is" : "are"} still open.` });
 
   const childrenData: ChildrenData = kids === "yes" ? "yes" : "no";

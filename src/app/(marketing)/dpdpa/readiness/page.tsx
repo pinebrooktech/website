@@ -21,7 +21,7 @@ export default function Readiness() {
           <div className={`${wrap} flex flex-col gap-8`}>
             <ReadinessCheck />
             <p className="m-0 text-sm text-text-muted">
-              Your answers stay in this browser and are not sent to us. Booking a walkthrough asks for your consent first. Not legal advice.
+              Your answers stay in this browser and are not sent to us unless you choose to save or send them. Saving asks you to sign in, and sending asks for your consent first. Not legal advice.
             </p>
           </div>
         </section>
