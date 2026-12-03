@@ -1,4 +1,4 @@
-import type { FaqItem } from "../../lib/dpdpa";
+import type { FaqItem } from "@/lib/seo/dpdpa";
 
 /*
   Content for the sector pages and the industries hub.

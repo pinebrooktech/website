@@ -4,7 +4,7 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
 import { useInquiryModal } from "../../contexts/InquiryModalContext";
-import { DPDPA_DEADLINE } from "../../lib/dpdpa";
+import { DPDPA_DEADLINE } from "@/lib/seo/dpdpa";
 import { SendResults, TrackedRequest } from "./SendResults";
 
 /*

@@ -1,5 +1,5 @@
-import { dpdpaMetadata, breadcrumbLd, serviceLd, faqLd, type FaqItem } from "../../../../lib/dpdpa";
-import { Band, CtaBand, Faq, Hero, HeroLede, JsonLd, NumberedRows, Page, card, h2 } from "../../../../components/dpdpa/ui";
+import { dpdpaMetadata, breadcrumbLd, serviceLd, faqLd, type FaqItem } from "@/lib/seo/dpdpa";
+import { Band, CtaBand, Faq, Hero, HeroLede, JsonLd, NumberedRows, Page, card, h2 } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/services/governance";
 const title = "DPDPA governance: keep it working";

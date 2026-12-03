@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { DPDPA_DEADLINE } from "../lib/dpdpa";
+import { DPDPA_DEADLINE } from "@/lib/seo/dpdpa";
 
 const serif = "font-[family-name:var(--font-newsreader)] italic font-medium";
 const ctaBtn =

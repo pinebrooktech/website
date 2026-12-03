@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { dpdpaMetadata, breadcrumbLd, faqLd } from "../../../../lib/dpdpa";
-import { getSector, sectors } from "../../../../components/dpdpa/sectors";
-import { Band, Faq, FormBand, JsonLd, Page, card, h3, linkCls, serif, wrap } from "../../../../components/dpdpa/ui";
+import { dpdpaMetadata, breadcrumbLd, faqLd } from "@/lib/seo/dpdpa";
+import { getSector, sectors } from "@/components/dpdpa/sectors";
+import { Band, Faq, FormBand, JsonLd, Page, card, h3, linkCls, serif, wrap } from "@/components/dpdpa/ui";
 
 // The site is a static export, so every sector page is generated at build time.
 export const dynamicParams = false;

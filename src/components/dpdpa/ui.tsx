@@ -5,7 +5,7 @@ import { ctaBtn } from "./styles";
 import { LeadForm } from "./LeadForm";
 import { FaqRow } from "./FaqRow";
 import { Reveal } from "../Reveal";
-import type { FaqItem } from "../../lib/dpdpa";
+import type { FaqItem } from "@/lib/seo/dpdpa";
 
 /*
   Shared building blocks for the /dpdpa pages. Palette is the one set out in DpdpaHub.tsx:

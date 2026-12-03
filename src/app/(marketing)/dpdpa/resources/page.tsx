@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
-import { dpdpaMetadata, breadcrumbLd, faqLd, type FaqItem } from "../../../lib/dpdpa";
-import { MoreDetail } from "../../../components/dpdpa/MoreDetail";
-import { Band, Hero, JsonLd, Page, card, ctaBtn, h2, serif, wrap } from "../../../components/dpdpa/ui";
+import { dpdpaMetadata, breadcrumbLd, faqLd, type FaqItem } from "@/lib/seo/dpdpa";
+import { MoreDetail } from "@/components/dpdpa/MoreDetail";
+import { Band, Hero, JsonLd, Page, card, ctaBtn, h2, serif, wrap } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/resources";
 const title = "DPDPA questions answered";

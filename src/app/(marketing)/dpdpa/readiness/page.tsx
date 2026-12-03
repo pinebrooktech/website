@@ -1,6 +1,6 @@
-import { dpdpaMetadata, breadcrumbLd } from "../../../lib/dpdpa";
-import { ReadinessCheck } from "../../../components/dpdpa/ReadinessCheck";
-import { Hero, HeroLede, JsonLd, Page, wrap } from "../../../components/dpdpa/ui";
+import { dpdpaMetadata, breadcrumbLd } from "@/lib/seo/dpdpa";
+import { ReadinessCheck } from "@/components/dpdpa/ReadinessCheck";
+import { Hero, HeroLede, JsonLd, Page, wrap } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/readiness";
 const title = "DPDPA readiness assessment";

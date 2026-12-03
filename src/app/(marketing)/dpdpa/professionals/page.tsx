@@ -1,6 +1,6 @@
-import { dpdpaMetadata, breadcrumbLd } from "../../../lib/dpdpa";
-import { RoleExplorer } from "../../../components/dpdpa/RoleExplorer";
-import { Band, FormBand, JsonLd, Page, card, serif } from "../../../components/dpdpa/ui";
+import { dpdpaMetadata, breadcrumbLd } from "@/lib/seo/dpdpa";
+import { RoleExplorer } from "@/components/dpdpa/RoleExplorer";
+import { Band, FormBand, JsonLd, Page, card, serif } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/professionals";
 const title = "DPDPA for the people doing the work";
