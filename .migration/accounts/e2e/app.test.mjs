@@ -355,6 +355,24 @@ test("signed-out visitors reach only sign-in", async () => {
   assert.equal((await runCron("wrong")).status, 401);
 });
 
+test("the landing page says what it checks, shows the nine services and only the audits the hosting partners hold", async () => {
+  const page = await browser.newPage();
+  await page.goto(`${base}/signin`);
+  assert.equal(await text(page.locator("h1")), "Check your DPDP Readiness");
+  assert.equal(await page.locator(".reel__tile").count(), 9, "the nine services");
+  // Hovering a service takes the spotlight and names it.
+  await page.locator(".reel__tile").nth(3).hover();
+  await page.waitForFunction(() => document.querySelector(".reel__caption strong")?.textContent === "Disconnected Systems");
+  assert.equal(await page.locator(".reel__tile[data-active=true]").count(), 1);
+  // The corner badge opens on a click and lists the partners' audits, and nothing it cannot back.
+  await page.locator(".trust summary").click();
+  const trust = await text(page.locator(".trust__panel"));
+  assert.match(trust, /Vercel .*SOC 2 Type 2.*ISO 27001:2022.*Neon .*SOC 2 Type 2.*ISO 27001/);
+  assert.match(trust, /not PineBrook’s own/);
+  assert.doesNotMatch(await text(page.locator("body")), /HIPAA|GDPR|SOC 1\b|DPDPA compliant/);
+  await page.close();
+});
+
 test("blocked addresses are never sent a code", async () => {
   const page = await browser.newPage();
   for (const account of [ACCOUNTS.blocked]) {
