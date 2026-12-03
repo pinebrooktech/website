@@ -8,7 +8,7 @@ import { leave, rename } from "./actions";
 export const metadata = { title: "Your account" };
 export const dynamic = "force-dynamic";
 
-const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 const day = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "long", year: "numeric" });
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {

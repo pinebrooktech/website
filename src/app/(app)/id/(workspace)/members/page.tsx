@@ -10,7 +10,7 @@ import { appPath } from "@/lib/paths";
 export const metadata = { title: "People and access" };
 export const dynamic = "force-dynamic";
 
-const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 const when = (date: Date | null) =>
   date ? new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date) : "Never";
 

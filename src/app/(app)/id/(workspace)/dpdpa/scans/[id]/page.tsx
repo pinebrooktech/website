@@ -21,7 +21,7 @@ import { appPath } from "@/lib/paths";
 export const metadata = { title: "DPDPA report" };
 export const dynamic = "force-dynamic";
 
-const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 
 /** Earlier scans of the same site that this person may open, newest first. */
 async function earlierScans(viewer: DpdpaViewer, view: ReportView): Promise<ScanSummary[]> {
