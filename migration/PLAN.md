@@ -11,7 +11,7 @@ One Next.js 16 app in `pinebrooktech/website`, deployed as one Vercel project on
 
 - The marketing site stays public, statically pre-rendered and at its current URLs.
 - The Accounts workspace lives under one prefix, `/id`, behind sign-in. `id.*` and `accounts.*` 308-redirect into it.
-- The full Accounts history is on `master`: 69 commits plus the merge, 70 in all. Authors, dates and messages are
+- The full Accounts history is on `master`: 73 commits plus the merge, 74 in all. Authors, dates and messages are
   unchanged, and `git blame` and `git log --follow` work.
 - One design scheme everywhere: the Accounts "Slate Glass" look plus the `/dpdpa` editorial layout and type (§4).
   The old navy "night sky" system is retired.
@@ -31,7 +31,7 @@ before the phase that depends on them. Items marked ★ are expensive to change 
 | D1 ★ ✔ | URL of the workspace | **`/id/*`** (confirmed), set by one constant `APP_BASE = "/id"` in `src/lib/paths.ts`. Keeps the subdomain's name: `id.pinebrooktechnologies.com/x` → `pinebrooktechnologies.com/id/x` | — Every path goes through `appPath()` (Phase 4 enforces this), so the prefix stays a one-line change. |
 | D2 ★ | Keep `id.*` as its own host? | No. `id.*` and `accounts.*` 308-redirect to `/id/:path*` | Host rewrite: needs host-aware rewrites, breaks previews and localhost, and splits cookies. Not recommended. |
 | D3 ★ ✔ | Git history and authorship | Rewrite paths under `.migration/accounts/`, then merge (script). New SHAs, with a map file. **Every commit authored or committed by Claude is re-attributed to `pinebrooktech <cloud@pinebrooktechnologies.com>`** (the address GitHub links to the pinebrooktech account), and `Co-Authored-By: Claude` trailers are dropped. The merge and map commits are made as pinebrooktech too. All migration commits after the import use the same identity. | — |
-| D4 ✔ | How the history reaches `master` | One integration PR from `dev/charming-hypatia-3vtv85`, merged into **`master`** with **Create a merge commit** (confirmed) | Squash: loses the 70 commits. Not allowed. |
+| D4 ✔ | How the history reaches `master` | One integration PR from `dev/charming-hypatia-3vtv85`, merged into **`master`** with **Create a merge commit** (confirmed) | Squash: loses the 74 commits. Not allowed. |
 | D5 | Accent phrase in headings | `/dpdpa` style: Newsreader 500 italic in `--accent-text`, on marketing pages only | Space Grotesk in `--accent-text` everywhere (the Accounts style) |
 | D6 | Dark sections | Light slate everywhere. Smoked dark glass (the sidebar recipe) only for the home hero over its video and the closing CTA band of each page | Keep navy bands: contradicts the new scheme |
 | D7 | "Call" CTAs with no scheduling tool | Remove the call wording. Use "Get in Touch" with the topic preset to "Discovery call" | Add a booking tool (out of scope) |
@@ -101,7 +101,7 @@ The full table is in audit §2.1. In short:
 
 ## 3. Git and history
 
-Facts: Accounts `main` has 69 commits: 21 merges, 48 others, 33 on the first-parent line (PRs #1–#19). Its root
+Facts: Accounts `main` at `141b03d` (frozen from Phase 0) has 73 commits: 22 merges, 51 others, 34 on the first-parent line (PRs #1–#20). Its root
 files collide with website files: `package.json`, `package-lock.json`, `tsconfig.json`, `README.md`, `.gitignore`,
 `.env.example`, `vercel.json`, `public/logo.*`, and Next's `app/` (beside website's `src/app/`).
 
@@ -111,11 +111,11 @@ Method, tested in a scratch clone:
    `.migration/accounts/` with `git filter-branch`, which ships with git, so no install is needed. It then merges
    with `--allow-unrelated-histories` and records `migration/accounts-sha-map.tsv` (old → new SHA).
    - The merge cannot conflict, because no path overlaps.
-   - The branch gains 69 + 1 = **70 commits**, plus one commit for the map file.
-   - Dates and messages are unchanged. Authors are unchanged except Claude: its 12 commits (author and committer)
-     become `pinebrooktech`, and the 10 `Co-Authored-By: Claude` trailers are removed (D3). Tested: no Claude author,
-     committer or co-author trailer remains; 52 commits stay itsyashvardhan, 5 PineBrook Technologies.
-   - The 12 `Claude-Session:` link lines in those messages are kept as written (they are links, not authorship).
+   - The branch gains 73 + 1 = **74 commits**, plus one commit for the map file.
+   - Dates and messages are unchanged. Authors are unchanged except Claude: its 15 commits (author and committer)
+     become `pinebrooktech`, and the 13 `Co-Authored-By: Claude` trailers are removed (D3). Tested: no Claude author,
+     committer or co-author trailer remains; 52 commits stay itsyashvardhan, 6 PineBrook Technologies.
+   - The 15 `Claude-Session:` link lines in those messages are kept as written (they are links, not authorship).
    - `git log --follow` and `git blame` reach the original Accounts commits: verified on `lib/access.ts`, 17 commits
      and blame back to PR #4.
 2. Relocation commits use only `git mv` (100% renames, so `--follow` keeps working; a content edit in the same commit
@@ -282,8 +282,8 @@ Owner letters refer to agents in `PROMPTS.md`. Work happens on `dev/charming-hyp
 | Phase | Work | Owner | Exit gate |
 |---|---|---|---|
 | P0 Prep | Confirm D1–D11. Freeze Accounts `main`. PR to `master`: auto-merge honours `keep-history` and waits for CI; a preview deploy job for the integration branch. Create a Neon branch and preview env vars. Check that production website forms still reach Accounts (audit finding 15: `ACCOUNTS_QUERIES_URL` default). | O | the workflow PR is merged; previews deploy; the forms check is answered |
-| P1 History | Run the import script. | H | 70 new commits (69 + merge) + map commit; `git diff master -- . ':!.migration' ':!migration'` is empty; blame spot-checks |
-| P2 Relocate | Pure `git mv` commits into the §2.1 tree; root files into a holding area. | H | every rename at 100% similarity; `git log --follow` on 5 sample files reaches PR #1–#19 |
+| P1 History | Run the import script. | H | 74 new commits (73 + merge) + map commit; `git diff master -- . ':!.migration' ':!migration'` is empty; blame spot-checks |
+| P2 Relocate | Pure `git mv` commits into the §2.1 tree; root files into a holding area. | H | every rename at 100% similarity; `git log --follow` on 5 sample files reaches PR #1–#20 |
 | P3 Platform | Merge package.json, tsconfig (`@/*` → `src/*`), next.config, two root layouts, proxy, auth, env example, vercel.json, CI; forms in-process; delete `/api/queries`. | P | `npm ci && npx tsc --noEmit && npm run build` green; every marketing route `○`/`●` in build output; Accounts e2e green against Postgres |
 | P4 Prefix | `APP_BASE` + `appPath()`; rewrite 155 literals in 42 files and 87 in e2e; auth pages; redirects; `revalidatePath`. | R | e2e green; CI grep finds no app path literal outside `paths.ts` |
 | P5 Foundation | `tokens.css`, Tailwind bridge, font fix, `components/ui/*`, z-index scale, hex lint. | D | primitive gallery page (dev only) screenshotted in light and dark; contrast check passes; no old `Button` imports remain |

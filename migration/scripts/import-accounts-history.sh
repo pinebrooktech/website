@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Imports the full history of pinebrooktech/Accounts (main) into this repository on the current branch.
 #
-# Result: 69 Accounts commits (authors, dates and messages unchanged, every path prefixed with
-# .migration/accounts/) plus one merge commit = 70 new commits on top of the current branch.
+# Result: 73 Accounts commits (authors, dates and messages unchanged, every path prefixed with
+# .migration/accounts/) plus one merge commit = 74 new commits on top of the current branch.
 # `git log --follow` and `git blame` work across the import, and keep working through later `git mv` commits.
 #
 # The Accounts commits get new SHAs because their paths change. The old -> new map is written to

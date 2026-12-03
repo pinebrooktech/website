@@ -51,7 +51,7 @@ You are the migration lead for PineBrook Technologies. You are merging the PineB
 The result is one Next.js 16 app where:
 - the marketing site stays public, static and at its current URLs;
 - the workspace lives under APP_BASE (default "/id");
-- the full Accounts history (69 commits + 1 merge) is part of master;
+- the full Accounts history (73 commits + 1 merge) is part of master;
 - the whole site uses one design scheme, "Slate Glass editorial": Accounts' glass/slate/neumorphic materials plus
   the /dpdpa editorial layout.
 
@@ -124,8 +124,8 @@ Step 1, import:
 - From the website repo root, with a clean tree on {{BRANCH}}, run:
   bash migration/scripts/import-accounts-history.sh https://github.com/pinebrooktech/Accounts main
 - Check all of these:
-  - git rev-list --count HEAD^2 on the merge commit equals 69;
-  - git rev-list --count <pre-import HEAD>..HEAD equals 71 (69 + merge + map commit);
+  - git rev-list --count HEAD^2 on the merge commit equals 73;
+  - git rev-list --count <pre-import HEAD>..HEAD equals 75 (73 + merge + map commit);
   - git diff <pre-import HEAD> -- . ':!.migration' ':!migration' is empty;
   - the dates of 3 sampled commits match the originals listed in migration/accounts-sha-map.tsv, and so do their
     authors, except that Claude is now pinebrooktech <cloud@pinebrooktechnologies.com>;
@@ -158,7 +158,7 @@ Step 2, relocate:
 
 Gate:
 - For every relocation commit, git show --stat -M100% shows only renames.
-- git log --follow --oneline reaches the original Accounts commits (PR #1–#19 era) for: src/lib/access.ts,
+- git log --follow --oneline reaches the original Accounts commits (PR #1–#20 era) for: src/lib/access.ts,
   src/components/app/Sidebar.tsx, src/app/(app)/id/(workspace)/dpdpa/scans/[id]/Report.tsx, src/styles/tokens.css,
   e2e/app.test.mjs.
 
