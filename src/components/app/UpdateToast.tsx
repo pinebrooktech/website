@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Toast } from "@/components/ui";
 
 const BUILD = process.env.NEXT_PUBLIC_BUILD_ID ?? "local";
 const CHECK_EVERY_MS = 5 * 60 * 1000;
@@ -40,16 +41,9 @@ export function UpdateToast() {
     };
   }, []);
 
-  if (!stale || dismissed) return null;
   return (
-    <div role="status" className="update-toast no-print" data-update-toast>
-      <span>Refresh for latest update</span>
-      <button type="button" className="update-toast__go" onClick={() => window.location.reload()}>
-        Refresh
-      </button>
-      <button type="button" className="update-toast__close" aria-label="Dismiss" onClick={() => setDismissed(true)}>
-        ×
-      </button>
-    </div>
+    <Toast open={stale && !dismissed} onClose={() => setDismissed(true)} duration={0} className="no-print" action={{ label: "Refresh", onClick: () => window.location.reload() }}>
+      Refresh for latest update
+    </Toast>
   );
 }
