@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -10,18 +10,26 @@ import { useGSAP } from "@gsap/react";
 gsap.registerPlugin(useGSAP, ScrollTrigger, ScrollSmoother);
 
 /**
- * Wraps scrolling page content in GSAP ScrollSmoother.
- * Anything position:fixed (navbar, modals, toast) must live OUTSIDE this wrapper,
- * because the smoothed content is moved with transforms.
+ * Wraps scrolling page content in GSAP ScrollSmoother. Used by the marketing layout only (the workspace scrolls natively), and switched off
+ * while the visitor prefers reduced motion (it is created and killed as the preference changes), when the wrapper is a plain div.
+ * Anything position:fixed (the header, dialogs, toast) must live OUTSIDE this wrapper, because the smoothed content is moved with transforms.
  */
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   const wrapper = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const [reduce, setReduce] = useState(true); // until the preference is read, nothing is smoothed
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduce(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   useGSAP(
     () => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduce) return;
 
       const smoother = ScrollSmoother.create({
@@ -57,7 +65,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
         smoother.kill();
       };
     },
-    { dependencies: [pathname], revertOnUpdate: true }
+    { dependencies: [pathname, reduce], revertOnUpdate: true }
   );
 
   return (

@@ -5,6 +5,8 @@
  * and no SOC 1 (neither partner claims it). Re-check the sources before adding or changing a line.
  */
 
+import "./site.css";
+
 const PARTNERS = [
   {
     name: "Vercel",
