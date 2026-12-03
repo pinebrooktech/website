@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Disclaimer, runResult, scanHref, when } from "@/components/dpdpa";
-import { Flash, Page } from "@/components/Page";
-import { StatusDot, card, h2, row } from "@/components/parts";
-import { Refresh } from "@/components/Refresh";
+import { Disclaimer, runResult, scanHref, when } from "@/components/app/dpdpa";
+import { Flash, Page } from "@/components/app/Page";
+import { StatusDot, card, h2, row } from "@/components/app/parts";
+import { Refresh } from "@/components/app/Refresh";
 import { isTeam } from "@/lib/access";
 import type { DpdpaViewer } from "@/lib/dpdpa/access";
 import { isRunning, listRuns, syncRuns, type Run } from "@/lib/dpdpa/runs";

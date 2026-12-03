@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { runResult, scanHref, scoreColour, when } from "@/components/dpdpa";
-import { FullAccess } from "@/components/FullAccess";
-import { RequestList } from "@/components/Services";
-import { Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row, strong } from "@/components/parts";
+import { runResult, scanHref, scoreColour, when } from "@/components/app/dpdpa";
+import { FullAccess } from "@/components/app/FullAccess";
+import { RequestList } from "@/components/app/Services";
+import { Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row, strong } from "@/components/app/parts";
 import { GUEST_FREE_SCANS } from "@/lib/dpdpa/access";
 import { listRuns, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import { getOrganisation, listOrganisationUsers } from "@/lib/iam";

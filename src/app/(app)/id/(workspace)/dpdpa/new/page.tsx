@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Button } from "@/components/Button";
-import { Disclaimer } from "@/components/dpdpa";
-import { FullAccess } from "@/components/FullAccess";
-import { Denied, Flash, Page } from "@/components/Page";
-import { card, row } from "@/components/parts";
+import { Button } from "@/components/app/Button";
+import { Disclaimer } from "@/components/app/dpdpa";
+import { FullAccess } from "@/components/app/FullAccess";
+import { Denied, Flash, Page } from "@/components/app/Page";
+import { card, row } from "@/components/app/parts";
 import { GUEST_FREE_SCANS, dpdpaViewer } from "@/lib/dpdpa/access";
 import { dpdpaConfigured, scansEnabled } from "@/lib/dpdpa/client";
 import { scansUsed } from "@/lib/dpdpa/runs";

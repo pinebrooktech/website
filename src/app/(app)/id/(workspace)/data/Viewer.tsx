@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Button } from "@/components/Button";
-import { card, cardHead, h2, muted } from "@/components/parts";
+import { Button } from "@/components/app/Button";
+import { card, cardHead, h2, muted } from "@/components/app/parts";
 import { compareCells, sheetFrom, toCsv } from "@/lib/data/csv";
 import type { TableInfo, TablePage } from "@/lib/data/postgres";
 import { openDatabase, openTable, query } from "./actions";

@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { askForHelp } from "@/app/(workspace)/dpdpa/actions";
-import { connectReadiness } from "@/app/(workspace)/readiness/actions";
-import { Button } from "@/components/Button";
-import { STATUS_DOT } from "@/components/Services";
-import { StatusDot, card, h2, muted } from "@/components/parts";
+import { askForHelp } from "@/app/(app)/id/(workspace)/dpdpa/actions";
+import { connectReadiness } from "@/app/(app)/id/(workspace)/readiness/actions";
+import { Button } from "@/components/app/Button";
+import { STATUS_DOT } from "@/components/app/Services";
+import { StatusDot, card, h2, muted } from "@/components/app/parts";
 import { statusLabel, type Query } from "@/lib/queries";
 
 const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";

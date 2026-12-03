@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ClientHome, GuestHome } from "./Outside";
-import { COLUMN_DOT, Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
+import { COLUMN_DOT, Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/app/parts";
 import { listUsers } from "@/lib/iam";
-import { runResult, scanHref, when } from "@/components/dpdpa";
+import { runResult, scanHref, when } from "@/components/app/dpdpa";
 import { GUEST_FREE_SCANS } from "@/lib/dpdpa/access";
 import { listRuns, scansUsed, usageThisMonth } from "@/lib/dpdpa/runs";
 import { QUERY_SOURCES, countQueries, listQueries, statusLabel } from "@/lib/queries";

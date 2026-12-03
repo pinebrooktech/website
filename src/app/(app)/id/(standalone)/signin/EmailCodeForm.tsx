@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button } from "@/components/Button";
+import { Button } from "@/components/app/Button";
 import { codeStep, type CodeState } from "./actions";
 import { CODE_LENGTH, CodeBoxes } from "./CodeBoxes";
 

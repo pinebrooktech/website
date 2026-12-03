@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { Denied } from "@/components/Page";
+import { Denied } from "@/components/app/Page";
 import { dpdpaViewer } from "@/lib/dpdpa/access";
 import { allows, currentUser, pageAccess } from "@/lib/session";
 import { ClientScans } from "./Client";

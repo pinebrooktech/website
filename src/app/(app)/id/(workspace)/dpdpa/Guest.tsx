@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { BAND, Disclaimer, runResult, scanHref, scoreColour, when } from "@/components/dpdpa";
-import { FullAccess, FullAccessAction } from "@/components/FullAccess";
-import { Flash, Page } from "@/components/Page";
-import { StatusDot, card, h2, muted, row } from "@/components/parts";
-import { Refresh } from "@/components/Refresh";
+import { BAND, Disclaimer, runResult, scanHref, scoreColour, when } from "@/components/app/dpdpa";
+import { FullAccess, FullAccessAction } from "@/components/app/FullAccess";
+import { Flash, Page } from "@/components/app/Page";
+import { StatusDot, card, h2, muted, row } from "@/components/app/parts";
+import { Refresh } from "@/components/app/Refresh";
 import { GUEST_FREE_SCANS, type DpdpaViewer } from "@/lib/dpdpa/access";
 import { isRunning, listRuns, scansUsed, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import { AREAS } from "@/lib/dpdpa/types";

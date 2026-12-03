@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Denied, Flash, Page } from "@/components/Page";
-import { RequestForm, RequestList, ServiceTiles } from "@/components/Services";
-import { card, cardHead, h2, muted } from "@/components/parts";
+import { Denied, Flash, Page } from "@/components/app/Page";
+import { RequestForm, RequestList, ServiceTiles } from "@/components/app/Services";
+import { card, cardHead, h2, muted } from "@/components/app/parts";
 import { dpdpaViewer } from "@/lib/dpdpa/access";
 import { countQueries, listMine } from "@/lib/queries";
 import { hrefOf } from "@/lib/queries-links";

@@ -1,7 +1,7 @@
-import { requestFullAccess } from "@/app/(workspace)/dpdpa/actions";
-import { Button } from "@/components/Button";
-import { RequestStatus } from "@/components/HelpRequest";
-import { card, h2 } from "@/components/parts";
+import { requestFullAccess } from "@/app/(app)/id/(workspace)/dpdpa/actions";
+import { Button } from "@/components/app/Button";
+import { RequestStatus } from "@/components/app/HelpRequest";
+import { card, h2 } from "@/components/app/parts";
 import type { Query } from "@/lib/queries";
 
 const PERKS = ["Every finding, with the fix", "Action plan and evidence", "PDF and JSON downloads", "Full readiness score"];

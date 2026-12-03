@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { Suspense } from "react";
-import { Disclaimer } from "@/components/dpdpa";
-import { HelpAction, HelpRequest, RequestStatus } from "@/components/HelpRequest";
-import { Denied, Flash, Page } from "@/components/Page";
-import { card, h2, muted, row } from "@/components/parts";
-import { PrintButton } from "@/components/PrintButton";
+import { Disclaimer } from "@/components/app/dpdpa";
+import { HelpAction, HelpRequest, RequestStatus } from "@/components/app/HelpRequest";
+import { Denied, Flash, Page } from "@/components/app/Page";
+import { card, h2, muted, row } from "@/components/app/parts";
+import { PrintButton } from "@/components/app/PrintButton";
 import { record } from "@/lib/audit";
 import { dpdpaViewer, mayOpenScan, owns, type DpdpaViewer } from "@/lib/dpdpa/access";
 import { ScannerError, getLaw, getScan, getTrackers, listScans } from "@/lib/dpdpa/client";

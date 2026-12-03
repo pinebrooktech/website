@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Button } from "@/components/Button";
-import { ConfirmButton } from "@/components/ConfirmButton";
-import { Status, Timeline, UptimeBars, card, cardHead, cardSelected, h2, label, mono, muted, row } from "@/components/parts";
+import { Button } from "@/components/app/Button";
+import { ConfirmButton } from "@/components/app/ConfirmButton";
+import { Status, Timeline, UptimeBars, card, cardHead, cardSelected, h2, label, mono, muted, row } from "@/components/app/parts";
 import { CONFIRM_AFTER, readSnapshot } from "@/lib/uptime/engine";
 import { configured } from "@/lib/uptime/db";
 import {
@@ -16,10 +16,10 @@ import {
   timeline,
   uptimeRatio,
 } from "@/lib/uptime/view";
-import { Denied } from "@/components/Page";
+import { Denied } from "@/components/app/Page";
 import { pageAccess } from "@/lib/session";
 import { can } from "@/lib/access";
-import { Flash } from "@/components/Page";
+import { Flash } from "@/components/app/Page";
 import { archiveMonitor, checkNow, createMonitor, deleteMonitor, editMonitor, postUpdate, restoreMonitor, setPaused } from "./actions";
 
 export const metadata = { title: "Uptime monitor" };
