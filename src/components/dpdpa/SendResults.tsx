@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, Check } from "lucide-react";
 import { RETENTION } from "../ConsentNotice";
+import { Button, Card, Input } from "../ui";
 
 /*
   One click from the readiness dashboard: sends the visitor's answers and scores to PineBrook, where
@@ -17,9 +18,6 @@ const KEY = "pb_readiness_request";
 type Sent = { ref: string; track: string; at: number };
 type Status = { label: string; status: string; reply: string; repliedAt: string | null };
 
-const field = "w-full text-base text-[#0b1326] bg-white border border-[#bfcee9] rounded-[10px] px-4 py-3 focus-visible:outline-2 focus-visible:outline-[#0066D6] focus-visible:outline-offset-2";
-const primaryBtn = "inline-flex items-center gap-3 bg-[#0066D6] hover:bg-[#0a55ad] text-white font-semibold text-lg px-7 py-[18px] rounded-[10px] cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
-const ghostBtn = "font-semibold text-[15px] text-[#0a55ad] bg-transparent border border-[#bfcee9] px-5 py-3 rounded-[10px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed";
 
 function load(): Sent | null {
   try {
@@ -76,28 +74,28 @@ function useTracked() {
 
 function SentCard({ sent, status, checking, check }: { sent: Sent; status: Status | null; checking: boolean; check: (record: Sent) => void }) {
   return (
-    <div className="border border-[#0066D6] rounded-2xl p-5 bg-[#eff5fd] flex flex-col gap-2" data-sent={sent.ref}>
-      <div className="flex items-center gap-2 font-display text-xl">
-        <Check className="w-5 h-5 text-[#0066D6]" aria-hidden="true" /> Sent to PineBrook
+    <Card className="flex flex-col gap-2 border-primary" data-sent={sent.ref}>
+      <div className="flex items-center gap-2 font-display text-xl text-ink">
+        <Check className="w-5 h-5 text-accent-text" aria-hidden="true" /> Sent to PineBrook
       </div>
-      <p className="m-0 text-base text-[#374662]">
+      <p className="m-0 text-base text-text-muted">
         Reference <strong className="font-mono">{sent.ref}</strong>. Status: <strong data-status>{status ? status.label : "Received"}</strong>
         {!status || status.status === "new" ? ". The team replies within a working day." : "."}
       </p>
       {status?.reply ? (
-        <p className="m-0 text-base text-[#0b1326] bg-white border border-[#bfcee9] rounded-xl p-4 whitespace-pre-wrap" data-reply>
-          <span className="block text-sm text-[#566485]">
+        <p className="m-0 text-base text-ink bg-surface-alt border border-edge rounded-xl p-4 whitespace-pre-wrap" data-reply>
+          <span className="block text-sm text-text-muted">
             PineBrook replied{status.repliedAt ? ` on ${new Date(status.repliedAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : ""}
           </span>
           {status.reply}
         </p>
       ) : null}
       <div>
-        <button type="button" onClick={() => check(sent)} disabled={checking} className={ghostBtn}>
-          {checking ? "Checking…" : "Check status"}
-        </button>
+        <Button variant="secondary" onClick={() => check(sent)} disabled={checking}>
+          {checking ? "Checking…" : "Check Status"}
+        </Button>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -157,32 +155,29 @@ export function SendResults({
   if (sent) return <SentCard sent={sent} status={status} checking={checking} check={check} />;
 
   return (
-    <div className="border border-[#bfcee9] rounded-2xl p-5 bg-[#f8fafd] flex flex-col gap-3">
-      <div className="font-display text-xl">Talk to PineBrook about these results</div>
-      <p className="m-0 text-base text-[#374662]">One click sends your answers and scores to our team, and you can follow the reply here.</p>
+    <Card className="flex flex-col gap-3">
+      <div className="font-display text-xl text-ink">Talk to PineBrook about these results</div>
+      <p className="m-0 text-base text-text-muted">One click sends your answers and scores to our team, and you can follow the reply here.</p>
       {org.email ? null : (
-        <label className="flex flex-col gap-2 text-base text-[#374662]">
-          Work email
-          <input type="email" className={field} value={email} placeholder="you@company.com" autoComplete="email" onChange={(e) => setEmail(e.target.value)} />
-        </label>
+        <Input label="Work email" type="email" value={email} placeholder="you@company.com" autoComplete="email" onChange={(e) => setEmail(e.target.value)} />
       )}
       <div className="flex flex-wrap items-center gap-4">
-        <button type="button" onClick={() => void send()} disabled={state === "sending"} className={primaryBtn}>
-          {state === "sending" ? "Sending…" : "Send my results to PineBrook"} <ArrowRight className="w-5 h-5" aria-hidden="true" />
-        </button>
+        <Button size="lg" onClick={() => void send()} disabled={state === "sending"}>
+          {state === "sending" ? "Sending…" : "Send My Results to PineBrook"} <ArrowRight className="w-5 h-5" aria-hidden="true" />
+        </Button>
       </div>
       {state === "error" && error ? (
-        <p role="alert" className="m-0 text-sm text-red-600">
+        <p role="alert" className="m-0 text-sm text-bad">
           {error}
         </p>
       ) : null}
-      <p className="m-0 text-xs leading-relaxed text-[#566485]">
+      <p className="m-0 text-xs leading-relaxed text-text-muted">
         By sending, you agree PineBrook uses your answers, scores and {org.email ? `email (${org.email})` : "email"} only to reply and prepare a call. Deleted after {RETENTION}. See the{" "}
-        <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-[#0a55ad]">
+        <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-link">
           Privacy Policy
         </Link>
         .
       </p>
-    </div>
+    </Card>
   );
 }
