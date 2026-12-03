@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { runResult, scoreColour, when } from "@/components/dpdpa";
+import { runResult, scanHref, scoreColour, when } from "@/components/dpdpa";
 import { FullAccess } from "@/components/FullAccess";
 import { RequestList } from "@/components/Services";
-import { Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
+import { Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row, strong } from "@/components/parts";
 import { GUEST_FREE_SCANS } from "@/lib/dpdpa/access";
 import { listRuns, scansUsed, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import { getOrganisation, listOrganisationUsers } from "@/lib/iam";
@@ -17,7 +17,6 @@ import { Pips } from "../dpdpa/Guest";
 /** What Home's address carries. Kept for old links to /home?connect=…, which now go to Services. */
 export type HomeSearch = { connect?: string };
 
-const strong = { font: "600 14px/20px var(--font-sans)", color: "var(--ink)" } as const;
 /** A card on the Home grid: tighter than the app's default card, and it clips rather than grows. */
 const tile = { ...card, padding: 18, gap: 8, minWidth: 0, minHeight: 0, overflow: "hidden" } as const;
 
@@ -34,19 +33,21 @@ function RunRow({ run, href }: { run: Run; href: string }) {
   );
 }
 
-const scanHref = (run: Run) => (run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`);
 const checkHref = (run: Run) => `/readiness?${new URLSearchParams({ check: run.jobId })}`;
 
-function RunsCard({ id, title, action, href, allHref, runs, open }: { id: string; title: string; action: string; href: string; allHref: string; runs: Run[]; open: (run: Run) => string }) {
+/** A card of the latest runs. The action is left out where the page header already has it. */
+function RunsCard({ id, title, action, href, allHref, runs, open }: { id: string; title: string; action?: string; href?: string; allHref: string; runs: Run[]; open: (run: Run) => string }) {
   return (
     <section style={tile} aria-labelledby={id} data-home={id}>
       <div style={cardHead}>
         <h2 id={id} style={h2}>
           {title}
         </h2>
-        <Link href={href} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
-          {action}
-        </Link>
+        {action && href ? (
+          <Link href={href} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+            {action}
+          </Link>
+        ) : null}
       </div>
       {runs.slice(0, 3).map((run) => (
         <RunRow key={run.jobId} run={run} href={open(run)} />
@@ -171,18 +172,11 @@ export async function GuestHome({ user, services, readiness, scanner }: { user: 
           {scans.length ? (
             scans.map((run) => <RunRow key={run.jobId} run={run} href={scanHref(run)} />)
           ) : (
-            <p style={{ margin: 0, ...muted }}>Scan your website to see its DPDPA score.</p>
-          )}
-          {left > 0 ? (
-            <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ alignSelf: "flex-start", textDecoration: "none" }}>
-              New Scan
-            </Link>
-          ) : (
-            <p style={{ margin: 0, ...strong }}>All {GUEST_FREE_SCANS} used. Get full access to keep scanning.</p>
+            <p style={{ margin: 0, ...muted }}>No scans yet. Use New Scan above.</p>
           )}
         </section>
       ) : null}
-      {scanner ? <FullAccess query={help} from="/home" /> : null}
+      {scanner ? <FullAccess query={help} from="/home" title={left === 0 ? "Free scans used" : "Get full access"} /> : null}
       {readiness ? (
         checks.length ? (
           <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href="/readiness?new=1" allHref="/readiness" runs={checks} open={checkHref} />
@@ -222,7 +216,7 @@ export async function ClientHome({ user, status, scanner, readiness, services }:
   const count = [scans.length, checks.length, requests.length, organisation || people.length, published, services].filter(Boolean).length;
   return (
     <div className="home-grid home-grid--fit" data-count={count}>
-      {scans.length ? <RunsCard id="dpdpa-preview" title="DPDPA scans" action="New Scan" href="/dpdpa/new" allHref="/dpdpa" runs={scans} open={scanHref} /> : null}
+      {scans.length ? <RunsCard id="dpdpa-preview" title="Website scans" allHref="/dpdpa" runs={scans} open={scanHref} /> : null}
       {checks.length ? <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href="/readiness?new=1" allHref="/readiness" runs={checks} open={checkHref} /> : null}
       {requests.length ? <RequestsCard queries={requests} /> : null}
       {organisation || people.length ? (

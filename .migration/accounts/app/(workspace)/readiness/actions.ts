@@ -5,10 +5,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { BAND } from "@/components/dpdpa";
 import { record } from "@/lib/audit";
-import { READINESS_DAILY_LIMIT, ownsCheck } from "@/lib/dpdpa/access";
+import { ownsCheck } from "@/lib/dpdpa/access";
 import { addressOf } from "@/lib/dpdpa/address";
 import { ANSWERS, SECTORS, SIZES, areasFor, bandsOf, isAnswer, previewSummary, questionKey } from "@/lib/dpdpa/readiness";
-import { addRun, runByJob, runsToday, saveAreas } from "@/lib/dpdpa/runs";
+import { addRun, runByJob, saveAreas } from "@/lib/dpdpa/runs";
 import type { ChildrenData } from "@/lib/dpdpa/types";
 import { addQuery, requestHelp } from "@/lib/queries";
 import { checkLink } from "@/lib/queries-links";
@@ -56,9 +56,6 @@ export async function startReadinessCheck(form: FormData) {
     });
   }
   if (missing) back({ new: "1", error: `Answer every question. ${missing} ${missing === 1 ? "is" : "are"} still open.` });
-  if ((await runsToday("preview", { email: user.email })) >= READINESS_DAILY_LIMIT) {
-    back({ error: `You have run ${READINESS_DAILY_LIMIT} readiness checks today, the daily limit. Try again tomorrow.` });
-  }
 
   const childrenData: ChildrenData = kids === "yes" ? "yes" : "no";
   const about = { sector, size, kids, ...(organisation ? { organisation } : {}) };

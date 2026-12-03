@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BAND, Disclaimer, runResult, scoreColour, when } from "@/components/dpdpa";
+import { BAND, Disclaimer, runResult, scanHref, scoreColour, when } from "@/components/dpdpa";
 import { FullAccess } from "@/components/FullAccess";
 import { Flash, Page } from "@/components/Page";
 import { StatusDot, card, h2, muted, row } from "@/components/parts";
@@ -11,8 +11,6 @@ import { queryFor } from "@/lib/queries";
 import { ACCESS_LINK } from "@/lib/queries-links";
 import type { DpdpaSearch } from "./page";
 import { kicker, strong } from "./parts";
-
-const runLink = (run: Run) => (run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`);
 
 /** The free allowance as pips: filled for each scan used. */
 export function Pips({ used, total = GUEST_FREE_SCANS }: { used: number; total?: number }) {
@@ -70,7 +68,7 @@ export async function GuestScans({ viewer, search }: { viewer: DpdpaViewer; sear
                 <span style={{ flex: "0 1 200px" }}>
                   {run.score !== null ? <StatusDot color={scoreColour(run.score)}>{run.score} / 100</StatusDot> : <StatusDot color={result.colour}>{result.text}</StatusDot>}
                 </span>
-                <Link href={runLink(run)} className="link-action">
+                <Link href={scanHref(run)} className="link-action">
                   {run.scanId ? "Open" : isRunning(run) ? "Follow scan" : "Details"}
                 </Link>
               </div>
@@ -164,22 +162,7 @@ export async function GuestReport({ viewer, run, scanId, search }: { viewer: Dpd
           );
         })}
       </section>
-      <div className="locked" aria-hidden="true" data-locked>
-        {["Which requirement fails, and where", "How to fix it, step by step", "Screenshots from three visits"].map((text) => (
-          <div key={text} className="locked__row">
-            <span className="locked__bar" />
-            <span className="locked__text">{text}</span>
-          </div>
-        ))}
-        <span className="locked__lock">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <rect x="4" y="11" width="16" height="10" rx="2" />
-            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-          </svg>
-          Full report
-        </span>
-      </div>
-      <FullAccess query={help} from={`/dpdpa/scans/${encodeURIComponent(scanId)}`} />
+      <FullAccess query={help} from={`/dpdpa/scans/${encodeURIComponent(scanId)}`} teaser={["Which requirement fails, and where", "How to fix it, step by step", "Screenshots from three visits"]} />
       <Disclaimer />
     </Page>
   );

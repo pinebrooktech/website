@@ -210,6 +210,18 @@ export async function runsToday(kind: RunKind, who: { email: string; organisatio
   return row?.n ?? 0;
 }
 
+/** What a client has used this month, for usage-based pricing: their organisation's scans and their own readiness checks. */
+export async function usageThisMonth(who: { email: string; organisationId: string | null }) {
+  const [row] = await db.query<{ scans: number; checks: number }>(
+    `select count(*) filter (where kind = 'scan')::int as scans, count(*) filter (where kind = 'preview')::int as checks
+     from dpdpa_runs
+     where created_at >= date_trunc('month', now()) and status <> 'failed'
+       and (started_by = $1 or ($2::text is not null and organisation_id = $2))`,
+    [who.email, who.organisationId],
+  );
+  return row ?? { scans: 0, checks: 0 };
+}
+
 /** Every scan this person has started, for the guest's free allowance. Failed scans do not count. */
 export async function scansUsed(email: string) {
   const [row] = await db.query<{ n: number }>("select count(*)::int as n from dpdpa_runs where kind = 'scan' and started_by = $1 and status <> 'failed'", [email]);

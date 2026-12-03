@@ -59,8 +59,6 @@ const limit = (value: string | undefined, fallback: number) => {
   return Number.isFinite(n) && n >= 0 ? n : fallback;
 };
 
-/** Readiness checks a person may run a day. Keeps its original variable name. */
-export const READINESS_DAILY_LIMIT = limit(process.env.DPDPA_GUEST_DAILY_LIMIT, 3);
 /** Scans a client organisation (or a client with none) may run a day. The team has no limit. */
 export const CLIENT_DAILY_LIMIT = limit(process.env.DPDPA_CLIENT_DAILY_LIMIT, 10);
 

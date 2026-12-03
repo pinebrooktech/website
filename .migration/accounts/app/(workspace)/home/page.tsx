@@ -4,8 +4,9 @@ import type { CSSProperties } from "react";
 import { ClientHome, GuestHome, type HomeSearch } from "./Outside";
 import { COLUMN_DOT, Status, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/parts";
 import { listUsers } from "@/lib/iam";
-import { runResult, when } from "@/components/dpdpa";
-import { listRuns } from "@/lib/dpdpa/runs";
+import { runResult, scanHref, when } from "@/components/dpdpa";
+import { GUEST_FREE_SCANS } from "@/lib/dpdpa/access";
+import { listRuns, scansUsed, usageThisMonth } from "@/lib/dpdpa/runs";
 import { QUERY_SOURCES, countQueries, listQueries, statusLabel } from "@/lib/queries";
 import { allows, currentUser } from "@/lib/session";
 import { readSnapshot } from "@/lib/uptime/engine";
@@ -70,6 +71,9 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   const outside = user.role === "guest" || user.role === "client";
   const scannerOn = allows(user, "dpdpa.scan");
+  // The one New Scan on the page is here in the header, so a card never repeats it. A guest out of free scans has none.
+  const guestLeft = user.role === "guest" && scannerOn ? Math.max(0, GUEST_FREE_SCANS - (await scansUsed(user.email))) : null;
+  const usage = user.role === "client" ? await usageThisMonth({ email: user.email, organisationId: user.organisationId }) : null;
   const header = outside ? (
     <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
@@ -80,11 +84,18 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           Hello, <span style={{ color: "var(--accent-text)" }}>{first}.</span>
         </h1>
       </div>
-      {scannerOn ? (
-        <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
-          New Scan
-        </Link>
-      ) : null}
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px" }}>
+        {usage ? (
+          <span className="usage" data-usage title="Used this month, for usage-based billing">
+            This month · {usage.scans} {usage.scans === 1 ? "scan" : "scans"} · {usage.checks} {usage.checks === 1 ? "check" : "checks"}
+          </span>
+        ) : null}
+        {scannerOn && guestLeft !== 0 ? (
+          <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+            New Scan
+          </Link>
+        ) : null}
+      </div>
     </header>
   ) : (
     <header style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-end", justifyContent: "space-between", gap: 16 }}>
@@ -326,7 +337,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
                 return (
                   <Link
                     key={run.jobId}
-                    href={run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`}
+                    href={scanHref(run)}
                     style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "4px 16px", textDecoration: "none", ...row }}
                   >
                     <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
