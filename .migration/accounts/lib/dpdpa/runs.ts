@@ -199,17 +199,6 @@ export async function runsByScan(scanIds: string[]) {
   return new Map(rows.map((row) => [row.scan_id!, toRun(row)]));
 }
 
-/** Runs started today (in UTC) by a person or for an organisation, for the daily limits. */
-export async function runsToday(kind: RunKind, who: { email: string; organisationId?: string | null }) {
-  const [row] = await db.query<{ n: number }>(
-    `select count(*)::int as n from dpdpa_runs
-     where kind = $1 and created_at >= date_trunc('day', now()) and status <> 'failed'
-       and (started_by = $2 or ($3::text is not null and organisation_id = $3))`,
-    [kind, who.email, who.organisationId ?? null],
-  );
-  return row?.n ?? 0;
-}
-
 /** What a client has used this month, for usage-based pricing: their organisation's scans and their own readiness checks. */
 export async function usageThisMonth(who: { email: string; organisationId: string | null }) {
   const [row] = await db.query<{ scans: number; checks: number }>(

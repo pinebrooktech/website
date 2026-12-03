@@ -26,17 +26,17 @@ export function EmailCodeForm() {
             />
           </label>
           <Button type="submit" name="intent" value="send" variant="primary" size="lg" disabled={pending}>
-            Email Me a Code
+            Receive Mail OTP
           </Button>
         </>
       ) : (
         <>
           <p role="status" className="signin__status">
-            {state.message ?? `Enter the code sent to ${state.email}.`}
+            {state.message ?? `Enter the OTP sent to ${state.email}.`}
           </p>
           <input type="hidden" name="email" value={state.email} />
           <label className="field signin__label">
-            Sign-in code
+            OTP
             <CodeBoxes value={code} onChange={setCode} resetKey={state} />
           </label>
           <Button type="submit" name="intent" value="verify" size="lg" disabled={pending || code.length < CODE_LENGTH}>
@@ -44,7 +44,7 @@ export function EmailCodeForm() {
           </Button>
           <div className="signin__links">
             <Button type="submit" name="intent" value="send" variant="ghost" formNoValidate disabled={pending}>
-              Send a New Code
+              Resend OTP
             </Button>
             <Button type="submit" name="intent" value="restart" variant="ghost" formNoValidate disabled={pending}>
               Use a Different Email

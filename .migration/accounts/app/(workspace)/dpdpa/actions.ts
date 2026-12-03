@@ -3,10 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { record } from "@/lib/audit";
-import { CLIENT_DAILY_LIMIT, GUEST_FREE_SCANS, dpdpaViewer, mayOpenScan, owns } from "@/lib/dpdpa/access";
+import { GUEST_FREE_SCANS, dpdpaViewer, mayOpenScan, owns } from "@/lib/dpdpa/access";
 import { addressOf } from "@/lib/dpdpa/address";
 import { ScannerError, cancelJob, getScan, startScan } from "@/lib/dpdpa/client";
-import { addRun, listRuns, runByJob, runsToday, scansUsed } from "@/lib/dpdpa/runs";
+import { addRun, listRuns, runByJob, scansUsed } from "@/lib/dpdpa/runs";
 import type { ChildrenData } from "@/lib/dpdpa/types";
 import { getOrganisation } from "@/lib/iam";
 import { requestHelp } from "@/lib/queries";
@@ -26,7 +26,7 @@ async function permitted(path: string, message: string) {
   }
 }
 
-/** A scan: with a full report for clients (their own organisation, a daily limit) and the team (any organisation), with a partial one for a guest (a few free scans in all). */
+/** A scan: with a full report for clients (their own organisation, no limit) and the team (any organisation), with a partial one for a guest (a few free scans in all). */
 export async function startDpdpaScan(form: FormData) {
   const user = await permitted("/dpdpa", "You cannot run scans.");
   const viewer = dpdpaViewer(user);
@@ -49,9 +49,6 @@ export async function startDpdpaScan(form: FormData) {
   } else {
     organisationId = viewer.organisationId;
     organisationName = viewer.organisationName;
-    if ((await runsToday("scan", { email: viewer.email, organisationId })) >= CLIENT_DAILY_LIMIT) {
-      back("/dpdpa/new", { error: `Your organisation has run ${CLIENT_DAILY_LIMIT} scans today, the daily limit. Try again tomorrow.` });
-    }
   }
 
   let jobId: string;

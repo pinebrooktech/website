@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 
 /**
  * The nine services as a row of icons: they rise in one by one, then a spotlight walks along the row, drawing
- * each icon and naming it underneath. Hover or focus takes the spotlight and holds it. Reduced motion gets the
+ * each icon and naming it underneath. No timer bar: the scan preview above already has the page's one progress bar. Hover or focus takes the spotlight and holds it. Reduced motion gets the
  * finished row, still and named by the first service.
  */
 
-export type Service = { title: string; description: string; icon: string };
+export type Service = { title: string; icon: string };
 
 const STEP = 2200;
 
@@ -66,11 +66,7 @@ export function ServicesReel({ items }: { items: Service[] }) {
       </ul>
       <p className="reel__caption" aria-live={held || reduced ? "polite" : "off"}>
         <strong key={item.title}>{item.title}</strong>
-        <span key={`${item.title}-d`}>{item.description}</span>
       </p>
-      <span className="reel__timer" aria-hidden="true">
-        <i key={`${active}-${held}`} data-run={!held && !reduced} style={{ animationDuration: `${STEP}ms` }} />
-      </span>
     </section>
   );
 }
