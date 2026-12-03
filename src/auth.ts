@@ -35,7 +35,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       },
     }),
   ],
-  pages: { signIn: "/signin", error: "/signin" },
+  pages: { signIn: "/id/signin", error: "/id/signin" },
   // Browsers keep a cookie for at most 400 days, so this is as close to "never expires" as a session gets.
   // It ends at sign-out, when AUTH_SECRET changes, or at once when an admin suspends the person.
   session: { strategy: "jwt", maxAge: 400 * 24 * 60 * 60 },
@@ -60,8 +60,12 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     // which lives in the database and is checked by each page and action (lib/session.ts).
     authorized({ auth: session, request }) {
       const { pathname } = request.nextUrl;
-      if (!session?.user?.email) return pathname === "/signin";
-      if (pathname === "/signin" || pathname === "/") return Response.redirect(new URL("/home", request.nextUrl));
+      // The proxy only matches the workspace and the signed-in APIs, but never redirect a path outside the app, whatever the matcher says.
+      const inApp = pathname === "/id" || pathname.startsWith("/id/");
+      const isApi = pathname.startsWith("/api/");
+      if (!inApp && !isApi) return true;
+      if (!session?.user?.email) return pathname === "/id/signin";
+      if (pathname === "/id/signin" || pathname === "/id") return Response.redirect(new URL("/id/home", request.nextUrl));
       return true;
     },
   },
