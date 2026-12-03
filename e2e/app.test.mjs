@@ -339,6 +339,25 @@ before(async () => {
   });
   base = app.url;
   browser = await chromium.launch();
+  // Pages with a loading screen stream: React puts the content in a hidden holder (div[hidden][id^="S:"]) and reveals it
+  // shortly after, sometimes after the load event that page.goto() waits for. A check made in that gap sees hidden
+  // elements (getByRole counts 0, check() finds nothing visible). So every goto also waits until nothing is held back.
+  const revealed = (page) =>
+    page.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"], template[id^="B:"]'), null, { timeout: 15_000 });
+  const settleNavigations = (page) => {
+    const goto = page.goto.bind(page);
+    page.goto = async (...args) => {
+      const response = await goto(...args);
+      await revealed(page);
+      return response;
+    };
+  };
+  const newContext = browser.newContext.bind(browser);
+  browser.newContext = async (...args) => {
+    const context = await newContext(...args);
+    context.on("page", settleNavigations);
+    return context;
+  };
 });
 
 after(async () => {
