@@ -9,7 +9,8 @@ name: Auto-merge PRs
 #
 # A PR is squash-merged when all of these hold:
 #   - it comes from this repository (forks are never merged) and is not a draft;
-#   - it does not carry the label `keep-history` (those are merged by a person, with a merge commit);
+#   - it does not carry the label `keep-history` and does not come from the migration integration branch (those keep
+#     every commit: a person merges them with "Create a merge commit", never squash or rebase);
 #   - the `ci` check (ci.yml) has succeeded on its head commit.
 # Whichever happens last (the PR opens or becomes ready, the label is removed, or CI finishes) runs the merge.
 on:
@@ -49,6 +50,7 @@ jobs:
           RUN_SHA: ${{ github.event.workflow_run.head_sha }}
           RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
           SKIP_LABEL: keep-history
+          SKIP_BRANCH: dev/charming-hypatia-3vtv85
           CHECK_NAME: ci
           MERGE_METHOD: squash # squash | merge | rebase
         run: |
@@ -76,6 +78,9 @@ jobs:
           fi
           if jq -e --arg l "$SKIP_LABEL" 'any(.labels[]; .name == $l)' /tmp/pr.json >/dev/null; then
             echo "PR #$PR_NUMBER is labelled $SKIP_LABEL; a person merges it with a merge commit."; exit 0
+          fi
+          if [ "$head_ref" = "$SKIP_BRANCH" ]; then
+            echo "PR #$PR_NUMBER comes from $SKIP_BRANCH; a person merges it with a merge commit."; exit 0
           fi
 
           # Wait for nothing here: if CI has not finished, its completion runs this workflow again.
