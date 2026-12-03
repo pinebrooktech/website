@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { DpdpaHub } from "../../components/dpdpa/DpdpaHub";
+import { DpdpaHub } from "@/components/dpdpa/DpdpaHub";
 
 const title = "DPDPA Compliance | PineBrook Technologies";
 const description =

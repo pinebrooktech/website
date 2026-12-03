@@ -1,6 +1,6 @@
 import { ArrowRight } from "lucide-react";
-import { dpdpaMetadata, breadcrumbLd, serviceLd, faqLd, type FaqItem } from "../../../../lib/dpdpa";
-import { Band, CtaBand, Faq, Hero, HeroLede, JsonLd, NumberedRows, Page, Steps, h2 } from "../../../../components/dpdpa/ui";
+import { dpdpaMetadata, breadcrumbLd, serviceLd, faqLd, type FaqItem } from "@/lib/seo/dpdpa";
+import { Band, CtaBand, Faq, Hero, HeroLede, JsonLd, NumberedRows, Page, Steps, h2 } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/services/implementation";
 const title = "DPDPA implementation: fix it, safely";

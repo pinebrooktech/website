@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Story } from "../../components/Story";
+import { Story } from "@/components/Story";
 
 export const metadata: Metadata = {
   title: "Mission | PineBrook Technologies",

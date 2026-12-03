@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
-import { Hero } from "../components/Hero";
+import { Hero } from "@/components/Hero";
 
-const Statistics = dynamic(() => import("../components/Statistics").then((mod) => mod.Statistics));
-const ExecutionGap = dynamic(() => import("../components/ExecutionGap").then((mod) => mod.ExecutionGap));
-const Comparison = dynamic(() => import("../components/Comparison").then((mod) => mod.Comparison));
-const AIProductivity = dynamic(() => import("../components/AIProductivity").then((mod) => mod.AIProductivity));
-const LeadOffer = dynamic(() => import("../components/LeadOffer").then((mod) => mod.LeadOffer));
-const DpdpaBand = dynamic(() => import("../components/DpdpaBand").then((mod) => mod.DpdpaBand));
-const CaseStudies = dynamic(() => import("../components/CaseStudies").then((mod) => mod.CaseStudies));
+const Statistics = dynamic(() => import("@/components/Statistics").then((mod) => mod.Statistics));
+const ExecutionGap = dynamic(() => import("@/components/ExecutionGap").then((mod) => mod.ExecutionGap));
+const Comparison = dynamic(() => import("@/components/Comparison").then((mod) => mod.Comparison));
+const AIProductivity = dynamic(() => import("@/components/AIProductivity").then((mod) => mod.AIProductivity));
+const LeadOffer = dynamic(() => import("@/components/LeadOffer").then((mod) => mod.LeadOffer));
+const DpdpaBand = dynamic(() => import("@/components/DpdpaBand").then((mod) => mod.DpdpaBand));
+const CaseStudies = dynamic(() => import("@/components/CaseStudies").then((mod) => mod.CaseStudies));
 
 const home = {
   title: "PineBrook Technologies | AI Engineering, GCC & Advisory",
