@@ -102,8 +102,8 @@ function Entry({ entry }: { entry: AuditEntry }) {
 }
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ group?: string; q?: string; before?: string }> }) {
-  if (!(await pageAccess("audit", "/audit")).allowed) return <Denied title="Audit" accent="log." />;
-  const { group = "", q = "", before } = await searchParams;
+  const [access, { group = "", q = "", before }] = await Promise.all([pageAccess("audit", "/audit"), searchParams]);
+  if (!access.allowed) return <Denied title="Audit" accent="log." />;
   const actor = q.trim().slice(0, 120);
   const { entries, more } = await readAudit({ group, actor, before: Number(before) || undefined });
   const query = (extra: Record<string, string>) =>

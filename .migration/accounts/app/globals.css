@@ -179,7 +179,7 @@ label input:focus-visible { outline: 0; }
 .field .code-boxes__input:focus-visible { outline: none; }
 
 .page { flex: 999 1 560px; min-width: 0; padding: 32px; background: var(--surface); color: var(--text); display: flex; flex-direction: column; gap: 24px; }
-.page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.page-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; }
 .page-title { margin: 0; font: var(--text-h3); color: var(--ink); overflow-wrap: anywhere; }
 .page-lead { margin: 0; font: var(--text-body); color: var(--text-muted); max-width: 44rem; }
 .notice { margin: 0; padding: 12px 16px; border-radius: var(--radius-xl); font: var(--text-body-sm); }
@@ -654,7 +654,7 @@ textarea.input { padding: 8px 12px; resize: vertical; }
 @keyframes scanbar-shimmer { to { transform: translateX(100%); } }
 @media (prefers-reduced-motion: reduce) { .scanbar__fill, .scanbar__fill::after { animation: none !important; transition: none; } }
 .locked--inline { padding: 4px 0 20px; background: none; box-shadow: none; border-radius: 0; }
-.form-progress { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 12px; padding: 10px 0; background: linear-gradient(var(--surface, #fff) 70%, transparent); }
+.form-progress { display: flex; align-items: center; gap: 12px; width: clamp(110px, 18vw, 200px); }
 .form-progress__track { flex: 1 1 auto; height: 8px; border-radius: 999px; background: var(--field); box-shadow: var(--neu-inset); overflow: hidden; }
 .form-progress__track span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #4aa3ff, #0066d6); transition: width 200ms ease; }
 .form-progress__text { flex: none; font: 600 13px/20px var(--font-sans); color: var(--ink); font-variant-numeric: tabular-nums; }
@@ -677,25 +677,18 @@ textarea.input { padding: 8px 12px; resize: vertical; }
 .reel__tile[data-active="true"] { transform: translateY(-3px) scale(1.08); background: var(--brand-primary); color: #fff; box-shadow: 0 10px 20px -8px rgb(0 102 214 / 0.65); }
 .reel__tile path { stroke-dasharray: 1; stroke-dashoffset: 0; }
 .reel__tile[data-active="true"] path { animation: reel-draw 900ms ease-out; }
-.reel__caption { display: flex; flex-direction: column; gap: 2px; min-height: 44px; margin: 12px 0 0; font: 400 13px/18px var(--font-sans); color: var(--lt-muted); }
+.reel__caption { margin: 12px 0 0; padding-bottom: 14px; min-height: 20px; }
 .reel__caption strong { font: 700 15px/20px var(--font-display); color: var(--lt-ink); animation: reel-text 320ms ease-out; }
-.reel__caption span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; line-clamp: 1; overflow: hidden; animation: reel-text 320ms ease-out; }
-.reel__timer { display: block; height: 3px; margin: 10px calc(-1 * clamp(12px, 2.4vw, 20px)) 0; background: transparent; }
-.reel__timer i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4aa3ff, #0066d6); }
-.reel__timer i[data-run="true"] { animation-name: reel-timer; animation-timing-function: linear; animation-fill-mode: forwards; }
 @keyframes reel-in { to { opacity: 1; transform: none; } }
 @keyframes reel-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes reel-text { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@keyframes reel-timer { to { width: 100%; } }
-@media (prefers-reduced-motion: reduce) { .reel__tiles li { opacity: 1; transform: none; animation: none; } .reel__tile, .reel__caption strong, .reel__caption span { transition: none; animation: none; } .reel__tile[data-active="true"] path { animation: none; } }
-
+@media (prefers-reduced-motion: reduce) { .reel__tiles li { opacity: 1; transform: none; animation: none; } .reel__tile, .reel__caption strong { transition: none; animation: none; } .reel__tile[data-active="true"] path { animation: none; } }
 /* Landing page: the hosting partners' audits, in the bottom-right corner. */
 .trust { position: fixed; right: clamp(12px, 2vw, 24px); bottom: clamp(12px, 2vh, 24px); z-index: 20; color: var(--lt-ink); }
-.trust summary { display: flex; align-items: center; gap: 8px; padding: 8px 14px 8px 10px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px rgb(0 102 214 / 0.18), 0 10px 24px -12px rgb(0 70 160 / 0.5); font: 600 12px/16px var(--font-sans); cursor: pointer; list-style: none; user-select: none; }
+.trust summary { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 1px rgb(0 102 214 / 0.18), 0 10px 24px -12px rgb(0 70 160 / 0.5); font: 600 12px/16px var(--font-sans); cursor: pointer; list-style: none; user-select: none; }
 .trust summary::-webkit-details-marker { display: none; }
 .trust summary:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
 .trust summary svg { flex: none; color: #15803d; }
-.trust summary small { font: 500 11px/16px var(--font-sans); color: var(--lt-muted); }
 .trust__panel { position: absolute; right: 0; bottom: calc(100% + 10px); box-sizing: border-box; width: min(300px, calc(100vw - 24px)); padding: 16px; border-radius: var(--radius-xl); background: #fff; box-shadow: inset 0 0 0 1px rgb(0 102 214 / 0.16), 0 24px 48px -20px rgb(0 70 160 / 0.55); animation: trust-in 220ms ease-out; }
 .trust__title { margin: 0 0 10px; font: 700 14px/20px var(--font-display); }
 .trust__panel ul { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
@@ -708,6 +701,24 @@ textarea.input { padding: 8px 12px; resize: vertical; }
 .trust__chips b { padding: 4px 10px; border-radius: 999px; background: #e7f6ec; color: #15803d; font: 600 12px/16px var(--font-sans); }
 .trust__fine { margin: 12px 0 0; font: 400 11px/16px var(--font-sans); color: var(--lt-muted); }
 @keyframes trust-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-@media (max-width: 720px) { .trust { position: static; display: flex; justify-content: center; padding: 0 16px 16px; } .trust summary small { display: none; } .trust__panel { right: auto; left: 50%; translate: -50% 0; } }
+@media (max-width: 720px) { .trust { position: static; display: flex; justify-content: center; padding: 0 16px 16px; } .trust__panel { right: auto; left: 50%; translate: -50% 0; } }
 @media print { .trust { display: none; } }
 @media (prefers-reduced-motion: reduce) { .trust__panel { animation: none; } }
+
+/* A screen's header, and so its main buttons, stays at the top while the page scrolls. */
+.page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.page-head, .wf-head { position: sticky; top: 0; z-index: 15; margin: -32px -32px 0; padding: 12px 32px; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--rule); }
+.page-head + .page-lead { margin-top: -8px; }
+@media (max-width: 640px) { .page-head, .wf-head { margin: -24px -16px 0; padding: 10px 16px; } }
+.home--fit .page-head { position: static; margin: 0; padding: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+@media print { .page-head, .wf-head { position: static; margin: 0; padding: 0; background: none; box-shadow: none; } }
+
+/* The loading screen: grey shapes where the page will be. */
+.skeleton__bar, .skeleton__card { display: block; border-radius: var(--radius-lg); background: linear-gradient(90deg, var(--field) 0%, rgb(255 255 255 / 0.6) 50%, var(--field) 100%); background-size: 200% 100%; animation: skeleton 1.4s ease-in-out infinite; }
+.skeleton__bar--title { width: min(320px, 60%); height: 36px; }
+.skeleton__bar--button { width: 120px; height: 44px; border-radius: var(--radius-full); }
+.skeleton__bar--lead { width: min(520px, 80%); height: 20px; margin-top: -8px; }
+.skeleton__cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.skeleton__card { height: 180px; border-radius: var(--radius-2xl); }
+@keyframes skeleton { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@media (prefers-reduced-motion: reduce) { .skeleton__bar, .skeleton__card { animation: none; } }

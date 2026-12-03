@@ -1,13 +1,14 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { Disclaimer } from "@/components/dpdpa";
-import { HelpRequest, RequestStatus } from "@/components/HelpRequest";
+import { HelpAction, HelpRequest, RequestStatus } from "@/components/HelpRequest";
 import { Denied, Flash, Page } from "@/components/Page";
 import { card, h2, muted, row } from "@/components/parts";
 import { PrintButton } from "@/components/PrintButton";
 import { record } from "@/lib/audit";
 import { dpdpaViewer, mayOpenScan, owns, type DpdpaViewer } from "@/lib/dpdpa/access";
 import { ScannerError, getLaw, getScan, getTrackers, listScans } from "@/lib/dpdpa/client";
-import { bandNote, changeSince, countsOf, daysLeft, domainsOf, entriesOf, foundOnSite, scoreHistory } from "@/lib/dpdpa/report";
+import { bandNote, changeSince, countsOf, daysLeft, domainsOf, entriesOf, foundOnSite, scoreHistory, type Entry } from "@/lib/dpdpa/report";
 import { runsByScan } from "@/lib/dpdpa/runs";
 import { GuestReport } from "../../Guest";
 import { type LawExcerpt, type ReportView, type ScanSummary, type ThirdParty, type TrackerGrid } from "@/lib/dpdpa/types";
@@ -148,9 +149,18 @@ function Detail({ view, trackers }: { view: ReportView; trackers: TrackerGrid | 
   );
 }
 
+/** What moved since the previous scan of the site. It needs a second report from the scanner, so it streams in after the rest. */
+async function Change({ viewer, view, entries }: { viewer: DpdpaViewer; view: ReportView; entries: Entry[] }) {
+  const earlier = await earlierScans(viewer, view);
+  const previous = earlier[0] ? await getScan(viewer.caller, earlier[0].scan_id).catch(() => null) : null;
+  if (!previous) return null;
+  const change = changeSince(view, entries, previous);
+  const history = scoreHistory(earlier, { at: view.report.scanned_at, score: view.report.overall_score });
+  return <ChangeSince change={change} history={history} scanHref={`/dpdpa/scans/${encodeURIComponent(previous.report.scan_id)}`} />;
+}
+
 export default async function ReportPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const { id } = await params;
-  const search = await searchParams;
+  const [{ id }, search] = await Promise.all([params, searchParams]);
   const path = `/dpdpa/scans/${id}`;
   const { user, allowed } = await pageAccess("dpdpa.scan", path);
   if (!allowed) return <Denied title="DPDPA" accent="report." />;
@@ -169,30 +179,27 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
     return own ? <GuestReport viewer={viewer} run={own} scanId={id} search={search} /> : <Page title="DPDPA" accent="report." lead="There is no report with that id." />;
   }
 
-  let view: ReportView;
-  let trackers: TrackerGrid | null = null;
-  try {
-    [view, trackers] = await Promise.all([getScan(viewer.caller, id), getTrackers(viewer.caller, id).catch(() => null)]);
-  } catch (failure) {
-    if (!(failure instanceof ScannerError)) throw failure;
-    return <Page title="DPDPA" accent="report." lead={failure.status === 404 ? "There is no report with that id." : failure.message} />;
-  }
-  const allRefs = Object.values(view.controls).flatMap((control) => control.references);
-  const [run, law, earlier, help] = await Promise.all([
+  // The report, its trackers, who ran it and the help request do not depend on one another, so they go out together.
+  const loaded = await Promise.all([
+    Promise.all([getScan(viewer.caller, id), getTrackers(viewer.caller, id).catch(() => null)]),
     runsByScan([id]).then((runs) => runs.get(id)),
-    getLaw(viewer.caller, allRefs).catch(() => new Map<string, LawExcerpt>()),
-    earlierScans(viewer, view),
     viewer.tier === "team" ? queriesForLinks([scanLink(id)]).then((found) => found.get(scanLink(id)) ?? null) : queryFor(scanLink(id), viewer.email),
-  ]);
-  const previous = earlier[0] ? await getScan(viewer.caller, earlier[0].scan_id).catch(() => null) : null;
+  ]).catch((failure) => {
+    if (!(failure instanceof ScannerError)) throw failure;
+    return failure;
+  });
+  if (loaded instanceof ScannerError) {
+    return <Page title="DPDPA" accent="report." lead={loaded.status === 404 ? "There is no report with that id." : loaded.message} />;
+  }
+  const [[view, trackers], run, help] = loaded;
+  const allRefs = Object.values(view.controls).flatMap((control) => control.references);
+  const law = await getLaw(viewer.caller, allRefs).catch(() => new Map<string, LawExcerpt>());
   await record(actorOf(user), "dpdpa.report_viewed", id, { site: view.site, tier: viewer.tier });
 
   const { report } = view;
   const entries = entriesOf(view);
   const domains = domainsOf(view, entries);
   const counts = countsOf(entries);
-  const change = previous ? changeSince(view, entries, previous) : null;
-  const history = scoreHistory(earlier, { at: report.scanned_at, score: report.overall_score });
   const declared =
     report.children_data === "yes"
       ? "Declared: collects children's data"
@@ -239,6 +246,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
             Gap Report (PDF)
           </a>
           <PrintButton />
+          {viewer.tier === "team" ? null : <HelpAction id={id} query={help} />}
           <Link href={scanAgain} className="pb-btn pb-btn--primary pb-btn--md no-print" style={{ textDecoration: "none" }}>
             Scan Again
           </Link>
@@ -251,7 +259,9 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         {view.coverage_warning ? <p className="notice notice--ok">{view.coverage_warning}</p> : null}
         <Scorecard domains={domains} />
         <FoundOnSite found={foundOnSite(view, trackers)} />
-        {change && previous ? <ChangeSince change={change} history={history} scanHref={`/dpdpa/scans/${encodeURIComponent(previous.report.scan_id)}`} /> : null}
+        <Suspense fallback={null}>
+          <Change viewer={viewer} view={view} entries={entries} />
+        </Suspense>
         <ActionPlan entries={entries} view={view} law={law} />
 
         {viewer.tier === "team" ? (

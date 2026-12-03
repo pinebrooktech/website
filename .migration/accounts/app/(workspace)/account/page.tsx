@@ -12,8 +12,8 @@ const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
 const day = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "long", year: "numeric" });
 
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const user = (await currentUser())!;
-  const { saved, error } = await searchParams;
+  const [me, { saved, error }] = await Promise.all([currentUser(), searchParams]);
+  const user = me!;
   const value = { margin: 0, font: "600 16px/24px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" } as const;
 
   return (

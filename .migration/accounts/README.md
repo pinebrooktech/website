@@ -35,7 +35,6 @@ npm run dev
 | `DPDP_REPORT_ORIGIN` | Optional. The scanner web app's origin, e.g. `https://dpdpa-scanner.vercel.app`. The scanner builds the customer report PDF by opening that app's `/report/<scan>` page, so the PDF button needs it unless the scanner API's own frontend URL already points there |
 | `DPDP_STAFF_EMAIL_DOMAIN` | Optional. Default `pinebrooktechnologies.com`; must match the scanner API's |
 | `DPDPA_GUEST_FREE_SCANS` | Optional. Website scans a guest may run in all, for good, default `3`. Guests see the score and each area, never the findings. `0` turns them off |
-| `DPDPA_CLIENT_DAILY_LIMIT` | Optional. Scans a client organisation may run a day, default `10`. The team has no limit |
 | `QUERIES_INTAKE_SECRET` | 24+ characters. The website's server sends it as a bearer token to `POST /api/queries`. Unset, the website cannot send forms |
 | `CRON_SECRET` | Bearer token the scheduler sends to `/api/cron/ping` |
 | `ALERT_WEBHOOK_URL` | Optional. Gets a JSON POST when an incident opens or resolves |
@@ -213,7 +212,7 @@ role, the organisation it is for, and, once it finishes, its score and counts. T
 whose history a scan belongs to; the scanner keeps the reports.
 
 - **Clients (own history):** New Scan for any site they are authorised to assess,
-  `DPDPA_CLIENT_DAILY_LIMIT` a day per organisation. Their history is their organisation's scans,
+  with no limit. Their history is their organisation's scans,
   including ones the team ran for it, and any they ran themselves. Full reports, with fixes,
   evidence, trackers, Download JSON, Gap Report (PDF) and Print Results. Another organisation's scan reads as
   missing, and its downloads answer 403.
@@ -373,6 +372,18 @@ Vercel's CDN answers with Brotli for HTML, RSC payloads, JavaScript and CSS, so 
 `npm run check:brotli -- <page url>` shows what a deployment really sends; `next start` has gzip only, so check a deployment, not a
 local run. The logo in the sidebar and on sign-in is `public/logo.webp` (128 px, 6 KB) instead of the 65 KB `logo.png`, which stays
 as the tab icon. Both are cached for a day.
+
+## Moving between screens
+
+- **Main buttons stay in view.** Every screen's header is sticky, with the screen's actions in it (New Check, Connect, Get Full Access,
+  See My Result, Save Modules, Add Person). A button that is a single click lives in the header, not at the foot of a long page.
+- **A click answers at once.** Each screen has a `loading.tsx` (a grey skeleton from `components/PageSkeleton.tsx`), which Next.js also prefetches
+  for every sidebar link. Settings and the unknown-address page have none on purpose: a loading screen starts the response before the page has decided,
+  so a refusal could no longer answer a real 404 or redirect, and those two must answer exactly alike.
+- **Pages already opened are kept in the browser** for 30 seconds (`experimental.staleTimes` in `next.config.ts`), so going back is instant. Saving
+  anything calls `revalidatePath`, which clears that cache; only other people's changes can wait the 30 seconds.
+- **Independent reads run together** (`Promise.all`), and the slow ones that are not the page's first paint, such as the scanner's status sync,
+  stream in behind `<Suspense>`. The scanner's controls and law text are kept in memory for 5 minutes.
 
 ## Branches and releases
 

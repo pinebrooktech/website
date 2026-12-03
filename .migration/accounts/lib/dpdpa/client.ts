@@ -1,5 +1,6 @@
 import "server-only";
 import { createHmac } from "node:crypto";
+import { cache } from "react";
 import type { ChildrenData, ControlDefinition, JobView, LawExcerpt, ReportView, ScanPage, ScanSummary, TrackerGrid } from "./types";
 
 // The scanner runs as its own service (Python and Chromium, which Vercel cannot host). Only this
@@ -96,8 +97,31 @@ export async function scansForDomain(caller: Caller, domain: string): Promise<Sc
 
 export const getScan = (caller: Caller, id: string) => json<ReportView>(caller, `/api/scans/${encodeURIComponent(id)}`);
 export const getTrackers = (caller: Caller, id: string) => json<TrackerGrid>(caller, `/api/scans/${encodeURIComponent(id)}/trackers`);
-export const getControls = (caller: Caller) => json<ControlDefinition[]>(caller, "/api/controls");
-export const getJob = (caller: Caller, id: string) => json<JobView>(caller, `/api/jobs/${encodeURIComponent(id)}`);
+
+/**
+ * The scanner's catalogue and the law text change only when the scanner is deployed, so a few minutes
+ * of memory saves its slowest page two round trips. A failure is never kept, and every caller sees
+ * the same answer for the same key, so the catalogue is not per person.
+ */
+const CATALOGUE_TTL_MS = 5 * 60_000;
+const catalogue = new Map<string, { at: number; value: Promise<unknown> }>();
+function remembered<T>(key: string, load: () => Promise<T>): Promise<T> {
+  const hit = catalogue.get(key);
+  if (hit && Date.now() - hit.at < CATALOGUE_TTL_MS) return hit.value as Promise<T>;
+  const value = load();
+  catalogue.set(key, { at: Date.now(), value });
+  if (catalogue.size > 32) catalogue.delete(catalogue.keys().next().value!);
+  value.catch(() => {
+    if (catalogue.get(key)?.value === value) catalogue.delete(key);
+  });
+  return value;
+}
+
+export const getControls = (caller: Caller) => remembered("controls", () => json<ControlDefinition[]>(caller, "/api/controls"));
+
+// Within one render the page and syncRuns both ask for the same job: one call to the scanner serves both.
+const jobOnce = cache((email: string, admin: boolean, id: string) => json<JobView>({ email, admin }, `/api/jobs/${encodeURIComponent(id)}`));
+export const getJob = (caller: Caller, id: string) => jobOnce(caller.email, caller.admin, id);
 export const listJobs = (caller: Caller, limit = 10) => json<JobView[]>(caller, `/api/jobs?limit=${limit}`);
 export const cancelJob = (caller: Caller, id: string) =>
   json<JobView>(caller, `/api/jobs/${encodeURIComponent(id)}/cancel`, { method: "POST" });
@@ -107,8 +131,10 @@ export async function getLaw(caller: Caller, refs: string[]): Promise<Map<string
   const unique = [...new Set(refs)].slice(0, 50);
   if (!unique.length) return new Map();
   const params = new URLSearchParams(unique.map((ref) => ["ref", ref]));
-  const excerpts = await json<LawExcerpt[]>(caller, `/api/law?${params}`);
-  return new Map(excerpts.map((excerpt) => [excerpt.ref, excerpt]));
+  return remembered(`law?${params}`, async () => {
+    const excerpts = await json<LawExcerpt[]>(caller, `/api/law?${params}`);
+    return new Map(excerpts.map((excerpt) => [excerpt.ref, excerpt]));
+  });
 }
 
 /**

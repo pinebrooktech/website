@@ -1,6 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { BAND, Disclaimer, runResult, scanHref, scoreColour, when } from "@/components/dpdpa";
-import { FullAccess } from "@/components/FullAccess";
+import { FullAccess, FullAccessAction } from "@/components/FullAccess";
 import { Flash, Page } from "@/components/Page";
 import { StatusDot, card, h2, muted, row } from "@/components/parts";
 import { Refresh } from "@/components/Refresh";
@@ -10,6 +11,7 @@ import { AREAS } from "@/lib/dpdpa/types";
 import { queryFor } from "@/lib/queries";
 import { ACCESS_LINK } from "@/lib/queries-links";
 import type { DpdpaSearch } from "./page";
+import { ScansFallback } from "./Client";
 import { kicker, strong } from "./parts";
 
 /** The free allowance as pips: filled for each scan used. */
@@ -24,34 +26,12 @@ export function Pips({ used, total = GUEST_FREE_SCANS }: { used: number; total?:
   );
 }
 
-/** A guest's own scans, how many free ones are left, and the way to full access. */
-export async function GuestScans({ viewer, search }: { viewer: DpdpaViewer; search: DpdpaSearch }) {
-  const [runs, used, help] = await Promise.all([
-    listRuns({ kind: "scan", email: viewer.email, limit: 20 }).then((list) => syncRuns(viewer.caller, list)),
-    scansUsed(viewer.email),
-    queryFor(ACCESS_LINK, viewer.email),
-  ]);
-  const left = Math.max(0, GUEST_FREE_SCANS - used);
+/** The guest's scans. Kept apart so the header and the allowance show at once while the scanner is asked about unfinished ones. */
+async function GuestRuns({ viewer }: { viewer: DpdpaViewer }) {
+  const runs = await listRuns({ kind: "scan", email: viewer.email, limit: 20 }).then((list) => syncRuns(viewer.caller, list));
   return (
-    <Page
-      title="Free"
-      accent="scans."
-      lead={
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
-          <Pips used={used} />
-          <span style={kicker}>{left} of {GUEST_FREE_SCANS} left</span>
-        </span>
-      }
-      actions={
-        left > 0 ? (
-          <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
-            New Scan
-          </Link>
-        ) : null
-      }
-    >
+    <>
       {runs.some(isRunning) ? <Refresh every={8000} /> : null}
-      <Flash error={search.error} saved={search.saved} />
       {runs.length ? (
         <section style={card} aria-labelledby="your-scans">
           <h2 id="your-scans" style={h2}>
@@ -76,7 +56,40 @@ export async function GuestScans({ viewer, search }: { viewer: DpdpaViewer; sear
           })}
         </section>
       ) : null}
-      <FullAccess query={help} from="/dpdpa" title={left === 0 ? "Free scans used. Get full access" : "Get full access"} />
+    </>
+  );
+}
+
+/** A guest's own scans, how many free ones are left, and the way to full access. */
+export async function GuestScans({ viewer, search }: { viewer: DpdpaViewer; search: DpdpaSearch }) {
+  const [used, help] = await Promise.all([scansUsed(viewer.email), queryFor(ACCESS_LINK, viewer.email)]);
+  const left = Math.max(0, GUEST_FREE_SCANS - used);
+  return (
+    <Page
+      title="Free"
+      accent="scans."
+      lead={
+        <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
+          <Pips used={used} />
+          <span style={kicker}>{left} of {GUEST_FREE_SCANS} left</span>
+        </span>
+      }
+      actions={
+        <>
+          <FullAccessAction query={help} from="/dpdpa" />
+          {left > 0 ? (
+            <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+              New Scan
+            </Link>
+          ) : null}
+        </>
+      }
+    >
+      <Flash error={search.error} saved={search.saved} />
+      <Suspense fallback={<ScansFallback />}>
+        <GuestRuns viewer={viewer} />
+      </Suspense>
+      <FullAccess query={help} from="/dpdpa" title={left === 0 ? "Free scans used. Get full access" : "Get full access"} action={false} />
       <Disclaimer />
     </Page>
   );
@@ -116,8 +129,8 @@ function Ring({ score }: { score: number | null }) {
  * the evidence or a download. The locked block under it is a picture, not the report's data.
  */
 export async function GuestReport({ viewer, run, scanId, search }: { viewer: DpdpaViewer; run: Run; scanId: string; search: DpdpaSearch }) {
-  await syncRuns(viewer.caller, [run]);
-  const [help, used] = await Promise.all([queryFor(ACCESS_LINK, viewer.email), scansUsed(viewer.email)]);
+  // The sync updates `run` in place; the two reads do not depend on it.
+  const [, help, used] = await Promise.all([syncRuns(viewer.caller, [run]), queryFor(ACCESS_LINK, viewer.email), scansUsed(viewer.email)]);
   const left = Math.max(0, GUEST_FREE_SCANS - used);
   const gaps = run.counts?.GAP ?? 0;
   const areas = AREAS.filter((area) => run.areas?.[area.key]);
@@ -130,8 +143,9 @@ export async function GuestReport({ viewer, run, scanId, search }: { viewer: Dpd
           <Link href="/dpdpa" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
             Your Scans
           </Link>
+          <FullAccessAction query={help} from={`/dpdpa/scans/${encodeURIComponent(scanId)}`} />
           {left > 0 ? (
-            <Link href={`/dpdpa/new?${new URLSearchParams({ url: run.url })}`} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+            <Link href={`/dpdpa/new?${new URLSearchParams({ url: run.url })}`} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
               Scan Again
             </Link>
           ) : null}
@@ -162,7 +176,7 @@ export async function GuestReport({ viewer, run, scanId, search }: { viewer: Dpd
           );
         })}
       </section>
-      <FullAccess query={help} from={`/dpdpa/scans/${encodeURIComponent(scanId)}`} teaser={["Which requirement fails, and where", "How to fix it, step by step", "Screenshots from three visits"]} />
+      <FullAccess query={help} from={`/dpdpa/scans/${encodeURIComponent(scanId)}`} teaser={["Which requirement fails, and where", "How to fix it, step by step", "Screenshots from three visits"]} action={false} />
       <Disclaimer />
     </Page>
   );

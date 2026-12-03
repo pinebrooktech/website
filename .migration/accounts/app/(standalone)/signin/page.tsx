@@ -7,7 +7,7 @@ import { Testimonials } from "./Testimonials";
 import { Trust } from "./Trust";
 
 // The nine problems PineBrook solves. DPDPA Compliance, the tenth service, is what the preview above already shows.
-const SERVICES = SOLUTIONS.filter((item) => !item.href).map(({ title, description, icon }) => ({ title, description, icon }));
+const SERVICES = SOLUTIONS.filter((item) => !item.href).map(({ title, icon }) => ({ title, icon }));
 
 export const metadata = { title: "Sign in" };
 

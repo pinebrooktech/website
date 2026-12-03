@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { lastRefusal } from "@/lib/session";
 
-/** The frame every workspace screen sits in: a title with its accent word, an optional lead and actions. */
+/** The frame every workspace screen sits in: a sticky header with the title, its accent word and the screen's actions, and an optional lead below. */
 export function Page({
   title,
   accent,
@@ -19,15 +19,14 @@ export function Page({
 }) {
   return (
     <main className={className ? `page ${className}` : "page"} data-theme="light">
+      {/* The header sticks to the top while the page scrolls, so its actions are never out of reach. The lead sits below it and scrolls away. */}
       <header className="page-head">
-        <div style={{ display: "flex", flexDirection: "column", gap: 8, minWidth: 0 }}>
-          <h1 className="page-title">
-            {title} {accent ? <span style={{ color: "var(--accent-text)" }}>{accent}</span> : null}
-          </h1>
-          {lead ? <div className="page-lead">{lead}</div> : null}
-        </div>
-        {actions ? <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>{actions}</div> : null}
+        <h1 className="page-title">
+          {title} {accent ? <span style={{ color: "var(--accent-text)" }}>{accent}</span> : null}
+        </h1>
+        {actions ? <div className="page-actions">{actions}</div> : null}
       </header>
+      {lead ? <div className="page-lead">{lead}</div> : null}
       {children}
     </main>
   );
