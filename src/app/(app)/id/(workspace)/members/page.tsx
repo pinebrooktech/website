@@ -5,6 +5,7 @@ import { ROLES, ROLE_NAME, ROLE_NOTE, fixedRole, staffDomain, type Role } from "
 import { listOrganisations, listUsers, type Organisation, type User } from "@/lib/iam";
 import { pageAccess } from "@/lib/session";
 import { addPerson, changeAccess, removePerson, setSuspended } from "./actions";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "People and access" };
 export const dynamic = "force-dynamic";
@@ -97,7 +98,7 @@ function Person({ user, me, organisations }: { user: User; me: User; organisatio
 }
 
 export default async function MembersPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const { user, allowed } = await pageAccess("members", "/members");
+  const { user, allowed } = await pageAccess("members", appPath("/members"));
   if (!allowed) return <Denied title="People and" accent="access." />;
   const [{ saved, error }, people, organisations] = await Promise.all([searchParams, listUsers(), listOrganisations()]);
   const waiting = people.filter((person) => person.role === "guest" && !person.suspended).length;

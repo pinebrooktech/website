@@ -7,6 +7,7 @@ import { COLUMN_DOT } from "@/components/app/parts";
 import { COLUMNS, DONE_WINDOW_DAYS, LIMITS, type Card, type Column } from "@/lib/workflow/types";
 import Link from "next/link";
 import { archiveCard, createCard, deleteCardNow, editCard, importCards, moveCard, type Result } from "./actions";
+import { appPath } from "@/lib/paths";
 
 const REFRESH_MS = 15_000;
 const isHttpUrl = (value: string) => /^https?:\/\/\S+$/i.test(value);
@@ -228,7 +229,7 @@ export function Board({
           <span role="status" className="wf-status">
             {status || (live === "error" ? "Live updates stopped. The board now refreshes every 15 seconds." : "")}
           </span>
-          <Link href="/workflow/archived" className="link-action">
+          <Link href={appPath("/workflow/archived")} className="link-action">
             Archived{access.archived ? ` (${access.archived})` : ""}
           </Link>
           <Button variant="outline" onClick={(event: MouseEvent<HTMLButtonElement>) => open({ kind: "import" }, event.currentTarget)}>

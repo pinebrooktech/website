@@ -14,6 +14,7 @@ import type { Viewer } from "@/lib/session";
 import { readSnapshot } from "@/lib/uptime/engine";
 import { incidentTitle, stateOf } from "@/lib/uptime/view";
 import { Pips } from "../dpdpa/Guest";
+import { appPath } from "@/lib/paths";
 
 /** What Home's address carries. Kept for old links to /home?connect=…, which now go to Services. */
 
@@ -53,7 +54,7 @@ function Streamed({ runs, caller, children }: { runs: Run[]; caller: Caller; chi
   );
 }
 
-const checkHref = (run: Run) => `/readiness?${new URLSearchParams({ check: run.jobId })}`;
+const checkHref = (run: Run) => appPath(`/readiness?${new URLSearchParams({ check: run.jobId })}`);
 
 /** A card of the latest runs. The action is left out where the page header already has it. */
 function RunsCard({ id, title, action, href, allHref, runs, open }: { id: string; title: string; action?: string; href?: string; allHref: string; runs: Run[]; open: (run: Run) => string }) {
@@ -87,14 +88,14 @@ function ServiceChips({ limit = 6 }: { limit?: number }) {
         <h2 id="services-preview" style={h2}>
           Services
         </h2>
-        <Link href="/services" className="link-action">
+        <Link href={appPath("/services")} className="link-action">
           All services
         </Link>
       </div>
       <ul className="chips">
         {SOLUTIONS.slice(0, limit).map((item) => (
           <li key={item.title}>
-            <Link href={`/services?request=${slugOf(item.title)}#request`}>
+            <Link href={appPath(`/services?request=${slugOf(item.title)}#request`)}>
               <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
                 <path d={item.icon} />
               </svg>
@@ -114,7 +115,7 @@ function RequestsCard({ queries }: { queries: Awaited<ReturnType<typeof listMine
         <h2 id="requests-preview" style={h2}>
           Your requests
         </h2>
-        <Link href="/services#requests" className="link-action">
+        <Link href={appPath("/services#requests")} className="link-action">
           All requests
         </Link>
       </div>
@@ -141,7 +142,7 @@ function StatusCard({ data }: { data: PublicServices }) {
         <h2 id="service-status" style={h2}>
           Service status
         </h2>
-        <Link href="/status" className="link-action">
+        <Link href={appPath("/status")} className="link-action">
           Status page
         </Link>
       </div>
@@ -199,17 +200,17 @@ export async function GuestHome({ user, services, readiness, scanner, used }: { 
           )}
         </section>
       ) : null}
-      {scanner ? <FullAccess query={help} from="/home" title={left === 0 ? "Free scans used" : "Get full access"} /> : null}
+      {scanner ? <FullAccess query={help} from={appPath("/home")} title={left === 0 ? "Free scans used" : "Get full access"} /> : null}
       {readiness ? (
         checks.length ? (
-          <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href="/readiness?new=1" allHref="/readiness" runs={checks} open={checkHref} />
+          <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href={appPath("/readiness?new=1")} allHref={appPath("/readiness")} runs={checks} open={checkHref} />
         ) : (
           <section style={tile} aria-labelledby="readiness-preview" data-home="readiness-preview">
             <h2 id="readiness-preview" style={h2}>
               Readiness check
             </h2>
             <p style={{ margin: 0, ...muted }}>Answer a few questions and see where you stand, area by area.</p>
-            <Link href="/readiness?new=1" className="pb-btn pb-btn--outline pb-btn--md" style={{ alignSelf: "flex-start", textDecoration: "none" }}>
+            <Link href={appPath("/readiness?new=1")} className="pb-btn pb-btn--outline pb-btn--md" style={{ alignSelf: "flex-start", textDecoration: "none" }}>
               Start the Check
             </Link>
           </section>
@@ -241,10 +242,10 @@ export async function ClientHome({ user, status, scanner, readiness, services }:
     <div className="home-grid home-grid--fit" data-count={count}>
       {scans.length ? (
         <Streamed runs={scans} caller={caller}>
-          {(shown) => <RunsCard id="dpdpa-preview" title="Website scans" allHref="/dpdpa" runs={shown} open={scanHref} />}
+          {(shown) => <RunsCard id="dpdpa-preview" title="Website scans" allHref={appPath("/dpdpa")} runs={shown} open={scanHref} />}
         </Streamed>
       ) : null}
-      {checks.length ? <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href="/readiness?new=1" allHref="/readiness" runs={checks} open={checkHref} /> : null}
+      {checks.length ? <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href={appPath("/readiness?new=1")} allHref={appPath("/readiness")} runs={checks} open={checkHref} /> : null}
       {requests.length ? <RequestsCard queries={requests} /> : null}
       {organisation || people.length ? (
         <section style={tile} aria-labelledby="organisation" data-home="organisation">

@@ -14,6 +14,7 @@ import { ROLE_NAME } from "@/lib/access";
 import { ScansFallback } from "./Client";
 import type { DpdpaSearch } from "./page";
 import { muted, strong } from "./parts";
+import { appPath } from "@/lib/paths";
 
 const RESULTS: [string, string][] = [
   ["", "Any result"],
@@ -146,10 +147,10 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
       accent="scans."
       actions={
         <>
-        <Link href="/dpdpa/law" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+        <Link href={appPath("/dpdpa/law")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
           What We Check
         </Link>
-          <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          <Link href={appPath("/dpdpa/new")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
             New Scan
           </Link>
         </>
@@ -158,12 +159,12 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
       <Flash error={search.error ?? problem ?? undefined} saved={search.saved} />
 
       <section style={{ display: "flex", flexWrap: "wrap", gap: 16 }} aria-label={`DPDPA scans in ${month}`}>
-        <Stat title={`Scans, ${month}`} value={counts.scans} note={`${counts.running} running now`} href="/dpdpa?result=running" />
-        <Stat title="Client scans" value={counts.client} note={`Run by clients in ${month}`} href="/dpdpa" />
-        <Stat title="Team scans" value={counts.team} note={`Run by the team in ${month}`} href="/dpdpa" />
+        <Stat title={`Scans, ${month}`} value={counts.scans} note={`${counts.running} running now`} href={appPath("/dpdpa?result=running")} />
+        <Stat title="Client scans" value={counts.client} note={`Run by clients in ${month}`} href={appPath("/dpdpa")} />
+        <Stat title="Team scans" value={counts.team} note={`Run by the team in ${month}`} href={appPath("/dpdpa")} />
       </section>
 
-      <form method="get" action="/dpdpa" className="inline-form" role="search" aria-label="Filter scans">
+      <form method="get" action={appPath("/dpdpa")} className="inline-form" role="search" aria-label="Filter scans">
         <select name="organisation" defaultValue={organisation} aria-label="Organisation" className="input" style={{ minHeight: 44, flex: "0 1 228px" }}>
           <option value="">All organisations</option>
           {organisations.map((entry) => (
@@ -184,7 +185,7 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
         <Button type="submit" variant="outline">
           Filter
         </Button>
-        {organisation || result || site ? <Link href="/dpdpa">Clear</Link> : null}
+        {organisation || result || site ? <Link href={appPath("/dpdpa")}>Clear</Link> : null}
       </form>
 
       <Suspense fallback={<ScansFallback />}>
@@ -205,7 +206,7 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
           return (
             <Link
               key={scan.scan_id}
-              href={`/dpdpa/scans/${encodeURIComponent(scan.scan_id)}`}
+              href={appPath(`/dpdpa/scans/${encodeURIComponent(scan.scan_id)}`)}
               data-scan={scan.scan_id}
               style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 24px", textDecoration: "none", color: "inherit", ...row }}
             >
@@ -231,7 +232,7 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
           );
         })}
         {next ? (
-          <Link href={`/dpdpa?${new URLSearchParams({ ...(site ? { site } : {}), cursor: next })}`} className="link-action">
+          <Link href={appPath(`/dpdpa?${new URLSearchParams({ ...(site ? { site } : {}), cursor: next })}`)} className="link-action">
             Older reports
           </Link>
         ) : null}

@@ -16,6 +16,7 @@ import { queriesForLinks, queryFor } from "@/lib/queries";
 import { scanLink } from "@/lib/queries-links";
 import { actorOf, pageAccess } from "@/lib/session";
 import { About, ActionPlan, ChangeSince, FoundOnSite, Scorecard, Summary, evidenceLink, Icon } from "./Report";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "DPDPA report" };
 export const dynamic = "force-dynamic";
@@ -156,12 +157,12 @@ async function Change({ viewer, view, entries }: { viewer: DpdpaViewer; view: Re
   if (!previous) return null;
   const change = changeSince(view, entries, previous);
   const history = scoreHistory(earlier, { at: view.report.scanned_at, score: view.report.overall_score });
-  return <ChangeSince change={change} history={history} scanHref={`/dpdpa/scans/${encodeURIComponent(previous.report.scan_id)}`} />;
+  return <ChangeSince change={change} history={history} scanHref={appPath(`/dpdpa/scans/${encodeURIComponent(previous.report.scan_id)}`)} />;
 }
 
 export default async function ReportPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; error?: string }> }) {
   const [{ id }, search] = await Promise.all([params, searchParams]);
-  const path = `/dpdpa/scans/${id}`;
+  const path = appPath(`/dpdpa/scans/${id}`);
   const { user, allowed } = await pageAccess("dpdpa.scan", path);
   if (!allowed) return <Denied title="DPDPA" accent="report." />;
   const viewer = dpdpaViewer(user!);
@@ -208,7 +209,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
         : report.children_data === "unsure"
           ? "Declared: not sure whether it collects children's data"
           : null;
-  const scanAgain = `/dpdpa/new?${new URLSearchParams({ url: report.url, ...(run?.organisationId && viewer.tier === "team" ? { organisation: run.organisationId } : {}) })}`;
+  const scanAgain = appPath(`/dpdpa/new?${new URLSearchParams({ url: report.url, ...(run?.organisationId && viewer.tier === "team" ? { organisation: run.organisationId } : {}) })}`);
   const stamp = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(report.scanned_at));
   const zone = new Intl.DateTimeFormat("en-IN", { timeZone: ZONE, timeZoneName: "short" }).formatToParts(new Date(report.scanned_at)).find((part) => part.type === "timeZoneName")?.value;
 
@@ -236,7 +237,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
       }
       actions={
         <>
-          <Link href="/dpdpa" className="pb-btn pb-btn--outline pb-btn--md no-print" style={{ textDecoration: "none" }}>
+          <Link href={appPath("/dpdpa")} className="pb-btn pb-btn--outline pb-btn--md no-print" style={{ textDecoration: "none" }}>
             {viewer.tier === "team" ? "All Scans" : "Your Scans"}
           </Link>
           <a href={`/api/dpdpa/scans/${encodeURIComponent(id)}/report`} className="pb-btn pb-btn--outline pb-btn--md no-print" style={{ textDecoration: "none" }}>
@@ -271,7 +272,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
                 Help requested by {help.name || help.email}
               </h2>
               <RequestStatus query={help} />
-              <Link href={`/queries?${new URLSearchParams({ q: help.ref })}`} className="link-action">
+              <Link href={appPath(`/queries?${new URLSearchParams({ q: help.ref })}`)} className="link-action">
                 Answer it in Queries
               </Link>
             </section>

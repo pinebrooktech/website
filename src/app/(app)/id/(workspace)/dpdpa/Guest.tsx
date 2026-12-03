@@ -13,6 +13,7 @@ import { ACCESS_LINK } from "@/lib/queries-links";
 import type { DpdpaSearch } from "./page";
 import { ScansFallback } from "./Client";
 import { kicker, strong } from "./parts";
+import { appPath } from "@/lib/paths";
 
 /** The free allowance as pips: filled for each scan used. */
 export function Pips({ used, total = GUEST_FREE_SCANS }: { used: number; total?: number }) {
@@ -76,9 +77,9 @@ export async function GuestScans({ viewer, search }: { viewer: DpdpaViewer; sear
       }
       actions={
         <>
-          <FullAccessAction query={help} from="/dpdpa" />
+          <FullAccessAction query={help} from={appPath("/dpdpa")} />
           {left > 0 ? (
-            <Link href="/dpdpa/new" className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+            <Link href={appPath("/dpdpa/new")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
               New Scan
             </Link>
           ) : null}
@@ -89,7 +90,7 @@ export async function GuestScans({ viewer, search }: { viewer: DpdpaViewer; sear
       <Suspense fallback={<ScansFallback />}>
         <GuestRuns viewer={viewer} />
       </Suspense>
-      <FullAccess query={help} from="/dpdpa" title={left === 0 ? "Free scans used. Get full access" : "Get full access"} action={false} />
+      <FullAccess query={help} from={appPath("/dpdpa")} title={left === 0 ? "Free scans used. Get full access" : "Get full access"} action={false} />
       <Disclaimer />
     </Page>
   );
@@ -140,12 +141,12 @@ export async function GuestReport({ viewer, run, scanId, search }: { viewer: Dpd
       lead={<span style={kicker}>Free scan · {when(run.createdAt)}</span>}
       actions={
         <>
-          <Link href="/dpdpa" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+          <Link href={appPath("/dpdpa")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
             Your Scans
           </Link>
-          <FullAccessAction query={help} from={`/dpdpa/scans/${encodeURIComponent(scanId)}`} />
+          <FullAccessAction query={help} from={appPath(`/dpdpa/scans/${encodeURIComponent(scanId)}`)} />
           {left > 0 ? (
-            <Link href={`/dpdpa/new?${new URLSearchParams({ url: run.url })}`} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+            <Link href={appPath(`/dpdpa/new?${new URLSearchParams({ url: run.url })}`)} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
               Scan Again
             </Link>
           ) : null}
@@ -176,7 +177,7 @@ export async function GuestReport({ viewer, run, scanId, search }: { viewer: Dpd
           );
         })}
       </section>
-      <FullAccess query={help} from={`/dpdpa/scans/${encodeURIComponent(scanId)}`} teaser={["Which requirement fails, and where", "How to fix it, step by step", "Screenshots from three visits"]} action={false} />
+      <FullAccess query={help} from={appPath(`/dpdpa/scans/${encodeURIComponent(scanId)}`)} teaser={["Which requirement fails, and where", "How to fix it, step by step", "Screenshots from three visits"]} action={false} />
       <Disclaimer />
     </Page>
   );
