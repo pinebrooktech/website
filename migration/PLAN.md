@@ -38,6 +38,7 @@ before the phase that depends on them. Items marked ★ are expensive to change 
 | D8 | Readiness scoring rules | Accounts rules (stored results stay comparable). The children's area counts only when the visitor says they process children's data. Add a parity test. | Accounts rules verbatim (counts the children's area by default) |
 | D9 | Connect FAB | Remove it. The scrolled pill and the mobile header keep Get in Touch | Keep the FAB on mobile only, with a z-index token below the menu |
 | D10 | Sessions at cutover | Accept one sign-out for everyone. Host-only cookie on the apex; never `.pinebrooktechnologies.com` | — |
+| D12 ✔ | Database and environments | **One Neon branch: the default `main` (database `neondb`)** for production and previews. **Preview env = Production env** on the website Vercel project (confirmed). No Neon preview branch. | Previews share live data: a test inquiry or sign-in on a preview is real. Code that creates tables on first use (`lib/boot.ts`) runs against `neondb`, so no schema change ships before cutover. |
 | D11 | Terms of Service link | Remove it until a `/terms` page exists | Write `/terms` (legal content needed) |
 
 ## 2. Target architecture
@@ -95,9 +96,37 @@ The full table is in audit §2.1. In short:
 - `robots.txt`: add `Disallow: /id/`. `sitemap.xml` and `llms.txt`: marketing pages only.
 - Neon: set `APP_URL` for the uptime function to the apex **before** the redirect goes live, because a redirect drops
   the bearer header. Add the apex to the allowed origins in `neon.ts:6`.
-- Env: the union in audit §1.10. Delete `QUERIES_INTAKE_SECRET`, `ACCOUNTS_QUERIES_URL` and `GOOGLE_SHEETS_*`.
+- Env: the union in audit §1.10, listed in §2.4. Delete `QUERIES_INTAKE_SECRET`, `ACCOUNTS_QUERIES_URL` and `GOOGLE_SHEETS_*`
+  from code in P3; delete them from Vercel only after cutover, because the live site still uses them until then.
 - Package manager: npm. Delete `bun.lock`. Use TypeScript 7 with strict mode, and add `@types/react-dom`.
   `next lint` no longer exists: use `tsc` + `eslint` directly if wanted.
+
+### 2.4 Environment checklist (D12)
+
+Names only; the owner sets values. The website Vercel project holds every variable below, with the **same value in
+Production and Preview**. "Copy" means copy the value unchanged from the Accounts Vercel project.
+
+| Variable | Needed | Value / note |
+|---|---|---|
+| `AUTH_SECRET` | required | copy (changing it signs everyone out) |
+| `DATABASE_URL` | required | Neon `main` branch, database `neondb`, pooled connection string (copy) |
+| `RESEND_API_KEY`, `MAIL_FROM` | required | copy; sign-in codes fail without them |
+| `SUPER_EMAILS`, `ADMIN_EMAILS` | required | copy |
+| `CRON_SECRET` | required | copy; the Neon uptime function sends it to `/api/cron/ping` |
+| `DPDP_API_URL`, `DPDP_API_AUTH_SECRET` | required for website scans | copy |
+| `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET` | optional | copy; without them the workflow board polls |
+| `ROLE_SWITCH_EMAILS`, `STAFF_EMAIL_DOMAIN`, `ACCESS_BLOCKED_EMAILS` | optional | copy if set |
+| `DPDP_STAFF_EMAIL_DOMAIN`, `DPDP_REPORT_ORIGIN`, `DPDPA_GUEST_FREE_SCANS` | optional | copy if set |
+| `ALERT_WEBHOOK_URL`, `UPTIME_TIMEZONE`, `UPTIME_SAVE_MINUTES` | optional | copy if set |
+| `APP_URL` | not read by the app | used by `neon deploy` for the uptime function; set it on the **Neon function** to `https://pinebrooktechnologies.com` at cutover (§8) |
+| `QUERIES_INTAKE_SECRET`, `ACCOUNTS_QUERIES_URL` | live site only | keep until cutover, then delete |
+| `GOOGLE_SHEETS_ID`, `GOOGLE_SHEETS_WEBHOOK_URL` | unused | delete |
+
+Not set by hand: `VERCEL_*`, `NODE_ENV`, `BUILD_ID`/`NEXT_PUBLIC_BUILD_ID` (derived at build), `POSTGRES_URL` (fallback
+only), `E2E_*`, `RESEND_API_URL`, `UPTIME_ALLOW_PRIVATE` (tests and local only).
+
+GitHub Actions secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (deploy and token health). CI needs none:
+its Postgres is a service container. `PINEBROOK_PAT` is no longer used and can be deleted.
 
 ## 3. Git and history
 
@@ -136,7 +165,7 @@ Mechanics on GitHub:
   `merge_method=merge` (a person decides).
 - `master` stays deployable at every first-parent commit. Intermediate integration commits do not build: they are
   history, not deploys. Previews come from the branch (Phase 0 adds a preview deploy job).
-- Accounts repo: freeze `main` from the start of Phase 1. Afterwards, point its README to the website repo and archive
+- Accounts repo: freeze `main` from the start of Phase 1 (no merges; the import is a snapshot of `141b03d`). Afterwards, point its README to the website repo and archive
   it after a 14-day soak. Accounts PR links stay valid there, and the SHA map translates them.
 - Commit identity for all migration work: `git config user.name pinebrooktech` and
   `git config user.email cloud@pinebrooktechnologies.com` (D3).
@@ -281,7 +310,7 @@ Owner letters refer to agents in `PROMPTS.md`. Work happens on `dev/charming-hyp
 
 | Phase | Work | Owner | Exit gate |
 |---|---|---|---|
-| P0 Prep | Confirm D1–D11. Freeze Accounts `main`. PR to `master`: auto-merge honours `keep-history` and waits for CI; a preview deploy job for the integration branch. Create a Neon branch and preview env vars. Check that production website forms still reach Accounts (audit finding 15: `ACCOUNTS_QUERIES_URL` default). | O | the workflow PR is merged; previews deploy; the forms check is answered |
+| P0 Prep | Confirm D1–D11. Freeze Accounts `main`. PR to `master`: auto-merge honours `keep-history` and waits for CI; a preview deploy job for the integration branch. Set Preview env = Production env (D12, §2.4). Check that production website forms still reach Accounts (audit finding 15: `ACCOUNTS_QUERIES_URL` default). | O | the workflow PR is merged; previews deploy; the forms check is answered |
 | P1 History | Run the import script. | H | 74 new commits (73 + merge) + map commit; `git diff master -- . ':!.migration' ':!migration'` is empty; blame spot-checks |
 | P2 Relocate | Pure `git mv` commits into the §2.1 tree; root files into a holding area. | H | every rename at 100% similarity; `git log --follow` on 5 sample files reaches PR #1–#20 |
 | P3 Platform | Merge package.json, tsconfig (`@/*` → `src/*`), next.config, two root layouts, proxy, auth, env example, vercel.json, CI; forms in-process; delete `/api/queries`. | P | `npm ci && npx tsc --noEmit && npm run build` green; every marketing route `○`/`●` in build output; Accounts e2e green against Postgres |
