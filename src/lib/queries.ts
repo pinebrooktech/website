@@ -3,7 +3,7 @@ import { randomBytes, timingSafeEqual } from "node:crypto";
 import { database } from "@/lib/db";
 
 // Every form that reaches PineBrook lands here: requests from the Services hub, DPDPA readiness forms
-// and one-click help requests from checks and reports, and the website's forms through /api/queries. The whole submission
+// and one-click help requests from checks and reports, and the website's forms through /api/inquire. The whole submission
 // is kept in `data`. Nothing here is sent anywhere else: no email, webhook or third-party service.
 const db = database(`
   create table if not exists queries (

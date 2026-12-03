@@ -135,12 +135,6 @@ const wanted = [
 ];
 if (!existing.has("AUTH_SECRET")) wanted.push({ key: "AUTH_SECRET", value: randomBytes(32).toString("base64"), target: everywhere });
 if (!existing.has("CRON_SECRET")) wanted.push({ key: "CRON_SECRET", value: randomBytes(24).toString("hex"), target: everywhere });
-if (env.QUERIES_INTAKE_SECRET) wanted.push({ key: "QUERIES_INTAKE_SECRET", value: env.QUERIES_INTAKE_SECRET, target: everywhere });
-else if (!existing.has("QUERIES_INTAKE_SECRET")) {
-  const value = randomBytes(24).toString("hex");
-  wanted.push({ key: "QUERIES_INTAKE_SECRET", value, target: everywhere });
-  note(`Set QUERIES_INTAKE_SECRET=${DRY ? "(generated on a real run)" : value} on the website too, so its forms reach Queries.`);
-}
 for (const key of [
   "RESEND_API_KEY",
   "MAIL_FROM",
