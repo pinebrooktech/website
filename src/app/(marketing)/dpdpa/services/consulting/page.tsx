@@ -1,5 +1,5 @@
-import { dpdpaMetadata, breadcrumbLd, serviceLd, faqLd, type FaqItem } from "../../../../lib/dpdpa";
-import { Band, CheckRows, CtaBand, Faq, Hero, HeroLede, JsonLd, Page, Steps, card, h2, h3 } from "../../../../components/dpdpa/ui";
+import { dpdpaMetadata, breadcrumbLd, serviceLd, faqLd, type FaqItem } from "@/lib/seo/dpdpa";
+import { Band, CheckRows, CtaBand, Faq, Hero, HeroLede, JsonLd, Page, Steps, card, h2, h3 } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/services/consulting";
 const title = "DPDPA consulting: know where you stand";

@@ -1,6 +1,6 @@
-import { dpdpaMetadata, breadcrumbLd, faqLd, type FaqItem } from "../../../lib/dpdpa";
-import { OrgExplorer } from "../../../components/dpdpa/OrgExplorer";
-import { Band, CtaBand, Faq, JsonLd, Page } from "../../../components/dpdpa/ui";
+import { dpdpaMetadata, breadcrumbLd, faqLd, type FaqItem } from "@/lib/seo/dpdpa";
+import { OrgExplorer } from "@/components/dpdpa/OrgExplorer";
+import { Band, CtaBand, Faq, JsonLd, Page } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/organisations";
 const title = "What DPDPA asks of an organisation your size";
