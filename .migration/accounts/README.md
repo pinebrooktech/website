@@ -35,7 +35,6 @@ npm run dev
 | `DPDP_REPORT_ORIGIN` | Optional. The scanner web app's origin, e.g. `https://dpdpa-scanner.vercel.app`. The scanner builds the customer report PDF by opening that app's `/report/<scan>` page, so the PDF button needs it unless the scanner API's own frontend URL already points there |
 | `DPDP_STAFF_EMAIL_DOMAIN` | Optional. Default `pinebrooktechnologies.com`; must match the scanner API's |
 | `DPDPA_GUEST_FREE_SCANS` | Optional. Website scans a guest may run in all, for good, default `3`. Guests see the score and each area, never the findings. `0` turns them off |
-| `DPDPA_CLIENT_DAILY_LIMIT` | Optional. Scans a client organisation may run a day, default `10`. The team has no limit |
 | `QUERIES_INTAKE_SECRET` | 24+ characters. The website's server sends it as a bearer token to `POST /api/queries`. Unset, the website cannot send forms |
 | `CRON_SECRET` | Bearer token the scheduler sends to `/api/cron/ping` |
 | `ALERT_WEBHOOK_URL` | Optional. Gets a JSON POST when an incident opens or resolves |
@@ -213,7 +212,7 @@ role, the organisation it is for, and, once it finishes, its score and counts. T
 whose history a scan belongs to; the scanner keeps the reports.
 
 - **Clients (own history):** New Scan for any site they are authorised to assess,
-  `DPDPA_CLIENT_DAILY_LIMIT` a day per organisation. Their history is their organisation's scans,
+  with no limit. Their history is their organisation's scans,
   including ones the team ran for it, and any they ran themselves. Full reports, with fixes,
   evidence, trackers, Download JSON, Gap Report (PDF) and Print Results. Another organisation's scan reads as
   missing, and its downloads answer 403.

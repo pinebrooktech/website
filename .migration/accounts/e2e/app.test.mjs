@@ -283,7 +283,7 @@ async function signIn(account) {
   const sentBefore = mail.length;
   await page.goto(`${base}/signin`);
   await page.fill("input[name=email]", account.email);
-  await page.getByRole("button", { name: "Email Me a Code" }).click();
+  await page.getByRole("button", { name: "Receive Mail OTP" }).click();
   await page.locator("input[name=code]").waitFor();
   const message = mail.slice(sentBefore).find((entry) => entry.to?.[0] === account.email);
   assert.ok(message, `no code was emailed to ${account.email}`);
@@ -367,7 +367,7 @@ test("the landing page says what it checks, shows the nine services and only the
   // The corner badge opens on a click and lists the partners' audits, and nothing it cannot back.
   await page.locator(".trust summary").click();
   const trust = await text(page.locator(".trust__panel"));
-  assert.match(trust, /Vercel .*SOC 2 Type 2.*ISO 27001:2022.*Neon .*SOC 2 Type 2.*ISO 27001/);
+  assert.match(trust, /Vercel\s*App hosting\s*SOC 2 Type 2\s*ISO 27001:2022\s*Neon\s*Database\s*SOC 2 Type 2\s*ISO 27001/);
   assert.match(trust, /not PineBrook’s own/);
   assert.doesNotMatch(await text(page.locator("body")), /HIPAA|GDPR|SOC 1\b|DPDPA compliant/);
   await page.close();
@@ -379,7 +379,7 @@ test("blocked addresses are never sent a code", async () => {
     const sentBefore = mail.length;
     await page.goto(`${base}/signin`);
     await page.fill("input[name=email]", account.email);
-    await page.getByRole("button", { name: "Email Me a Code" }).click();
+    await page.getByRole("button", { name: "Receive Mail OTP" }).click();
     // The same reply as for a real address, so the form does not reveal who has access.
     await page
       .getByRole("status")
@@ -399,7 +399,7 @@ test("a staff address nobody has added is told so, and the box is emptied", asyn
   // used to be the hardcoded superadmin is one of them: nothing in the code names a person any more.
   for (const typed of ["Rahul@PineBrookTechnologies.COM", "NOBODY@PINEBROOKTECHNOLOGIES.COM", ACCOUNTS.retired.email]) {
     await page.fill("input[name=email]", typed);
-    await page.getByRole("button", { name: "Email Me a Code" }).click();
+    await page.getByRole("button", { name: "Receive Mail OTP" }).click();
     await page.locator("p[role=alert]", { hasText: `There is no PineBrook account for ${typed.toLowerCase()}` }).waitFor();
     assert.equal(await page.inputValue("input[name=email]"), "", `the box still holds ${typed}`);
   }
@@ -425,7 +425,7 @@ test("staff sign in with a code emailed to them", async () => {
 
   const sentBefore = mail.length;
   await page.fill("input[name=email]", ACCOUNTS.colleague.email.toUpperCase());
-  await page.getByRole("button", { name: "Email Me a Code" }).click();
+  await page.getByRole("button", { name: "Receive Mail OTP" }).click();
   await page.locator("input[name=code]").waitFor();
   assert.equal(mail.length, sentBefore + 1);
   const sent = mail.at(-1);
@@ -463,7 +463,7 @@ test("staff sign in with a code emailed to them", async () => {
   assert.ok(drawn.shown.includes(`sign-in code is ${code}`), `the code does not read as one number: ${drawn.shown}`);
 
   // A second request within a minute keeps the first code instead of sending another.
-  await page.getByRole("button", { name: "Send a New Code" }).click();
+  await page.getByRole("button", { name: "Resend OTP" }).click();
   await page.waitForLoadState("networkidle");
   assert.equal(mail.length, sentBefore + 1);
 
@@ -502,7 +502,7 @@ test("staff sign in with a code emailed to them", async () => {
   const second = await again.newPage();
   await second.goto(`${base}/signin`);
   await second.fill("input[name=email]", ACCOUNTS.colleague.email);
-  await second.getByRole("button", { name: "Email Me a Code" }).click();
+  await second.getByRole("button", { name: "Receive Mail OTP" }).click();
   await second.fill("input[name=code]", code);
   await second.getByRole("button", { name: "Sign In" }).click();
   assert.match(await text(second.locator("p[role=alert]")), /wrong or has expired/);
@@ -1039,7 +1039,7 @@ test("an admin changes roles and suspends people", async () => {
   const fresh = await browser.newPage();
   await fresh.goto(`${base}/signin`);
   await fresh.fill("input[name=email]", ACCOUNTS.partner.email);
-  await fresh.getByRole("button", { name: "Email Me a Code" }).click();
+  await fresh.getByRole("button", { name: "Receive Mail OTP" }).click();
   await fresh.getByRole("status").filter({ hasText: "can sign in here" }).waitFor();
   assert.equal(mail.length, sentBefore);
   await fresh.close();
@@ -1521,6 +1521,14 @@ test("a guest runs three free scans with a partial report, asks for full access 
   assert.match(await text(guest.locator("main")), /Domain-by-domain Scorecard/);
   assert.equal(await guest.locator('article[data-control="C-01"]').count(), 1, "a client does not see the findings");
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-guest/pdf`)).status(), 200);
+
+  // A client has no cap: eleven scans in all, past the old ten a day, and the page counts nothing down.
+  for (let n = 0; n < 8; n++) await scan(`more-${n}.example`);
+  await guest.goto(`${base}/dpdpa/new`);
+  assert.doesNotMatch(await text(guest.locator("main")), /scans left|daily limit|free scans/);
+  assert.equal(await guest.getByRole("button", { name: "Start Scan" }).isDisabled(), false);
+  const { rows: all } = await db.query("select count(*)::int as n from dpdpa_runs where kind = 'scan' and started_by = $1", [ACCOUNTS.visitor.email]);
+  assert.equal(all[0].n, 11);
   await guest.context().close();
 });
 
