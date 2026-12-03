@@ -2,9 +2,10 @@ name: Deploy to Vercel
 
 # Deploys with the Vercel CLI using pinebrooktech's token, so it works on the
 # Hobby plan regardless of who authored the commit.
+# master deploys to production. The migration integration branch deploys a preview on every push.
 on:
   push:
-    branches: [master]
+    branches: [master, dev/charming-hypatia-3vtv85]
   workflow_dispatch:
     inputs:
       target:
@@ -16,9 +17,9 @@ on:
 permissions:
   contents: read
 
-# Queue deploys instead of cancelling one that is mid-flight.
+# Queue deploys instead of cancelling one that is mid-flight. Previews queue apart from production.
 concurrency:
-  group: vercel-deploy
+  group: vercel-deploy-${{ github.ref == 'refs/heads/master' && 'production' || github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -28,8 +29,13 @@ jobs:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
       VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
       VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-      TARGET: ${{ github.event.inputs.target || 'production' }}
+      TARGET: ${{ github.event.inputs.target || (github.ref == 'refs/heads/master' && 'production' || 'preview') }}
     steps:
+      - name: Production deploys come from master only
+        if: env.TARGET == 'production' && github.ref != 'refs/heads/master'
+        run: |
+          echo "::error::Production deploys run from master only (this run is on $GITHUB_REF)."; exit 1
+
       - uses: actions/checkout@v4
 
       - uses: actions/setup-node@v4
