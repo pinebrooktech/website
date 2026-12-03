@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 
-export const SITE = "https://pinebrooktechnologies.com";
+import { SITE } from "@/lib/services/catalogue";
+
+export { SITE };
 
 /** Core duties under the DPDP Rules, 2025 apply 18 months after notification. */
 export const DPDPA_DEADLINE = new Date("2027-05-13");
