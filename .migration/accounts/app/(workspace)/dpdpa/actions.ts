@@ -138,7 +138,7 @@ export async function askForHelp(form: FormData) {
  */
 export async function requestFullAccess(form: FormData) {
   const from = String(form.get("from") ?? "/dpdpa");
-  const path = from.startsWith("/") && !from.startsWith("//") ? from : "/dpdpa";
+  const path = from.startsWith("/") && !from.startsWith("//") && !from.startsWith("/\\") ? from : "/dpdpa";
   const user = await permitted(path, "You cannot ask for full access.");
   if (user.role !== "guest") back(path, { error: "Your account already has more than guest access." });
   const [used, scans] = await Promise.all([scansUsed(user.email), listRuns({ kind: "scan", email: user.email, limit: GUEST_FREE_SCANS })]);
