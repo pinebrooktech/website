@@ -1,7 +1,8 @@
+import { Button, Card } from "@/components/ui";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { ClientHome, GuestHome } from "./Outside";
-import { COLUMN_DOT, StatusDot, card, cardHead, cardSelected, h2, label, muted, row } from "@/components/app/parts";
+import { COLUMN_TONE, StatusDot, cardHead, h2, label, muted, row } from "@/components/app/parts";
 import { listUsers } from "@/lib/iam";
 import { runResult, scanHref, when } from "@/components/app/dpdpa";
 import { GUEST_FREE_SCANS } from "@/lib/dpdpa/access";
@@ -9,7 +10,7 @@ import { listRuns, scansUsed, usageThisMonth } from "@/lib/dpdpa/runs";
 import { QUERY_SOURCES, countQueries, listQueries, statusLabel } from "@/lib/queries";
 import { allows, currentUser } from "@/lib/session";
 import { listCards, recentCards } from "@/lib/workflow/cards";
-import { COLUMNS, type Card, type Column } from "@/lib/workflow/types";
+import { COLUMNS, type Card as WorkCard, type Column } from "@/lib/workflow/types";
 import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Home" };
@@ -18,7 +19,6 @@ export const dynamic = "force-dynamic";
 const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 const COLUMN_NAME = Object.fromEntries(COLUMNS.map((column) => [column.key, column.name])) as Record<Column, string>;
 
-const statCard: CSSProperties = { ...card, flex: "1 1 200px", minWidth: 0, gap: 4, textDecoration: "none" };
 const statValue: CSSProperties = { font: "var(--text-stat)", color: "var(--ink)" };
 const link: CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 44, font: "var(--text-button)" };
 
@@ -40,18 +40,18 @@ function ago(t: number) {
 }
 
 /** Assignees are typed names, so match the signed-in person by full name, first name or email name. */
-function isMine(card: Card, name: string, email: string) {
+function isMine(card: WorkCard, name: string, email: string) {
   const handles = new Set([name.toLowerCase(), name.split(/\s+/)[0]?.toLowerCase(), email.split("@")[0].toLowerCase()].filter(Boolean));
   return card.assignees.some((person) => handles.has(person.toLowerCase()));
 }
 
 function Stat({ href, title, value, note }: { href: string; title: string; value: string; note: string }) {
   return (
-    <Link href={href} style={statCard}>
+    <Card as={Link} href={href} interactive className="stack" style={{ flex: "1 1 200px", gap: 4, textDecoration: "none" }}>
       <span style={label}>{title}</span>
       <span style={statValue}>{value}</span>
       <span style={muted}>{note}</span>
-    </Link>
+    </Card>
   );
 }
 
@@ -90,9 +90,9 @@ export default async function HomePage() {
           </span>
         ) : null}
         {scannerOn && guestLeft !== 0 ? (
-          <Link href={appPath("/dpdpa/new")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          <Button href={appPath("/dpdpa/new")}>
             New Scan
-          </Link>
+          </Button>
         ) : null}
       </div>
     </header>
@@ -106,9 +106,9 @@ export default async function HomePage() {
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
         {staff ? (
-          <Link href={appPath("/workflow")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          <Button href={appPath("/workflow")}>
             Open Workflow
-          </Link>
+          </Button>
         ) : null}
       </div>
     </header>
@@ -223,7 +223,7 @@ export default async function HomePage() {
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "flex-start", gap: 24 }}>
         <div style={{ flex: "999 1 520px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
           {staff ? (
-            <section style={card} aria-labelledby="your-work">
+            <Card as="section" className="stack" aria-labelledby="your-work">
               <div style={cardHead}>
                 <h2 id="your-work" style={h2}>
                   Your work
@@ -249,15 +249,15 @@ export default async function HomePage() {
                     >
                       {entry.title}
                     </span>
-                    <StatusDot color={COLUMN_DOT[entry.col]}>{COLUMN_NAME[entry.col]}</StatusDot>
+                    <StatusDot tone={COLUMN_TONE[entry.col]}>{COLUMN_NAME[entry.col]}</StatusDot>
                   </div>
                 ))
               )}
-            </section>
+            </Card>
           ) : null}
 
           {staff ? (
-            <section style={card} aria-labelledby="activity">
+            <Card as="section" className="stack" aria-labelledby="activity">
               <h2 id="activity" style={h2}>
                 Board activity
               </h2>
@@ -275,11 +275,11 @@ export default async function HomePage() {
                   </div>
                 ))
               )}
-            </section>
+            </Card>
           ) : null}
 
           {scansOn ? (
-            <section style={card} aria-labelledby="recent-scans">
+            <Card as="section" className="stack" aria-labelledby="recent-scans">
               <div style={cardHead}>
                 <h2 id="recent-scans" style={h2}>
                   DPDPA scans
@@ -303,16 +303,16 @@ export default async function HomePage() {
                         {when(run.createdAt)} · {run.organisationName ?? run.startedBy}
                       </span>
                     </span>
-                    <StatusDot color={result.colour}>{run.score !== null ? `${run.score} / 100` : result.text}</StatusDot>
+                    <StatusDot tone={result.tone}>{run.score !== null ? `${run.score} / 100` : result.text}</StatusDot>
                   </Link>
                 );
               })}
-            </section>
+            </Card>
           ) : null}
         </div>
 
         <div style={{ flex: "1 1 320px", minWidth: 0, display: "flex", flexDirection: "column", gap: 24 }}>
-          <section style={attention.length ? cardSelected : card} aria-labelledby="attention">
+          <Card as="section" className={attention.length ? "stack card--selected" : "stack"} aria-labelledby="attention">
             <h2 id="attention" style={h2}>
               Needs attention
             </h2>
@@ -341,10 +341,10 @@ export default async function HomePage() {
                 </div>
               ))
             )}
-          </section>
+          </Card>
 
           {queriesOn ? (
-            <section style={card} aria-labelledby="open-queries">
+            <Card as="section" className="stack" aria-labelledby="open-queries">
               <div style={cardHead}>
                 <h2 id="open-queries" style={h2}>
                   Open queries
@@ -367,7 +367,7 @@ export default async function HomePage() {
                   </span>
                 </Link>
               ))}
-            </section>
+            </Card>
           ) : null}
         </div>
       </div>

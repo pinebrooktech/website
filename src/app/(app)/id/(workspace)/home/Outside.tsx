@@ -1,9 +1,10 @@
+import { Button, Card } from "@/components/ui";
 import Link from "next/link";
 import { Suspense, type ReactNode } from "react";
-import { runResult, scanHref, scoreColour, when } from "@/components/app/dpdpa";
+import { runResult, scanHref, scoreTone, when } from "@/components/app/dpdpa";
 import { FullAccess } from "@/components/app/FullAccess";
 import { RequestList } from "@/components/app/Services";
-import { StatusDot, card, cardHead, h2, label, muted, row, strong } from "@/components/app/parts";
+import { StatusDot, cardHead, h2, label, muted, row, strong } from "@/components/app/parts";
 import { GUEST_FREE_SCANS } from "@/lib/dpdpa/access";
 import { listRuns, syncRuns, type Run } from "@/lib/dpdpa/runs";
 import { getOrganisation, listOrganisationUsers } from "@/lib/iam";
@@ -16,8 +17,6 @@ import { appPath } from "@/lib/paths";
 
 /** What Home's address carries. Kept for old links to /home?connect=…, which now go to Services. */
 
-/** A card on the Home grid: tighter than the app's default card, and it clips rather than grows. */
-const tile = { ...card, padding: 18, gap: 8, minWidth: 0, minHeight: 0, overflow: "hidden" } as const;
 
 function RunRow({ run, href }: { run: Run; href: string }) {
   const result = runResult(run);
@@ -27,7 +26,7 @@ function RunRow({ run, href }: { run: Run; href: string }) {
         <span style={{ ...strong, fontFamily: "var(--font-mono)", overflowWrap: "anywhere" }}>{run.site}</span>
         <span style={muted}>{when(run.createdAt)}</span>
       </span>
-      {run.kind === "scan" && run.score !== null ? <StatusDot color={scoreColour(run.score)}>{run.score} / 100</StatusDot> : <StatusDot color={result.colour}>{result.text}</StatusDot>}
+      {run.kind === "scan" && run.score !== null ? <StatusDot tone={scoreTone(run.score)}>{run.score} / 100</StatusDot> : <StatusDot tone={result.tone}>{result.text}</StatusDot>}
     </Link>
   );
 }
@@ -57,15 +56,15 @@ const checkHref = (run: Run) => appPath(`/readiness?${new URLSearchParams({ chec
 /** A card of the latest runs. The action is left out where the page header already has it. */
 function RunsCard({ id, title, action, href, allHref, runs, open }: { id: string; title: string; action?: string; href?: string; allHref: string; runs: Run[]; open: (run: Run) => string }) {
   return (
-    <section style={tile} aria-labelledby={id} data-home={id}>
+    <Card as="section" padding="none" className="stack tile" aria-labelledby={id} data-home={id}>
       <div style={cardHead}>
         <h2 id={id} style={h2}>
           {title}
         </h2>
         {action && href ? (
-          <Link href={href} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+          <Button href={href} variant="secondary">
             {action}
-          </Link>
+          </Button>
         ) : null}
       </div>
       {runs.slice(0, 3).map((run) => (
@@ -74,14 +73,14 @@ function RunsCard({ id, title, action, href, allHref, runs, open }: { id: string
       <Link href={allHref} className="link-action">
         See all
       </Link>
-    </section>
+    </Card>
   );
 }
 
 /** The ten services as small tiles that open the request form with the service chosen. */
 function ServiceChips({ limit = 6 }: { limit?: number }) {
   return (
-    <section style={tile} aria-labelledby="services-preview" data-home="services-preview">
+    <Card as="section" padding="none" className="stack tile" aria-labelledby="services-preview" data-home="services-preview">
       <div style={cardHead}>
         <h2 id="services-preview" style={h2}>
           Services
@@ -102,13 +101,13 @@ function ServiceChips({ limit = 6 }: { limit?: number }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }
 
 function RequestsCard({ queries }: { queries: Awaited<ReturnType<typeof listMine>> }) {
   return (
-    <section style={tile} aria-labelledby="requests-preview" data-home="requests-preview">
+    <Card as="section" padding="none" className="stack tile" aria-labelledby="requests-preview" data-home="requests-preview">
       <div style={cardHead}>
         <h2 id="requests-preview" style={h2}>
           Your requests
@@ -118,7 +117,7 @@ function RequestsCard({ queries }: { queries: Awaited<ReturnType<typeof listMine
         </Link>
       </div>
       <RequestList queries={queries} compact />
-    </section>
+    </Card>
   );
 }
 
@@ -139,7 +138,7 @@ export async function GuestHome({ user, services, readiness, scanner, used }: { 
   return (
     <div className="home-grid">
       {scanner ? (
-        <section style={tile} aria-labelledby="free-scans" data-home="free-scans">
+        <Card as="section" padding="none" className="stack tile" aria-labelledby="free-scans" data-home="free-scans">
           <div style={cardHead}>
             <h2 id="free-scans" style={h2}>
               Free scans
@@ -156,22 +155,22 @@ export async function GuestHome({ user, services, readiness, scanner, used }: { 
           ) : (
             <p style={{ margin: 0, ...muted }}>No scans yet. Use New Scan above.</p>
           )}
-        </section>
+        </Card>
       ) : null}
       {scanner ? <FullAccess query={help} from={appPath("/home")} title={left === 0 ? "Free scans used" : "Get full access"} /> : null}
       {readiness ? (
         checks.length ? (
           <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href={appPath("/readiness?new=1")} allHref={appPath("/readiness")} runs={checks} open={checkHref} />
         ) : (
-          <section style={tile} aria-labelledby="readiness-preview" data-home="readiness-preview">
+          <Card as="section" padding="none" className="stack tile" aria-labelledby="readiness-preview" data-home="readiness-preview">
             <h2 id="readiness-preview" style={h2}>
               Readiness check
             </h2>
             <p style={{ margin: 0, ...muted }}>Answer a few questions and see where you stand, area by area.</p>
-            <Link href={appPath("/readiness?new=1")} className="pb-btn pb-btn--outline pb-btn--md" style={{ alignSelf: "flex-start", textDecoration: "none" }}>
+            <Button href={appPath("/readiness?new=1")} variant="secondary" style={{ alignSelf: "flex-start" }}>
               Start the Check
-            </Link>
-          </section>
+            </Button>
+          </Card>
         )
       ) : null}
       {requests.length ? <RequestsCard queries={requests} /> : null}
@@ -205,7 +204,7 @@ export async function ClientHome({ user, scanner, readiness, services }: { user:
       {checks.length ? <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href={appPath("/readiness?new=1")} allHref={appPath("/readiness")} runs={checks} open={checkHref} /> : null}
       {requests.length ? <RequestsCard queries={requests} /> : null}
       {organisation || people.length ? (
-        <section style={tile} aria-labelledby="organisation" data-home="organisation">
+        <Card as="section" padding="none" className="stack tile" aria-labelledby="organisation" data-home="organisation">
           <h2 id="organisation" style={h2}>
             {organisation?.name ?? "Your organisation"}
           </h2>
@@ -238,7 +237,7 @@ export async function ClientHome({ user, scanner, readiness, services }: { user:
               {people.length > 6 ? <li>+{people.length - 6}</li> : null}
             </ul>
           ) : null}
-        </section>
+        </Card>
       ) : null}
       {services ? <ServiceChips /> : null}
     </div>

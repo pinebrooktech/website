@@ -76,12 +76,12 @@ function Ring({ domains, score, band, summary }: { domains: Domain[]; score: num
       <svg viewBox="0 0 220 220" role="img" aria-label={summary}>
         <defs>
           <pattern id="rp-hatch" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-            <rect width="5" height="5" fill="#fff" />
-            <rect width="2.4" height="5" fill="#b42318" />
+            <rect width="5" height="5" fill="var(--white)" />
+            <rect width="2.4" height="5" fill="var(--danger)" />
           </pattern>
           <pattern id="rp-dots" width="5" height="5" patternUnits="userSpaceOnUse">
-            <rect width="5" height="5" fill="#fff" />
-            <circle cx="2.5" cy="2.5" r="1" fill="#7d86a6" />
+            <rect width="5" height="5" fill="var(--white)" />
+            <circle cx="2.5" cy="2.5" r="1" fill="var(--text-muted)" />
           </pattern>
         </defs>
         {segments.map((entry, index) => {
