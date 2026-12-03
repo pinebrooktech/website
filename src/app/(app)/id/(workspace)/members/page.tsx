@@ -151,7 +151,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
           <form action={addPerson} className="form-grid">
             <Input label="Email" name="email" type="email" required autoComplete="off" />
             <Input label="Name" name="name" maxLength={80} autoComplete="off" />
-            <div className="ui-field">
+            <div className="ui-field span-all">
               <span className="ui-field__label">Role and organisation</span>
               <div className="inline-form">
                 <RoleFields organisations={organisations} viewer={user!.role} />
