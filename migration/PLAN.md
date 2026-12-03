@@ -1,6 +1,6 @@
 # Plan: blend PineBrook Accounts (id.pinebrooktechnologies.com) into pinebrooktechnologies.com
 
-Status: plan, 3 Dec 2026. D1, D2, D3, D4, D10 and D12 confirmed by the owner. Nothing has been executed on `master` or `main`.
+Status: plan, 3 Dec 2026. All decisions D1–D12 confirmed by the owner (defaults, except D12 as written). Nothing has been executed on `master` or `main`.
 Note: `research/AUDIT.md` was written before D1 and says `/app`; read it as `/id`.
 Evidence: `research/AUDIT.md` (code audit of both repos), `research/UX-REPORT.md` (live crawl of both sites).
 Prompts for the orchestrator and every sub-agent: `PROMPTS.md`. History import: `scripts/import-accounts-history.sh` (tested).
@@ -32,14 +32,14 @@ before the phase that depends on them. Items marked ★ are expensive to change 
 | D2 ★ ✔ | Keep `id.*` as its own host? | No. `id.*` and `accounts.*` 308-redirect to `/id/:path*` | Host rewrite: needs host-aware rewrites, breaks previews and localhost, and splits cookies. Not recommended. |
 | D3 ★ ✔ | Git history and authorship | Rewrite paths under `.migration/accounts/`, then merge (script). New SHAs, with a map file. **Every commit authored or committed by Claude is re-attributed to `pinebrooktech <cloud@pinebrooktechnologies.com>`** (the address GitHub links to the pinebrooktech account), and `Co-Authored-By: Claude` trailers are dropped. The merge and map commits are made as pinebrooktech too. All migration commits after the import use the same identity. | — |
 | D4 ✔ | How the history reaches `master` | One integration PR from `dev/charming-hypatia-3vtv85`, merged into **`master`** with **Create a merge commit** (confirmed) | Squash: loses the 74 commits. Not allowed. |
-| D5 | Accent phrase in headings | `/dpdpa` style: Newsreader 500 italic in `--accent-text`, on marketing pages only | Space Grotesk in `--accent-text` everywhere (the Accounts style) |
-| D6 | Dark sections | Light slate everywhere. Smoked dark glass (the sidebar recipe) only for the home hero over its video and the closing CTA band of each page | Keep navy bands: contradicts the new scheme |
-| D7 | "Call" CTAs with no scheduling tool | Remove the call wording. Use "Get in Touch" with the topic preset to "Discovery call" | Add a booking tool (out of scope) |
-| D8 | Readiness scoring rules | Accounts rules (stored results stay comparable). The children's area counts only when the visitor says they process children's data. Add a parity test. | Accounts rules verbatim (counts the children's area by default) |
-| D9 | Connect FAB | Remove it. The scrolled pill and the mobile header keep Get in Touch | Keep the FAB on mobile only, with a z-index token below the menu |
+| D5 ✔ | Accent phrase in headings | `/dpdpa` style: Newsreader 500 italic in `--accent-text`, on marketing pages only | Space Grotesk in `--accent-text` everywhere (the Accounts style) |
+| D6 ✔ | Dark sections | Light slate everywhere. Smoked dark glass (the sidebar recipe) only for the home hero over its video and the closing CTA band of each page | Keep navy bands: contradicts the new scheme |
+| D7 ✔ | "Call" CTAs with no scheduling tool | Remove the call wording. Use "Get in Touch" with the topic preset to "Discovery call" | Add a booking tool (out of scope) |
+| D8 ✔ | Readiness scoring rules | Accounts rules (stored results stay comparable). The children's area counts only when the visitor says they process children's data. Add a parity test. | Accounts rules verbatim (counts the children's area by default) |
+| D9 ✔ | Connect FAB | Remove it. The scrolled pill and the mobile header keep Get in Touch | Keep the FAB on mobile only, with a z-index token below the menu |
 | D10 ✔ | Sessions at cutover | Accept one sign-out for everyone. Host-only cookie on the apex; never `.pinebrooktechnologies.com` | — |
 | D12 ✔ | Database and environments | **One Neon branch: the default `main` (database `neondb`)** for production and previews. **Preview env = Production env** on the website Vercel project (confirmed). No Neon preview branch. | Previews share live data: a test inquiry or sign-in on a preview is real. Code that creates tables on first use (`lib/boot.ts`) runs against `neondb`, so no schema change ships before cutover. |
-| D11 | Terms of Service link | Remove it until a `/terms` page exists | Write `/terms` (legal content needed) |
+| D11 ✔ | Terms of Service link | Remove it until a `/terms` page exists | Write `/terms` (legal content needed) |
 
 ## 2. Target architecture
 
