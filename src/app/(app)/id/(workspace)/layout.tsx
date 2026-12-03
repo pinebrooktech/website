@@ -1,5 +1,5 @@
 import { signOut } from "@/auth";
-import { Button } from "@/components/app/Button";
+import { Button } from "@/components/ui";
 import { Page } from "@/components/app/Page";
 import { Sidebar } from "@/components/app/Sidebar";
 import { UpdateToast } from "@/components/app/UpdateToast";
@@ -31,7 +31,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
           lead={`${user?.email ?? "This account"} can no longer use PineBrook Accounts. If you think that is a mistake, email it@pinebrooktechnologies.com.`}
         >
           <form action={leave}>
-            <Button type="submit" variant="outline">
+            <Button type="submit" variant="secondary">
               Sign Out
             </Button>
           </form>

@@ -1,7 +1,8 @@
+import { Button, Card } from "@/components/ui";
 import Link from "next/link";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { RequestForm, RequestList, ServiceTiles } from "@/components/app/Services";
-import { card, cardHead, h2, muted } from "@/components/app/parts";
+import { cardHead, h2, muted } from "@/components/app/parts";
 import { dpdpaViewer } from "@/lib/dpdpa/access";
 import { countQueries, listMine } from "@/lib/queries";
 import { hrefOf } from "@/lib/queries-links";
@@ -29,9 +30,9 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
       accent="services."
       lead="Ten ways PineBrook helps."
       actions={
-        <a href={appPath("/services?request=something-else#request")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+        <Button href={appPath("/services?request=something-else#request")}>
           Share a Requirement
-        </a>
+        </Button>
       }
     >
       {team && counts ? (
@@ -44,7 +45,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
         <ServiceTiles chosen={search.request} />
       </section>
 
-      <section id="request" style={card} aria-labelledby="request-title">
+      <Card as="section" className="stack" id="request"  aria-labelledby="request-title">
         <div style={cardHead}>
           <h2 id="request-title" style={h2}>
             Send a request
@@ -52,9 +53,9 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
         </div>
         <Flash error={search.error} />
         <RequestForm chosen={search.request} organisation={user!.organisationName ?? ""} />
-      </section>
+      </Card>
 
-      <section id="requests" style={card} aria-labelledby="requests-title">
+      <Card as="section" className="stack" id="requests"  aria-labelledby="requests-title">
         <div style={cardHead}>
           <h2 id="requests-title" style={h2}>
             Your requests
@@ -67,7 +68,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
         ) : (
           <p style={{ margin: 0, ...muted }}>No requests yet.</p>
         )}
-      </section>
+      </Card>
     </Page>
   );
 }

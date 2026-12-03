@@ -1,8 +1,9 @@
+import { Button, Card } from "@/components/ui";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Disclaimer, runResult, scanHref, when } from "@/components/app/dpdpa";
 import { Flash, Page } from "@/components/app/Page";
-import { StatusDot, card, h2, row } from "@/components/app/parts";
+import { StatusDot, h2, row } from "@/components/app/parts";
 import { Refresh } from "@/components/app/Refresh";
 import { isTeam } from "@/lib/access";
 import type { DpdpaViewer } from "@/lib/dpdpa/access";
@@ -24,7 +25,7 @@ async function ClientRuns({ viewer }: { viewer: DpdpaViewer }) {
   return (
     <>
       {runs.some(isRunning) ? <Refresh every={8000} /> : null}
-      <section style={card} aria-labelledby="your-scans">
+      <Card as="section" className="stack" aria-labelledby="your-scans">
         <h2 id="your-scans" style={h2}>
           Your scans
         </h2>
@@ -42,7 +43,7 @@ async function ClientRuns({ viewer }: { viewer: DpdpaViewer }) {
                   </span>
                 </span>
                 <span style={{ flex: "0 1 220px", display: "flex", flexDirection: "column", gap: 2 }}>
-                  <StatusDot color={result.colour}>{result.text}</StatusDot>
+                  <StatusDot tone={result.tone}>{result.text}</StatusDot>
                   <span style={muted}>{result.sub}</span>
                 </span>
                 <Link href={scanHref(run)} aria-label={`${run.scanId ? "Open report for" : "Follow the scan of"} ${run.site}, ${when(run.createdAt)}`} className="link-action">
@@ -52,7 +53,7 @@ async function ClientRuns({ viewer }: { viewer: DpdpaViewer }) {
             );
           })
         )}
-      </section>
+      </Card>
     </>
   );
 }
@@ -66,12 +67,12 @@ export function ClientScans({ viewer, search }: { viewer: DpdpaViewer; search: D
       lead={<span style={kicker}>{viewer.organisationName ?? "Your organisation"}</span>}
       actions={
         <>
-          <Link href={appPath("/dpdpa/law")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+          <Button href={appPath("/dpdpa/law")} variant="secondary">
             What We Check
-          </Link>
-          <Link href={appPath("/dpdpa/new")} className="pb-btn pb-btn--primary pb-btn--md" style={{ textDecoration: "none" }}>
+          </Button>
+          <Button href={appPath("/dpdpa/new")}>
             New Scan
-          </Link>
+          </Button>
         </>
       }
     >

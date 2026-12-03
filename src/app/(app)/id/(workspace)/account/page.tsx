@@ -1,6 +1,6 @@
-import { Button } from "@/components/app/Button";
+import { Button, Card, Input } from "@/components/ui";
 import { Flash, Page } from "@/components/app/Page";
-import { card, h2, label, muted } from "@/components/app/parts";
+import { h2, label, muted } from "@/components/app/parts";
 import { ROLE_NAME, ROLE_NOTE } from "@/lib/access";
 import { currentUser } from "@/lib/session";
 import { leave, rename } from "./actions";
@@ -22,7 +22,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
       accent="account."
       actions={
         <form action={leave}>
-          <Button type="submit" variant="outline">
+          <Button type="submit" variant="secondary">
             Sign Out
           </Button>
         </form>
@@ -30,17 +30,14 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
     >
       <Flash saved={saved} error={error} />
       <div style={{ display: "flex", flexWrap: "wrap", gap: 24, alignItems: "flex-start" }}>
-        <section style={{ ...card, flex: "999 1 420px", minWidth: 0 }} aria-labelledby="profile">
+        <Card as="section" className="stack" aria-labelledby="profile" style={{ flex: "999 1 420px", minWidth: 0 }}>
           <h2 id="profile" style={h2}>
             Profile
           </h2>
           <form action={rename} className="form-grid">
-            <label className="form-field">
-              Name
-              <input name="name" required maxLength={80} defaultValue={user.name} className="input" autoComplete="name" />
-            </label>
+            <Input label="Name" name="name" required maxLength={80} defaultValue={user.name} autoComplete="name" />
             <div>
-              <Button type="submit" variant="outline">
+              <Button type="submit" variant="secondary">
                 Save Name
               </Button>
             </div>
@@ -55,8 +52,8 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <dd style={value}>{day.format(user.createdAt)}</dd>
             </div>
           </dl>
-        </section>
-        <section style={{ ...card, flex: "1 1 300px", minWidth: 0 }} aria-labelledby="access">
+        </Card>
+        <Card as="section" className="stack" aria-labelledby="access" style={{ flex: "1 1 300px", minWidth: 0 }}>
           <h2 id="access" style={h2}>
             Access
           </h2>
@@ -73,7 +70,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               </div>
             ) : null}
           </dl>
-        </section>
+        </Card>
       </div>
     </Page>
   );
