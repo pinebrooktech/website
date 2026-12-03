@@ -18,7 +18,7 @@ export function FaqRow({ q, a }: { q: string; a: string }) {
 
   return (
     <div
-      className="border-b border-[#bfcee9]"
+      className="border-b border-edge"
       onMouseEnter={() => canHover() && setHover(true)}
       onMouseLeave={() => setHover(false)}
     >
@@ -34,11 +34,11 @@ export function FaqRow({ q, a }: { q: string; a: string }) {
               setHover(false);
             }
           }}
-          className="flex w-full cursor-pointer items-center justify-between gap-6 py-5 text-left font-display text-[22px] font-medium leading-snug text-[#0b1326] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0066D6] md:text-[26px]"
+          className="ui-focusable flex w-full min-h-11 cursor-pointer items-center justify-between gap-6 py-5 text-left font-display text-[22px] font-medium leading-snug text-ink md:text-[26px]"
         >
           <span>{q}</span>
           <ChevronDown
-            className={`h-6 w-6 shrink-0 text-[#0066D6] transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+            className={`h-6 w-6 shrink-0 text-accent-text transition-transform duration-300 ${open ? "rotate-180" : ""}`}
             aria-hidden="true"
           />
         </button>
@@ -53,7 +53,7 @@ export function FaqRow({ q, a }: { q: string; a: string }) {
         }`}
       >
         <div className="overflow-hidden">
-          <p className="m-0 max-w-[700px] pb-5 text-base text-[#374662] md:text-lg">{a}</p>
+          <p className="m-0 max-w-[700px] pb-5 text-base text-text-muted md:text-lg">{a}</p>
         </div>
       </div>
     </div>

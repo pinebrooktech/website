@@ -1,6 +1,7 @@
 import { dpdpaMetadata, breadcrumbLd, faqLd, type FaqItem } from "@/lib/seo/dpdpa";
 import { OrgExplorer } from "@/components/dpdpa/OrgExplorer";
-import { Band, CtaBand, Faq, JsonLd, Page } from "@/components/dpdpa/ui";
+import { GlassPanel } from "@/components/ui";
+import { Band, CtaBand, Faq, JsonLd, Page, SectionHeading, body, th } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/organisations";
 const title = "What DPDPA asks of an organisation your size";
@@ -31,33 +32,31 @@ export default function Organisations() {
         <OrgExplorer />
 
         <Band>
-          <div className="bg-[#0b1326] rounded-[24px] px-8 py-8 md:px-12 flex flex-wrap items-center gap-6 md:gap-16">
-            <h2 className="m-0 flex-[0_1_300px] font-display font-medium text-[28px] md:text-[34px] leading-[1.1] text-white">Significant Data Fiduciaries</h2>
-            <p className="m-0 flex-[1_1_380px] text-base text-[#e4eaf6]">
+          <GlassPanel className="flex flex-wrap items-center gap-6 md:gap-16">
+            <SectionHeading as="h2" size="sub" title="Significant Data Fiduciaries" className="flex-[0_1_300px]" />
+            <p className={`${body} flex-[1_1_380px]`}>
               The government can name organisations as Significant Data Fiduciaries based on the volume and sensitivity of data they handle. They must appoint a DPO and run independent audits and impact assessments.
             </p>
-          </div>
-          <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px]">
-            Side by side
-          </h2>
+          </GlassPanel>
+          <SectionHeading as="h2" title="Side by" accent="side." />
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse border-t-2 border-[#0b1326] text-base">
+            <table className="w-full min-w-[640px] border-collapse text-base border-t-2 border-ink">
               <caption className="sr-only">How the duties compare across organisation sizes</caption>
               <thead>
                 <tr>
                   <td className="py-4"></td>
                   {["Startups and MSMEs", "Mid-market", "Large enterprises"].map((h) => (
-                    <th key={h} scope="col" className="py-4 text-left text-xs font-normal uppercase tracking-wider text-[#566485]">{h}</th>
+                    <th key={h} scope="col" className={`${th} text-left`}>{h}</th>
                   ))}
                 </tr>
               </thead>
               <tbody>
                 {rows.map(([k, a, b, c]) => (
-                  <tr key={k} className="border-t border-[#d9e2f1]">
+                  <tr key={k} className="border-t border-rule">
                     <th scope="row" className="py-5 pr-6 text-left font-semibold">{k}</th>
-                    <td className="py-5 pr-6 text-[#374662]">{a}</td>
-                    <td className="py-5 pr-6 text-[#374662]">{b}</td>
-                    <td className="py-5 text-[#374662]">{c}</td>
+                    <td className="py-5 pr-6 text-text-muted">{a}</td>
+                    <td className="py-5 pr-6 text-text-muted">{b}</td>
+                    <td className="py-5 text-text-muted">{c}</td>
                   </tr>
                 ))}
               </tbody>
@@ -66,7 +65,7 @@ export default function Organisations() {
         </Band>
 
         <Faq items={faqs} />
-        <CtaBand lead="Scoped to" em="your size" label="Request a scoped readiness audit" topic="dpdpa-organisations" />
+        <CtaBand lead="Scoped to" em="your size" label="Get in Touch" topic="dpdpa-organisations" />
       </Page>
     </>
   );

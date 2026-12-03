@@ -1,6 +1,7 @@
 import { dpdpaMetadata, breadcrumbLd } from "@/lib/seo/dpdpa";
 import { RoleExplorer } from "@/components/dpdpa/RoleExplorer";
-import { Band, FormBand, JsonLd, Page, card, serif } from "@/components/dpdpa/ui";
+import { Card } from "@/components/ui";
+import { Band, FormBand, JsonLd, Page, SectionHeading, body } from "@/components/dpdpa/ui";
 
 const path = "/dpdpa/professionals";
 const title = "DPDPA for the people doing the work";
@@ -11,9 +12,9 @@ export const metadata = dpdpaMetadata({ title, description, path, index: false }
 
 // The guide documents are owned by PineBrook's internal team. These cards show what is planned.
 const guides = [
-  { t: "The DPO's first 90 days", d: "A sequence for a new privacy owner.", top: "bg-[#0b1326] text-white" },
-  { t: "Rights requests, end to end", d: "From intake to closure, with templates.", top: "bg-[#0066D6] text-white" },
-  { t: "Breach response playbook", d: "Who does what in the first hours.", top: "bg-[#c3d0ea] text-[#0b1326]" },
+  { t: "The DPO's first 90 days", d: "A sequence for a new privacy owner.", top: "bg-slate-200 text-ink" },
+  { t: "Rights requests, end to end", d: "From intake to closure, with templates.", top: "bg-primary text-on-primary" },
+  { t: "Breach response playbook", d: "Who does what in the first hours.", top: "bg-slate-300 text-ink" },
 ];
 
 export default function Professionals() {
@@ -24,20 +25,20 @@ export default function Professionals() {
         <RoleExplorer />
 
         <Band tone="alt">
-          <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px]">Guides</h2>
+          <SectionHeading as="h2" title="Guides" />
           <ul className="list-none m-0 p-0 grid grid-cols-1 md:grid-cols-3 gap-6">
             {guides.map((g) => (
-              <li key={g.t} className={`${card} overflow-hidden flex flex-col`}>
+              <Card as="li" key={g.t} padding="none" className="overflow-hidden flex flex-col">
                 <div className={`${g.top} h-44 p-6 flex items-end`}>
-                  <span className={`${serif} text-[26px] leading-tight`}>{g.t}</span>
+                  <span className="font-display text-[26px] leading-tight font-medium">{g.t}</span>
                 </div>
-                <p className="m-0 px-6 py-5 text-base text-[#374662]">{g.d}</p>
-              </li>
+                <p className={`${body} px-6 py-5`}>{g.d}</p>
+              </Card>
             ))}
           </ul>
         </Band>
 
-        <FormBand lead="Get the" em="role guide" id="role-guide" topic="dpdpa-role-guide" button="Get the role guide" purpose="send this guide" />
+        <FormBand lead="Get the" em="role guide" id="role-guide" topic="dpdpa-role-guide" button="Email Me the Guide" purpose="send this guide" />
       </Page>
     </>
   );

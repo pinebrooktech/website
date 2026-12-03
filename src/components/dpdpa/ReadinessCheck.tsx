@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
 import { useInquiryModal } from "../../contexts/InquiryModalContext";
 import { DPDPA_DEADLINE } from "@/lib/seo/dpdpa";
+import { Button, Chip, GlassPanel, Input, Select } from "../ui";
 import { SendResults, TrackedRequest } from "./SendResults";
 
 /*
@@ -43,14 +44,11 @@ const SIZES = [
 
 type Rag = "R" | "A" | "G";
 const rag = (p: number): Rag => (p < 40 ? "R" : p < 70 ? "A" : "G");
-const RAG_BG: Record<Rag, string> = { R: "bg-[#c2384c]", A: "bg-[#d8912a]", G: "bg-[#14806f]" };
-const RAG_HEX: Record<Rag, string> = { R: "#c2384c", A: "#d8912a", G: "#14806f" };
+const RAG_BG: Record<Rag, string> = { R: "bg-bad", A: "bg-warn", G: "bg-ok" };
+const RAG_HEX: Record<Rag, string> = { R: "var(--tone-bad)", A: "var(--tone-warn)", G: "var(--tone-ok)" };
 const RAG_NAME: Record<Rag, string> = { R: "Red", A: "Amber", G: "Green" };
 
-const field = "w-full text-lg text-[#0b1326] bg-white border border-[#bfcee9] rounded-[10px] px-4 py-3 focus-visible:outline-2 focus-visible:outline-[#0066D6] focus-visible:outline-offset-2";
-const ghostBtn = "font-semibold text-[17px] text-[#0a55ad] bg-transparent border border-[#bfcee9] px-6 py-4 rounded-[10px] cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed";
-const primaryBtn = "inline-flex items-center gap-3 bg-[#0066D6] hover:bg-[#0a55ad] text-white font-semibold text-lg px-7 py-[18px] rounded-[10px] cursor-pointer transition-colors disabled:opacity-40 disabled:cursor-not-allowed";
-const panel = "bg-white border border-[#bfcee9] rounded-3xl p-6 md:p-10 flex flex-col gap-7";
+const panel = "flex flex-col gap-7";
 
 type Gap = { i: number; j: number; v: number; sv: number };
 
@@ -105,17 +103,17 @@ export function ReadinessCheck() {
             <li
               key={name}
               aria-current={isCur ? "step" : undefined}
-              className={`flex gap-3 items-center px-4 py-2.5 rounded-[10px] text-base border ${
-                isCur ? "bg-white border-[#0066D6] text-[#0b1326] font-semibold" : `border-transparent ${isDone ? "text-[#0a55ad]" : "text-[#374662]"}`
+              className={`flex gap-3 items-center px-4 py-2.5 min-h-11 rounded-xl text-base border ${
+                isCur ? "bg-surface-alt border-primary text-ink font-semibold" : `border-transparent ${isDone ? "text-link" : "text-text-muted"}`
               }`}
             >
               <span className="w-5 flex justify-center" aria-hidden="true">
                 {isDone ? (
-                  <Check className="w-4 h-4 text-[#0066D6]" strokeWidth={2.25} />
+                  <Check className="w-4 h-4 text-accent-text" strokeWidth={2.25} />
                 ) : isCur ? (
-                  <ArrowRight className="w-4 h-4 text-[#0066D6]" strokeWidth={2.25} />
+                  <ArrowRight className="w-4 h-4 text-accent-text" strokeWidth={2.25} />
                 ) : (
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#8697be]"></span>
+                  <span className="w-1.5 h-1.5 rounded-full bg-slate-400"></span>
                 )}
               </span>
               <span>{name}</span>
@@ -136,85 +134,60 @@ export function ReadinessCheck() {
             {step === 0 ? (
               <div className="flex flex-col gap-6">
               <TrackedRequest />
-              <form
+              <GlassPanel
+                as="form"
                 className={panel}
-                onSubmit={(e) => {
+                onSubmit={(e: React.FormEvent) => {
                   e.preventDefault();
                   setStep(1);
                 }}
               >
-                <div className="font-mono text-sm text-[#566485]">STEP 1 OF {active.length + 1}</div>
-                <h3 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-medium">Tell us about your organisation</h3>
+                <div className="text-sm text-text-muted">Step 1 of {active.length + 1}</div>
+                <h3 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-medium text-ink">Tell us about your organisation</h3>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <label className="flex flex-col gap-2 text-base text-[#374662]">
-                    Organisation (optional)
-                    <input className={field} value={org.name} placeholder="e.g. City Hospital" onChange={(e) => setOrg({ ...org, name: e.target.value })} />
-                  </label>
-                  <label className="flex flex-col gap-2 text-base text-[#374662]">
-                    Your name (optional)
-                    <input className={field} value={org.person} autoComplete="name" onChange={(e) => setOrg({ ...org, person: e.target.value })} />
-                  </label>
-                  <label className="flex flex-col gap-2 text-base text-[#374662]">
-                    Work email (optional)
-                    <input type="email" className={field} value={org.email} placeholder="to send results to us in one click" autoComplete="email" onChange={(e) => setOrg({ ...org, email: e.target.value })} />
-                  </label>
-                  <label className="flex flex-col gap-2 text-base text-[#374662]">
-                    Sector
-                    <select className={field} value={org.sector} onChange={(e) => setOrg({ ...org, sector: e.target.value })}>
-                      {SECTORS.map((s) => <option key={s}>{s}</option>)}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-2 text-base text-[#374662]">
-                    People whose data you hold
-                    <select className={field} value={org.size} onChange={(e) => setOrg({ ...org, size: e.target.value })}>
-                      {SIZES.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}
-                    </select>
-                  </label>
-                  <label className="flex flex-col gap-2 text-base text-[#374662]">
-                    Do you serve children (under 18)?
-                    <select className={field} value={org.kids ? "Yes" : "No"} onChange={(e) => setOrg({ ...org, kids: e.target.value === "Yes" })}>
-                      <option>No</option>
-                      <option>Yes</option>
-                    </select>
-                  </label>
+                  <Input label="Organisation (optional)" value={org.name} placeholder="e.g. City Hospital" onChange={(e) => setOrg({ ...org, name: e.target.value })} />
+                  <Input label="Your name (optional)" value={org.person} autoComplete="name" onChange={(e) => setOrg({ ...org, person: e.target.value })} />
+                  <Input label="Work email (optional)" type="email" value={org.email} placeholder="to send results to us in one click" autoComplete="email" onChange={(e) => setOrg({ ...org, email: e.target.value })} />
+                  <Select label="Sector" value={org.sector} onChange={(e) => setOrg({ ...org, sector: e.target.value })}>
+                    {SECTORS.map((s) => <option key={s}>{s}</option>)}
+                  </Select>
+                  <Select label="People whose data you hold" value={org.size} onChange={(e) => setOrg({ ...org, size: e.target.value })}>
+                    {SIZES.map((s) => <option key={s.v} value={s.v}>{s.l}</option>)}
+                  </Select>
+                  <Select label="Do you serve children (under 18)?" value={org.kids ? "Yes" : "No"} onChange={(e) => setOrg({ ...org, kids: e.target.value === "Yes" })}>
+                    <option>No</option>
+                    <option>Yes</option>
+                  </Select>
                 </div>
                 <div>
-                  <button type="submit" className={primaryBtn}>
-                    Start the assessment <ArrowRight className="w-5 h-5" aria-hidden="true" />
-                  </button>
+                  <Button type="submit" size="lg">
+                    Start the Assessment <ArrowRight className="w-5 h-5" aria-hidden="true" />
+                  </Button>
                 </div>
-              </form>
+              </GlassPanel>
               </div>
             ) : area ? (
-              <div className={panel}>
-                <div className="flex justify-between gap-4 font-mono text-sm text-[#566485]">
-                  <span>STEP {step + 1} OF {active.length + 1}</span>
-                  <span>{area.n.toUpperCase()}</span>
+              <GlassPanel className={panel}>
+                <div className="flex justify-between gap-4 text-sm text-text-muted">
+                  <span>Step {step + 1} of {active.length + 1}</span>
+                  <span>{area.n}</span>
                 </div>
-                <div className="h-1.5 rounded-full bg-[#dde6f4]" role="progressbar" aria-valuemin={0} aria-valuemax={active.length} aria-valuenow={step - 1} aria-label="Progress">
-                  <div className="h-1.5 rounded-full bg-[#0066D6] transition-[width] duration-300" style={{ width: `${((step - 1) / active.length) * 100}%` }}></div>
+                <div className="h-1.5 rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={active.length} aria-valuenow={step - 1} aria-label="Progress">
+                  <div className="h-1.5 rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${((step - 1) / active.length) * 100}%` }}></div>
                 </div>
-                <h3 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-medium">{area.n}</h3>
+                <h3 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-medium text-ink">{area.n}</h3>
                 {area.q.map((q, j) => {
                   const k = `${areaIdx}-${j}`;
                   return (
-                    <fieldset key={k} className="m-0 p-0 border-0 border-t border-[#d9e2f1] pt-5 flex flex-col gap-3">
-                      <legend className="float-left w-full mb-3 text-lg md:text-xl text-[#0b1326]">{q}</legend>
+                    <fieldset key={k} className="m-0 p-0 border-0 border-t border-rule pt-5 flex flex-col gap-3">
+                      <legend className="float-left w-full mb-3 text-lg md:text-xl text-ink">{q}</legend>
                       <div className="flex flex-wrap gap-2">
                         {OPTS.map((o) => {
                           const on = answers[k] === o.v;
                           return (
-                            <button
-                              key={o.l}
-                              type="button"
-                              aria-pressed={on}
-                              onClick={() => setAnswers({ ...answers, [k]: o.v })}
-                              className={`text-base px-5 py-3 rounded-full border cursor-pointer transition-colors focus-visible:outline-2 focus-visible:outline-[#0066D6] focus-visible:outline-offset-2 ${
-                                on ? "bg-[#0b1326] border-[#0b1326] text-white" : "bg-white border-[#bfcee9] text-[#0b1326] hover:border-[#0066D6] hover:bg-[#eff5fd]"
-                              }`}
-                            >
+                            <Chip key={o.l} selected={on} onClick={() => setAnswers({ ...answers, [k]: o.v })} className="px-5 text-base">
                               {o.l}
-                            </button>
+                            </Chip>
                           );
                         })}
                       </div>
@@ -222,12 +195,12 @@ export function ReadinessCheck() {
                   );
                 })}
                 <div className="flex flex-wrap gap-4">
-                  <button type="button" onClick={() => setStep(step - 1)} className={ghostBtn}>Back</button>
-                  <button type="button" disabled={!areaComplete} onClick={() => setStep(step + 1)} className={primaryBtn}>
-                    {step === active.length ? "See my dashboard" : "Next"} <ArrowRight className="w-5 h-5" aria-hidden="true" />
-                  </button>
+                  <Button variant="secondary" size="lg" onClick={() => setStep(step - 1)}>Back</Button>
+                  <Button size="lg" disabled={!areaComplete} onClick={() => setStep(step + 1)}>
+                    {step === active.length ? "See My Dashboard" : "Next"} <ArrowRight className="w-5 h-5" aria-hidden="true" />
+                  </Button>
                 </div>
-              </div>
+              </GlassPanel>
             ) : (
               <Dashboard
                 org={org}
@@ -290,27 +263,27 @@ function Dashboard({
     ["Then (days 61-90)", r.gaps.slice(2 * n)],
   ];
   const tc = RAG_HEX[rag(r.total)];
-  const kpi = "border border-[#d9e2f1] rounded-2xl p-5 bg-[#f8fafd] flex flex-col items-center justify-center gap-2 text-center";
-  const kpiLabel = "text-sm text-[#566485]";
+  const kpi = "rounded-2xl p-5 bg-surface-alt flex flex-col items-center justify-center gap-2 text-center";
+  const kpiLabel = "text-sm text-text-muted";
 
   return (
-    <div className={`${panel} gap-10`} aria-live="polite">
+    <GlassPanel className={`${panel} gap-10`} aria-live="polite">
       <div className="flex flex-col gap-2">
-        <h3 className="m-0 font-display text-[28px] md:text-[38px] font-medium leading-tight">{org.name.trim() || "Your organisation"}: readiness dashboard</h3>
-        <p className="m-0 text-sm text-[#566485]">{org.sector} · self-declared answers, to be validated with evidence · not legal advice</p>
+        <h3 className="m-0 font-display text-[28px] md:text-[38px] font-medium leading-tight text-ink">{org.name.trim() || "Your organisation"}: readiness dashboard</h3>
+        <p className="m-0 text-sm text-text-muted">{org.sector} · self-declared answers, to be validated with evidence · not legal advice</p>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <div className={kpi}>
-          <div className="w-24 h-24 rounded-full grid place-items-center" style={{ background: `conic-gradient(${tc} ${r.total}%, #dde6f4 0)` }}>
-            <span className="w-[72px] h-[72px] rounded-full bg-[#f8fafd] grid place-items-center font-display text-3xl tabular-nums">{r.total}</span>
+          <div className="w-24 h-24 rounded-full grid place-items-center" style={{ background: `conic-gradient(${tc} ${r.total}%, var(--slate-200) 0)` }}>
+            <span className="w-[72px] h-[72px] rounded-full bg-slate-50 grid place-items-center font-display text-3xl tabular-nums text-ink">{r.total}</span>
           </div>
           <span className={kpiLabel}>Readiness score out of 100</span>
         </div>
         <div className={kpi}>
           <div className="flex gap-2">
             {(["R", "A", "G"] as Rag[]).map((c) => (
-              <span key={c} className={`${RAG_BG[c]} text-white font-mono text-lg rounded-lg px-3 py-1 tabular-nums`} aria-label={`${count(c)} ${RAG_NAME[c]}`}>
+              <span key={c} className={`${RAG_BG[c]} text-on-primary font-mono text-lg rounded-lg px-3 py-1 tabular-nums`} aria-label={`${count(c)} ${RAG_NAME[c]}`}>
                 {count(c)}
               </span>
             ))}
@@ -318,18 +291,18 @@ function Dashboard({
           <span className={kpiLabel}>Areas Red / Amber / Green</span>
         </div>
         <div className={kpi}>
-          <span className="font-display text-4xl tabular-nums">{days}</span>
+          <span className="font-display text-4xl tabular-nums text-ink">{days}</span>
           <span className={kpiLabel}>days to core duties (13 May 2027)</span>
         </div>
         <div className={kpi}>
-          <span className="font-display text-4xl tabular-nums">~{weeks} wks</span>
+          <span className="font-display text-4xl tabular-nums text-ink">~{weeks} wks</span>
           <span className={kpiLabel}>indicative fix effort</span>
         </div>
       </div>
 
-      <div className="border-l-4 border-[#0066D6] bg-[#eff5fd] rounded-r-2xl p-5 flex flex-col gap-2">
-        <div className="font-display text-2xl">Recommended next step: {next}</div>
-        <p className="m-0 text-base text-[#374662]">
+      <div className="border-l-4 border-primary bg-surface-alt rounded-r-2xl p-5 flex flex-col gap-2">
+        <div className="font-display text-2xl text-ink">Recommended next step: {next}</div>
+        <p className="m-0 text-base text-text-muted">
           {r.gaps.length} gaps found{notSure ? `, ${notSure} marked Not sure (verify with evidence)` : ""}.{" "}
           {org.size === "L"
             ? "With this volume of data you may be named a Significant Data Fiduciary (DPO in India, independent audit, annual DPIA). Confirm with your counsel."
@@ -338,33 +311,33 @@ function Dashboard({
       </div>
 
       <div className="flex flex-col gap-4">
-        <h4 className="m-0 font-display text-2xl font-medium">Readiness by area</h4>
+        <h4 className="m-0 font-display text-2xl font-medium text-ink">Readiness by area</h4>
         {r.areas.map((a) => (
           <div key={a.i} className="grid grid-cols-[minmax(0,130px)_1fr_48px] md:grid-cols-[220px_1fr_48px] gap-4 items-center text-base">
             <span>{AREAS[a.i].n}</span>
-            <div className="h-3 rounded-full bg-[#dde6f4]">
+            <div className="h-3 rounded-full bg-slate-200">
               <div className={`h-3 rounded-full ${RAG_BG[rag(a.p)]}`} style={{ width: `${a.p}%` }}></div>
             </div>
-            <span className="font-mono text-sm text-[#566485] tabular-nums">{Math.round(a.p)}%</span>
+            <span className="font-mono text-sm text-text-muted tabular-nums">{Math.round(a.p)}%</span>
           </div>
         ))}
       </div>
 
       <div className="flex flex-col gap-2">
-        <h4 className="m-0 font-display text-2xl font-medium">Top priority gaps</h4>
+        <h4 className="m-0 font-display text-2xl font-medium text-ink">Top priority gaps</h4>
         {r.gaps.length === 0 ? (
-          <p className="m-0 text-base text-[#374662]">No gaps found.</p>
+          <p className="m-0 text-base text-text-muted">No gaps found.</p>
         ) : (
           <ul className="list-none m-0 p-0 flex flex-col">
             {r.gaps.slice(0, 8).map((g) => (
-              <li key={`${g.i}-${g.j}`} className="py-4 border-t border-[#d9e2f1] flex flex-col gap-1 text-base">
+              <li key={`${g.i}-${g.j}`} className="py-4 border-t border-rule flex flex-col gap-1 text-base">
                 <div>
-                  <span className={`${g.v === 1 ? RAG_BG.A : RAG_BG.R} text-white text-xs font-semibold rounded-full px-2.5 py-0.5 mr-2 align-middle`}>
+                  <span className={`${g.v === 1 ? RAG_BG.A : RAG_BG.R} text-on-primary text-xs font-semibold rounded-full px-2.5 py-0.5 mr-2 align-middle`}>
                     {g.v === 1 ? "Partly" : g.v === 0 ? "No" : "Not sure"}
                   </span>
                   <b>{AREAS[g.i].n}:</b> {AREAS[g.i].q[g.j]}
                 </div>
-                <span className="text-sm text-[#566485]">Fix: {AREAS[g.i].f}</span>
+                <span className="text-sm text-text-muted">Fix: {AREAS[g.i].f}</span>
               </li>
             ))}
           </ul>
@@ -372,14 +345,14 @@ function Dashboard({
       </div>
 
       <div className="flex flex-col gap-4">
-        <h4 className="m-0 font-display text-2xl font-medium">Your 90-day roadmap</h4>
+        <h4 className="m-0 font-display text-2xl font-medium text-ink">Your 90-day roadmap</h4>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
           {phases.map(([t, gs]) => {
             const fixes = [...new Set(gs.map((g) => AREAS[g.i].f))];
             return (
-              <div key={t} className="border border-[#bfcee9] rounded-2xl p-5 bg-[#f8fafd] flex flex-col gap-2">
-                <div className="font-display text-xl">{t}</div>
-                <ul className="m-0 pl-5 list-disc text-base text-[#374662] flex flex-col gap-1">
+              <div key={t} className="rounded-2xl p-5 bg-surface-alt flex flex-col gap-2">
+                <div className="font-display text-xl text-ink">{t}</div>
+                <ul className="m-0 pl-5 list-disc text-base text-text-muted flex flex-col gap-1">
                   {(fixes.length ? fixes : ["Maintain and monitor"]).map((f) => <li key={f}>{f}</li>)}
                 </ul>
               </div>
@@ -388,18 +361,18 @@ function Dashboard({
         </div>
       </div>
 
-      <p className="m-0 text-sm text-[#566485]">
+      <p className="m-0 text-sm text-text-muted">
         Method: Yes 2, Partly 1, No or Not sure 0. Area score = points / max; overall = weighted average of areas. Red under 40, Amber under 70. Effort is illustrative.
       </p>
 
       <SendResults org={org} details={details} />
 
       <div className="flex flex-wrap gap-4">
-        <button type="button" onClick={onBook} className={ghostBtn}>
-          Book a findings walkthrough instead
-        </button>
-        <button type="button" onClick={onReset} className={ghostBtn}>Start again</button>
+        <Button variant="secondary" onClick={onBook}>
+          Get in Touch
+        </Button>
+        <Button variant="ghost" onClick={onReset}>Start Again</Button>
       </div>
-    </div>
+    </GlassPanel>
   );
 }
