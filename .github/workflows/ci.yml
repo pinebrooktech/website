@@ -40,6 +40,13 @@ jobs:
 
       - run: npm ci
       - run: npx tsc --noEmit
+
+      # Workspace URLs are built by appPath() in src/lib/paths.ts; a quoted workspace path anywhere else fails here.
+      - name: Unit tests
+        run: npm run test:unit
+      - name: Workspace paths go through appPath
+        run: npm run check:paths
+
       - run: npx playwright install --with-deps chromium
 
       - name: Build

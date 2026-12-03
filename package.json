@@ -7,6 +7,8 @@
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
+    "test:unit": "node --no-warnings=MODULE_TYPELESS_PACKAGE_JSON --test \"test/unit/*.test.mjs\"",
+    "check:paths": "node scripts/check-app-paths.mjs",
     "check:brotli": "node scripts/check-brotli.mjs",
     "e2e": "node --test --test-concurrency=1 --test-reporter=spec e2e/app.test.mjs"
   },
