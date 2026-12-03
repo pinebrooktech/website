@@ -61,7 +61,7 @@ export function scoreColour(score: number | null) {
   return score > 75 ? "var(--status-ok)" : score > 40 ? "var(--status-warn)" : "var(--danger)";
 }
 
-const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 export const when = (at: string | Date) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date(at));
 
