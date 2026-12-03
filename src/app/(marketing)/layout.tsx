@@ -126,7 +126,7 @@ export default function RootLayout({
         />
       </head>
       {/* The ground is slate with the blue light (--backdrop); inline because src/index.css sets an unlayered body background. */}
-      <body className="min-h-screen selection:bg-brand-primary/30 selection:text-white" style={{ background: "var(--backdrop)", backgroundAttachment: "fixed" }}>
+      <body className="min-h-screen selection:bg-primary/30 selection:text-white" style={{ background: "var(--backdrop)", backgroundAttachment: "fixed" }}>
         <InquiryModalProvider>
           <SessionHintProvider>
             <Header />
