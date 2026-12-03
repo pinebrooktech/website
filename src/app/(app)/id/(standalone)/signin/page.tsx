@@ -33,7 +33,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         <main className="signin__main">
           <div className="signin__intro">
             <h1 className="signin__headline">
-              Check your <span>DPDP</span> Readiness
+              Check your <span>DPDPA</span> Readiness
             </h1>
             <Preview />
             <ServicesReel items={SERVICES} />
