@@ -87,10 +87,10 @@ export default function Page() {
   }));
 
   return (
-    <>
+    <div className="bg-[image:var(--backdrop)]">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([...jsonLd, ...services, faqLd(faqs)]) }} />
       <CorePillars />
       <Faq id="faq" title="Capabilities, answered" items={faqs} />
-    </>
+    </div>
   );
 }
