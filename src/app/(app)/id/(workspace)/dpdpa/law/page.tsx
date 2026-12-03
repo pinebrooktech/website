@@ -6,6 +6,7 @@ import { dpdpaViewer } from "@/lib/dpdpa/access";
 import { ScannerError, getControls, getLaw } from "@/lib/dpdpa/client";
 import { AREAS, CATEGORY, type ControlDefinition, type LawExcerpt } from "@/lib/dpdpa/types";
 import { pageAccess } from "@/lib/session";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "What we check" };
 export const dynamic = "force-dynamic";
@@ -15,7 +16,7 @@ const date = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric",
 
 /** The scanner's catalogue: each control, the obligation behind it and the text of the law. Clients and the team. */
 export default async function LawPage() {
-  const { user, allowed } = await pageAccess("dpdpa.scan", "/dpdpa/law");
+  const { user, allowed } = await pageAccess("dpdpa.scan", appPath("/dpdpa/law"));
   if (!allowed) return <Denied title="What we" accent="check." />;
   const viewer = dpdpaViewer(user!);
   let controls: ControlDefinition[];
@@ -36,7 +37,7 @@ export default async function LawPage() {
       accent="check."
       lead="Each control and the law behind it."
       actions={
-        <Link href="/dpdpa" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+        <Link href={appPath("/dpdpa")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
           {viewer.tier === "team" ? "All Scans" : "Your Scans"}
         </Link>
       }

@@ -6,8 +6,9 @@ import { MODULES, MODULE_IDS, ROLE_NAME, type ModuleState } from "@/lib/access";
 import { record } from "@/lib/audit";
 import { saveModules } from "@/lib/modules";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
+import { appPath } from "@/lib/paths";
 
-const back = (query: Record<string, string>): never => redirect(`/settings?${new URLSearchParams(query)}`);
+const back = (query: Record<string, string>): never => redirect(appPath(`/settings?${new URLSearchParams(query)}`));
 
 /** Saves every module's switch and roles at once. Only a super may; anyone else is refused and logged. */
 export async function saveModuleSettings(form: FormData) {

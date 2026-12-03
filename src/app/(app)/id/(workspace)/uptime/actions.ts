@@ -17,6 +17,7 @@ import {
   updateMonitor,
 } from "@/lib/uptime/engine";
 import type { MonitorConfig } from "@/lib/uptime/types";
+import { appPath } from "@/lib/paths";
 
 const MAX_MONITORS = 50;
 
@@ -25,8 +26,8 @@ async function requireMember() {
 }
 
 function refresh() {
-  revalidatePath("/uptime");
-  revalidatePath("/status");
+  revalidatePath(appPath("/uptime"));
+  revalidatePath(appPath("/status"));
 }
 
 const clamp = (value: FormDataEntryValue | null, min: number, max: number, fallback: number) => {
@@ -65,7 +66,7 @@ async function readForm(form: FormData, fail: (message: string) => never) {
   };
 }
 
-const back = (query: Record<string, string>, hash = ""): never => redirect(`/uptime?${new URLSearchParams(query)}${hash}`);
+const back = (query: Record<string, string>, hash = ""): never => redirect(appPath(`/uptime?${new URLSearchParams(query)}${hash}`));
 
 /** Runs a change and sends the person back to /uptime with its result. Refusals become a message, not an error page. */
 async function run(work: () => Promise<string | void>) {
@@ -91,7 +92,7 @@ export async function createMonitor(form: FormData) {
   await record(actor, "uptime.monitor_created", config.id, { name: config.name, url: config.url, public: config.public });
   await runAllChecks();
   refresh();
-  redirect("/uptime");
+  redirect(appPath("/uptime"));
 }
 
 export async function editMonitor(form: FormData) {

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Tier } from "@/lib/dpdpa/access";
+import { appPath } from "@/lib/paths";
 
 // A request's link names what it is about inside Accounts: "check:<job id>" for a readiness check,
 // "scan:<scan id>" for a full report. The person who sent it opens it at its own address; the team
@@ -14,7 +15,7 @@ export const ACCESS_LINK = "access:full";
 export function hrefOf(link: string | null, tier: Tier): string | null {
   if (!link) return null;
   const [kind, id] = [link.slice(0, link.indexOf(":")), link.slice(link.indexOf(":") + 1)];
-  if (kind === "scan") return `/dpdpa/scans/${encodeURIComponent(id)}`;
-  if (kind === "check") return tier === "team" ? null : `/readiness?${new URLSearchParams({ check: id })}`;
+  if (kind === "scan") return appPath(`/dpdpa/scans/${encodeURIComponent(id)}`);
+  if (kind === "check") return tier === "team" ? null : appPath(`/readiness?${new URLSearchParams({ check: id })}`);
   return null;
 }

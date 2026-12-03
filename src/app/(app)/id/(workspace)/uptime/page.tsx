@@ -21,6 +21,7 @@ import { pageAccess } from "@/lib/session";
 import { can } from "@/lib/access";
 import { Flash } from "@/components/app/Page";
 import { archiveMonitor, checkNow, createMonitor, deleteMonitor, editMonitor, postUpdate, restoreMonitor, setPaused } from "./actions";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Uptime monitor" };
 export const dynamic = "force-dynamic";
@@ -55,7 +56,7 @@ export default async function UptimePage({
   searchParams: Promise<{ show?: string; error?: string; saved?: string; edit?: string; formError?: string }>;
 }) {
   const { show = "all", error, saved, edit, formError } = await searchParams;
-  const { user, allowed } = await pageAccess("uptime", "/uptime");
+  const { user, allowed } = await pageAccess("uptime", appPath("/uptime"));
   if (!allowed) return <Denied title="Uptime" accent="monitor." />;
   const canDelete = can(user!.role, "delete");
   const snapshot = await readSnapshot();
@@ -98,7 +99,7 @@ export default async function UptimePage({
           </h1>
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
-          <Link href="/status" className="link-action">
+          <Link href={appPath("/status")} className="link-action">
             Service status
           </Link>
           <form action={checkNow}>
@@ -157,7 +158,7 @@ export default async function UptimePage({
                   return (
                     <Link
                       key={filter.key}
-                      href={filter.key === "all" ? "/uptime" : `/uptime?show=${filter.key}`}
+                      href={filter.key === "all" ? appPath("/uptime") : appPath(`/uptime?show=${filter.key}`)}
                       aria-current={on ? "true" : undefined}
                       style={{
                         display: "inline-flex",
@@ -231,7 +232,7 @@ export default async function UptimePage({
                           ) : null}
                           <div style={{ display: "flex", flexWrap: "wrap", marginLeft: -8 }}>
                             <Link
-                              href={`/uptime?edit=${config.id}#new`}
+                              href={appPath(`/uptime?edit=${config.id}#new`)}
                               className="pb-btn pb-btn--ghost pb-btn--md"
                               style={{ ...rowAction, textDecoration: "none" }}
                               aria-label={`Edit ${config.name}`}
@@ -467,7 +468,7 @@ export default async function UptimePage({
                 <Button type="submit" disabled={!configured}>
                   {editing ? "Save Monitor" : "Add Monitor"}
                 </Button>
-                {editing ? <Link href="/uptime">Cancel</Link> : null}
+                {editing ? <Link href={appPath("/uptime")}>Cancel</Link> : null}
               </div>
             </form>
           </section>

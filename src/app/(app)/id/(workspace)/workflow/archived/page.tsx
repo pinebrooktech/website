@@ -8,6 +8,7 @@ import { listArchivedCards } from "@/lib/workflow/cards";
 import { COLUMNS, type Column } from "@/lib/workflow/types";
 import { pageAccess } from "@/lib/session";
 import { deleteCard, restoreCard } from "../actions";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Archived cards" };
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ const day = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", m
 const COLUMN_NAME = Object.fromEntries(COLUMNS.map((column) => [column.key, column.name])) as Record<Column, string>;
 
 export default async function ArchivedCardsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const { user, allowed } = await pageAccess("workflow", "/workflow/archived");
+  const { user, allowed } = await pageAccess("workflow", appPath("/workflow/archived"));
   if (!allowed) return <Denied title="Archived" accent="cards." />;
   const [{ saved, error }, cards] = await Promise.all([searchParams, listArchivedCards()]);
   const canDelete = can(user!.role, "delete");
@@ -27,7 +28,7 @@ export default async function ArchivedCardsPage({ searchParams }: { searchParams
       title="Archived"
       accent="cards."
       lead={`Cards taken off the board. Restoring puts a card back in the column it left.${canDelete ? " Deleting removes it for good." : " Only admins can delete."}`}
-      actions={<Link href="/workflow" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>Back to Board</Link>}
+      actions={<Link href={appPath("/workflow")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>Back to Board</Link>}
     >
       <Flash saved={saved} error={error} />
       <section style={card} aria-labelledby="archived">

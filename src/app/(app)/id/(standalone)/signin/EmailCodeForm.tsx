@@ -5,12 +5,13 @@ import { Button } from "@/components/app/Button";
 import { codeStep, type CodeState } from "./actions";
 import { CODE_LENGTH, CodeBoxes } from "./CodeBoxes";
 
-export function EmailCodeForm() {
+export function EmailCodeForm({ callbackUrl }: { callbackUrl?: string }) {
   const [state, action, pending] = useActionState<CodeState, FormData>(codeStep, { step: "email" });
   const [code, setCode] = useState("");
 
   return (
     <form action={action} className="signin__form">
+      {callbackUrl ? <input type="hidden" name="callbackUrl" value={callbackUrl} /> : null}
       {state.step === "email" ? (
         <>
           <label className="field signin__label">

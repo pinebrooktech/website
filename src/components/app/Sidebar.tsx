@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { leave, switchRole } from "@/app/(app)/id/(workspace)/account/actions";
 import { SWITCH_ROLES, ROLE_NAME, can, type ModuleState, type Permission, type Role } from "@/lib/access";
+import { appPath } from "@/lib/paths";
 
 type Item = { href: string; label: string; icon: string; permission?: Permission };
 
@@ -12,60 +13,60 @@ const GROUPS: { label: string; items: Item[] }[] = [
   {
     label: "Workspace",
     items: [
-      { href: "/home", label: "Home", icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
-      { href: "/workflow", label: "Workflow", icon: "M4 4h4v16H4z M10 4h4v10h-4z M16 4h4v13h-4z", permission: "workflow" },
-      { href: "/uptime", label: "Uptime", icon: "M22 12h-4l-3 9L9 3l-3 9H2", permission: "uptime" },
+      { href: appPath("/home"), label: "Home", icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
+      { href: appPath("/workflow"), label: "Workflow", icon: "M4 4h4v16H4z M10 4h4v10h-4z M16 4h4v13h-4z", permission: "workflow" },
+      { href: appPath("/uptime"), label: "Uptime", icon: "M22 12h-4l-3 9L9 3l-3 9H2", permission: "uptime" },
       {
-        href: "/organisations",
+        href: appPath("/organisations"),
         label: "Organisations",
         icon: "M4 21V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16 M16 9h2a2 2 0 0 1 2 2v10 M2 21h20 M8 7h4 M8 11h4 M8 15h4",
         permission: "organisations.view",
       },
       {
-        href: "/queries",
+        href: appPath("/queries"),
         label: "Queries",
         icon: "M22 12h-6l-2 3h-4l-2-3H2 M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z",
         permission: "queries",
       },
       {
-        href: "/data",
+        href: appPath("/data"),
         label: "Data view",
         icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
         permission: "data",
       },
       {
-        href: "/readiness",
+        href: appPath("/readiness"),
         label: "Readiness check",
         icon: "M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
         permission: "readiness",
       },
       {
-        href: "/dpdpa",
+        href: appPath("/dpdpa"),
         label: "Website scan",
         icon: "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z M9 12l2 2 4-4",
         permission: "dpdpa.scan",
       },
-      { href: "/services", label: "Services", icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z", permission: "services" },
-      { href: "/status", label: "Service status", icon: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2", permission: "status" },
+      { href: appPath("/services"), label: "Services", icon: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z", permission: "services" },
+      { href: appPath("/status"), label: "Service status", icon: "M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M12 6v6l4 2", permission: "status" },
     ],
   },
   {
     label: "Admin",
     items: [
       {
-        href: "/members",
+        href: appPath("/members"),
         label: "People and access",
         icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",
         permission: "members",
       },
       {
-        href: "/audit",
+        href: appPath("/audit"),
         label: "Audit log",
         icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8",
         permission: "audit",
       },
       {
-        href: "/settings",
+        href: appPath("/settings"),
         label: "Settings",
         icon: "M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z",
         permission: "settings",
@@ -157,8 +158,8 @@ export function Sidebar({
       }}
     >
       <div className="shell__head">
-        <Link href="/home" className="shell__brand">
-          <img src="/logo.webp" alt="PineBrook" width={36} height={36} />
+        <Link href={appPath("/home")} className="shell__brand">
+          <img src="/app-logo.webp" alt="PineBrook" width={36} height={36} />
           <span className="shell__wordmark shell__hide">
             <span>PineBrook</span>
             <span>Accounts</span>
@@ -233,7 +234,7 @@ export function Sidebar({
         </div>
 
         <div className="shell__foot">
-          <Link href="/account" className="shell__account" title={collapsed ? name : undefined}>
+          <Link href={appPath("/account")} className="shell__account" title={collapsed ? name : undefined}>
             <span className="shell__avatar">{initials}</span>
             <span className="shell__me shell__hide">
               <strong>{name}</strong>

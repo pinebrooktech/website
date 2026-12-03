@@ -9,6 +9,7 @@ import { QUERY_SOURCES, QUERY_STATUSES, WEBSITE_RETENTION_DAYS, countQueries, is
 import { hrefOf } from "@/lib/queries-links";
 import { pageAccess } from "@/lib/session";
 import { archiveQuery, removeQuery, restoreQuery, saveQuery } from "./actions";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Queries" };
 export const dynamic = "force-dynamic";
@@ -192,7 +193,7 @@ function Delete({ query, filter }: { query: Query; filter: Search }) {
 }
 
 export default async function QueriesPage({ searchParams }: { searchParams: Promise<Search> }) {
-  const { user, allowed } = await pageAccess("queries", "/queries");
+  const { user, allowed } = await pageAccess("queries", appPath("/queries"));
   if (!allowed) return <Denied title="Queries" />;
   const search = await searchParams;
   const view = VIEWS.some((entry) => entry.value === search.view) ? (search.view as QueryFilter["view"]) : "open";
@@ -205,7 +206,7 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
   const hrefs = queries.map((query) => hrefOf(query.link, "team"));
   const hrefFor = (next: string) => {
     const params = new URLSearchParams({ ...(next !== "open" ? { view: next } : {}), ...(source ? { source } : {}), ...(q ? { q } : {}) });
-    return `/queries${params.size ? `?${params}` : ""}`;
+    return appPath(`/queries${params.size ? `?${params}` : ""}`);
   };
 
   return (
@@ -234,7 +235,7 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
             </Link>
           ))}
         </nav>
-        <form method="get" action="/queries" className="inline-form">
+        <form method="get" action={appPath("/queries")} className="inline-form">
           {view !== "open" ? <input type="hidden" name="view" value={view} /> : null}
           <select name="source" className="input" defaultValue={source ?? ""} aria-label="Source">
             <option value="">Every source</option>

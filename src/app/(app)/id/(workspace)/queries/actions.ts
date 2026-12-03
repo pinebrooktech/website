@@ -6,11 +6,12 @@ import { record } from "@/lib/audit";
 import { deleteQuery, getQuery, isStatus, refOf, setQueryArchived, updateQuery } from "@/lib/queries";
 import { normaliseEmail } from "@/lib/signin";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
+import { appPath } from "@/lib/paths";
 
 /** Back to the list with the filters the form carried, and the result. */
 function back(form: FormData, result: Record<string, string>): never {
   const keep = Object.fromEntries(["view", "source", "q"].map((key) => [key, String(form.get(`_${key}`) ?? "")]).filter(([, value]) => value));
-  redirect(`/queries?${new URLSearchParams({ ...keep, ...result })}`);
+  redirect(appPath(`/queries?${new URLSearchParams({ ...keep, ...result })}`));
 }
 
 async function run(form: FormData, work: (id: number) => Promise<string>) {
@@ -23,7 +24,7 @@ async function run(form: FormData, work: (id: number) => Promise<string>) {
     if (error instanceof Refusal) back(form, { error: error.message });
     throw error;
   }
-  revalidatePath("/queries");
+  revalidatePath(appPath("/queries"));
   back(form, { saved: saved! });
 }
 

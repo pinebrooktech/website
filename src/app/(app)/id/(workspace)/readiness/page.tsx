@@ -15,6 +15,7 @@ import { ACCESS_LINK, checkLink } from "@/lib/queries-links";
 import { READINESS_AREAS } from "@/lib/services/catalogue";
 import { pageAccess } from "@/lib/session";
 import { startReadinessCheck } from "./actions";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "DPDP readiness" };
 export const dynamic = "force-dynamic";
@@ -154,7 +155,7 @@ async function Preview({ run, level, help, access }: { run: Run; level: Level; h
         })}
       </section>
       {run.status === "complete" && level === "partial" ? (
-        <FullAccess query={access} from={`/readiness?${new URLSearchParams({ check: run.jobId })}`} teaser={["Your score out of 100", "What to fix, area by area", "Every answer reviewed"]} action={false} />
+        <FullAccess query={access} from={appPath(`/readiness?${new URLSearchParams({ check: run.jobId })}`)} teaser={["Your score out of 100", "What to fix, area by area", "Every answer reviewed"]} action={false} />
       ) : null}
       {run.status === "complete" && level === "full" ? <Connect id={run.jobId} query={help} /> : null}
     </>
@@ -164,7 +165,7 @@ async function Preview({ run, level, help, access }: { run: Run; level: Level; h
 /** The readiness check: a questionnaire scored by area, for guests and clients. The website scanner is a separate service. */
 export default async function ReadinessPage({ searchParams }: { searchParams: Promise<Search> }) {
   // The address is already known, so it is read alongside the access check; nothing is read for a refused viewer.
-  const [{ user, allowed }, search] = await Promise.all([pageAccess("readiness", "/readiness"), searchParams]);
+  const [{ user, allowed }, search] = await Promise.all([pageAccess("readiness", appPath("/readiness")), searchParams]);
   if (!allowed) return <Denied title="DPDP" accent="readiness." />;
   const viewer = dpdpaViewer(user!);
   // The asked-for check is looked up beside the list, and used only when the list does not hold it.
@@ -194,11 +195,11 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
       actions={
         showing ? (
           <>
-            <Link href="/readiness?new=1" className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
+            <Link href={appPath("/readiness?new=1")} className="pb-btn pb-btn--outline pb-btn--md" style={{ textDecoration: "none" }}>
               New Check
             </Link>
             {finished && level === "full" ? <ConnectAction id={showing.jobId} query={help} /> : null}
-            {finished && level === "partial" ? <FullAccessAction query={access} from={`/readiness?${new URLSearchParams({ check: showing.jobId })}`} /> : null}
+            {finished && level === "partial" ? <FullAccessAction query={access} from={appPath(`/readiness?${new URLSearchParams({ check: showing.jobId })}`)} /> : null}
           </>
         ) : (
           <>
@@ -223,7 +224,7 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
           {runs.map((run) => (
             <Link
               key={run.jobId}
-              href={`/readiness?${new URLSearchParams({ check: run.jobId })}`}
+              href={appPath(`/readiness?${new URLSearchParams({ check: run.jobId })}`)}
               aria-current={chosen?.jobId === run.jobId && !search.new ? "true" : undefined}
               style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "4px 16px", minHeight: 44, textDecoration: "none", ...row }}
             >

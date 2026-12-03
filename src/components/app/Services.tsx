@@ -4,6 +4,7 @@ import { StatusDot, muted, row } from "@/components/app/parts";
 import { sendRequest } from "@/app/(app)/id/(workspace)/services/actions";
 import { statusLabel, type Query } from "@/lib/queries";
 import { GENERAL, SOLUTIONS, slugOf } from "@/lib/services/catalogue";
+import { appPath } from "@/lib/paths";
 
 const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
 
@@ -49,7 +50,7 @@ export function ServiceTiles({ chosen, compact = false, limit }: { chosen?: stri
                 ) : null}
               </details>
             )}
-            <a href={`/services?request=${slug}#request`} className="svc-connect" aria-label={`Request ${item.title}`}>
+            <a href={appPath(`/services?request=${slug}#request`)} className="svc-connect" aria-label={`Request ${item.title}`}>
               Request ›
             </a>
           </li>

@@ -5,6 +5,7 @@ import { allows, currentUser, pageAccess } from "@/lib/session";
 import { ClientScans } from "./Client";
 import { GuestScans } from "./Guest";
 import { TeamScans } from "./Team";
+import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Website scan" };
 export const dynamic = "force-dynamic";
@@ -25,9 +26,9 @@ export default async function DpdpaPage({ searchParams }: { searchParams: Promis
   // Both are cheap and independent; currentUser is cached for the request, so pageAccess below reuses it.
   const [search, person] = await Promise.all([searchParams, currentUser()]);
   if (person && !allows(person, "dpdpa.scan") && allows(person, "readiness")) {
-    redirect(search.check ? `/readiness?${new URLSearchParams({ check: search.check })}` : "/readiness");
+    redirect(search.check ? appPath(`/readiness?${new URLSearchParams({ check: search.check })}`) : appPath("/readiness"));
   }
-  const { user, allowed } = await pageAccess("dpdpa.scan", "/dpdpa");
+  const { user, allowed } = await pageAccess("dpdpa.scan", appPath("/dpdpa"));
   if (!allowed) return <Denied title="DPDPA" accent="scanner." />;
   const viewer = dpdpaViewer(user!);
   if (viewer.tier === "guest") return <GuestScans viewer={viewer} search={search} />;

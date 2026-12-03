@@ -1,6 +1,7 @@
 import { bandsOf, previewSummary } from "@/lib/dpdpa/readiness";
 import type { AreaBand, Run } from "@/lib/dpdpa/runs";
 import { STATUS_NAME, type Status } from "@/lib/dpdpa/types";
+import { appPath } from "@/lib/paths";
 
 export const STATUS_COLOUR: Record<Status, string> = {
   PASS: "var(--status-ok)",
@@ -42,7 +43,7 @@ export function runResult(run: Run): { colour: string; text: string; sub: string
 
 /** Where a run opens: its report once there is one, the progress page while it is still going. */
 export const scanHref = (run: Pick<Run, "scanId" | "jobId">) =>
-  run.scanId ? `/dpdpa/scans/${encodeURIComponent(run.scanId)}` : `/dpdpa/jobs/${encodeURIComponent(run.jobId)}`;
+  run.scanId ? appPath(`/dpdpa/scans/${encodeURIComponent(run.scanId)}`) : appPath(`/dpdpa/jobs/${encodeURIComponent(run.jobId)}`);
 
 /** One mark per control, in catalogue order: the scanner's "control strip". */
 export function Strip({ strip }: { strip: [string, Status][] }) {

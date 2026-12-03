@@ -12,6 +12,7 @@ import { getOrganisation } from "@/lib/iam";
 import { requestHelp } from "@/lib/queries";
 import { ACCESS_LINK, scanLink } from "@/lib/queries-links";
 import { actorOf, requirePermission, Refusal } from "@/lib/session";
+import { appPath, safeAppPath } from "@/lib/paths";
 
 const back = (path: string, query: Record<string, string>): never => redirect(`${path}?${new URLSearchParams(query)}`);
 
@@ -28,12 +29,12 @@ async function permitted(path: string, message: string) {
 
 /** A scan: with a full report for clients (their own organisation, no limit) and the team (any organisation), with a partial one for a guest (a few free scans in all). */
 export async function startDpdpaScan(form: FormData) {
-  const user = await permitted("/dpdpa", "You cannot run scans.");
+  const user = await permitted(appPath("/dpdpa"), "You cannot run scans.");
   const viewer = dpdpaViewer(user);
   const url = addressOf(form);
   const childrenData = childrenOf(form.get("children"));
-  if (!url) back("/dpdpa/new", { error: "Enter the website address to scan, like https://www.example.com." });
-  if (form.get("attest") !== "on") back("/dpdpa/new", { error: "Confirm that you are authorised to assess this website.", url: url! });
+  if (!url) back(appPath("/dpdpa/new"), { error: "Enter the website address to scan, like https://www.example.com." });
+  if (form.get("attest") !== "on") back(appPath("/dpdpa/new"), { error: "Confirm that you are authorised to assess this website.", url: url! });
 
   let organisationId: string | null = null;
   let organisationName: string | null = null;
@@ -44,7 +45,7 @@ export async function startDpdpaScan(form: FormData) {
     organisationName = organisation?.name ?? null;
   } else if (viewer.tier === "guest") {
     if ((await scansUsed(viewer.email)) >= GUEST_FREE_SCANS) {
-      back("/dpdpa/new", { error: `You have used your ${GUEST_FREE_SCANS} free scans. Ask for full access to keep scanning.`, url: url! });
+      back(appPath("/dpdpa/new"), { error: `You have used your ${GUEST_FREE_SCANS} free scans. Ask for full access to keep scanning.`, url: url! });
     }
   } else {
     organisationId = viewer.organisationId;
@@ -68,15 +69,15 @@ export async function startDpdpaScan(form: FormData) {
     });
     await record(actorOf(user), "dpdpa.scan_started", url, { job: jobId, childrenData, organisation: organisationName });
   } catch (error) {
-    if (error instanceof ScannerError) back("/dpdpa/new", { error: error.hint ? `${error.message} ${error.hint}` : error.message, url: url! });
+    if (error instanceof ScannerError) back(appPath("/dpdpa/new"), { error: error.hint ? `${error.message} ${error.hint}` : error.message, url: url! });
     throw error;
   }
-  redirect(`/dpdpa/jobs/${encodeURIComponent(jobId!)}`);
+  redirect(appPath(`/dpdpa/jobs/${encodeURIComponent(jobId!)}`));
 }
 
 export async function cancelDpdpaScan(form: FormData) {
   const id = String(form.get("id") ?? "");
-  const path = `/dpdpa/jobs/${encodeURIComponent(id)}`;
+  const path = appPath(`/dpdpa/jobs/${encodeURIComponent(id)}`);
   const user = await permitted(path, "Only clients and the PineBrook team can cancel scans.");
   const viewer = dpdpaViewer(user);
   if (!owns(viewer, await runByJob(id)) && viewer.tier !== "team") back(path, { error: "That scan is not one of yours." });
@@ -96,11 +97,11 @@ export async function cancelDpdpaScan(form: FormData) {
  */
 export async function askForHelp(form: FormData) {
   const id = String(form.get("id") ?? "");
-  const path = `/dpdpa/scans/${encodeURIComponent(id)}`;
+  const path = appPath(`/dpdpa/scans/${encodeURIComponent(id)}`);
   const user = await permitted(path, "Only clients and the PineBrook team can ask about a report.");
   const viewer = dpdpaViewer(user);
   if (viewer.tier === "guest") back(path, { error: "Help with fixing the gaps comes with full access." });
-  if (!(await mayOpenScan(viewer, id))) back("/dpdpa", { error: "There is no report with that id." });
+  if (!(await mayOpenScan(viewer, id))) back(appPath("/dpdpa"), { error: "There is no report with that id." });
   let view;
   try {
     view = await getScan(viewer.caller, id);
@@ -128,7 +129,7 @@ export async function askForHelp(form: FormData) {
     submittedRole: user.role,
   });
   await record(actorOf(user), "queries.help_requested", query.ref, { scan: id, site: view!.site, created });
-  revalidatePath("/queries");
+  revalidatePath(appPath("/queries"));
   back(path, { saved: `Sent. ${query.ref} is with the PineBrook team.` });
 }
 
@@ -137,8 +138,8 @@ export async function askForHelp(form: FormData) {
  * when the team makes them a client in People and access, the full scanner and reports open on their next click.
  */
 export async function requestFullAccess(form: FormData) {
-  const from = String(form.get("from") ?? "/dpdpa");
-  const path = from.startsWith("/") && !from.startsWith("//") && !from.startsWith("/\\") ? from : "/dpdpa";
+  // "from" comes from a hidden field, so only a path under the workspace is accepted.
+  const path = safeAppPath(form.get("from"), appPath("/dpdpa"));
   const user = await permitted(path, "You cannot ask for full access.");
   if (user.role !== "guest") back(path, { error: "Your account already has more than guest access." });
   const [used, scans] = await Promise.all([scansUsed(user.email), listRuns({ kind: "scan", email: user.email, limit: GUEST_FREE_SCANS })]);
@@ -155,6 +156,6 @@ export async function requestFullAccess(form: FormData) {
     submittedRole: user.role,
   });
   await record(actorOf(user), "queries.help_requested", query.ref, { access: true, created });
-  revalidatePath("/queries");
+  revalidatePath(appPath("/queries"));
   back(path, { saved: `Sent. ${query.ref} is with the PineBrook team, who will open full access for you.` });
 }

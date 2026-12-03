@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { APP_BASE, appPath } from "./src/lib/paths";
 
 const APEX = "https://pinebrooktechnologies.com";
 const dev = process.env.NODE_ENV !== "production";
@@ -40,25 +41,26 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
-      // The old hosts forward to the apex, under /id. Listed first so a host match wins over the path rules below.
+      // The old hosts forward to the apex, under the workspace prefix. Listed first so a host match wins over the path rules below.
       ...["id.pinebrooktechnologies.com", "accounts.pinebrooktechnologies.com"].map((host) => ({
         source: "/:path*",
         has: [{ type: "host" as const, value: host }],
-        destination: `${APEX}/id/:path*`,
+        destination: `${APEX}${APP_BASE}/:path*`,
         permanent: true,
       })),
-      { source: "/signin", destination: "/id/signin", permanent: true },
+      // The old un-prefixed address of the sign-in page stays a literal on purpose.
+      { source: "/signin", destination: appPath("/signin"), permanent: true }, // app-path-ok
       // Requests moved to Services: old Home links with ?connect=<service> land there with the service chosen.
-      { source: "/home", has: [{ type: "query", key: "connect", value: "(?<service>[A-Za-z0-9-]+)" }], destination: "/services?request=:service#request", permanent: false },
+      { source: appPath("/home"), has: [{ type: "query", key: "connect", value: "(?<service>[A-Za-z0-9-]+)" }], destination: appPath("/services?request=:service#request"), permanent: false },
     ];
   },
   async headers() {
     return [
       // Marketing and everything else that is not the workspace or an API route.
-      { source: "/((?!id(?:/|$)|api/).*)", headers: [...common, { key: "Content-Security-Policy", value: CSP }] },
+      { source: `/((?!${APP_BASE.slice(1)}(?:/|$)|api/).*)`, headers: [...common, { key: "Content-Security-Policy", value: CSP }] },
       // The workspace and the APIs: never framed, never indexed.
       {
-        source: "/id/:path*",
+        source: `${APP_BASE}/:path*`,
         headers: [
           ...common,
           { key: "Content-Security-Policy", value: CSP.replace("frame-ancestors 'self'", "frame-ancestors 'none'") },
@@ -66,7 +68,7 @@ const nextConfig: NextConfig = {
           { key: "X-Robots-Tag", value: "noindex, nofollow" },
         ],
       },
-      { source: "/id", headers: [...common, { key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
+      { source: APP_BASE, headers: [...common, { key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       { source: "/api/:path*", headers: [...common, { key: "X-Frame-Options", value: "DENY" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
     ];
   },
