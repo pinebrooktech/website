@@ -2,6 +2,7 @@ import { SectionHeading } from "@/components/SectionHeading";
 
 import { mailConfigured } from "@/lib/signin";
 import { EmailCodeForm } from "./EmailCodeForm";
+import { Testimonials } from "./Testimonials";
 
 export const metadata = { title: "Sign in" };
 
@@ -16,7 +17,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   // Codes are signed with AUTH_SECRET and sessions need it too, so without it the form cannot work.
   const codes = Boolean(process.env.AUTH_SECRET) && (mailConfigured || process.env.NODE_ENV !== "production");
   return (
-    <div data-theme="dark" className="auth signin">
+    <div data-theme="light" className="auth signin">
       <header className="signin__bar">
         <div className="signin__brand">
           <img src="/logo.webp" alt="PineBrook" width={44} height={44} />
@@ -35,6 +36,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
             lead="Sign in with a one-time code sent to your email. No password needed."
             align="start"
           />
+          <Testimonials />
         </div>
         <section className="signin__card" aria-labelledby="signin-title">
           <h2 id="signin-title" className="signin__title">

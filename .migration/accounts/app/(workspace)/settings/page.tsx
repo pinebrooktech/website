@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Button } from "@/components/Button";
 import { Flash, Page } from "@/components/Page";
 import { card, h2, muted } from "@/components/parts";
-import { MODULES, MODULE_IDS, ROLE_NAME } from "@/lib/access";
+import { MODULES, MODULE_IDS, ROLE_NAME, isAlwaysOn } from "@/lib/access";
 import { configured } from "@/lib/db";
 import { moduleHistory } from "@/lib/modules";
 import { allows, currentUser, pageAccess } from "@/lib/session";
@@ -45,6 +45,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           const info = MODULES[id];
           const setting = modules[id];
           const changed = history.get(id);
+          if (isAlwaysOn(id)) {
+            return (
+              <div key={id} className="module-row" data-module={id} data-off="false">
+                <div style={{ flex: "1 1 280px", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                  <strong style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{info.name}</strong>
+                  <span style={muted}>{info.note}</span>
+                </div>
+              </div>
+            );
+          }
           return (
             <div key={id} className="module-row" data-module={id} data-off={!setting.enabled}>
               <div style={{ flex: "1 1 280px", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>

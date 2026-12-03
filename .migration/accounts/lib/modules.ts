@@ -1,6 +1,6 @@
 import "server-only";
 import { cache } from "react";
-import { DEFAULT_MODULES, MODULES, MODULE_IDS, isModule, isRole, type ModuleId, type ModuleSetting, type ModuleState } from "@/lib/access";
+import { DEFAULT_MODULES, MODULES, MODULE_IDS, isAlwaysOn, isModule, isRole, type ModuleId, type ModuleSetting, type ModuleState } from "@/lib/access";
 import { database } from "@/lib/db";
 
 // One row per module a super has changed. A module with no row is on for every role it supports.
@@ -26,7 +26,7 @@ function clean(id: ModuleId, setting: { enabled: boolean; roles: readonly string
 export const readModules = cache(async (): Promise<ModuleState> => {
   const rows = await db.query<Row>("select id, enabled, roles from app_modules");
   const state = structuredClone(DEFAULT_MODULES);
-  for (const row of rows) if (isModule(row.id)) state[row.id] = clean(row.id, row);
+  for (const row of rows) if (isModule(row.id) && !isAlwaysOn(row.id)) state[row.id] = clean(row.id, row);
   return state;
 });
 
@@ -35,6 +35,7 @@ export async function saveModules(next: ModuleState, by: string) {
   const current = await readModules();
   const changes: { id: ModuleId; from: ModuleSetting; to: ModuleSetting }[] = [];
   for (const id of MODULE_IDS) {
+    if (isAlwaysOn(id)) continue;
     const to = clean(id, next[id]);
     const from = current[id];
     if (from.enabled === to.enabled && from.roles.join() === to.roles.join()) continue;
