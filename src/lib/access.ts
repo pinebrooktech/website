@@ -19,8 +19,8 @@ export const ROLE_NAME: Record<Role, string> = {
 
 export const ROLE_NOTE: Record<Role, string> = {
   guest: "Sees PineBrook's services, sends requests, takes the DPDPA readiness check and runs three free website scans with a partial report. Asks for full access to become a client.",
-  client: "Sees their organisation and the service status, sends requests, takes the readiness check and runs the DPDPA scanner on their own organisation's websites.",
-  employee: "Adds, edits and archives cards, monitors, organisations and queries; takes the readiness check; runs the DPDPA scanner and sees every scan. Cannot delete.",
+  client: "Sees their organisation, sends requests, takes the readiness check and runs the DPDPA scanner on their own organisation's websites.",
+  employee: "Adds, edits and archives cards, organisations and queries; takes the readiness check; runs the DPDPA scanner and sees every scan. Cannot delete.",
   admin: "Everything employees do, plus deleting, people and roles, and the audit log.",
   super: "Everything admins do, plus Settings, where modules are turned on and off. Only a super can make another person super.",
 };
@@ -46,10 +46,8 @@ export const isSwitchRole = (value: unknown): value is SwitchRole => SWITCH_ROLE
 // The team (employees and admins) adds, edits and archives. Only admins delete, anywhere in the app.
 const PERMISSIONS = {
   workflow: ["employee", "admin"],
-  uptime: ["employee", "admin"],
   "organisations.view": ["employee", "admin"],
   "organisations.edit": ["employee", "admin"],
-  status: ["client", "employee", "admin"],
   data: ["employee", "admin"],
   // Two separate services. Readiness: a questionnaire and a preview by area, for every role; the
   // team also reads everyone's answers in Queries. The DPDPA scanner: clients scan and open full reports of their
@@ -75,7 +73,6 @@ export type Permission = keyof typeof PERMISSIONS;
  */
 export const MODULES = {
   workflow: { name: "Workflow", note: "The delivery board and its archive.", roles: ["employee", "admin"] },
-  uptime: { name: "Uptime", note: "Monitors, checks and incidents. Scheduled checks keep running while it is off.", roles: ["employee", "admin"] },
   organisations: { name: "Organisations", note: "Client organisations and their email domains.", roles: ["employee", "admin"] },
   data: { name: "Data view", note: "Read-only views of Postgres databases and CSV files.", roles: ["employee", "admin"] },
   readiness: {
@@ -98,7 +95,6 @@ export const MODULES = {
     note: "Every request and form: Services, readiness checks and the website. Kept here, never shared.",
     roles: ["employee", "admin"],
   },
-  status: { name: "Service status", note: "Published monitors and incidents, for clients and the team.", roles: ["client", "employee", "admin"] },
 } as const satisfies Record<string, { name: string; note: string; roles: readonly Role[] }>;
 
 export type ModuleId = keyof typeof MODULES;
@@ -118,7 +114,6 @@ export const DEFAULT_MODULES: ModuleState = Object.fromEntries(
 
 const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
   workflow: "workflow",
-  uptime: "uptime",
   "organisations.view": "organisations",
   "organisations.edit": "organisations",
   data: "data",
@@ -127,7 +122,6 @@ const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
   "dpdpa.all": "dpdpa",
   services: "services",
   queries: "queries",
-  status: "status",
 };
 
 /** Whether the module behind a permission is on for this role. Permissions outside any module always are. */

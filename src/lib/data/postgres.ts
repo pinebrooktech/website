@@ -1,6 +1,6 @@
 import "server-only";
 import { Client, type QueryConfig } from "pg";
-import { isPublicHost } from "@/lib/uptime/check";
+import { isPublicHost } from "@/lib/data/host";
 
 // The Data screen reads someone else's Postgres through a link the person pastes. Nothing about the link
 // is stored: each request opens a connection, reads inside a read-only transaction, and closes it.
