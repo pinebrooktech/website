@@ -9,7 +9,7 @@ import { appPath } from "@/lib/paths";
 export const metadata = { title: "Audit log" };
 export const dynamic = "force-dynamic";
 
-const ZONE = process.env.UPTIME_TIMEZONE ?? "Asia/Kolkata";
+const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 const stamp = new Intl.DateTimeFormat("en-GB", {
   timeZone: ZONE,
   day: "numeric",
@@ -50,16 +50,6 @@ const ACTION: Record<string, string> = {
   "workflow.card_archived": "Archived a card",
   "workflow.card_restored": "Restored a card",
   "workflow.card_deleted": "Deleted a card",
-  "uptime.monitor_created": "Added a monitor",
-  "uptime.monitor_paused": "Paused a monitor",
-  "uptime.monitor_resumed": "Resumed a monitor",
-  "uptime.monitor_removed": "Removed a monitor",
-  "uptime.monitor_edited": "Edited a monitor",
-  "uptime.monitor_archived": "Archived a monitor",
-  "uptime.monitor_restored": "Restored a monitor",
-  "uptime.monitor_deleted": "Deleted a monitor",
-  "uptime.checks_run": "Ran checks now",
-  "uptime.incident_update": "Posted an incident update",
   "dpdpa.scan_started": "Started a DPDPA scan",
   "dpdpa.check_started": "Ran a DPDPA readiness check",
   "readiness.check_started": "Ran a DPDPA readiness check",
