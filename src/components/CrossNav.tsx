@@ -22,7 +22,7 @@ export type CrossNavClosing = {
 
 /**
  * The "Discover ..." row of link cards at the foot of each main page. With `closing`, a smoked-glass closing band follows
- * it, holding the page's one primary Get in Touch button (it opens the shared inquiry dialog).
+ * it, holding the page's Get in Touch button (secondary, as everywhere outside the header) (it opens the shared inquiry dialog).
  */
 export function CrossNav({
   title,
@@ -58,7 +58,7 @@ export function CrossNav({
         <Band tone="dark">
           <div className="flex flex-col items-center gap-8 text-center">
             <SectionHeading size="section" title={closing.title} accent={closing.accent} lead={closing.body} align="center" />
-            <Button size="lg" onClick={() => openModal(closing.topic)}>Get in Touch</Button>
+            <Button size="lg" variant="secondary" onClick={() => openModal(closing.topic)}>Get in Touch</Button>
           </div>
         </Band>
       ) : null}
