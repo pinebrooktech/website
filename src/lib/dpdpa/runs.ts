@@ -5,8 +5,6 @@ import { database } from "@/lib/db";
 import { ScannerError, getJob, getScan, type Caller } from "./client";
 import type { ChildrenData, JobStatus, ReportView } from "./types";
 
-// Every scan started from Accounts: who ran it, for which organisation, and its result once it
-// finishes. The scanner keeps the reports; this table decides whose history a scan belongs to.
 const db = database(`
   create table if not exists dpdpa_runs (
     job_id text primary key,
@@ -37,7 +35,6 @@ const db = database(`
 
 type RunKind = "scan" | "preview";
 
-/** One area's state in a readiness preview. Never names a control or a finding. */
 export type AreaBand = "work" | "mostly" | "ok" | "ask" | "none";
 export type Areas = Record<string, { band: AreaBand; checks: number }>;
 
@@ -150,10 +147,8 @@ export async function addRun(run: {
 
 type RunFilter = {
   kind?: RunKind;
-  /** A client's history: their organisation's runs, and any they started themselves. */
   organisationId?: string | null;
   email?: string;
-  /** The team's organisation filter. "none" is runs for no organisation. */
   organisation?: string;
   site?: string;
   limit?: number;
@@ -184,7 +179,6 @@ export async function listRuns(filter: RunFilter = {}): Promise<Run[]> {
   return rows.map(toRun);
 }
 
-/** Stores a preview's areas when they come from the answers alone. */
 export async function saveAreas(jobId: string, areas: Areas) {
   await db.query("update dpdpa_runs set areas = $2, finished_at = now() where job_id = $1", [jobId, JSON.stringify(areas)]);
 }
@@ -194,7 +188,6 @@ export async function runByJob(jobId: string) {
   return rows[0] ? toRun(rows[0]) : null;
 }
 
-// A report's page asks who owns a scan more than once in one request (the access check, then the page itself): one read serves both.
 const runsByScanOnce = cache(async (key: string) => {
   const rows = await db.query<Row>("select * from dpdpa_runs where scan_id = any($1)", [key.split("\u0000")]);
   return new Map(rows.map((row) => [row.scan_id!, toRun(row)]));
@@ -205,7 +198,6 @@ export async function runsByScan(scanIds: string[]) {
   return runsByScanOnce(scanIds.join("\u0000"));
 }
 
-/** What a client has used this month, for usage-based pricing: their organisation's scans and their own readiness checks. */
 export async function usageThisMonth(who: { email: string; organisationId: string | null }) {
   const [row] = await db.query<{ scans: number; checks: number }>(
     `select count(*) filter (where kind = 'scan')::int as scans, count(*) filter (where kind = 'preview')::int as checks
@@ -217,7 +209,6 @@ export async function usageThisMonth(who: { email: string; organisationId: strin
   return row ?? { scans: 0, checks: 0 };
 }
 
-/** Every scan this person has started, for the guest's free allowance. Failed scans do not count. */
 export async function scansUsed(email: string) {
   const [row] = await db.query<{ n: number }>("select count(*)::int as n from dpdpa_runs where kind = 'scan' and started_by = $1 and status <> 'failed'", [email]);
   return row?.n ?? 0;
@@ -236,7 +227,6 @@ export async function monthCounts() {
   return row ?? { scans: 0, running: 0, client: 0, team: 0 };
 }
 
-/** The areas of a guest preview, from the report and the guest's answers. Nothing finer than an area leaves here. */
 function areasOf(view: ReportView, childrenAnswer: ChildrenData): Areas {
   const areas: Areas = {};
   for (const result of view.report.results) {
@@ -248,15 +238,10 @@ function areasOf(view: ReportView, childrenAnswer: ChildrenData): Areas {
       result.status === "GAP" ? "work" : result.status === "UNCLEAR" ? "mostly" : result.status === "NOT_ASSESSABLE" ? "ask" : "ok";
     if (rank[next] > rank[area.band]) area.band = next;
   }
-  // The scan cannot see whether children use a site, so the guest's own answer decides an unresolved children's area.
   if (areas.children?.band === "ask") areas.children.band = childrenAnswer === "no" ? "ok" : "ask";
   return areas;
 }
 
-/**
- * Brings unfinished runs up to date with the scanner. A run that has finished gets its scan id and,
- * once, its result: the score and counts for history lists, and the areas for a guest preview.
- */
 export async function syncRuns(caller: Caller, runs: Run[], max = 6) {
   const pending = runs
     .filter((run) => !run.jobId.startsWith("answers-"))
@@ -286,7 +271,6 @@ export async function syncRuns(caller: Caller, runs: Run[], max = 6) {
         );
       } catch (error) {
         if (!(error instanceof ScannerError)) throw error;
-        // A job the scanner no longer knows will not finish.
         if (error.status === 404 && isRunning(run)) {
           run.status = "failed";
           run.failure = "scan_error";

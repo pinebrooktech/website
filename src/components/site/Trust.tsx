@@ -1,10 +1,3 @@
-/**
- * The security audits PineBrook's hosting partners hold (TrustLogos on the sign-in page, TrustBand on Home and /dpdpa). They are the partners' own credentials, not PineBrook's,
- * and the panel says so. Only what each partner's published trust page states as an audit or certificate is listed (checked December 2026):
- * no HIPAA (it depends on a signed BAA and a plan, and is not a certification), no GDPR or DPDPA (neither has a certification),
- * and no SOC 1 (neither partner claims it). Re-check the sources before adding or changing a line.
- */
-
 import "./site.css";
 
 export const PARTNERS = [
@@ -22,13 +15,8 @@ export const PARTNERS = [
   },
 ];
 
-/** The sentence that says whose audits these are. The in-page band prints it; the logo row carries it in its accessible name. */
 export const TRUST_NOTE = "Our hosting partners’ audits, not PineBrook’s own.";
 
-/**
- * The claims as a row of monochrome logos, no text beside them: the two hosting partners and the two audits they hold. Each logo carries
- * its claim in its accessible name and tooltip, and the partner logos link to the partner's trust page. Shown under the sign-in pane.
- */
 export function TrustLogos() {
   const vercel = PARTNERS[0];
   const neon = PARTNERS[1];

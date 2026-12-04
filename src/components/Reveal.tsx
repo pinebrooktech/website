@@ -4,7 +4,6 @@ import { motion, useReducedMotion } from "motion/react";
 
 const tags = { div: motion.div, li: motion.li, article: motion.article } as const;
 
-/** Fades and lifts its content in once, when it scrolls into view. Instant for reduced-motion users. The initial state is the same on server and client so hydration matches. */
 export function Reveal({
   as = "div",
   delay = 0,

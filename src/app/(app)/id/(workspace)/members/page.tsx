@@ -14,7 +14,6 @@ const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 const when = (date: Date | null) =>
   date ? new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(date) : "Never";
 
-/** Super is offered to supers only: an admin cannot make anyone super, so the choice is not on their form. */
 function RoleFields({ user, organisations, viewer }: { user?: User; organisations: Organisation[]; viewer: Role }) {
   return (
     <>
@@ -41,7 +40,6 @@ function RoleFields({ user, organisations, viewer }: { user?: User; organisation
 }
 
 function Person({ user, me, organisations }: { user: User; me: User; organisations: Organisation[] }) {
-  // Pinned by the environment, or a super seen by an admin: only a super changes a super.
   const locked = user.fixed || (user.role === "super" && me.role !== "super");
   const pinned = fixedRole(user.email);
   return (

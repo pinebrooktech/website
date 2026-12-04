@@ -8,7 +8,6 @@ import { normaliseEmail } from "@/lib/signin";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
 import { appPath } from "@/lib/paths";
 
-/** Back to the list with the filters the form carried, and the result. */
 function back(form: FormData, result: Record<string, string>): never {
   const keep = Object.fromEntries(["view", "source", "q"].map((key) => [key, String(form.get(`_${key}`) ?? "")]).filter(([, value]) => value));
   redirect(appPath(`/queries?${new URLSearchParams({ ...keep, ...result })}`));

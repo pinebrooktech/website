@@ -3,13 +3,8 @@ import { ROLES, domainOf, fixedRole, isAdmin, isRole, isRoleSwitcher, pinnedEmai
 import { database } from "@/lib/db";
 
 const ROLE_VALUES = ROLES.map((role) => `'${role}'`).join(", ");
-// The constraint on a table made before a role existed does not name it. This is true when it names every role.
 const NAMES_EVERY_ROLE = ROLES.map((role) => `pg_get_constraintdef(oid) like '%''${role}''%'`).join(" and ");
 
-// A database made before the super role has a role check that rejects it. This widens it, once. It is a step of its
-// own, first, so its lock on iam_users is gone before the schema below takes locks on iam_users and organisations:
-// run inside that script, two instances starting together deadlocked, each holding one lock and waiting for the other.
-// The advisory lock lines up instances that start together; the check inside it makes the second a no-op.
 const WIDEN_ROLE_CHECK = `
   do $$
   begin
@@ -24,7 +19,6 @@ const WIDEN_ROLE_CHECK = `
   end $$;
 `;
 
-// People who have signed in (or been added by an admin), their role, and the organisation a client belongs to.
 const db = database([
   WIDEN_ROLE_CHECK,
   `
@@ -62,7 +56,6 @@ export type User = {
   suspended: boolean;
   createdAt: Date;
   lastSeenAt: Date | null;
-  /** Pinned by SUPER_EMAILS or ADMIN_EMAILS: always that role, and the app cannot change it. */
   fixed: boolean;
 };
 
@@ -74,7 +67,6 @@ export type Organisation = {
   notes: string;
   createdAt: Date;
   members: number;
-  /** Archived organisations keep their clients but take no new ones, and leave the lists. */
   archivedAt: Date | null;
 };
 
@@ -94,7 +86,6 @@ const USER_SELECT = `
   from iam_users u left join organisations o on o.id = u.organisation_id`;
 
 function toUser(row: UserRow): User {
-  // A role switcher in ADMIN_EMAILS is not pinned: they move between roles. SUPER_EMAILS always pins, and a super never switches.
   const pinned = fixedRole(row.email);
   const fixed = pinned === "super" || (pinned === "admin" && !isRoleSwitcher(row.email));
   return {
@@ -115,20 +106,12 @@ export async function getUser(email: string) {
   return rows[0] ? toUser(rows[0]) : null;
 }
 
-/**
- * True for an address on the staff domain that nobody has added. Staff accounts are made by an admin
- * (People and access) or listed in SUPER_EMAILS or ADMIN_EMAILS, so a mistyped staff address is told so at sign-in.
- * Role switchers are the exception: they join as employees at first sign-in.
- */
 export async function isUnknownStaff(email: string) {
   return domainOf(email) === staffDomain() && !fixedRole(email) && !isRoleSwitcher(email) && !(await getUser(email));
 }
 
-/** The role and organisation someone gets the first time they appear. Everyone else starts as a guest. */
 async function startingPoint(email: string): Promise<{ role: Role; organisationId: string | null }> {
   const pinned = fixedRole(email);
-  // A pinned super is stored as an admin. SUPER_EMAILS makes them super for as long as it lists them (toUser), so
-  // taking the address out takes super away, and they stay an admin. A super made in People and access is stored as super.
   if (pinned) return { role: pinned === "super" ? "admin" : pinned, organisationId: null };
   const domain = domainOf(email);
   if (domain === staffDomain()) return { role: "employee", organisationId: null };
@@ -136,7 +119,6 @@ async function startingPoint(email: string): Promise<{ role: Role; organisationI
   return org ? { role: "client", organisationId: org.id } : { role: "guest", organisationId: null };
 }
 
-/** Returns the person, creating them on first sight. `created` says whether this call added them. */
 export async function ensureUser(email: string, name: string): Promise<{ user: User; created: boolean }> {
   const existing = await getUser(email);
   if (existing) return { user: existing, created: false };
@@ -149,7 +131,6 @@ export async function ensureUser(email: string, name: string): Promise<{ user: U
   return { user: (await getUser(email))!, created: inserted.length === 1 };
 }
 
-/** Marks the person active. Written at most every five minutes, so page views stay cheap. */
 export async function touch(email: string) {
   await db.query("update iam_users set last_seen_at = now() where email = $1 and (last_seen_at is null or last_seen_at < now() - interval '5 minutes')", [
     email,
@@ -166,13 +147,11 @@ export async function listOrganisationUsers(organisationId: string) {
   return rows.map(toUser);
 }
 
-/** Admins and supers who can sign in, counting the addresses pinned by the environment. */
 export async function countActiveAdmins() {
   const rows = await db.query<{ email: string }>("select email from iam_users where role = any($1) and not suspended", [ROLES.filter(isAdmin)]);
   return new Set([...rows.map((row) => row.email), ...pinnedEmails("admin"), ...pinnedEmails("super")]).size;
 }
 
-/** Supers who can sign in, counting the addresses in SUPER_EMAILS. */
 export async function countActiveSupers() {
   const rows = await db.query<{ email: string }>("select email from iam_users where role = 'super' and not suspended");
   return new Set([...rows.map((row) => row.email), ...pinnedEmails("super")]).size;
@@ -278,7 +257,6 @@ export async function setOrganisationArchived(id: string, archived: boolean) {
   return rows.length > 0;
 }
 
-/** Clients of a removed organisation go back to being guests, so nobody keeps a view of nothing. */
 export async function deleteOrganisation(id: string, by: string) {
   let demoted = 0;
   await db.transaction(async (client) => {

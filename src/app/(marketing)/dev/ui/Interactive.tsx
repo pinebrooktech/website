@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Button, Dialog, Input, Segmented, Toast } from "@/components/ui";
 
-/** The stateful primitives, for the gallery: Dialog, Toast and a controlled Segmented. */
 export function Interactive({ scope }: { scope: string }) {
   const [dialog, setDialog] = useState(false);
   const [toast, setToast] = useState(false);

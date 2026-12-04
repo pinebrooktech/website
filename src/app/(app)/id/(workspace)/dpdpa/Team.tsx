@@ -32,7 +32,6 @@ function Stat({ title, value, note, href }: { title: string; value: number; note
   );
 }
 
-/** Every report the scanner holds, with the runs Accounts knows for them. A scanner that is down is a message, not an error. */
 async function archiveOf(viewer: DpdpaViewer, site: string, cursor: string | undefined, synced: Promise<unknown>) {
   let archive: ScanSummary[] = [];
   let next: string | null = null;
@@ -49,13 +48,11 @@ async function archiveOf(viewer: DpdpaViewer, site: string, cursor: string | und
   } else {
     problem = "The scanner is not connected. Set DPDP_API_URL and DPDP_API_AUTH_SECRET.";
   }
-  // The sync stores the scan id of a run that just finished; read who ran each scan only after it, as before.
   await synced;
   const known = await runsByScan(archive.map((scan) => scan.scan_id));
   return { archive, next, problem, known };
 }
 
-/** The runs table. Kept apart so the rest of the page shows while the scanner is asked about unfinished scans. */
 async function LatestRuns({ all, synced, result }: { all: Run[]; synced: Promise<unknown>; result: string }) {
   await synced;
   const runs = all.filter((run) => (result === "action" ? (run.counts?.GAP ?? 0) > 0 : result === "running" ? isRunning(run) : true)).slice(0, 50);
@@ -124,20 +121,17 @@ async function LatestRuns({ all, synced, result }: { all: Run[]; synced: Promise
   );
 }
 
-/** The team's view: every scan started in Accounts, who ran it and for whom, and every report the scanner holds. */
 export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; search: DpdpaSearch }) {
   const site = (search.site ?? "").trim().toLowerCase();
   const organisation = search.organisation ?? "";
   const result = search.result ?? "";
-  // The database reads go out together; the counts are read before the sync, as before. The sync of unfinished runs
-  // then runs beside the scanner's archive instead of before it.
   const [counts, organisations, all] = await Promise.all([
     monthCounts(),
     listOrganisations(),
     listRuns({ organisation: organisation || undefined, site: site || undefined, kind: "scan", limit: 100 }),
   ]);
   const synced = syncRuns(viewer.caller, all);
-  synced.catch(() => {}); // awaited below; this only keeps an early failure elsewhere from leaving it unhandled
+  synced.catch(() => {});
   const { archive, next, problem, known } = await archiveOf(viewer, site, search.cursor, synced);
   const month = new Intl.DateTimeFormat("en-GB", { month: "long" }).format(new Date());
 

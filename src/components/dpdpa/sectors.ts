@@ -1,13 +1,5 @@
 import type { FaqItem } from "@/lib/seo/dpdpa";
 
-/*
-  Content for the sector pages and the industries hub.
-
-  BFSI follows the approved design. The other four sectors were drafted from the hub card
-  one-liners in the same shape and are NOT reviewed. They stay noindex and out of the sitemap
-  (indexed: false) until compliance signs them off under #25.
-*/
-
 type DataKind = "health" | "financial" | "children" | "location" | "employee";
 export const dataKinds: { key: DataKind; label: string }[] = [
   { key: "health", label: "Health" },

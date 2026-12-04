@@ -1,7 +1,3 @@
-// Reads the `next build` route table (saved to a file) and fails if a marketing route is not static.
-// Static is ○ (static) or ● (SSG). Anything under /id, /api and the proxy is allowed to be dynamic.
-//
-//   npm run build 2>&1 | tee build.log && node scripts/check-static.mjs build.log
 import { readFileSync } from "node:fs";
 
 const file = process.argv[2];
@@ -13,7 +9,6 @@ if (!file) {
 const lines = readFileSync(file, "utf8").split("\n");
 const routes = [];
 for (const line of lines) {
-  // "┌ ○ /", "├ ● /dpdpa/industries/[sector]", "└ ƒ /id/home" (the symbols can be preceded by tree glyphs)
   const match = /^[\s┌├└│]*([○●ƒ◐])\s+(\/\S*)/u.exec(line);
   if (match) routes.push({ symbol: match[1], path: match[2] });
 }

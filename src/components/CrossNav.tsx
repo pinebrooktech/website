@@ -18,10 +18,6 @@ type CrossNavClosing = {
   body: string;
 };
 
-/**
- * The "Discover ..." row of link cards at the foot of each main page. With `closing`, a smoked-glass closing band follows
- * it, holding the page's one primary button: Get Started, which opens a request in the workspace (signing in on the way).
- */
 export function CrossNav({
   title,
   accent,

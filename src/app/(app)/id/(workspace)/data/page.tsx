@@ -5,7 +5,6 @@ import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Data view" };
 export const dynamic = "force-dynamic";
-// A slow database gets 20 seconds per statement (lib/data/postgres.ts), plus time to connect.
 export const maxDuration = 60;
 
 export default async function DataPage() {

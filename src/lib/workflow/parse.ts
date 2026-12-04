@@ -27,7 +27,6 @@ export const splitPeople = (value: string) =>
 
 export const joinPeople = (value: string) => splitPeople(value).join(", ").slice(0, LIMITS.assignees);
 
-/** One line of tab-separated (pasted from Excel) or comma-separated text. */
 function cells(line: string) {
   if (line.includes("\t")) return line.split("\t");
   const out: string[] = [];
@@ -53,10 +52,6 @@ function cells(line: string) {
 
 type ImportRow = { title: string; description: string; assignees: string; url: string };
 
-/**
- * Columns are Title, Description, Assignees, Link. The first cell that is a link becomes the
- * source, wherever it sits, so a bare GitHub URL on a line is a complete row.
- */
 export function parseImport(text: string): ImportRow[] {
   const rows: ImportRow[] = [];
   for (const line of text.split(/\r?\n/)) {

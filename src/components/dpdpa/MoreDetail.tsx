@@ -3,7 +3,6 @@
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
-/** "More detail" disclosure under an FAQ answer. Opens on hover for mouse users, click or tap otherwise. */
 export function MoreDetail({ children }: { children: string }) {
   const [hover, setHover] = useState(false);
   const [pinned, setPinned] = useState(false);

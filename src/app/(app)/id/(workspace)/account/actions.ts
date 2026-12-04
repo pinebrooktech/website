@@ -25,16 +25,11 @@ export async function rename(form: FormData) {
   redirect(appPath(`/account?${new URLSearchParams({ saved: "Name saved." })}`));
 }
 
-/**
- * The sidebar's role switch, for the few people in ROLE_SWITCH_EMAILS. It changes their real role, and is logged.
- * It never reaches super, and a super never uses it: that is how a role switcher could otherwise make themselves one.
- */
 export async function switchRole(form: FormData) {
   const user = await currentUser();
   if (!user || user.blocked) redirect(appPath("/signin"));
   const role = form.get("role");
   if (!isRoleSwitcher(user.email) || user.role === "super" || !isSwitchRole(role)) {
-    // What was asked for comes from the request, so it is kept short: any signed-in person can send this action.
     await record(actorOf(user), "access.denied", "role switch", { kind: "action", asked: String(role ?? "").slice(0, 40) });
     return;
   }

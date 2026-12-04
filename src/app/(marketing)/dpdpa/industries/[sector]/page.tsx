@@ -5,7 +5,6 @@ import { getSector, sectors } from "@/components/dpdpa/sectors";
 import { Button, Card, GlassPanel } from "@/components/ui";
 import { Band, Faq, FormBand, JsonLd, Page, SectionHeading, body, ruleTop, stop, wrap } from "@/components/dpdpa/ui";
 
-// The site is a static export, so every sector page is generated at build time.
 export const dynamicParams = false;
 export function generateStaticParams() {
   return sectors.map((s) => ({ sector: s.slug }));

@@ -27,12 +27,9 @@ alter table workflow_cards add column if not exists archived_by text;
 
 const { query, transaction } = database(SCHEMA);
 
-// Positions are assigned and reordered under this lock so two people moving cards at once cannot interleave.
 const lock = (client: PoolClient) => client.query("select pg_advisory_xact_lock(hashtext('workflow_cards'))");
 
-// $1 is the cutoff from doneCutoff(), so the board and its live query agree on what is hidden.
 const OLD_DONE = `(col = 'done' and done_at < $1)`;
-// Archived cards leave the board for everyone until someone restores them.
 const HIDDEN = `(archived_at is not null or coalesce(${OLD_DONE}, false))`;
 
 export async function listCardRows(cutoff = doneCutoff(DONE_WINDOW_DAYS)): Promise<{ rows: CardRow[]; hiddenDone: number }> {
@@ -76,7 +73,6 @@ const newId = () =>
     .padStart(4, "0")
     .toUpperCase()}`;
 
-/** Appends cards to the end of To Do, in order. */
 export async function addCards(cards: NewCard[]): Promise<string[]> {
   if (!cards.length) return [];
   const added: string[] = [];
@@ -104,7 +100,6 @@ export async function addCards(cards: NewCard[]): Promise<string[]> {
          on conflict (id) do nothing returning id`,
         [JSON.stringify(batch)],
       );
-      // An id already taken by an older card leaves its row out; those rows go round again with new ids.
       const inserted = new Set(rows.map((row) => row.id));
       added.push(...batch.filter((card) => inserted.has(card.id)).map((card) => card.id));
       pending = batch.filter((card) => !inserted.has(card.id));
@@ -113,7 +108,6 @@ export async function addCards(cards: NewCard[]): Promise<string[]> {
   return added;
 }
 
-/** Moves a card into a column, before another card or at the end. */
 export async function moveCard(id: string, col: Column, beforeId: string | null) {
   let found = false;
   await transaction(async (client) => {
@@ -143,7 +137,6 @@ export async function moveCard(id: string, col: Column, beforeId: string | null)
       [id, col, position],
     );
 
-    // Halving the gap between two cards runs out of precision after many moves to the same spot. Space the column out again.
     if (tooTight) {
       const order = list.map((card) => card.id);
       order.splice(index, 0, id);
@@ -165,7 +158,6 @@ export async function editCard(id: string, change: { title: string; description:
   return rows.length > 0;
 }
 
-/** Takes the card off the board. It keeps its column and place, so restoring puts it back where it was. */
 export async function archiveCard(id: string, by: string) {
   const rows = await query<{ id: string }>(
     "update workflow_cards set archived_at = now(), archived_by = $2, updated_at = now() where id = $1 and archived_at is null returning id",
@@ -196,7 +188,6 @@ export async function countArchivedCards() {
   return row.n;
 }
 
-/** Deletes for good. Admins only: the action checks. */
 export async function removeCard(id: string) {
   const rows = await query<{ title: string }>("delete from workflow_cards where id = $1 returning title", [id]);
   return rows[0]?.title ?? null;

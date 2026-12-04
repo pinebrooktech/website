@@ -9,8 +9,6 @@ import { fontVars } from "@/lib/fonts";
 import "@/styles/tokens.css";
 import "@/index.css";
 
-// The site-wide 404 for any address no route claims. There are two root layouts, so there is no single layout to build it from:
-// this renders the marketing chrome (header, footer, site notices) around the marketing 404, inside its own <html>, with the marketing fonts and styles.
 export const metadata: Metadata = {
   title: "Page not found | PineBrook Technologies",
   robots: { index: false, follow: false },

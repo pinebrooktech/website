@@ -7,11 +7,6 @@ import { ServiceIcon } from "./site/ServiceIcon";
 import { PROBLEMS, slugOf } from "@/lib/services/catalogue";
 import { ONBOARD } from "@/lib/onboard";
 
-/*
-  The solution cards: the catalogue's nine problems (lib/services/catalogue.ts), the same list the footer's Solutions links and the
-  workspace's Services page read. Each card's id is its slug, so a footer link lands on its card. A card is one link into the workspace's
-  request form with that service chosen: a signed-out visitor signs in (or creates an account) on the way and lands on the form.
-*/
 export function ExecutionGap() {
   return (
     <Band tone="alt" id="solutions" className="overflow-hidden">

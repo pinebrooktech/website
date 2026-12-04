@@ -19,7 +19,6 @@ const COMPANY = [
 const DPDPA = NAV.find((entry) => entry.label === "DPDPA")!.groups.flatMap((group) => group.links);
 const ADDRESS = "518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, Uttarakhand, India 248001";
 const MAPS = "https://www.google.com/maps/search/?api=1&query=PineBrook+Technologies%2C+IT+Park%2C+Dehradun";
-// The keyless Google Maps embed (no API key, no cookies until the visitor interacts). next.config.ts allows it in frame-src.
 const MAP_EMBED = `https://www.google.com/maps?q=${encodeURIComponent(`PineBrook Technologies, ${ADDRESS}`)}&z=16&output=embed`;
 
 function Column({ title, links }: { title: string; links: { label: string; href: string }[] }) {
@@ -37,7 +36,6 @@ function Column({ title, links }: { title: string; links: { label: string; href:
   );
 }
 
-/** The website's one footer: brand and office, Solutions from the catalogue, DPDPA, Company, Account (Sign In or Workspace), the office map, then the legal line. */
 export function Footer() {
   const { signedIn } = useSessionHint();
   return (
@@ -82,7 +80,6 @@ export function Footer() {
   );
 }
 
-/** A one-line footer for the sign-in page, which has to fit on one screen. */
 export function SlimFooter() {
   return (
     <footer className="site-slimfoot" data-theme="light">

@@ -1,8 +1,5 @@
 name: Token health check
 
-# Runs daily. A failed run triggers GitHub's normal workflow-failure email, so
-# you hear about an expiring/revoked token before a deploy silently stops.
-# Only the Vercel token is checked: GitHub automation uses the built-in GITHUB_TOKEN.
 on:
   schedule:
     - cron: "17 4 * * *"

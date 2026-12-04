@@ -4,7 +4,6 @@ import { scanAccess } from "@/lib/dpdpa/route";
 
 export const dynamic = "force-dynamic";
 
-/** The full report as JSON, for the team, and for clients on scans in their own history. */
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const access = await scanAccess(`/api/dpdpa/scans/${id}/report`, id);

@@ -39,7 +39,6 @@ function ago(t: number) {
   return new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short" }).format(t);
 }
 
-/** Assignees are typed names, so match the signed-in person by full name, first name or email name. */
 function isMine(card: WorkCard, name: string, email: string) {
   const handles = new Set([name.toLowerCase(), name.split(/\s+/)[0]?.toLowerCase(), email.split("@")[0].toLowerCase()].filter(Boolean));
   return card.assignees.some((person) => handles.has(person.toLowerCase()));
@@ -57,7 +56,6 @@ function Stat({ href, title, value, note }: { href: string; title: string; value
 
 export default async function HomePage() {
   const user = (await currentUser())!;
-  // Requests moved to Services. Old /home?connect= links are redirected to it in next.config.ts, before this page starts.
   const name = user.name || user.email.split("@")[0];
   const email = user.email;
   const staff = allows(user, "workflow");
@@ -66,8 +64,6 @@ export default async function HomePage() {
 
   const outside = user.role === "guest" || user.role === "client";
   const scannerOn = allows(user, "dpdpa.scan");
-  // The one New Scan on the page is here in the header, so a card never repeats it. A guest out of free scans has none.
-  // The two reads belong to different roles, so at most one runs; the guest's count is handed to GuestHome, which would otherwise read it again.
   const [guestUsed, usage] = await Promise.all([
     user.role === "guest" && scannerOn ? scansUsed(user.email) : Promise.resolve(null),
     user.role === "client" ? usageThisMonth({ email: user.email, organisationId: user.organisationId }) : Promise.resolve(null),

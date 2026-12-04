@@ -2,13 +2,11 @@ import { createHmac, randomInt, timingSafeEqual } from "node:crypto";
 import { database } from "@/lib/db";
 import { signinEmail } from "@/lib/signin-email";
 
-/** Minutes a sign-in code stays valid. */
 export const CODE_MINUTES = 10;
 const MAX_ATTEMPTS = 5;
 const MAX_SENDS_PER_HOUR = 8;
 const RESEND_WAIT_SECONDS = 60;
 
-// One row per address. It outlives the code so the hourly send limit holds.
 const db = database(`
   create table if not exists signin_codes (
     email text primary key,
@@ -28,7 +26,6 @@ export function normaliseEmail(value: unknown) {
   return email.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
 }
 
-/** "priya.negi@…" becomes "Priya Negi". Email sign-in carries no display name. */
 export function nameFromEmail(email: string) {
   return email
     .split("@")[0]
@@ -39,17 +36,12 @@ export function nameFromEmail(email: string) {
     .join(" ");
 }
 
-// Codes are six digits, so the stored hash is keyed with AUTH_SECRET: the table alone cannot be searched for them.
 function hash(email: string, code: string) {
   const secret = process.env.AUTH_SECRET;
   if (!secret) throw new Error("AUTH_SECRET is not set");
   return createHmac("sha256", secret).update(`${email}:${code}`).digest("hex");
 }
 
-/**
- * Stores a new code for the address and returns it, or null when one was sent under a minute ago
- * and is still valid, or when the address has had its codes for this hour.
- */
 export async function issueCode(email: string) {
   const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
   const rows = await db.query<{ email: string }>(
@@ -70,7 +62,6 @@ export async function issueCode(email: string) {
   return rows.length ? code : null;
 }
 
-/** True once, for the right code, within its ten minutes and five tries. */
 export async function verifyCode(email: string, code: string) {
   const rows = await db.query<{ code_hash: string }>(
     `update signin_codes set attempts = attempts + 1
@@ -82,7 +73,6 @@ export async function verifyCode(email: string, code: string) {
   const stored = Buffer.from(rows[0].code_hash);
   const given = Buffer.from(hash(email, code));
   if (stored.length !== given.length || !timingSafeEqual(stored, given)) return false;
-  // Single use. A second request with the same code finds it expired.
   const used = await db.query<{ email: string }>(
     "update signin_codes set expires_at = now() where email = $1 and code_hash = $2 and expires_at > now() returning email",
     [email, rows[0].code_hash],
@@ -90,12 +80,10 @@ export async function verifyCode(email: string, code: string) {
   return used.length === 1;
 }
 
-/** Withdraws a code that could not be delivered, so the person can ask again straight away. */
 export async function discardCode(email: string) {
   await db.query("update signin_codes set expires_at = now() where email = $1", [email]);
 }
 
-/** Sends the code through Resend's HTTP API. Without a key, development prints it to the server log instead. */
 export async function sendCode(email: string, code: string) {
   const key = process.env.RESEND_API_KEY;
   if (!key) {
@@ -103,7 +91,6 @@ export async function sendCode(email: string, code: string) {
     console.log(`Sign-in code for ${email}: ${code}`);
     return;
   }
-  // The code stays out of the subject: a subject shows in notifications and on lock screens. See lib/signin-email.ts.
   const { subject, text, html } = signinEmail(code, CODE_MINUTES);
   const response = await fetch(process.env.RESEND_API_URL ?? "https://api.resend.com/emails", {
     method: "POST",

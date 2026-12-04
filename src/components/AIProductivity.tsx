@@ -27,7 +27,6 @@ export function AIProductivity() {
   return (
     <Band tone="alt" id="automation" className="overflow-hidden">
       <div className="grid items-center gap-16 lg:grid-cols-2">
-        {/* Left column: orbiting network on larger screens, a vertical flow on phones */}
         <Reveal>
           <GlassPanel padding="none" className="relative flex w-full items-center justify-center overflow-hidden p-6 sm:h-[600px] sm:p-8">
             <div className="relative z-10 hidden h-[500px] w-[500px] scale-[0.75] items-center justify-center overflow-visible sm:flex md:scale-[0.85]">
@@ -76,7 +75,6 @@ export function AIProductivity() {
           </GlassPanel>
         </Reveal>
 
-        {/* Right column */}
         <div className="flex flex-col gap-8">
           <Reveal>
             <SectionHeading

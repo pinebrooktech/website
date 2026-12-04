@@ -14,7 +14,6 @@ const deliverables = [
   "Quick wins you can act on now",
 ];
 
-/** The home page's assessment offer, in its original look: one light two-pane card. The button opens a request in the workspace. */
 export function LeadOffer() {
   return (
     <Band tone="alt" aria-labelledby="lead-offer-title">

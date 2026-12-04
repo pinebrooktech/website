@@ -4,12 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Check } from "lucide-react";
 import { Button, Card } from "../ui";
 
-/*
-  A request this browser sent before results moved to the workspace: the reference and tracking token Accounts returned are
-  kept in this browser, and the status and the team's reply are fetched through /api/inquire-status. The intake shows it, so a
-  visitor can still follow it. Nothing new is sent from the public page.
-*/
-
 const KEY = "pb_readiness_request";
 
 type Sent = { ref: string; track: string; at: number };
@@ -24,7 +18,6 @@ function load(): Sent | null {
   }
 }
 
-/** The visitor's earlier request kept in this browser, and its status from Accounts. */
 function useTracked() {
   const [sent, setSent] = useState<Sent | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
@@ -39,13 +32,11 @@ function useTracked() {
         body: JSON.stringify({ ref: record.ref, track: record.track }),
       });
       if (response.status === 404) {
-        // Past the retention period, or removed: nothing left to follow.
         localStorage.removeItem(KEY);
         setSent(null);
         setStatus(null);
       } else if (response.ok) setStatus(await response.json());
     } catch {
-      /* the status stays as it was */
     }
     setChecking(false);
   }, []);
@@ -88,7 +79,6 @@ function SentCard({ sent, status, checking, check }: { sent: Sent; status: Statu
   );
 }
 
-/** A request already sent from this browser, with its status. Shown above the assessment so it can be followed any time. */
 export function TrackedRequest() {
   const { sent, status, checking, check } = useTracked();
   return sent ? <SentCard sent={sent} status={status} checking={checking} check={check} /> : null;
