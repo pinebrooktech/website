@@ -23,7 +23,6 @@ export function OrbitingCircles({
   pathClassName = "stroke-slate-400",
   ...props
 }: OrbitingCirclesProps) {
-  // Convert children to array to compute spacing angles
   const childrenArray = React.Children.toArray(children);
 
   return (
@@ -46,7 +45,6 @@ export function OrbitingCircles({
       )}
 
       {childrenArray.map((child, index) => {
-        // Distribute items evenly along the 360 degree circle
         const angleOffset = (360 / childrenArray.length) * index;
 
         return (

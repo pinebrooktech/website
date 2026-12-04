@@ -6,10 +6,6 @@ import { Button } from "./ui";
 import { Testimonials } from "./site/Testimonials";
 import { ONBOARD } from "@/lib/onboard";
 
-/**
- * The home hero, in its original look: the background video under a navy vignette, the uppercase headline, one call to action
- * (the readiness check, inside the workspace) and what customers say, on a light glass card.
- */
 export function Hero() {
   const videoRef = useRef<HTMLVideoElement>(null);
 

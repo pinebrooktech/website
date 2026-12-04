@@ -105,19 +105,13 @@ export function Sidebar({
   initials: string;
   role: Role;
   organisation: string | null;
-  /** Shows the role switch. Only for people in ROLE_SWITCH_EMAILS, and never for a super. */
   canSwitchRole?: boolean;
-  /** Module settings: items for modules that are off for this role are left out. */
   modules: ModuleState;
 }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
-  // On wide screens the sidebar can shrink to an icon rail. The rail itself is drawn from html[data-sidebar], which lib/boot.ts sets before
-  // the first paint, so a saved choice never flashes the wide sidebar; this state only mirrors it for the toggle's icon and label.
   const [collapsed, setCollapsed] = useState(false);
-  // While the rail is open over the page (the pointer rests on it, or keyboard focus is inside it).
   const [peek, setPeek] = useState(false);
-  // After the toggle is used the pointer is still over the sidebar: hold the rail shut until the pointer has left, or it would reopen at once.
   const held = useRef(false);
   useEffect(() => {
     setCollapsed(document.documentElement.dataset.sidebar === "collapsed");
@@ -126,7 +120,6 @@ export function Sidebar({
     const next = !collapsed;
     setCollapsed(next);
     setPeek(false);
-    // Only a click with the pointer over the sidebar needs holding; a keyboard toggle leaves the pointer free to open the rail later.
     held.current = event.currentTarget.matches(":hover");
     document.documentElement.dataset.sidebar = next ? "collapsed" : "open";
     try {
@@ -239,7 +232,6 @@ export function Sidebar({
               <span>{email}</span>
             </span>
           </Link>
-          {/* A different root layout, so this is a full page load of the website. */}
           <Link href="/" className="shell__link" title={collapsed ? "pinebrooktechnologies.com" : undefined}>
             <Icon d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M2 12h20 M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" size={18} />
             <span className="shell__hide">pinebrooktechnologies.com</span>

@@ -23,7 +23,6 @@ export function evidenceLink(scanId: string, path: string) {
 
 type IconName = "ok" | "gap" | "unclear" | "confirm" | "info" | "none" | "out";
 
-/** Outline icons, drawn on a 20-point grid. */
 function Icon({ name, size = 16 }: { name: IconName; size?: number }) {
   const common = { width: size, height: size, viewBox: "0 0 20 20", fill: "none", stroke: "currentColor", strokeWidth: 1.6, strokeLinecap: "round", strokeLinejoin: "round", "aria-hidden": true } as const;
   if (name === "out")
@@ -64,7 +63,6 @@ export function Badge({ status }: { status: Status }) {
 
 const SEG: Record<Status, string> = { GAP: "gap", PASS: "ok", UNCLEAR: "unclear", NOT_ASSESSABLE: "confirm", INFO: "info" };
 
-/** One segment per requirement, grouped by domain, clockwise from the top: the scanner's score ring. */
 function Ring({ domains, score, band, summary }: { domains: Domain[]; score: number | null; band: string; summary: string }) {
   const segments = domains.flatMap((domain) => [...domain.entries].sort((a, b) => a.id.localeCompare(b.id)));
   const total = Math.max(1, segments.length);
@@ -118,7 +116,6 @@ function Tile({ value, label, note, tone }: { value: number; label: string; note
   );
 }
 
-/** The score ring, the verdict, the four numbers and what each result means. */
 export function Summary({
   domains,
   counts,
@@ -211,7 +208,6 @@ function DomainScore({ domain }: { domain: Domain }) {
   return <span className="rp-score">{{ na: "Not applicable", unscored: "Not scored", reported: "Reported only", score: "Not scored" }[domain.mode]}</span>;
 }
 
-/** Each domain with its score and every requirement in it. */
 export function Scorecard({ domains }: { domains: Domain[] }) {
   return (
     <section className="rp-card" aria-labelledby="scorecard">
@@ -252,7 +248,6 @@ export function Scorecard({ domains }: { domains: Domain[] }) {
   );
 }
 
-/** What a first-time visitor saw on each of the three visits. */
 export function FoundOnSite({ found }: { found: Found[] }) {
   const icon: Record<Found["tone"], IconName> = { ok: "ok", none: "none", unknown: "unclear" };
   return (
@@ -293,7 +288,6 @@ function Delta({ title, from, to, lower = false }: { title: string; from: number
 
 const day = (iso: string) => new Intl.DateTimeFormat("en-GB", { timeZone: process.env.APP_TIMEZONE ?? "Asia/Kolkata", day: "numeric", month: "short" }).format(new Date(iso));
 
-/** What moved since the previous scan of the site, and the scores it has had. */
 export function ChangeSince({
   change,
   history,
@@ -474,7 +468,6 @@ function PlanItem({ entry, number, view, law }: { entry: Entry; number: number; 
   );
 }
 
-/** Action required, then what needs confirming, then what is met, each in the order of its priority. */
 export function ActionPlan({ entries, view, law }: { entries: Entry[]; view: ReportView; law: Map<string, LawExcerpt> }) {
   const gaps = entries.filter((entry) => entry.status === "GAP").sort(bySeverity);
   const confirm = entries.filter((entry) => entry.status === "UNCLEAR" || entry.status === "NOT_ASSESSABLE").sort(bySeverity);
@@ -503,7 +496,6 @@ export function ActionPlan({ entries, view, law }: { entries: Entry[]; view: Rep
   );
 }
 
-/** The visits and pages behind the results, and the fine print. */
 export function About({ view, declared }: { view: ReportView; declared: string | null }) {
   const notice = noticePage(view);
   const contact = contactPage(view);

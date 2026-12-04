@@ -4,7 +4,6 @@ import { Button, SectionHeading } from "@/components/ui";
 import { appPath } from "@/lib/paths";
 import "./site.css";
 
-/** The website's "page not found": a way back to Home, DPDPA and the workspace. The header and footer come from the layout around it. */
 export function NotFoundPage() {
   return (
     <div className="site-ground">

@@ -1,14 +1,3 @@
-// Colour literals belong in src/styles/tokens.css. This scans src/ for arbitrary Tailwind colour classes (bg-[#0066d6], text-[#fff]/80 ...)
-// and for hex literals anywhere else, and compares the per-file counts with scripts/colors-baseline.json.
-//
-//   fail   a file that is not in the baseline has any, or a baseline file's count went up
-//   note   a count that went down (run with --update to lower the baseline; it only ever goes down)
-//
-// src/components/ui/** and src/styles/** (except tokens.css) must have none, baseline or not. Phase 7 empties the baseline.
-// Comments are ignored. Anchors (href="#add"), url(#id) fragments and SVG ids are not colours and are not counted.
-//
-// Allow-list (never counted): src/styles/tokens.css, the sign-in email HTML (mail clients need inline hex), the boot banner's console
-// colours (src/lib/boot.ts), and image/logo files (not scanned: only .ts, .tsx, .css, .mjs-free source is read).
 import { readFileSync, readdirSync, statSync, writeFileSync, existsSync } from "node:fs";
 import { join, relative, sep } from "node:path";
 
@@ -34,8 +23,8 @@ function count(text) {
     .split("\n")
     .filter((line) => !/^\s*\/\//.test(line))
     .join("\n");
-  const bracket = (code.match(/\[#(?:[0-9a-fA-F]{3,8})\]/g) ?? []).length; // -[#hex] classes
-  const loose = (code.match(HEX) ?? []).length; // every other hex literal
+  const bracket = (code.match(/\[#(?:[0-9a-fA-F]{3,8})\]/g) ?? []).length;
+  const loose = (code.match(HEX) ?? []).length;
   return bracket + loose;
 }
 
@@ -66,7 +55,6 @@ if (update) {
   const next = Object.fromEntries(Object.entries(found).filter(([f]) => !STRICT.some((re) => re.test(f))).sort(([a], [b]) => a.localeCompare(b)));
   if (!existsSync(BASELINE) || process.argv.includes("--init")) writeFileSync(BASELINE, JSON.stringify(next, null, 2) + "\n");
   else {
-    // only ever lower: keep the old number where the new one is higher
     const merged = Object.fromEntries(Object.entries(next).map(([f, n]) => [f, Math.min(n, baseline[f] ?? n)]));
     writeFileSync(BASELINE, JSON.stringify(merged, null, 2) + "\n");
   }

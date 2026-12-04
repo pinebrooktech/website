@@ -46,7 +46,6 @@ function MenuLinks({ entry, pathname, onNavigate }: { entry: NavEntry; pathname:
   );
 }
 
-/** One top-level entry on desktop: the label links to the section's page, the chevron opens its menu. Hover, focus and keys all work. */
 function NavItem({
   entry, current, open, onOpenChange, pathname,
 }: { entry: NavEntry; current: boolean; open: boolean; onOpenChange: (open: boolean) => void; pathname: string | null }) {
@@ -68,7 +67,6 @@ function NavItem({
     if (open) menuItems(panel.current)[0]?.focus();
     else onOpenChange(true);
   };
-  // Left and Right move along the top level (the links), the roving part of the bar.
   const sideways = (event: React.KeyboardEvent, from: HTMLElement) => {
     if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
     const links = Array.from(from.closest("nav")?.querySelectorAll<HTMLElement>("[data-nav-link]") ?? []);
@@ -145,7 +143,6 @@ function NavItem({
   );
 }
 
-/** The mobile menu: a modal sheet the height of the screen. The list scrolls inside it; the start and account buttons stay pinned at the bottom. */
 function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () => void; pathname: string | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const { signedIn, name } = useSessionHint();
@@ -159,7 +156,6 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
     else if (!open && element.open) element.close();
   }, [open]);
 
-  // Moving to another page closes the sheet.
   useEffect(() => onClose(), [pathname, onClose]);
 
   return (
@@ -254,15 +250,8 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
   );
 }
 
-/** Pages whose top section is dark (the home hero over its video), so the transparent header uses light text there. */
 const DARK_TOP = new Set(["/"]);
 
-/**
- * The website's one header, in the original two-part look:
- * at the top of the page, a transparent full-width bar (logo on a white plate, the menus in the middle, sign-in and the start button on the right);
- * once the page scrolls, that bar slides away and a floating pill dock (Home and the menus) slides in. Below 1240px the bar keeps the logo and a
- * menu button, and once scrolled a round floating menu button stays in the corner. Every menu opens a liquid-glass panel on hover, focus or keys.
- */
 export function Header() {
   const pathname = usePathname();
   const { signedIn } = useSessionHint();
@@ -280,8 +269,6 @@ export function Header() {
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Menus close when the page changes, when the header swaps between bar and dock, when a click lands outside them and when the
-  // window grows to the desktop layout.
   useEffect(() => setOpenKey(null), [pathname, scrolled]);
   useEffect(() => {
     if (!openKey) return;
@@ -322,7 +309,6 @@ export function Header() {
     <header className="site-header" data-scrolled={scrolled} data-tone={tone}>
       <a href="#main" className="site-skip">Skip to content</a>
 
-      {/* 1. The transparent bar at the top of the page. */}
       <div className="site-header__bar" ref={bar} inert={scrolled} aria-hidden={scrolled || undefined}>
         <span className="site-logo-box"><Logo eager /></span>
 
@@ -356,7 +342,6 @@ export function Header() {
         </button>
       </div>
 
-      {/* 2. The floating dock, once the page has scrolled (desktop). */}
       <nav aria-label="Main" className="site-dock" ref={dock} inert={!scrolled} aria-hidden={!scrolled || undefined}>
         <Link
           href="/"
@@ -375,7 +360,6 @@ export function Header() {
         {menus("dock")}
       </nav>
 
-      {/* 3. The round floating menu button, once the page has scrolled (below 1240px). */}
       <button
         type="button"
         className="site-fab"

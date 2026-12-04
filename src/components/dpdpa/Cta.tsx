@@ -2,7 +2,6 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "../ui";
 import { DPDPA_SLUG, ONBOARD } from "@/lib/onboard";
 
-/** Ghost link into the workspace's request form with DPDPA chosen, for the "Ask about your sector" card. */
 export function AskLink({ label }: { label: string }) {
   return (
     <Button variant="ghost" href={ONBOARD.request(DPDPA_SLUG)} className="self-start">
@@ -11,10 +10,6 @@ export function AskLink({ label }: { label: string }) {
   );
 }
 
-/**
- * A closing-band call to action. Without `href` it opens the workspace's request form with DPDPA chosen (a signed-out visitor signs in
- * on the way). With `href` it goes there instead, for the readiness check or the scan.
- */
 export function CtaButton({ label, href }: { label: string; href?: string }) {
   return (
     <Button href={href ?? ONBOARD.request(DPDPA_SLUG)} variant="primary" size="lg">

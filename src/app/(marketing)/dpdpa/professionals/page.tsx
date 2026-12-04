@@ -7,10 +7,8 @@ const path = "/dpdpa/professionals";
 const title = "DPDPA for the people doing the work";
 const description = "Plain guides for each role that carries the Act day to day: what you own, what to do first, and the terms you will hear.";
 
-// noindex until the compliance, IT and product role content is reviewed (#25).
 export const metadata = dpdpaMetadata({ title, description, path, index: false });
 
-// The guide documents are owned by PineBrook's internal team. These cards show what is planned.
 const guides = [
   { t: "The DPO's first 90 days", d: "A sequence for a new privacy owner.", top: "bg-slate-200 text-ink" },
   { t: "Rights requests, end to end", d: "From intake to closure, with templates.", top: "bg-primary text-on-primary" },

@@ -1,6 +1,3 @@
-// The parts of the DPDPA scanner API (pinebrooktech/DPDPA-scanner, src/dpdp_readiness/api/schemas.py)
-// that Accounts reads. Field names match the API exactly.
-
 export type Status = "PASS" | "GAP" | "UNCLEAR" | "NOT_ASSESSABLE" | "INFO";
 export type Severity = "high" | "medium" | "low";
 type ScenarioId = "S1" | "S2" | "S3";
@@ -105,7 +102,6 @@ export type JobView = {
   events: ProgressEvent[];
 };
 
-/** Labels from the scanner's own frontend (frontend/lib/copy.ts), so both read the same. */
 export const CATEGORY: Record<string, string> = {
   consent_trackers: "Consent & Cookies",
   notice: "Privacy Notice",
@@ -116,11 +112,6 @@ export const CATEGORY: Record<string, string> = {
   informational: "Website Security",
 };
 
-/**
- * How Accounts names each result, as the scanner's results page does. "Not evident" is a control the scan
- * tried and could not see on the website; "Needs your confirmation" depends on internal processes, so it
- * is checked by hand. Neither is scored.
- */
 export const STATUS_NAME: Record<Status, string> = {
   GAP: "Action required",
   PASS: "Met",
@@ -129,7 +120,6 @@ export const STATUS_NAME: Record<Status, string> = {
   INFO: "Observation",
 };
 
-/** The seven areas, in the order a report and a guest preview show them, with their usual number of checks. */
 export const AREAS: { key: string; name: string; checks: number }[] = [
   { key: "consent_trackers", name: "Consent", checks: 8 },
   { key: "notice", name: "Privacy notice", checks: 7 },
@@ -140,10 +130,8 @@ export const AREAS: { key: string; name: string; checks: number }[] = [
   { key: "retention", name: "Data retention", checks: 1 },
 ];
 
-/** One reference's text from the Act or Rules (the scanner's docs/dpdpa-rules.md). */
 export type LawExcerpt = { ref: string; instrument: "act" | "rules" | null; number: string | null; heading: string | null; text: string | null };
 
-/** A third-party domain the site sent data to, from the Website security observations. */
 export type ThirdParty = {
   domain: string;
   category: string | null;

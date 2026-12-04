@@ -2,7 +2,6 @@ import { Button } from "@/components/ui";
 import { Logo } from "./Logo";
 import "./site.css";
 
-/** The slim marketing header around the sign-in page: the logo (to the website), the help link and a way back to the website. */
 export function SlimHeader() {
   return (
     <header className="site-slimbar" data-theme="light">

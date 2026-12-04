@@ -30,13 +30,11 @@ const VIEWS = [
 const stamp = (at: Date) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(at);
 
-/** A field name as people read it: "peopleData" and "people_data" both become "People data". */
 const titleOf = (key: string) => {
   const words = key.replace(/([a-z])([A-Z])/g, "$1 $2").replace(/[_-]+/g, " ").trim();
   return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase();
 };
 
-/** Everything the form sent, nested lists and all. */
 function Data({ value }: { value: Record<string, unknown> }) {
   const entries = Object.entries(value).filter(([, entry]) => entry !== null && entry !== "");
   if (!entries.length) return null;

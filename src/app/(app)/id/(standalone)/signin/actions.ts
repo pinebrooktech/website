@@ -16,15 +16,11 @@ async function send(email: string): Promise<CodeState> {
     email,
     message: `If ${email} can sign in here, an OTP is on its way. It works for ${CODE_MINUTES} minutes.`,
   };
-  // Anyone outside PineBrook may sign in and starts as a guest. Suspended and blocked addresses get no code, and the
-  // reply is the same either way, so the form does not reveal who has been locked out.
   try {
     if (isBlocked(email) || (await getUser(email))?.suspended) return sent;
-    // Staff accounts are added by an admin first. Returning no email empties the box for another try.
     if (await isUnknownStaff(email)) {
       return { step: "email", error: `There is no PineBrook account for ${email}. Check the spelling, or ask an admin to add you.` };
     }
-    // Null while the last code is under a minute old, or after this hour's sends: that code still works.
     const code = await issueCode(email);
     if (!code) return sent;
     try {
@@ -41,7 +37,6 @@ async function send(email: string): Promise<CodeState> {
   return sent;
 }
 
-/** One action for the whole form; the submit button's intent says which step ran. */
 export async function codeStep(_: CodeState, form: FormData): Promise<CodeState> {
   const intent = form.get("intent");
   const email = normaliseEmail(form.get("email"));
@@ -52,13 +47,11 @@ export async function codeStep(_: CodeState, form: FormData): Promise<CodeState>
   const code = String(form.get("code") ?? "").replace(/\s/g, "");
   if (!/^\d{6}$/.test(code)) return { step: "code", email, error: "Enter the six-digit OTP from the email." };
   try {
-    // Where the visitor was headed before the proxy sent them here. Only a path under the workspace on this origin counts.
     const host = (await headers()).get("host");
     const proto = host?.startsWith("localhost") || host?.startsWith("127.") ? "http" : ((await headers()).get("x-forwarded-proto") ?? "https");
     const redirectTo = safeAppPath(form.get("callbackUrl"), appPath("/home"), host ? `${proto}://${host}` : undefined);
     await signIn("email-code", { email, code, redirectTo });
   } catch (error) {
-    // signIn redirects by throwing on success, so only Auth.js's own errors mean a refused code.
     if (error instanceof AuthError) {
       return { step: "code", email, error: "That OTP is wrong or has expired. Use the latest email, or resend it." };
     }

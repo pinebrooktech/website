@@ -1,14 +1,6 @@
 import Link from "next/link";
 import { Checkbox } from "./ui";
 
-/*
- * DPDPA notice + consent for every form that collects personal data. Notice details live on /privacy.
- * Keep DATA_CONTACT in sync with the footer.
- *
- * This module has no "use client" on purpose: DATA_CONTACT and RETENTION are plain constants that the server-rendered
- * /privacy page reads. Behind a client boundary they arrive on the server as references, not strings, which broke the
- * mailto links there. The component takes its handler from a client parent, so it still works in forms.
- */
 export const DATA_CONTACT = "info@pinebrooktechnologies.com";
 export const RETENTION = "90 days";
 
@@ -23,9 +15,7 @@ export function ConsentNotice({
   checked: boolean;
   onChange: (v: boolean) => void;
   error?: boolean;
-  /** Narrows the consent text, for example "send this checklist". */
   purpose?: string;
-  /** Accepted for old callers and ignored: colours now follow the theme scope the form sits in. */
   tone?: "dark" | "light";
 }) {
   return (

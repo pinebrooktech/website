@@ -1,7 +1,5 @@
 name: CI
 
-# The check that auto-merge.yml waits for. The job id must stay `ci`: auto-merge looks up the check run by that name and listens for
-# workflow_run of "CI". vercel-deploy.yml also deploys only after this workflow succeeds on a push.
 on:
   pull_request:
   push:
@@ -41,13 +39,10 @@ jobs:
       - run: npm ci
       - run: npx tsc --noEmit
 
-      # Workspace URLs are built by appPath() in src/lib/paths.ts; a quoted workspace path anywhere else fails here.
       - name: Unit tests
         run: npm run test:unit
       - name: Workspace paths go through appPath
         run: npm run check:paths
-      # Colour literals belong in src/styles/tokens.css. The baseline (scripts/colors-baseline.json) lists what the old pages still carry;
-      # it may only go down, and src/components/ui and src/styles must have none.
       - name: No new colour literals
         run: npm run check:colors
 
@@ -56,7 +51,6 @@ jobs:
       - name: Build
         run: npm run build 2>&1 | tee build.log
 
-      # Marketing pages must stay static (○ or ●). A route that turns ƒ (dynamic) means something read cookies, headers or the session.
       - name: Marketing routes are static
         run: node scripts/check-static.mjs build.log
 

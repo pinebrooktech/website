@@ -6,21 +6,14 @@ import { FaqRow } from "./FaqRow";
 import { Reveal } from "../Reveal";
 import type { FaqItem } from "@/lib/seo/dpdpa";
 
-/*
-  Shared building blocks for the /dpdpa pages, built from src/components/ui and the tokens in src/styles/tokens.css.
-  Light slate ground, glass cards, numbered ruled lists, and smoked dark glass for the closing band only (D6).
-*/
-
 export { SectionHeading, Card };
 
-/** Utility strings for the pages. Colours come from the theme bridge, so they follow whichever theme scope they sit in. */
 export const wrap = "max-w-(--wrap) mx-auto";
 export const lede = "m-0 text-lg md:text-xl leading-relaxed text-text-muted";
 export const body = "m-0 text-base text-text-muted";
 export const ruleTop = "border-t-2 border-ink";
 export const th = "py-4 text-sm font-medium text-text-muted";
 
-/** Adds the closing full stop a claim heading takes, unless it already ends in punctuation. */
 export const stop = (s: string) => (/[.?!:]$/.test(s) ? s : `${s}.`);
 
 export function JsonLd({ data }: { data: unknown }) {
@@ -49,7 +42,6 @@ export function HeroLede({ children }: { children: React.ReactNode }) {
   return <p className="m-0 max-w-[620px] text-xl md:text-[22px] leading-normal text-text-muted">{children}</p>;
 }
 
-/** A section of the page: the shared band with its content faded in as it scrolls into view. */
 export function Band({
   tone = "page",
   id,
@@ -68,7 +60,6 @@ export function Band({
   );
 }
 
-/** Four small steps joined by a rule, as on the Consulting and Implementation pages. */
 export function Steps({ items }: { items: { t: string; d: string }[] }) {
   return (
     <ol className="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10">
@@ -86,7 +77,6 @@ export function Steps({ items }: { items: { t: string; d: string }[] }) {
   );
 }
 
-/** A ruled list with a number, a title and a description, as under "What we build". */
 export function NumberedRows({ items }: { items: { t: string; d: string }[] }) {
   return (
     <ol className={`list-none m-0 p-0 flex flex-col ${ruleTop}`}>
@@ -114,7 +104,6 @@ export function CheckRows({ items }: { items: string[] }) {
   );
 }
 
-/** Accordion. Rows open on hover (mouse) or click and tap. Also used by the capabilities and industries pages. */
 export function Faq({ title = "Questions", items, id }: { title?: string; items: FaqItem[]; id?: string }) {
   return (
     <UiBand tone="alt" id={id} className="scroll-mt-24" contained={false}>
@@ -130,7 +119,6 @@ export function Faq({ title = "Questions", items, id }: { title?: string; items:
   );
 }
 
-/** The closing band: solid navy with the heading and one primary call to action. */
 export function CtaBand({
   lead,
   em,
@@ -154,7 +142,6 @@ export function CtaBand({
   );
 }
 
-/** Dark closing band with a minimal lead form, used by the sector and role pages. */
 export function FormBand({
   lead,
   em,

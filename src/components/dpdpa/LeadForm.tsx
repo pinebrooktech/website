@@ -6,12 +6,6 @@ import { ConsentNotice } from "../ConsentNotice";
 import { Button, Input } from "../ui";
 import { ONBOARD } from "@/lib/onboard";
 
-/**
- * Checklist or guide request. Collects the minimum: work email, plus name, organisation
- * and sector when `full` is set. Nothing is sent until the consent box is ticked.
- * After a successful send the visitor is taken to their free workspace: the readiness check when `after` is "readiness",
- * otherwise the workspace home. A secondary link below the form skips the email and starts the readiness check.
- */
 export function LeadForm({
   id,
   topic,

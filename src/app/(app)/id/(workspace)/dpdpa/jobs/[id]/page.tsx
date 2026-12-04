@@ -25,7 +25,6 @@ const STAGES: [string, string][] = [
   ["analysis", "Checking the controls"],
 ];
 
-/** What share of a scan each stage is, in percent. The three visits are the long part. */
 const WEIGHT: Record<string, number> = { start: 5, S1: 20, S2: 20, S3: 20, discovery: 15, analysis: 20 };
 
 const FAILURE: Record<string, string> = {
@@ -41,14 +40,11 @@ export default async function JobPage({ params, searchParams }: { params: Promis
   const [{ user, allowed }, { error }] = await Promise.all([pageAccess("dpdpa.scan", path), searchParams]);
   if (!allowed) return <Denied title="DPDPA" accent="scan." />;
   const viewer = dpdpaViewer(user!);
-  // A client follows only scans in their own history, and gets the same answer as for a missing one otherwise.
   const run = await runByJob(id);
   if (viewer.tier !== "team" && !owns(viewer, run)) {
     await record(actorOf(user), "access.denied", path, { kind: "page", permission: "dpdpa.scan" });
     return <Page title="DPDPA" accent="scan." lead="That scan is not known to the scanner." />;
   }
-  // The sync and the page both need this job. getJob is shared within the request, so the scanner is asked once,
-  // and both must finish before a finished scan is opened, which needs the scan id the sync stores.
   const [synced, fetched] = await Promise.allSettled([run ? syncRuns(viewer.caller, [run]) : null, getJob(viewer.caller, id)]);
   if (synced.status === "rejected") throw synced.reason;
   let job;
@@ -70,8 +66,6 @@ export default async function JobPage({ params, searchParams }: { params: Promis
     return "Waiting";
   };
 
-  // Progress from the stages: a finished one counts in full, the one running as half. The bar may creep on
-  // to the end of the running stage, never beyond it, until the scanner reports the next step.
   let target = 0;
   let ceiling = 0;
   for (const [stage] of STAGES) {

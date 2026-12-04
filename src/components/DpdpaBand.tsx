@@ -13,7 +13,6 @@ const items = [
 ];
 
 export function DpdpaBand() {
-  // Computed after mount: the site is statically exported, so a build-time count would go stale.
   const [days, setDays] = useState<number | null>(null);
   useEffect(() => {
     setDays(Math.max(0, Math.ceil((DPDPA_DEADLINE.getTime() - Date.now()) / 864e5)));

@@ -34,7 +34,6 @@ async function run(work: () => Promise<string>) {
   back({ saved: saved! });
 }
 
-// The team adds, edits and archives. Deleting is for admins only, here and everywhere else.
 const team = () => requirePermission("organisations.edit", "Only employees and admins can change organisations.");
 
 async function details(form: FormData, except?: string) {
@@ -62,7 +61,6 @@ async function details(form: FormData, except?: string) {
   return { name, domain, contactEmail, notes };
 }
 
-/** Guests already signed in from the organisation's domain become its clients. */
 async function linkGuests(id: string, domain: string | null, by: string) {
   if (!domain) return [];
   const guests = (await listUsers()).filter((user) => user.role === "guest" && !user.fixed && domainOf(user.email) === domain);

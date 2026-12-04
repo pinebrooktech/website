@@ -8,7 +8,6 @@ type AsButton = Common & ComponentPropsWithRef<"button"> & { href?: undefined };
 type AsLink = Common & Omit<ComponentPropsWithRef<"a">, "href"> & { href: string };
 export type ChipProps = AsButton | AsLink;
 
-/** One shape for sector chips, role cards and filters: a pill that is a link (with href) or a toggle button. Server-safe. */
 export function Chip(props: ChipProps) {
   const { selected, icon, className, children, ...rest } = props;
   const cls = cx("ui-chip", className);

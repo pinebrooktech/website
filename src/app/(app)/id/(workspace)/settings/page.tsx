@@ -9,7 +9,6 @@ import { allows, currentUser, pageAccess } from "@/lib/session";
 import { saveModuleSettings } from "./actions";
 import { appPath } from "@/lib/paths";
 
-// The title is for the people who can open the page. A fixed title would be sent with the 404 as well and give the page away.
 export async function generateMetadata() {
   return configured && allows(await currentUser(), "settings") ? { title: "Settings" } : {};
 }
@@ -22,8 +21,6 @@ const stamp = (at: Date) =>
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { user, allowed } = await pageAccess("settings", appPath("/settings"));
-  // Settings are for supers alone. To everyone else the page is not there at all: the same 404 as an address that
-  // does not exist, with no screen that says so and no title. pageAccess has already logged the refusal.
   if (!allowed) notFound();
   const [{ saved, error }, history] = await Promise.all([searchParams, moduleHistory()]);
   const modules = user!.modules;
