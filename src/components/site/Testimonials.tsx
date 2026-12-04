@@ -62,28 +62,30 @@ export function Testimonials() {
       <div className="testimonials__viewport">
         <div className="testimonials__track" style={{ transform: `translateX(-${index * 100}%)` }} aria-live={paused || reduced ? "polite" : "off"}>
           {TESTIMONIALS.map((item, i) => (
-            <figure key={item.name} className="testimonials__slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${count}`} aria-hidden={i !== index} inert={i !== index}>
-              <blockquote>
-                <p>{item.quote}</p>
-              </blockquote>
-              <figcaption>
-                <span className="testimonials__avatar" aria-hidden="true">
-                  {item.initials}
-                </span>
-                <span>
-                  <strong>{item.name}</strong>
-                  <small>
-                    {"href" in item ? (
-                      <a href={item.href} target="_blank" rel="noopener noreferrer">
-                        {item.role}
-                      </a>
-                    ) : (
-                      item.role
-                    )}
-                  </small>
-                </span>
-              </figcaption>
-            </figure>
+            <div key={item.name} className="testimonials__slide" role="group" aria-roledescription="slide" aria-label={`${i + 1} of ${count}`} aria-hidden={i !== index} inert={i !== index}>
+              <figure>
+                <blockquote>
+                  <p>{item.quote}</p>
+                </blockquote>
+                <figcaption>
+                  <span className="testimonials__avatar" aria-hidden="true">
+                    {item.initials}
+                  </span>
+                  <span>
+                    <strong>{item.name}</strong>
+                    <small>
+                      {"href" in item ? (
+                        <a href={item.href} target="_blank" rel="noopener noreferrer">
+                          {item.role}
+                        </a>
+                      ) : (
+                        item.role
+                      )}
+                    </small>
+                  </span>
+                </figcaption>
+              </figure>
+            </div>
           ))}
         </div>
       </div>
