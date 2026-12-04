@@ -1,23 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { TESTIMONIALS } from "@/lib/testimonials";
 import "./site.css";
-
-const TESTIMONIALS = [
-  {
-    quote: "PineBrook ran a full DPDPA check across our hospital and fixed the gaps in our Hospital Information System. Patient data is now protected.",
-    name: "Uttara Care Hospital",
-    role: "Pauri · DPDPA compliance",
-    initials: "UC",
-  },
-  {
-    quote: "PineBrook built our website with full compliance in place from the start, so we launched without a legal worry.",
-    name: "ISSA Foundation",
-    role: "issafoundation.co.in",
-    href: "https://issafoundation.co.in",
-    initials: "IF",
-  },
-];
 
 const INTERVAL = 7000;
 
