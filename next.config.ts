@@ -21,13 +21,14 @@ const CSP = [
 
 const common = [
   { key: "X-Content-Type-Options", value: "nosniff" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
 ];
 
 const nextConfig: NextConfig = {
   pageExtensions: dev ? ["dev.tsx", "tsx", "ts", "jsx", "js"] : ["tsx", "ts", "jsx", "js"],
   env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_DEPLOYMENT_ID ?? process.env.VERCEL_GIT_COMMIT_SHA ?? process.env.BUILD_ID ?? "local" },
+  poweredByHeader: false,
   images: { unoptimized: true },
   turbopack: { root: process.cwd() },
   experimental: {
@@ -48,7 +49,7 @@ const nextConfig: NextConfig = {
   },
   async headers() {
     return [
-      { source: `/((?!${APP_BASE.slice(1)}(?:/|$)|api/).*)`, headers: [...common, { key: "Content-Security-Policy", value: CSP }] },
+      { source: `/((?!${APP_BASE.slice(1)}(?:/|$)|api/).*)`, headers: [...common, { key: "X-Frame-Options", value: "SAMEORIGIN" }, { key: "Content-Security-Policy", value: CSP }] },
       {
         source: `${APP_BASE}/:path*`,
         headers: [

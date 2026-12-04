@@ -106,7 +106,7 @@ export default function Resources() {
 
         <Band>
           <SectionHeading as="h2" title="DPDPA and CERT-In," accent="side by side." />
-          <div className="overflow-x-auto">
+          <div className="ui-scroll-region" tabIndex={0} role="region" aria-label="DPDPA and CERT-In compared">
             <table className="w-full min-w-[560px] border-collapse text-base border-t-2 border-ink">
               <thead>
                 <tr>

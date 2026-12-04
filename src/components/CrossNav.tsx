@@ -51,7 +51,7 @@ export function CrossNav({
         <Band tone="dark">
           <div className="flex flex-col items-center gap-8 text-center">
             <SectionHeading size="section" title={closing.title} accent={closing.accent} lead={closing.body} align="center" />
-            <Button size="lg" href={ONBOARD.request()}>Get Started</Button>
+            <Button size="lg" variant="secondary" href={ONBOARD.request()}>Get Started</Button>
           </div>
         </Band>
       ) : null}

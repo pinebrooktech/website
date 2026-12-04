@@ -38,7 +38,7 @@ export default function Organisations() {
             </p>
           </GlassPanel>
           <SectionHeading as="h2" title="Side by" accent="side." />
-          <div className="overflow-x-auto">
+          <div className="ui-scroll-region" tabIndex={0} role="region" aria-label="How the duties compare across organisation sizes">
             <table className="w-full min-w-[640px] border-collapse text-base border-t-2 border-ink">
               <caption className="sr-only">How the duties compare across organisation sizes</caption>
               <thead>

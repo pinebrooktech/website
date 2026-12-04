@@ -93,7 +93,7 @@ export default function PrivacyPage() {
               </p>
               <p className="text-text-muted leading-relaxed">
                 Our registered address: <br />
-                <strong className="text-ink">PineBrook Technologies Pvt. Ltd.</strong><br />
+                <strong className="font-semibold text-ink">PineBrook Technologies Pvt. Ltd.</strong><br />
                 518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, Uttarakhand, India, 248001<br />
                 Email:{" "}
                 <a href={`mailto:${DATA_CONTACT}`} className={mail}>
@@ -212,7 +212,7 @@ export default function PrivacyPage() {
               </p>
               <Card>
                 <p className="m-0 text-sm md:text-base text-ink leading-relaxed">
-                  <strong>Data Protection and Grievance Officer</strong><br />
+                  <strong className="font-semibold">Data Protection and Grievance Officer</strong><br />
                   PineBrook Technologies Pvt. Ltd.<br />
                   518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, India, 248001<br />
                   Email:{" "}
