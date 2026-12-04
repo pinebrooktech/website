@@ -130,21 +130,19 @@ export function Faq({ title = "Questions", items, id }: { title?: string; items:
   );
 }
 
-/** The closing band: solid navy with the heading and one primary call to action (`primary` is kept for existing callers). */
+/** The closing band: solid navy with the heading and one primary call to action. */
 export function CtaBand({
   lead,
   em,
   tail = "",
   label,
   href,
-  primary = false,
 }: {
   lead: string;
   em: string;
   tail?: string;
   label: string;
   href?: string;
-  primary?: boolean;
 }) {
   return (
     <UiBand tone="dark">
