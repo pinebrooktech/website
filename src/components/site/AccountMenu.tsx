@@ -36,7 +36,7 @@ export function AccountMenu({ open, onOpenChange, panelId }: { open: boolean; on
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={panelId}
-        aria-label={`Account menu, ${name || "signed in"}`}
+        aria-label={`${initials || "?"} account menu, ${name || "signed in"}`}
         onClick={() => onOpenChange(!open)}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown") {

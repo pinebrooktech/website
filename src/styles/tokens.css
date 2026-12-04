@@ -214,6 +214,8 @@
   }
 }
 @media (pointer: coarse) { :root { --control-md: var(--touch-min); } }
+:root { --field-md: var(--control-md); }
+@media (max-width: 639px) { :root { --field-md: var(--touch-min); } }
 @media (prefers-contrast: more) {
   :root, [data-theme="dark"], [data-theme="light"] { --edge: var(--slate-500); --rule: var(--slate-400); }
 }
