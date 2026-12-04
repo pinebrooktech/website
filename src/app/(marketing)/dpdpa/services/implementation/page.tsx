@@ -71,7 +71,7 @@ export default function Implementation() {
         </Band>
 
         <Faq items={faqs} />
-        <CtaBand lead="Build it into" em="your systems" label="Request DPDPA Support" topic="dpdpa-implementation" />
+        <CtaBand lead="Build it into" em="your systems" label="Request DPDPA Support" />
       </Page>
     </>
   );

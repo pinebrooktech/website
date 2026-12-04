@@ -39,7 +39,7 @@ export const isTeam = (role: Role | string | null | undefined) => role === "empl
 
 /** What the sidebar's role switch offers. Never super: nobody can climb to it from the sidebar, and a super who stepped down could not climb back. */
 export const SWITCH_ROLES = ROLES.filter((role): role is Exclude<Role, "super"> => role !== "super");
-export type SwitchRole = (typeof SWITCH_ROLES)[number];
+type SwitchRole = (typeof SWITCH_ROLES)[number];
 export const isSwitchRole = (value: unknown): value is SwitchRole => SWITCH_ROLES.includes(value as SwitchRole);
 
 /** What each part of the app needs. Views and server actions both check these. */
@@ -99,7 +99,7 @@ export const MODULES = {
 
 export type ModuleId = keyof typeof MODULES;
 /** Modules a super cannot turn off or narrow: on for every role that has the permission, whatever Settings holds. */
-export const ALWAYS_ON: readonly ModuleId[] = ["readiness"];
+const ALWAYS_ON: readonly ModuleId[] = ["readiness"];
 export const isAlwaysOn = (id: ModuleId) => ALWAYS_ON.includes(id);
 export const MODULE_IDS = Object.keys(MODULES) as ModuleId[];
 export const isModule = (value: unknown): value is ModuleId => typeof value === "string" && value in MODULES;

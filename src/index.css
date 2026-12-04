@@ -8,13 +8,11 @@
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
-  --font-size-m: 0.9375rem;
 }
 
 /* New names: colours and radii, read from the tokens at the place of use, so a data-theme scope changes them. */
 @theme inline {
   --color-primary: var(--primary);
-  --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-ink: var(--ink);
   --color-text: var(--text);
@@ -25,21 +23,14 @@
   --color-accent-text: var(--accent-text);
   --color-field: var(--field);
   --color-surface-alt: var(--surface-alt);
-  --color-danger: var(--danger);
   --color-ok: var(--tone-ok);
   --color-warn: var(--tone-warn);
   --color-bad: var(--tone-bad);
   --color-slate-50: var(--slate-50);
-  --color-slate-100: var(--slate-100);
   --color-slate-200: var(--slate-200);
   --color-slate-300: var(--slate-300);
   --color-slate-400: var(--slate-400);
   --color-slate-500: var(--slate-500);
-  --color-slate-600: var(--slate-600);
-  --color-slate-700: var(--slate-700);
-  --color-slate-800: var(--slate-800);
-  --color-slate-900: var(--slate-900);
-  --color-slate-950: var(--slate-950);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
   --radius-2xl: var(--radius-2xl);

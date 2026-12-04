@@ -4,7 +4,7 @@ import { STATUS_NAME, type Status } from "@/lib/dpdpa/types";
 import type { Tone } from "@/components/app/parts";
 import { appPath } from "@/lib/paths";
 
-export const STATUS_COLOUR: Record<Status, string> = {
+const STATUS_COLOUR: Record<Status, string> = {
   PASS: "var(--status-ok)",
   GAP: "var(--danger)",
   UNCLEAR: "var(--status-warn)",

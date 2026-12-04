@@ -12,7 +12,7 @@ import type { DpdpaSearch } from "./page";
 import { kicker, muted, strong } from "./parts";
 import { appPath } from "@/lib/paths";
 
-export const ranBy = (run: Run) => (isTeam(run.startedRole) ? "PineBrook team" : run.startedBy);
+const ranBy = (run: Run) => (isTeam(run.startedRole) ? "PineBrook team" : run.startedBy);
 
 /** What stands in for a list of scans while the scanner is asked for their state. */
 export function ScansFallback() {

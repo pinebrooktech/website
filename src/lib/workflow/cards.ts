@@ -60,7 +60,7 @@ export async function recentCards(limit = 6): Promise<Activity[]> {
   );
 }
 
-export type NewCard = {
+type NewCard = {
   title: string;
   description: string;
   assignees: string;
@@ -182,7 +182,7 @@ export async function restoreCard(id: string) {
   return rows.length > 0;
 }
 
-export type ArchivedCard = { id: string; title: string; col: Column; archivedAt: Date; archivedBy: string | null };
+type ArchivedCard = { id: string; title: string; col: Column; archivedAt: Date; archivedBy: string | null };
 
 export async function listArchivedCards() {
   return query<ArchivedCard>(
