@@ -1,9 +1,7 @@
 name: Deploy to Vercel
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [master, dev/charming-hypatia-3vtv85]
   workflow_dispatch:
     inputs:
@@ -17,17 +15,16 @@ permissions:
   contents: read
 
 env:
-  TARGET: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || (github.event.workflow_run.head_branch == 'master' && 'production' || 'preview') }}
-  SOURCE_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
-  SOURCE_BRANCH: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || github.event.workflow_run.head_branch }}
+  TARGET: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || (github.ref_name == 'master' && 'production' || 'preview') }}
+  SOURCE_SHA: ${{ github.sha }}
+  SOURCE_BRANCH: ${{ github.ref_name }}
 
 concurrency:
-  group: vercel-deploy-${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || (github.event.workflow_run.head_branch == 'master' && 'production' || 'preview') }}
+  group: vercel-deploy-${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || (github.ref_name == 'master' && 'production' || 'preview') }}
   cancel-in-progress: false
 
 jobs:
   deploy:
-    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     env:
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
@@ -40,8 +37,6 @@ jobs:
           echo "::error::Production deploys run from master only (this run is on $SOURCE_BRANCH)."; exit 1
 
       - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
 
       - uses: actions/setup-node@v4
         with:
