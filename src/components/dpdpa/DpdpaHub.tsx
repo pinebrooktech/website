@@ -1,7 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Button, Card, Chip, GlassPanel, SectionHeading } from "../ui";
 import { ScanBand } from "../site/ScanBand";
-import { TestimonialsBand } from "../site/TestimonialsBand";
 import { TrustBand } from "../site/TrustBand";
 import { Band, CtaBand, Page, body, lede, ruleTop, wrap } from "./ui";
 
@@ -171,8 +170,6 @@ export function DpdpaHub() {
       {/* SCAN */}
       <ScanBand />
 
-      {/* TESTIMONIALS AND TRUST */}
-      <TestimonialsBand />
       <TrustBand />
 
       {/* CTA BAND */}
