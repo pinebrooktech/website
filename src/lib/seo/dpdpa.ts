@@ -43,7 +43,7 @@ export function dpdpaMetadata({
   };
 }
 
-export type Crumb = { name: string; path: string };
+type Crumb = { name: string; path: string };
 
 export function breadcrumbLd(crumbs: Crumb[]) {
   return {

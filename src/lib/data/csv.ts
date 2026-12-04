@@ -11,7 +11,7 @@ function delimiterOf(text: string) {
 }
 
 /** Rows of cells. Quoted cells may hold delimiters, line breaks and doubled quotes. */
-export function parseDelimited(input: string): string[][] {
+function parseDelimited(input: string): string[][] {
   const text = input.replace(/^﻿/, "");
   const delimiter = delimiterOf(text);
   const rows: string[][] = [];
@@ -45,7 +45,7 @@ export function parseDelimited(input: string): string[][] {
   return rows.filter((cells) => cells.some((value) => value.trim() !== ""));
 }
 
-export type Sheet = { columns: string[]; rows: (string | null)[][] };
+type Sheet = { columns: string[]; rows: (string | null)[][] };
 
 /** The first row names the columns. Blank and repeated names are made distinct, and short rows are padded. */
 export function sheetFrom(text: string): Sheet {

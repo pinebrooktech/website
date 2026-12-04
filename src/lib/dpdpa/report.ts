@@ -17,9 +17,6 @@ const STATUS_RANK: Record<Status, number> = { GAP: 0, UNCLEAR: 1, NOT_ASSESSABLE
 const SEVERITY_RANK: Record<Severity, number> = { high: 0, medium: 1, low: 2 };
 export const SEVERITY_NAME: Record<Severity, string> = { high: "High priority", medium: "Medium priority", low: "Low priority" };
 
-/** Results that wait on the person: the scan could not settle them, so they are left out of the score. */
-export const isToCheck = (status: Status) => status === "UNCLEAR" || status === "NOT_ASSESSABLE";
-
 /** The one line under each domain's name, as in the scanner's results page. */
 const DOMAIN_NOTE: Record<string, string> = {
   consent_trackers: "Whether visitors are asked before analytics and advertising tags run, and whether a refusal is respected.",
@@ -42,7 +39,7 @@ export type Entry = {
 };
 
 /** How a domain's score reads: a number, left out because nothing applies, left out because nothing could be settled, or reported only. */
-export type DomainMode = "score" | "na" | "unscored" | "reported";
+type DomainMode = "score" | "na" | "unscored" | "reported";
 
 export type Domain = {
   key: string;
@@ -57,7 +54,7 @@ export type Domain = {
 export const domainName = (key: string) => CATEGORY[key] ?? AREAS.find((area) => area.key === key)?.name ?? key;
 
 /** Gaps first, then what could not be settled, then what is met; within each, the most serious first. */
-export function sortEntries(entries: Entry[]) {
+function sortEntries(entries: Entry[]) {
   return [...entries].sort(
     (a, b) => STATUS_RANK[a.status] - STATUS_RANK[b.status] || SEVERITY_RANK[a.severity] - SEVERITY_RANK[b.severity] || a.id.localeCompare(b.id),
   );
@@ -130,7 +127,7 @@ export function bandNote(band: string, score: number | null) {
 }
 
 /** The date the DPDP Rules' main obligations apply from. */
-export const RULES_FROM = { year: 2027, month: 5, day: 13 };
+const RULES_FROM = { year: 2027, month: 5, day: 13 };
 export const RULES_FROM_TEXT = "13 May 2027";
 
 /** Whole days from today, in the display time zone, to the date the Rules apply. Never below zero. */

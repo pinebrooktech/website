@@ -8,7 +8,7 @@ import type { FaqItem } from "@/lib/seo/dpdpa";
   (indexed: false) until compliance signs them off under #25.
 */
 
-export type DataKind = "health" | "financial" | "children" | "location" | "employee";
+type DataKind = "health" | "financial" | "children" | "location" | "employee";
 export const dataKinds: { key: DataKind; label: string }[] = [
   { key: "health", label: "Health" },
   { key: "financial", label: "Financial" },

@@ -91,7 +91,7 @@ export default function Consulting() {
         </Band>
 
         <Faq items={faqs} />
-        <CtaBand lead="Find out where" em="you stand" label="Request DPDPA Support" topic="dpdpa-consulting" />
+        <CtaBand lead="Find out where" em="you stand" label="Request DPDPA Support" />
       </Page>
     </>
   );

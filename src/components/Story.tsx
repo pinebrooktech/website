@@ -97,7 +97,7 @@ export function Story() {
           { href: "/capabilities", title: "Capabilities", body: "Digital Advisory, Global Capability Centre (GCC), and Business Productivity Engineering.", cta: "Explore Capabilities" },
           { href: "/industries", title: "Industries", body: "Dedicated solutions for financial services, healthcare analytics, manufacturing, and pharma logistics.", cta: "Explore Industries" },
         ]}
-        closing={{ title: "Contact", accent: "PineBrook.", body: "Open a free workspace account to plan team placement, advisory or a custom AI roadmap with us, and track every reply in one place.", topic: "Discovery call" }}
+        closing={{ title: "Contact", accent: "PineBrook.", body: "Open a free workspace account to plan team placement, advisory or a custom AI roadmap with us, and track every reply in one place." }}
       />
     </>
   );

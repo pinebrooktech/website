@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Check } from "lucide-react";
 import { Band as UiBand, Card, SectionHeading } from "../ui";
 import { CtaButton } from "./Cta";
@@ -137,7 +136,6 @@ export function CtaBand({
   em,
   tail = "",
   label,
-  topic,
   href,
   primary = false,
 }: {
@@ -145,7 +143,6 @@ export function CtaBand({
   em: string;
   tail?: string;
   label: string;
-  topic?: string;
   href?: string;
   primary?: boolean;
 }) {
@@ -153,7 +150,7 @@ export function CtaBand({
     <UiBand tone="dark">
       <div className="flex flex-wrap items-center justify-between gap-8">
         <SectionHeading as="h2" title={lead} accent={`${em}${tail || "."}`} className="flex-[1_1_480px]" />
-        <CtaButton label={label} topic={topic} href={href} variant="primary" />
+        <CtaButton label={label} href={href} />
       </div>
     </UiBand>
   );
@@ -194,13 +191,5 @@ export function FormBand({
         </div>
       </div>
     </UiBand>
-  );
-}
-
-export function TextLink({ href, children }: { href: string; children: React.ReactNode }) {
-  return (
-    <Link href={href} className="text-link font-semibold underline-offset-4 hover:underline">
-      {children}
-    </Link>
   );
 }

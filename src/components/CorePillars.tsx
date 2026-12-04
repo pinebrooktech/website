@@ -135,7 +135,7 @@ export function CorePillars() {
           { href: "/industries", title: "Industries", body: "Tailored operations and AI automation for Healthcare, Financial Services, Manufacturing, and Logistics.", cta: "Explore Industries" },
           { href: "/mission", title: "Our Mission", body: "High altitude talent. Global scale delivery. Learn why we deliberately build in regional hubs.", cta: "Explore Our Mission" },
         ]}
-        closing={{ title: "Contact", accent: "PineBrook.", body: "Create your free workspace account, tell us what you need, and a senior partner picks it up within one business day.", topic: "Discovery call" }}
+        closing={{ title: "Contact", accent: "PineBrook.", body: "Create your free workspace account, tell us what you need, and a senior partner picks it up within one business day." }}
       />
     </>
   );
