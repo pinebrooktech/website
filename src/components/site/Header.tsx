@@ -240,10 +240,7 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
         {signedIn ? (
           <Button size="lg" href={ONBOARD.start} onClick={onClose}>Open Workspace</Button>
         ) : (
-          <>
-            <Button size="lg" href={ONBOARD.readiness} onClick={onClose}>Start the Readiness Check</Button>
-            <Button size="lg" variant="secondary" href={ONBOARD.signIn} onClick={onClose}>Sign In</Button>
-          </>
+          <Button size="lg" href={ONBOARD.signIn} onClick={onClose}>Explore</Button>
         )}
       </div>
     </dialog>
@@ -323,10 +320,7 @@ export function Header() {
               <Button href={ONBOARD.start}>Open Workspace</Button>
             </>
           ) : (
-            <>
-              <Link href={ONBOARD.signIn} className="site-header__signin">Sign In</Link>
-              <Button href={ONBOARD.readiness}>Start the Readiness Check</Button>
-            </>
+            <Link href={ONBOARD.signIn} className="site-header__signin">Explore</Link>
           )}
         </div>
 
