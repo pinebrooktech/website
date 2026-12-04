@@ -12,6 +12,7 @@ const DpdpaBand = dynamic(() => import("@/components/DpdpaBand").then((mod) => m
 const home = {
   title: "PineBrook Technologies | AI Engineering, GCC & Advisory",
   description: "PineBrook builds Global Capability Centers (GCC) and custom AI solutions, and helps organisations become DPDPA compliant with a free readiness assessment.",
+  summary: "We build capability centres, automate operations with AI, and get your data handling ready for India’s DPDP Act.",
 };
 
 export const metadata: Metadata = {
@@ -35,6 +36,7 @@ const homeLd = {
   name: home.title,
   url: "https://pinebrooktechnologies.com/",
   description: home.description,
+  abstract: home.summary,
   inLanguage: "en-IN",
   isPartOf: { "@id": "https://pinebrooktechnologies.com/#website" },
   about: { "@id": "https://pinebrooktechnologies.com/#organization" },
