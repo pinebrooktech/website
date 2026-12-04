@@ -311,7 +311,7 @@ async function takeReadiness(page, { website, organisation, sector = "Healthcare
       await page.locator("fieldset").nth(q).getByRole("button", { name: ANSWER_LABEL[answer(`${key}.${q}`)], exact: true }).click();
       asked++;
     }
-    await page.getByRole("button", { name: /^(Next|See My Dashboard|See My Result)/ }).click();
+    await page.getByRole("button", { name: /^(Next|See My Result)/ }).click();
     step++;
   }
   return asked;
@@ -1838,7 +1838,7 @@ test("the footer's Solutions links land on their cards on Home, and the cards an
   await page.close();
 });
 
-test("an anonymous readiness check can be saved: sign in, and it is the visitor's check in the workspace", async () => {
+test("a finished anonymous readiness check goes to sign-in, and is the visitor's check in the workspace", async () => {
   const person = ACCOUNTS.saver;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
@@ -1850,33 +1850,22 @@ test("an anonymous readiness check can be saved: sign in, and it is the visitor'
   // Notice and Purpose in part, Governance not at all, the rest in place; nine areas, 19 questions.
   const answer = (key) => (key.startsWith("notice.") ? "partly" : key.startsWith("governance.") ? "no" : "yes");
   assert.equal(await takeReadiness(page, { organisation: "Saver Clinic", sector: "Healthcare", size: "M", kids: "no", answer }), 19);
-  // The results are the browser's own, scored by the shared engine. The scan card carries the free-scan offer.
-  await page.locator("[data-score]").waitFor();
-  const shown = await page.locator("[data-area]").evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.getAttribute("data-area"), row.getAttribute("data-band")])));
-  assert.equal(shown.governance, "work");
-  assert.equal(shown.notice, "mostly");
-  assert.equal(shown.consent, "ok");
-  assert.equal("children" in shown, false);
-  const card = page.locator('[data-scan="card"]');
-  assert.match(await text(card), /Your first 3 scans are free/);
-  assert.equal(await card.locator("a").getAttribute("href"), appPath("/dpdpa/new"));
-  // Nothing has been stored or sent: no run, no request, no POST of any kind.
-  assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where started_by = $1", [person.email])).rows[0].n, 0);
-  assert.deepEqual(posts, [], "the browser posted something before Save was clicked");
-
-  // Save and Track goes to sign-in with a callback to the workspace readiness page.
-  await page.getByRole("button", { name: "Save and Track This Check" }).click();
+  // Finishing hands the check to the workspace: the public page shows no result, and a signed-out visitor goes to sign-in,
+  // with a callback to the workspace result. Nothing has been stored or posted yet.
   await page.waitForURL((url) => url.pathname === appPath("/signin"));
   assert.equal(new URL(page.url()).searchParams.get("callbackUrl"), appPath("/readiness?save=1"));
+  assert.deepEqual(posts, [], "the browser posted something before sign-in");
   assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where started_by = $1", [person.email])).rows[0].n, 0, "stored before sign-in");
   await codeLogin(page, person);
   await page.waitForURL(/\/readiness\?check=answers-/);
   const jobId = new URL(page.url()).searchParams.get("check");
 
-  // The check is the visitor's own, with the states the public page showed, and it went to nobody else.
+  // The check is the visitor's own, scored from the same answers: Notice in part, Consent in place, Governance not in place, no children's area.
   assert.equal(await page.locator(`[data-preview="${jobId}"]`).count(), 1);
-  const BAND = { work: /Needs work/, mostly: /Mostly in place/, ok: /In place/ };
-  for (const [key, band] of Object.entries(shown)) assert.match(await text(page.locator(`[data-area="${key}"]`)), BAND[band], `${key}: the workspace and the public page disagree`);
+  assert.match(await text(page.locator('[data-area="notice"]')), /Mostly in place/);
+  assert.match(await text(page.locator('[data-area="consent"]')), /In place/);
+  assert.match(await text(page.locator('[data-area="governance"]')), /Needs work/);
+  assert.equal(await page.locator('[data-area="children"]').count(), 0);
   assert.match(await text(page.locator("main")), /Preview: 2 of 9 areas need work|Preview: 1 of 9 areas need work/);
   const { rows } = await db.query("select job_id, kind, status, organisation_name, children_data, answers from dpdpa_runs where started_by = $1", [person.email]);
   assert.equal(rows.length, 1);
@@ -1893,6 +1882,11 @@ test("an anonymous readiness check can be saved: sign in, and it is the visitor'
   assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where started_by = $1", [person.email])).rows[0].n, 1, "the check was stored twice");
   await page.goto(`${base}${APP_BASE}/home`);
   assert.match(await text(page.locator("[aria-labelledby=readiness-preview]")), /saver clinic .*Preview/i);
+  // Signed in, a finished check goes straight to its result in the workspace, with no sign-in in between.
+  await page.goto(`${base}/dpdpa/readiness`);
+  assert.equal(await takeReadiness(page, { organisation: "Saver Clinic", sector: "Healthcare", size: "M", kids: "no", answer }), 19);
+  await page.waitForURL((url) => url.pathname === appPath("/readiness") && url.searchParams.has("check") && url.searchParams.get("check") !== jobId);
+  assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where started_by = $1", [person.email])).rows[0].n, 2, "the signed-in check was not stored once");
   await context.close();
 });
 
