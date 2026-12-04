@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "../lib/utils";
 
-export interface OrbitingCirclesProps extends React.HTMLAttributes<HTMLDivElement> {
+interface OrbitingCirclesProps extends React.HTMLAttributes<HTMLDivElement> {
   className?: string;
   children?: React.ReactNode;
   reverse?: boolean;

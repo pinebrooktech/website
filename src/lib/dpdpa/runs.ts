@@ -35,7 +35,7 @@ const db = database(`
   create index if not exists dpdpa_runs_scan on dpdpa_runs (scan_id);
 `);
 
-export type RunKind = "scan" | "preview";
+type RunKind = "scan" | "preview";
 
 /** One area's state in a readiness preview. Never names a control or a finding. */
 export type AreaBand = "work" | "mostly" | "ok" | "ask" | "none";
@@ -109,7 +109,7 @@ const toRun = (row: Row): Run => ({
 
 export const isRunning = (run: Pick<Run, "status">) => run.status === "queued" || run.status === "running";
 
-export const siteOf = (url: string) => {
+const siteOf = (url: string) => {
   try {
     return new URL(url).hostname.toLowerCase();
   } catch {
@@ -148,7 +148,7 @@ export async function addRun(run: {
   );
 }
 
-export type RunFilter = {
+type RunFilter = {
   kind?: RunKind;
   /** A client's history: their organisation's runs, and any they started themselves. */
   organisationId?: string | null;
@@ -237,7 +237,7 @@ export async function monthCounts() {
 }
 
 /** The areas of a guest preview, from the report and the guest's answers. Nothing finer than an area leaves here. */
-export function areasOf(view: ReportView, childrenAnswer: ChildrenData): Areas {
+function areasOf(view: ReportView, childrenAnswer: ChildrenData): Areas {
   const areas: Areas = {};
   for (const result of view.report.results) {
     const category = view.controls[result.control_id]?.category ?? "other";

@@ -9,7 +9,7 @@ import { useEffect, useId, useState } from "react";
  * finished grid, still.
  */
 
-export type Problem = { title: string; icon: string };
+type Problem = { title: string; icon: string };
 
 const STEP = 1100;
 const HOLD = 2600;

@@ -16,45 +16,31 @@
   --slate-300: #cbd5e1;
   --slate-400: #94a3b8;
   --slate-500: #64748b;
-  --slate-600: #475569;
   --slate-700: #334155;
-  --slate-800: #1e293b;
   --slate-900: #0f172a;
-  --slate-950: #020617;
 }
 :root {
   --brand-surface: var(--slate-900);
-  --brand-surface-lowest: var(--slate-950);
-  --brand-surface-container: var(--slate-800);
-  --brand-surface-highest: var(--slate-700);
   --brand-primary: #0066d6;
   --brand-secondary: #5ac8fa;
   --brand-accent: #c4d4ff;
   --brand-text: var(--slate-100);
   --brand-text-muted: var(--slate-200);
-  --brand-border: #ffffff14;
   /* the website's dark panels: solid, as the original navy bands were */
   --dark-navy: #0b1326;
   --dark-navy-deep: #060e20;
   --dark-raised: #16213a;
   --hero-vignette: radial-gradient(ellipse at center, rgb(6 14 32 / 0.2) 0%, rgb(6 14 32 / 0.55) 70%, rgb(6 14 32 / 0.88) 100%);
-  --lt-surface: var(--slate-50);
-  --lt-alt: var(--slate-100);
   --lt-ink: var(--slate-900);
   --lt-muted: var(--slate-700);
-  --lt-rule: var(--slate-200);
-  --lt-edge: var(--slate-300);
   --lt-link: #0053b0;
   --danger: #b42318;
   --white: #ffffff;
   --status-ok: #15803d;
   --status-warn: #b45309;
-  --primary-hover: var(--lt-link);
   --on-primary: var(--white);
   /* the accent button's face: white text on every stop of it measures 4.5:1 or more */
   --primary-fill: linear-gradient(160deg, #1073dc 0%, var(--brand-primary) 52%, #0057b8 100%);
-  --shadow-glow: 0 0 10px rgba(0, 122, 255, 0.3);
-  --shadow-glow-hover: 0 0 15px rgba(0, 122, 255, 0.5);
   --shadow-cta: 0 4px 20px rgba(0, 102, 214, 0.4);
   --shadow-cta-hover: 0 6px 28px rgba(0, 102, 214, 0.6);
   --shadow-plate: 0 4px 20px rgba(255, 255, 255, 0.15);
@@ -92,7 +78,6 @@
   --surface: transparent;
   --surface-alt: rgb(15 23 42 / 0.05);
   --surface-raised: linear-gradient(145deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.3) 52%), rgb(255 255 255 / 0.34);
-  --surface-contrast: var(--slate-800);
   --ink: var(--lt-ink);
   --text: var(--lt-ink);
   --text-muted: var(--lt-muted);
@@ -102,7 +87,6 @@
   --accent-text: var(--brand-primary);
   --link: var(--lt-link);
   --focus-ring: var(--brand-primary);
-  --shadow-nav: 0 8px 24px rgba(15, 23, 42, 0.14);
 
   /* light glass and light neumorphism (the workspace) */
   --glass-solid: #f4f7fb;
@@ -132,7 +116,6 @@
   --surface: transparent;
   --surface-alt: rgb(2 6 23 / 0.38);
   --surface-raised: var(--dark-raised);
-  --surface-contrast: var(--slate-700);
   --ink: var(--white);
   --text: var(--brand-text);
   --text-muted: var(--brand-text-muted);
@@ -142,7 +125,6 @@
   --accent-text: var(--brand-secondary);
   --link: var(--brand-accent);
   --focus-ring: var(--brand-secondary);
-  --shadow-nav: 0 8px 24px rgba(2, 6, 23, 0.4);
 
   /* statuses on smoked glass: lighter text, tinted fill */
   --tone-ok: #4ade80;
@@ -174,7 +156,6 @@
 :root, [data-theme="dark"], [data-theme="light"] {
   --glass-filter: blur(var(--glass-blur)) saturate(1.7);
   --shadow-glass: inset 0 1px 0 var(--glass-glow), inset 0 0 0 1px var(--glass-line), 0 0 0 1px var(--glass-hair), var(--glass-drop);
-  --neu-raised: 6px 6px 14px var(--neu-lo), -6px -6px 14px var(--neu-hi);
   --neu-raised-sm: 3px 3px 8px var(--neu-lo), -3px -3px 8px var(--neu-hi);
   --neu-inset: inset 3px 3px 7px var(--neu-lo), inset -3px -3px 7px var(--neu-hi);
   --neu-press: inset 2px 2px 5px var(--neu-lo), inset -2px -2px 5px var(--neu-hi);
@@ -204,7 +185,6 @@
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
-  --space-24: 96px;
 
   /* layers: the website header, its open menu, a dialog, a toast */
   --z-header: 40;
@@ -246,22 +226,13 @@
   --h2-size: clamp(44px, 5.2vw, 60px);
   --tracking-display: -0.025em;
   --tracking-h2: -0.02em;
-  --text-display: 500 var(--h1-size)/1.02 var(--font-display);
-  --text-section: 500 var(--h2-size)/1.06 var(--font-display);
-  --text-hero: 700 76px/1.08 var(--font-display);
-  --text-h2: 600 48px/60px var(--font-display);
   --text-h3: 700 30px/36px var(--font-display);
   --text-h4: 600 20px/27.5px var(--font-display);
-  --text-stat-xl: 700 60px/1 var(--font-display);
   --text-stat: 700 30px/36px var(--font-display);
-  --text-lead: 400 18px/28px var(--font-sans);
   --text-body: 400 16px/24px var(--font-sans);
   --text-body-sm: 400 14px/20px var(--font-sans);
   --text-button: 500 14px/20px var(--font-sans);
-  --text-button-lg: 600 16px/24px var(--font-sans);
-  --text-eyebrow: 600 14px/20px var(--font-sans);
   --text-label: 500 12px/16px var(--font-sans);
-  --text-code: 400 14px/20px var(--font-mono);
 }
 @media (min-width: 1280px) { :root { --h1-size: 96px; } }
 /* Where blur is unwelcome (the person asked for less transparency, or the page is on paper) glass becomes plain slate. */

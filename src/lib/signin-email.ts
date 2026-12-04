@@ -14,7 +14,7 @@
 const BRAND = "PineBrook Accounts";
 
 /** The same for every address, and without the code. */
-export const SIGNIN_SUBJECT = `${BRAND} sign-in code`;
+const SIGNIN_SUBJECT = `${BRAND} sign-in code`;
 
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const MONO = "'SFMono-Regular',Menlo,Consolas,'Liberation Mono','Courier New',monospace";
