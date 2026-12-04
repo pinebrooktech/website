@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { ROLES, isTeam, type Role } from "@/lib/access";
-import { database } from "@/lib/db";
+import { addIndex, database } from "@/lib/db";
 import { ScannerError, getJob, getScan, type Caller } from "./client";
 import type { ChildrenData, JobStatus, ReportView } from "./types";
 
@@ -29,10 +29,10 @@ const db = database(`
     created_at timestamptz not null default now(),
     finished_at timestamptz
   );
-  create index if not exists dpdpa_runs_created on dpdpa_runs (created_at desc);
-  create index if not exists dpdpa_runs_org on dpdpa_runs (organisation_id, created_at desc);
-  create index if not exists dpdpa_runs_by on dpdpa_runs (started_by, created_at desc);
-  create index if not exists dpdpa_runs_scan on dpdpa_runs (scan_id);
+  ${addIndex("dpdpa_runs_created", "dpdpa_runs (created_at desc)")}
+  ${addIndex("dpdpa_runs_org", "dpdpa_runs (organisation_id, created_at desc)")}
+  ${addIndex("dpdpa_runs_by", "dpdpa_runs (started_by, created_at desc)")}
+  ${addIndex("dpdpa_runs_scan", "dpdpa_runs (scan_id)")}
 `);
 
 export type RunKind = "scan" | "preview";
