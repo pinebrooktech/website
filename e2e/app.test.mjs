@@ -372,8 +372,11 @@ before(async () => {
     };
   };
   const newContext = browser.newContext.bind(browser);
-  browser.newContext = async (...args) => {
-    const context = await newContext(...args);
+  // The sign-in page limits code requests per visitor. Every test context is its own visitor, as the platform's address header would make it.
+  let visitors = 0;
+  browser.newContext = async (options = {}) => {
+    const n = ++visitors;
+    const context = await newContext({ ...options, extraHTTPHeaders: { "x-real-ip": `10.${n >> 8}.${n & 255}.1`, ...options.extraHTTPHeaders } });
     context.on("page", settleNavigations);
     return context;
   };
@@ -1785,6 +1788,30 @@ test("pages fit a phone screen", async () => {
   assert.equal(await owner.locator('[data-module="workflow"]').count(), 1, "the owner did not get Settings");
   assert.equal(await owner.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${appPath("/settings")} scrolls sideways`);
   await owner.context().close();
+});
+
+test("the sign-in page limits how many codes one visitor can ask for", async () => {
+  // This context has its own address (the platform header); every address in the suite is separate, so the others are unaffected.
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${base}${appPath("/signin")}`);
+  await page.waitForLoadState("networkidle");
+  await page.fill("input[name=email]", "limit.probe@probe.example");
+  await page.getByRole("button", { name: "Receive Mail OTP" }).click();
+  await page.locator("input[name=code]").waitFor();
+  let refused = false;
+  for (let i = 0; i < 25 && !refused; i++) {
+    await page.getByRole("button", { name: "Resend OTP" }).click();
+    await page.waitForLoadState("networkidle");
+    // The answer has arrived when the Resend button is enabled again, or gone because the form went back to asking for an email.
+    await page.waitForFunction(() => {
+      const button = [...document.querySelectorAll("button")].find((entry) => entry.textContent?.trim() === "Resend OTP");
+      return !button || !button.disabled;
+    });
+    refused = (await page.getByRole("alert").filter({ hasText: "Too many requests" }).count()) > 0;
+  }
+  assert.ok(refused, "twenty-five code requests from one visitor were all accepted");
+  await context.close();
 });
 
 test("signing out ends the session", async () => {
