@@ -38,7 +38,15 @@ export default function Professionals() {
           </ul>
         </Band>
 
-        <FormBand lead="Get the" em="role guide" id="role-guide" topic="dpdpa-role-guide" button="Email Me the Guide" purpose="send this guide" />
+        <FormBand
+          lead="Get the"
+          em="role guide"
+          note="We send it to your inbox. Then open your free workspace to track replies, run the readiness check and request DPDPA support."
+          id="role-guide"
+          topic="dpdpa-role-guide"
+          button="Send Me the Guide"
+          purpose="send this guide"
+        />
       </Page>
     </>
   );
