@@ -145,7 +145,7 @@ export default function Resources() {
           </div>
         </Band>
 
-        <CtaBand lead="Now see where" em="you stand" label="Start the Readiness Check" href="/dpdpa/readiness" primary />
+        <CtaBand lead="Now see where" em="you stand" label="Start the Readiness Check" href="/dpdpa/readiness" />
       </Page>
     </>
   );
