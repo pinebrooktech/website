@@ -112,10 +112,11 @@ export default async function SectorPage({ params }: Props) {
           note={s.checklistLine}
           id={`sector-${s.slug}`}
           topic={`dpdpa-checklist-${s.slug}`}
-          button="Email Me the Checklist"
+          button="Send Me the Checklist"
           purpose="send this checklist"
           full
           sector={s.name}
+          after="readiness"
         />
       </Page>
     </>
