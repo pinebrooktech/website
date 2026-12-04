@@ -1,13 +1,9 @@
 import { mailConfigured } from "@/lib/signin";
 import { EmailCodeForm } from "./EmailCodeForm";
-import { PROBLEMS } from "@/lib/services/catalogue";
 import { Preview } from "./Preview";
-import { ProblemGrid } from "./ProblemGrid";
 import { SlimFooter } from "@/components/site/Footer";
 import { SlimHeader } from "@/components/site/SlimHeader";
 import { TrustLogos } from "@/components/site/Trust";
-
-const PROBLEM_TILES = PROBLEMS.map(({ title, icon }) => ({ title, icon }));
 
 export const metadata = { title: "Sign in" };
 
@@ -34,7 +30,6 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         </div>
         <div className="signin__side">
           <div className="signin__box">
-            <ProblemGrid items={PROBLEM_TILES} />
             <section className="signin__card" aria-labelledby="signin-title">
               <h2 id="signin-title" className="signin__title">
                 Sign in
