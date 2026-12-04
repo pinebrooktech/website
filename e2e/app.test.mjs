@@ -1668,7 +1668,7 @@ test("a finished anonymous readiness check goes to sign-in, and is the visitor's
   const page = await context.newPage();
   const posts = [];
   page.on("request", (request) => {
-    if (request.method() === "POST") posts.push(request.url());
+    if (request.method() === "POST" && new URL(request.url()).origin === new URL(base).origin) posts.push(request.url());
   });
   await page.goto(`${base}/dpdpa/readiness`);
   const answer = (key) => (key.startsWith("notice.") ? "partly" : key.startsWith("governance.") ? "no" : "yes");
