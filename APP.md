@@ -323,8 +323,8 @@ E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/accounts_e2e npm ru
 ```
 
 The run drops the app's tables in that database first, so it refuses any host other
-than localhost unless `E2E_ALLOW_REMOTE_DB=1`. GitHub Actions runs type checks, the
-build and this suite on every push (`.github/workflows/ci.yml`).
+than localhost unless `E2E_ALLOW_REMOTE_DB=1`. There is no CI: run the checks below
+before pushing.
 
 ## Layout
 
@@ -379,7 +379,7 @@ Names only here; `.env.example` has a comment for each. On Vercel every variable
 Not set by hand: `VERCEL_*`, `NODE_ENV`, `NEXT_PUBLIC_BUILD_ID` (derived at build), `E2E_*` and `RESEND_API_URL` (tests only).
 The old `QUERIES_INTAKE_SECRET`, `ACCOUNTS_QUERIES_URL` and `GOOGLE_SHEETS_*` are no longer read by the code.
 
-### Tests and CI
+### Tests and checks
 
 ```bash
 npm run build
@@ -389,13 +389,13 @@ E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/accounts_e2e npm ru
 The e2e run drops the app's tables in that database, so it refuses any host but localhost unless `E2E_ALLOW_REMOTE_DB=1`. It needs Playwright's
 Chromium (`npx playwright install chromium`).
 
-`.github/workflows/ci.yml` (workflow `CI`, job `ci`, which `auto-merge.yml` waits for) runs on pull requests and on pushes to `master` and the
-migration branch: Postgres 17, `npm ci`, `tsc`, build, a check that every marketing route is static (`scripts/check-static.mjs`), then e2e.
+There is no CI workflow, so run these before pushing: `npx tsc --noEmit`, `npm run check:paths`, `npm run check:colors`, `npm run test:unit`
+and `npx next build`, then e2e for changes that touch behaviour. `node scripts/check-static.mjs <build log>` confirms every marketing route is static.
 
 ### Deploy
 
-`.github/workflows/vercel-deploy.yml` deploys with the Vercel CLI using `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. It runs only after
-CI succeeds on a push: `master` goes to production, the migration branch to a preview. A manual `workflow_dispatch` (also used by
+`.github/workflows/vercel-deploy.yml` deploys with the Vercel CLI using `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. It runs on every
+push: `master` goes to production, the migration branch to a preview. A manual `workflow_dispatch` (also used by
 `auto-merge.yml` after it merges) picks the target; production only from `master`. Vercel's own git deploys are off (`vercel.json`). Functions run
 in `sin1`, next to the Neon database (`aws-ap-southeast-1`). `token-health.yml` checks the tokens daily.
 

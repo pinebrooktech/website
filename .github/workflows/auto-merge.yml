@@ -3,30 +3,21 @@ name: Auto-merge PRs
 on:
   pull_request_target:
     types: [opened, reopened, ready_for_review, unlabeled]
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
 
 permissions:
   contents: write
   pull-requests: write
   actions: write
-  checks: read
 
 concurrency:
-  group: auto-merge-${{ github.event.pull_request.number || github.event.workflow_run.head_branch }}
+  group: auto-merge-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
   merge:
     if: >-
-      (github.event_name == 'pull_request_target' &&
-        github.event.pull_request.draft == false &&
-        github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'workflow_run' &&
-        github.event.workflow_run.event == 'pull_request' &&
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_repository.full_name == github.repository)
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Merge
@@ -34,22 +25,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
-          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
           SKIP_LABEL: keep-history
           SKIP_BRANCH: dev/charming-hypatia-3vtv85
-          CHECK_NAME: ci
           MERGE_METHOD: squash
         run: |
           set -euo pipefail
-
-          if [ -z "${PR_NUMBER:-}" ]; then
-            PR_NUMBER=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$RUN_BRANCH" \
-              --jq "[.[] | select(.head.sha == \"$RUN_SHA\")][0].number // empty")
-            if [ -z "$PR_NUMBER" ]; then
-              echo "No open PR has $RUN_BRANCH at $RUN_SHA; nothing to merge."; exit 0
-            fi
-          fi
 
           gh api "repos/$REPO/pulls/$PR_NUMBER" >/tmp/pr.json
           state=$(jq -r .state /tmp/pr.json)
@@ -66,12 +46,6 @@ jobs:
           fi
           if [ "$head_ref" = "$SKIP_BRANCH" ]; then
             echo "PR #$PR_NUMBER comes from $SKIP_BRANCH; a person merges it with a merge commit."; exit 0
-          fi
-
-          ci=$(gh api "repos/$REPO/commits/$head_sha/check-runs?check_name=$CHECK_NAME&filter=latest" \
-            --jq '[.check_runs[] | .conclusion // .status] | first // "missing"')
-          if [ "$ci" != "success" ]; then
-            echo "Check '$CHECK_NAME' on $head_sha is '$ci'; not merging."; exit 0
           fi
 
           for attempt in 1 2 3 4 5 6; do

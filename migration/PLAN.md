@@ -4,6 +4,8 @@ Status: plan, 3 Dec 2026. All decisions D1–D12 confirmed by the owner (default
 Scope change, 3 Dec 2026: at the owner's request the uptime and service status module (the `/uptime` and `/status` pages, `/api/cron/ping`, the Neon "uptime" function and its schedule, `src/lib/uptime/**`) was removed entirely. The sections below no longer carry it; `research/` still describes the app as it was audited, with it.
 
 Scope change, 4 Dec 2026: at the owner's request the Data view module (`/id/data`, `src/lib/data/**`, the `data` permission and module switch, `DATA_ALLOW_PRIVATE`) was removed: it let staff open arbitrary Postgres links, and the independent review found its private-address guard could be bypassed. Past `data.*` audit entries stay readable; a saved `data` row in `app_modules` is ignored.
+
+Scope change, 4 Dec 2026: at the owner's request the CI workflow (`.github/workflows/ci.yml`) was removed, because the repository is private. `vercel-deploy.yml` now deploys on push (`master` to production, the integration branch to a preview), and `auto-merge.yml` no longer waits for a `ci` check. The gates in this plan that name CI are run locally before pushing.
 Note: `research/AUDIT.md` was written before D1 and says `/app`; read it as `/id`.
 Evidence: `research/AUDIT.md` (code audit of both repos), `research/UX-REPORT.md` (live crawl of both sites).
 Prompts for the orchestrator and every sub-agent: `PROMPTS.md`. History import: `scripts/import-accounts-history.sh` (tested).
