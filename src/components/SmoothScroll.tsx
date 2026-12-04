@@ -48,12 +48,19 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       };
       document.addEventListener("click", onClick);
 
+      const onHash = () => {
+        const target = location.hash && document.getElementById(location.hash.slice(1));
+        if (target) smoother.scrollTo(target, true, "top 96px");
+      };
+      window.addEventListener("hashchange", onHash);
+
       if (location.hash) {
         const target = document.getElementById(location.hash.slice(1));
         if (target) requestAnimationFrame(() => smoother.scrollTo(target, false, "top 96px"));
       }
 
       return () => {
+        window.removeEventListener("hashchange", onHash);
         document.removeEventListener("click", onClick);
         smoother.kill();
       };
