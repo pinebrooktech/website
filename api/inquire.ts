@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from "http";
+import { guardOrigin } from "./_origin.js";
 
 export interface VercelRequest extends IncomingMessage {
   query: Partial<Record<string, string | string[]>>;
@@ -43,7 +44,8 @@ function cleanDetails(value: unknown, depth = 0): Record<string, unknown> | unde
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  // Same-origin only: the site's own forms call this, so no CORS headers are sent.
+  // Only the site's own pages may call this (api/_origin.ts).
+  if (!guardOrigin(req, res)) return;
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ message: "Method Not Allowed" });
