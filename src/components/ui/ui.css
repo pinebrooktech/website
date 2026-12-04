@@ -39,7 +39,7 @@
   .ui-btn__icon { display: inline-flex; flex: none; }
 
   /* ---------- Scroll region: a wide table that scrolls sideways; reachable by keyboard, with a visible ring ---------- */
-  .ui-scroll-region { overflow-x: auto; max-width: 100%; }
+  .ui-scroll-region { position: relative; overflow-x: auto; max-width: 100%; }
   .ui-scroll-region:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
 
   /* ---------- Card and GlassPanel: liquid glass ---------- */
