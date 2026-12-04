@@ -1,23 +1,19 @@
 "use client";
 
-import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
-import { ArrowRight, Check } from "lucide-react";
-import { RETENTION } from "../ConsentNotice";
-import { Button, Card, Input } from "../ui";
+import { Check } from "lucide-react";
+import { Button, Card } from "../ui";
 
 /*
-  One click from the readiness dashboard: sends the visitor's answers and scores to PineBrook, where
-  the team reads them under Queries in Accounts. The visitor follows the request here: the reference
-  and tracking token Accounts returns are kept in this browser, and the status and the team's reply
-  are fetched through /api/inquire-status. Nothing goes to any other service.
+  A request this browser sent before results moved to the workspace: the reference and tracking token Accounts returned are
+  kept in this browser, and the status and the team's reply are fetched through /api/inquire-status. The intake shows it, so a
+  visitor can still follow it. Nothing new is sent from the public page.
 */
 
 const KEY = "pb_readiness_request";
 
 type Sent = { ref: string; track: string; at: number };
 type Status = { label: string; status: string; reply: string; repliedAt: string | null };
-
 
 function load(): Sent | null {
   try {
@@ -28,7 +24,7 @@ function load(): Sent | null {
   }
 }
 
-/** The visitor's request kept in this browser, and its status from Accounts. */
+/** The visitor's earlier request kept in this browser, and its status from Accounts. */
 function useTracked() {
   const [sent, setSent] = useState<Sent | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
@@ -62,14 +58,7 @@ function useTracked() {
     }
   }, [check]);
 
-  const remember = (record: Sent) => {
-    localStorage.setItem(KEY, JSON.stringify(record));
-    setSent(record);
-    setStatus(null);
-    void check(record);
-  };
-
-  return { sent, status, checking, check, remember };
+  return { sent, status, checking, check };
 }
 
 function SentCard({ sent, status, checking, check }: { sent: Sent; status: Status | null; checking: boolean; check: (record: Sent) => void }) {
@@ -103,81 +92,4 @@ function SentCard({ sent, status, checking, check }: { sent: Sent; status: Statu
 export function TrackedRequest() {
   const { sent, status, checking, check } = useTracked();
   return sent ? <SentCard sent={sent} status={status} checking={checking} check={check} /> : null;
-}
-
-export function SendResults({
-  org,
-  details,
-}: {
-  org: { name: string; person: string; email: string };
-  details: Record<string, unknown>;
-}) {
-  const [email, setEmail] = useState(org.email);
-  const { sent, status, checking, check, remember } = useTracked();
-  const [state, setState] = useState<"idle" | "sending" | "error">("idle");
-  const [error, setError] = useState("");
-
-  const send = async () => {
-    const address = email.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)) {
-      setError("Enter your work email so we can reply.");
-      setState("error");
-      return;
-    }
-    setState("sending");
-    setError("");
-    try {
-      const response = await fetch("/api/inquire", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          kind: "lead",
-          form: "readiness-booking",
-          firstname: org.person.trim(),
-          companyName: org.name.trim(),
-          email: address,
-          topic: "DPDPA readiness check",
-          page: window.location.pathname,
-          consent: true,
-          details,
-        }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok || !data.ref || !data.track) throw new Error(data.message || "Something went wrong. Please try again.");
-      remember({ ref: data.ref, track: data.track, at: Date.now() });
-      setState("idle");
-    } catch (failure) {
-      setError(failure instanceof Error ? failure.message : "Something went wrong. Please try again.");
-      setState("error");
-    }
-  };
-
-  if (sent) return <SentCard sent={sent} status={status} checking={checking} check={check} />;
-
-  return (
-    <Card className="flex flex-col gap-3">
-      <div className="font-display text-xl text-ink">Talk to PineBrook about these results</div>
-      <p className="m-0 text-base text-text-muted">One click sends your answers and scores to our team, and you can follow the reply here.</p>
-      {org.email ? null : (
-        <Input label="Work email" type="email" value={email} placeholder="you@company.com" autoComplete="email" onChange={(e) => setEmail(e.target.value)} />
-      )}
-      <div className="flex flex-wrap items-center gap-4">
-        <Button size="lg" onClick={() => void send()} disabled={state === "sending"}>
-          {state === "sending" ? "Sending…" : "Send My Results to PineBrook"} <ArrowRight className="w-5 h-5" aria-hidden="true" />
-        </Button>
-      </div>
-      {state === "error" && error ? (
-        <p role="alert" className="m-0 text-sm text-bad">
-          {error}
-        </p>
-      ) : null}
-      <p className="m-0 text-xs leading-relaxed text-text-muted">
-        By sending, you agree PineBrook uses your answers, scores and {org.email ? `email (${org.email})` : "email"} only to reply and prepare a call. Deleted after {RETENTION}. See the{" "}
-        <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 text-link">
-          Privacy Policy
-        </Link>
-        .
-      </p>
-    </Card>
-  );
 }
