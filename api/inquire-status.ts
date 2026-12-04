@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from "./inquire";
+import { guardOrigin } from "./_origin.js";
 
 /**
  * Where an enquiry stands, for the visitor who sent it. The browser holds the reference and tracking
@@ -9,6 +10,7 @@ import type { VercelRequest, VercelResponse } from "./inquire";
 const ACCOUNTS_QUERIES_URL = process.env.ACCOUNTS_QUERIES_URL || "https://accounts.pinebrooktechnologies.com/api/queries";
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!guardOrigin(req, res)) return;
   if (req.method !== "POST") {
     res.setHeader("Allow", "POST");
     return res.status(405).json({ message: "Method Not Allowed" });
