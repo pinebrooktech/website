@@ -7,6 +7,11 @@ import { getUser, isUnknownStaff } from "@/lib/iam";
 import { CODE_MINUTES, discardCode, issueCode, normaliseEmail, sendCode } from "@/lib/signin";
 import { headers } from "next/headers";
 import { appPath, safeAppPath } from "@/lib/paths";
+import { limited } from "@/lib/ratelimit";
+
+// One visitor, however many addresses they try, may ask for this many codes in this long. issueCode's own limit is per address.
+const SENDS_PER_VISITOR = 20;
+const SENDS_WINDOW_MS = 10 * 60_000;
 
 export type CodeState = { step: "email" | "code"; email?: string; message?: string; error?: string };
 
@@ -47,7 +52,12 @@ export async function codeStep(_: CodeState, form: FormData): Promise<CodeState>
   const email = normaliseEmail(form.get("email"));
   if (intent === "restart") return { step: "email" };
   if (!email) return { step: "email", error: "Enter your email address." };
-  if (intent === "send") return send(email);
+  if (intent === "send") {
+    if (limited(new Request("http://localhost", { headers: new Headers(await headers()) }), "signin-send", SENDS_PER_VISITOR, SENDS_WINDOW_MS)) {
+      return { step: "email", email, error: "Too many requests. Please wait a few minutes and try again." };
+    }
+    return send(email);
+  }
 
   const code = String(form.get("code") ?? "").replace(/\s/g, "");
   if (!/^\d{6}$/.test(code)) return { step: "code", email, error: "Enter the six-digit OTP from the email." };
