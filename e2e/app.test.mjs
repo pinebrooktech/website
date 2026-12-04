@@ -394,20 +394,22 @@ test("signed-out visitors reach only sign-in", async () => {
   }
 });
 
-test("the landing page says what it checks, shows the nine services and only the audits the hosting partners hold", async () => {
+test("the sign-in page says what it checks, shows the nine problems and only the audits the hosting partners hold", async () => {
   const page = await browser.newPage();
   await page.goto(`${base}${APP_BASE}/signin`);
   assert.equal(await text(page.locator("h1")), "Check your DPDPA Readiness");
-  assert.equal(await page.locator(".reel__tile").count(), 9, "the nine services");
-  // Hovering a service takes the spotlight and names it.
-  await page.locator(".reel__tile").nth(3).hover();
-  await page.waitForFunction(() => document.querySelector(".reel__caption strong")?.textContent === "Disconnected Systems");
-  assert.equal(await page.locator(".reel__tile[data-active=true]").count(), 1);
-  // The corner badge opens on a click and lists the partners' audits, and nothing it cannot back.
-  await page.locator(".trust summary").click();
-  const trust = await text(page.locator(".trust__panel"));
-  assert.match(trust, /Vercel\s*App hosting\s*SOC 2 Type 2\s*ISO 27001:2022\s*Neon\s*Database\s*SOC 2 Type 2\s*ISO 27001/);
-  assert.match(trust, /not PineBrook’s own/);
+  assert.equal(await page.locator(".pgrid__tile").count(), 9, "the nine problems, as a 3 by 3 grid");
+  // Hovering a problem names it and pauses the flow.
+  await page.locator(".pgrid__tile").nth(3).hover();
+  await page.waitForFunction(() => document.querySelector(".pgrid__caption strong")?.textContent === "Disconnected Systems");
+  // Under the sign-in pane: the partners and their audits as logos only, each naming its claim, and nothing they cannot back.
+  const logos = page.locator(".trust-logos");
+  assert.equal(await logos.locator("li").count(), 4);
+  const names = (await logos.locator("[aria-label]").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")))).join(" | ");
+  assert.match(names, /Vercel, App hosting: SOC 2 Type 2, ISO 27001:2022/);
+  assert.match(names, /Neon, Database: SOC 2 Type 2, ISO 27001 \(via Databricks\)/);
+  assert.match(await logos.getAttribute("aria-label"), /not PineBrook’s own/);
+  assert.equal((await text(logos)).replace(/\s+/g, ""), "VercelNeonSOC2TYPEIIISO27001", "logos only, no description text");
   assert.doesNotMatch(await text(page.locator("body")), /HIPAA|GDPR|SOC 1\b|DPDPA compliant/);
   await page.close();
 });
@@ -1918,43 +1920,37 @@ test("a /contact inquiry appears in Queries for the team", async () => {
   await team.context().close();
 });
 
-test("Request This Service: a signed-in visitor's request lands in Queries as the workspace's does; a signed-out visitor gets the inquiry dialog", async () => {
+test("Request This Service: a home card leads a signed-out visitor through sign-in to the workspace form, and the request lands in Queries", async () => {
   const before = (await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n;
 
-  // Signed out: the card's button opens the one inquiry dialog with the service as its topic, and posts nothing.
+  // Signed out: the card is a link into the workspace's request form; the proxy sends the visitor to sign in and back there. Nothing is posted.
   const anonymous = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await anonymous.goto(`${base}/`);
-  await anonymous.locator("#manual-processes button").click();
-  await anonymous.getByRole("button", { name: "Request This Service" }).click();
-  const dialog = anonymous.locator("dialog.site-dialog");
-  await dialog.waitFor({ state: "visible" });
-  assert.match(await text(dialog.locator(".site-form__topic")), /About Manual Processes/);
+  assert.equal(await anonymous.locator("#manual-processes a").getAttribute("href"), appPath("/services?request=manual-processes#request"));
+  await anonymous.locator("#manual-processes a").click();
+  await anonymous.waitForURL((url) => url.pathname === appPath("/signin"));
+  assert.equal(new URL(new URL(anonymous.url()).searchParams.get("callbackUrl"), base).pathname, appPath("/services"));
   assert.equal((await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n, before);
   await anonymous.close();
 
-  // Signed in (the browser asks /api/session/hint; the page itself is static): the request goes to the same place /id/services sends to.
+  // Signed in: the same card opens the workspace form with the service chosen, and the request goes where /id/services sends.
   const person = ACCOUNTS.requester;
   const visitor = await signIn(person);
-  const hint = visitor.waitForResponse((response) => response.url().endsWith("/api/session/hint"));
   await visitor.goto(`${base}/`);
-  assert.equal((await (await hint).json()).signedIn, true);
-  await visitor.waitForFunction(() => !document.querySelector("a[href*=signin]"));
-  await visitor.locator("#talent-constraints button").click();
-  await visitor.getByLabel("What do you need?").fill("Two backend developers from the Doon pipeline by March.");
-  await visitor.getByRole("button", { name: "Request This Service" }).click();
-  const sent = visitor.locator("[data-request-sent]");
-  await sent.waitFor();
-  const ref = await sent.getAttribute("data-request-sent");
+  await visitor.locator("#talent-constraints a").click();
+  await visitor.waitForURL((url) => url.pathname === appPath("/services"));
+  assert.equal(await visitor.inputValue("#request-form select[name=service]"), "talent-constraints");
+  await visitor.fill("#request-form textarea[name=message]", "Two backend developers from the Doon pipeline by March.");
+  await visitor.getByRole("button", { name: "Send Request" }).click();
+  await visitor.waitForFunction(() => new URL(location.href).searchParams.has("sent"));
+  const ref = new URL(visitor.url()).searchParams.get("sent");
   assert.match(ref, /^Q-\d+$/);
-  const row = (await db.query("select source, topic, email, message, submitted_by, submitted_role, data from queries where id = $1", [Number(ref.slice(2))])).rows[0];
+  const row = (await db.query("select source, topic, submitted_by, submitted_role, message from queries where id = $1", [Number(ref.slice(2))])).rows[0];
   assert.equal(row.source, "services");
   assert.equal(row.topic, "Talent Constraints");
   assert.equal(row.submitted_by, person.email);
-  assert.equal(row.submitted_role, "guest");
   assert.equal(row.message, "Two backend developers from the Doon pipeline by March.");
-  assert.equal(row.data.service, "Talent Constraints");
   assert.equal((await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n, before + 1);
-  assert.equal((await db.query("select count(*)::int as n from audit_log where action = 'queries.sent' and actor_email = $1", [person.email])).rows[0].n, 1);
 
   // The visitor sees it under Services in the workspace, and the team sees it in Queries.
   await visitor.goto(`${base}${APP_BASE}/services`);

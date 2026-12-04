@@ -30,13 +30,18 @@
   --brand-primary: #0066d6;
   --brand-secondary: #5ac8fa;
   --brand-accent: #c4d4ff;
-  --brand-text: var(--slate-200);
-  --brand-text-muted: var(--slate-300);
+  --brand-text: var(--slate-100);
+  --brand-text-muted: var(--slate-200);
   --brand-border: #ffffff14;
+  /* the website's dark panels: solid, as the original navy bands were */
+  --dark-navy: #0b1326;
+  --dark-navy-deep: #060e20;
+  --dark-raised: #16213a;
+  --hero-vignette: radial-gradient(ellipse at center, rgb(6 14 32 / 0.2) 0%, rgb(6 14 32 / 0.55) 70%, rgb(6 14 32 / 0.88) 100%);
   --lt-surface: var(--slate-50);
   --lt-alt: var(--slate-100);
   --lt-ink: var(--slate-900);
-  --lt-muted: var(--slate-600);
+  --lt-muted: var(--slate-700);
   --lt-rule: var(--slate-200);
   --lt-edge: var(--slate-300);
   --lt-link: #0053b0;
@@ -126,7 +131,7 @@
 [data-theme="dark"] {
   --surface: transparent;
   --surface-alt: rgb(2 6 23 / 0.38);
-  --surface-raised: linear-gradient(145deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 48%), rgb(15 23 42 / 0.5);
+  --surface-raised: var(--dark-raised);
   --surface-contrast: var(--slate-700);
   --ink: var(--white);
   --text: var(--brand-text);
@@ -161,9 +166,9 @@
   --neu-hi: rgb(255 255 255 / 0.07);
   --neu-lo: rgb(2 6 23 / 0.7);
   --neu-sheen: rgb(255 255 255 / 0.09);
-  /* a full-width dark band: smoked glass, lit from the top */
   --control-line: var(--slate-400);
-  --band-fill: linear-gradient(160deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 42%), radial-gradient(48rem 28rem at 88% -10%, rgb(0 102 214 / 0.34), transparent 64%), rgb(15 23 42 / 0.94);
+  /* a full-width dark band: solid deep navy, no white film over it, so text keeps full contrast */
+  --band-fill: var(--dark-navy);
 }
 /* Recipes built from the tokens above. They sit on every theme scope so each one resolves against its own scope. */
 :root, [data-theme="dark"], [data-theme="light"] {
@@ -177,6 +182,13 @@
 }
 :root {
   --glass-blur: 22px;
+  /* liquid glass: the header dock and the open menus. Clear rather than frosted, with a lit rim and a sheen, still solid enough for ink text */
+  --liquid-fill: linear-gradient(135deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.62));
+  --liquid-edge: rgb(255 255 255 / 0.75);
+  --liquid-filter: blur(28px) saturate(1.9) brightness(1.04);
+  --liquid-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(255 255 255 / 0.35), inset 0 0 24px rgb(255 255 255 / 0.35), 0 24px 56px -16px rgb(15 23 42 / 0.32), 0 2px 8px rgb(15 23 42 / 0.08);
+  --liquid-sheen: radial-gradient(120% 60% at 0% 0%, rgb(255 255 255 / 0.55), transparent 55%), radial-gradient(80% 50% at 100% 100%, rgb(186 220 255 / 0.35), transparent 60%);
+  --liquid-hover: rgb(255 255 255 / 0.7);
   /* Scrollbars: a blue thumb in a faint groove reads on both the light backdrop and the dark sign-in screen. */
   --scroll-track: rgb(100 116 139 / 0.14);
   --scroll-thumb: linear-gradient(180deg, rgb(74 163 255 / 0.85), rgb(0 102 214 / 0.85));

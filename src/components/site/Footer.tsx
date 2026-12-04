@@ -17,7 +17,10 @@ const COMPANY = [
   { label: "Contact", href: "/contact" },
 ];
 const DPDPA = NAV.find((entry) => entry.label === "DPDPA")!.groups.flatMap((group) => group.links);
+const ADDRESS = "518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, Uttarakhand, India 248001";
 const MAPS = "https://www.google.com/maps/search/?api=1&query=PineBrook+Technologies%2C+IT+Park%2C+Dehradun";
+// The keyless Google Maps embed (no API key, no cookies until the visitor interacts). next.config.ts allows it in frame-src.
+const MAP_EMBED = `https://www.google.com/maps?q=${encodeURIComponent(`PineBrook Technologies, ${ADDRESS}`)}&z=16&output=embed`;
 
 function Column({ title, links }: { title: string; links: { label: string; href: string }[] }) {
   return (
@@ -34,7 +37,7 @@ function Column({ title, links }: { title: string; links: { label: string; href:
   );
 }
 
-/** The website's one footer: brand and office, Solutions from the catalogue, DPDPA, Company, Account (Sign In or Workspace), then the legal line. */
+/** The website's one footer: brand and office, Solutions from the catalogue, DPDPA, Company, Account (Sign In or Workspace), the office map, then the legal line. */
 export function Footer() {
   const { signedIn } = useSessionHint();
   return (
@@ -45,7 +48,7 @@ export function Footer() {
             <Logo />
             <p className="site-footer__tagline">Simplifying IT. Accelerating Growth. Enterprise expertise.</p>
             <address className="site-footer__address">
-              518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, Uttarakhand, India 248001
+              {ADDRESS}
               <br />
               <a href={`mailto:${DATA_CONTACT}`} className="site-footer__link">{DATA_CONTACT}</a>
               <br />
@@ -60,6 +63,15 @@ export function Footer() {
             <Column title="Company" links={COMPANY} />
             <Column title="Account" links={signedIn ? [{ label: "Workspace", href: appPath("/home") }] : [{ label: "Sign In", href: appPath("/signin") }]} />
           </nav>
+        </div>
+        <div className="site-footer__map">
+          <iframe
+            title="PineBrook Technologies office on Google Maps"
+            src={MAP_EMBED}
+            loading="lazy"
+            referrerPolicy="no-referrer-when-downgrade"
+            allowFullScreen
+          />
         </div>
         <div className="site-footer__legal">
           <p>© 2026 PINEBROOK TECHNOLOGIES PVT LTD.</p>

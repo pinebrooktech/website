@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Menu, X } from "lucide-react";
+import { ChevronDown, Home, Menu, X } from "lucide-react";
 import { leave } from "@/app/(app)/id/(workspace)/account/actions";
 import { Button } from "@/components/ui";
-import { useInquiryModal } from "@/contexts/InquiryModalContext";
 import { useSessionHint } from "@/contexts/SessionHintContext";
 import { appPath } from "@/lib/paths";
+import { ONBOARD } from "@/lib/onboard";
 import { AccountMenu } from "./AccountMenu";
 import { Logo } from "./Logo";
 import { menuItems, panelKeyDown } from "./menu-keys";
@@ -145,10 +145,9 @@ function NavItem({
   );
 }
 
-/** The mobile menu: a modal sheet the height of the screen. The list scrolls inside it; Get in Touch and the account button stay pinned at the bottom. */
+/** The mobile menu: a modal sheet the height of the screen. The list scrolls inside it; the start and account buttons stay pinned at the bottom. */
 function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () => void; pathname: string | null }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const { openModal } = useInquiryModal();
   const { signedIn, name } = useSessionHint();
   const [expanded, setExpanded] = useState<string | null>(null);
   const uid = useId();
@@ -163,12 +162,6 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
   // Moving to another page closes the sheet.
   useEffect(() => onClose(), [pathname, onClose]);
 
-  const getInTouch = () => {
-    onClose();
-    // Let the sheet close first, so focus returns to the menu button and the dialog hands it back there afterwards.
-    window.setTimeout(() => openModal(), 0);
-  };
-
   return (
     <dialog
       ref={dialog}
@@ -181,7 +174,7 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
       }}
     >
       <div className="site-sheet__top">
-        <Logo onClick={onClose} />
+        <span className="site-logo-box"><Logo onClick={onClose} /></span>
         <button type="button" className="site-iconbtn" aria-label="Close menu" onClick={onClose}>
           <X size={24} aria-hidden="true" />
         </button>
@@ -249,14 +242,11 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
 
       <div className="site-sheet__foot">
         {signedIn ? (
-          <>
-            <Button size="lg" href={appPath("/home")} onClick={onClose}>Open Workspace</Button>
-            <Button size="lg" variant="secondary" onClick={getInTouch}>Get in Touch</Button>
-          </>
+          <Button size="lg" href={ONBOARD.start} onClick={onClose}>Open Workspace</Button>
         ) : (
           <>
-            <Button size="lg" onClick={getInTouch}>Get in Touch</Button>
-            <Button size="lg" variant="secondary" href={appPath("/signin")} onClick={onClose}>Sign In</Button>
+            <Button size="lg" href={ONBOARD.readiness} onClick={onClose}>Start the Readiness Check</Button>
+            <Button size="lg" variant="secondary" href={ONBOARD.signIn} onClick={onClose}>Sign In</Button>
           </>
         )}
       </div>
@@ -264,34 +254,40 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
   );
 }
 
+/** Pages whose top section is dark (the home hero over its video), so the transparent header uses light text there. */
+const DARK_TOP = new Set(["/"]);
+
 /**
- * The website's one header. Desktop: a glass bar with four menus; scrolled, it narrows to a pill that keeps Get in Touch and the account
- * entry. Below 1240px: the logo and a menu button that opens the full-height sheet. The same light glass on every page (no per-page colours).
+ * The website's one header, in the original two-part look:
+ * at the top of the page, a transparent full-width bar (logo on a white plate, the menus in the middle, sign-in and the start button on the right);
+ * once the page scrolls, that bar slides away and a floating pill dock (Home and the menus) slides in. Below 1240px the bar keeps the logo and a
+ * menu button, and once scrolled a round floating menu button stays in the corner. Every menu opens a liquid-glass panel on hover, focus or keys.
  */
 export function Header() {
   const pathname = usePathname();
-  const { openModal } = useInquiryModal();
   const { signedIn } = useSessionHint();
   const [scrolled, setScrolled] = useState(false);
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [sheet, setSheet] = useState(false);
   const accountId = useId();
   const bar = useRef<HTMLDivElement>(null);
-  const menuButton = useRef<HTMLButtonElement>(null);
+  const dock = useRef<HTMLElement>(null);
 
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24);
+    const onScroll = () => setScrolled(window.scrollY > 50);
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  // Menus close when the page changes, when a click lands outside the bar and when the window grows to the desktop layout.
-  useEffect(() => setOpenKey(null), [pathname]);
+  // Menus close when the page changes, when the header swaps between bar and dock, when a click lands outside them and when the
+  // window grows to the desktop layout.
+  useEffect(() => setOpenKey(null), [pathname, scrolled]);
   useEffect(() => {
     if (!openKey) return;
     const onPointerDown = (event: PointerEvent) => {
-      if (!bar.current?.contains(event.target as Node)) setOpenKey(null);
+      const target = event.target as Node;
+      if (!bar.current?.contains(target) && !dock.current?.contains(target)) setOpenKey(null);
     };
     document.addEventListener("pointerdown", onPointerDown);
     return () => document.removeEventListener("pointerdown", onPointerDown);
@@ -308,42 +304,47 @@ export function Header() {
 
   const closeSheet = useCallback(() => setSheet(false), []);
   const setOpenFor = (key: string) => (next: boolean) => setOpenKey((current) => (next ? key : current === key ? null : current));
+  const tone = pathname && DARK_TOP.has(pathname) ? "dark" : "light";
+
+  const menus = (where: "bar" | "dock") =>
+    NAV.map((entry) => (
+      <NavItem
+        key={entry.label}
+        entry={entry}
+        current={entryIsCurrent(entry, pathname)}
+        open={openKey === `${where}:${entry.label}`}
+        onOpenChange={setOpenFor(`${where}:${entry.label}`)}
+        pathname={pathname}
+      />
+    ));
 
   return (
-    <header className="site-header" data-scrolled={scrolled} data-theme="light">
+    <header className="site-header" data-scrolled={scrolled} data-tone={tone}>
       <a href="#main" className="site-skip">Skip to content</a>
-      <div className="site-header__bar" ref={bar}>
-        <Logo eager />
+
+      {/* 1. The transparent bar at the top of the page. */}
+      <div className="site-header__bar" ref={bar} inert={scrolled} aria-hidden={scrolled || undefined}>
+        <span className="site-logo-box"><Logo eager /></span>
 
         <nav aria-label="Main" className="site-nav">
-          {NAV.map((entry) => (
-            <NavItem
-              key={entry.label}
-              entry={entry}
-              current={entryIsCurrent(entry, pathname)}
-              open={openKey === entry.label}
-              onOpenChange={setOpenFor(entry.label)}
-              pathname={pathname}
-            />
-          ))}
+          {menus("bar")}
         </nav>
 
         <div className="site-header__end">
-          <div className="site-account">
-            {signedIn ? (
-              <>
-                <AccountMenu open={openKey === "account"} onOpenChange={setOpenFor("account")} panelId={accountId} />
-                <Button href={appPath("/home")}>Open Workspace</Button>
-              </>
-            ) : (
-              <Button variant="ghost" href={appPath("/signin")}>Sign In</Button>
-            )}
-          </div>
-          <Button variant={signedIn ? "secondary" : "primary"} onClick={() => openModal()}>Get in Touch</Button>
+          {signedIn ? (
+            <>
+              <AccountMenu open={openKey === "account"} onOpenChange={setOpenFor("account")} panelId={accountId} />
+              <Button href={ONBOARD.start}>Open Workspace</Button>
+            </>
+          ) : (
+            <>
+              <Link href={ONBOARD.signIn} className="site-header__signin">Sign In</Link>
+              <Button href={ONBOARD.readiness}>Start the Readiness Check</Button>
+            </>
+          )}
         </div>
 
         <button
-          ref={menuButton}
           type="button"
           className="site-iconbtn site-header__burger"
           aria-haspopup="dialog"
@@ -354,6 +355,41 @@ export function Header() {
           <Menu size={24} aria-hidden="true" />
         </button>
       </div>
+
+      {/* 2. The floating dock, once the page has scrolled (desktop). */}
+      <nav aria-label="Main" className="site-dock" ref={dock} inert={!scrolled} aria-hidden={!scrolled || undefined}>
+        <Link
+          href="/"
+          aria-label="Home"
+          className="site-dock__home"
+          onClick={(event) => {
+            if (window.location.pathname === "/") {
+              event.preventDefault();
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          }}
+        >
+          <Home size={20} aria-hidden="true" />
+        </Link>
+        <span className="site-dock__rule" aria-hidden="true" />
+        {menus("dock")}
+      </nav>
+
+      {/* 3. The round floating menu button, once the page has scrolled (below 1240px). */}
+      <button
+        type="button"
+        className="site-fab"
+        data-show={scrolled}
+        tabIndex={scrolled ? 0 : -1}
+        aria-hidden={!scrolled || undefined}
+        aria-haspopup="dialog"
+        aria-expanded={sheet}
+        aria-label="Open menu"
+        onClick={() => setSheet(true)}
+      >
+        <Menu size={24} aria-hidden="true" />
+      </button>
+
       <MobileMenu open={sheet} onClose={closeSheet} pathname={pathname} />
     </header>
   );

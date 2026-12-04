@@ -14,6 +14,8 @@ const CSP = [
   "font-src 'self' data:",
   "media-src 'self' blob:",
   "connect-src 'self' https: wss:",
+  // The footer's office map is a Google Maps embed.
+  "frame-src https://www.google.com https://maps.google.com",
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

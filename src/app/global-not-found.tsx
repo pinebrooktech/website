@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Toast } from "@/components/Toast";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { InquiryDialog } from "@/components/site/InquiryDialog";
 import { NotFoundPage } from "@/components/site/NotFoundPage";
 import { InquiryModalProvider } from "@/contexts/InquiryModalContext";
 import { SessionHintProvider } from "@/contexts/SessionHintContext";
@@ -28,7 +27,6 @@ export default function GlobalNotFound() {
               <NotFoundPage />
             </main>
             <Footer />
-            <InquiryDialog />
             <Toast />
           </SessionHintProvider>
         </InquiryModalProvider>

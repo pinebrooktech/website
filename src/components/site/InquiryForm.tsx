@@ -41,8 +41,8 @@ function validate(field: keyof Errors, value: string, country: Country): string 
 }
 
 /**
- * The website's one inquiry form. InquiryDialog shows it in a dialog; /contact shows it inline (variant "inline", which also answers Get in Touch
- * by scrolling to itself instead of opening a dialog over its own form). It posts to /api/inquire; the JSON is the same for both.
+ * The website's one inquiry form, shown inline on /contact (variant "inline"). Work email and location share a row. The "dialog" variant
+ * is unused now that calls to action open the workspace instead of a dialog. It posts to /api/inquire; the JSON is the same for both.
  * `topic` presets what the inquiry is about; `details` (readiness results, say) travel with it.
  */
 export function InquiryForm({
@@ -78,7 +78,7 @@ export function InquiryForm({
     return () => window.clearTimeout(timer);
   }, [inline]);
 
-  // Inline: Get in Touch and "request" buttons elsewhere on the page hand over a topic and details here.
+  // Inline: other code on the page can hand over a topic and details here (nothing does since the inquiry dialog was removed).
   useEffect(() => {
     if (!inline) return;
     const onInline = (event: Event) => {
@@ -213,9 +213,9 @@ export function InquiryForm({
           error={errors.company}
           onChange={(e) => set("company", e.target.value)}
           onBlur={() => blur("company")}
+          fieldClassName="site-form__wide"
           id={`${ids}-company`}
         />
-        <Input label="Location" name="location" autoComplete="address-level2" placeholder="e.g. London, UK" value={values.location} onChange={(e) => set("location", e.target.value)} id={`${ids}-location`} />
 
         <Field label="Phone Number *" error={errors.phone} id={`${ids}-phone`} className="site-form__wide">
           {(control) => (
@@ -252,9 +252,9 @@ export function InquiryForm({
           error={errors.email}
           onChange={(e) => set("email", e.target.value)}
           onBlur={() => blur("email")}
-          fieldClassName="site-form__wide"
           id={`${ids}-email`}
         />
+        <Input label="Location" name="location" autoComplete="address-level2" placeholder="e.g. London, UK" value={values.location} onChange={(e) => set("location", e.target.value)} id={`${ids}-location`} />
         <Textarea
           label="How can we help you?"
           name="message"
