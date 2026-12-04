@@ -2,10 +2,11 @@ import { Clock, Mail, MapPin, MessageSquare } from "lucide-react";
 import { Button, Card, GlassPanel, SectionHeading } from "@/components/ui";
 import { CrossNav } from "./CrossNav";
 import { InquiryForm } from "./site/InquiryForm";
-import { INLINE_INQUIRY_ID } from "@/contexts/inquiry-ids";
 import { ONBOARD } from "@/lib/onboard";
 import "./site/site.css";
 
+/** The inquiry form's container: the "Send a Message Instead" link jumps here. */
+const FORM_ID = "inquiry";
 const MAPS = "https://www.google.com/maps/search/?api=1&query=PineBrook+Technologies%2C+IT+Park%2C+Dehradun";
 
 /**
@@ -38,7 +39,7 @@ export function ContactSection() {
                     </p>
                     <div className="flex flex-wrap gap-3">
                       <Button href={ONBOARD.request()}>Get Started</Button>
-                      <Button className="site-contact__jump" variant="secondary" href={`#${INLINE_INQUIRY_ID}`}>Send a Message Instead</Button>
+                      <Button className="site-contact__jump" variant="secondary" href={`#${FORM_ID}`}>Send a Message Instead</Button>
                     </div>
                   </div>
                 </div>
@@ -83,7 +84,9 @@ export function ContactSection() {
             <GlassPanel>
               <h2 className="site-contact__form-title">Or send us a message</h2>
               <p className="site-contact__form-lead">Prefer not to sign in? Leave your details and a partner replies within one business day.</p>
-              <InquiryForm variant="inline" />
+              <div id={FORM_ID}>
+                <InquiryForm />
+              </div>
             </GlassPanel>
           </div>
         </div>
