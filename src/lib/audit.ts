@@ -26,6 +26,7 @@ export const AUDIT_GROUPS = {
   iam: "People and roles",
   org: "Organisations",
   workflow: "Workflow",
+  // The Data view was removed; the group stays so its past entries can still be filtered.
   data: "Data view",
   dpdpa: "DPDPA scanner",
   readiness: "Readiness",
