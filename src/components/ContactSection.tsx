@@ -3,13 +3,14 @@ import { Button, Card, GlassPanel, SectionHeading } from "@/components/ui";
 import { CrossNav } from "./CrossNav";
 import { InquiryForm } from "./site/InquiryForm";
 import { INLINE_INQUIRY_ID } from "@/contexts/inquiry-ids";
+import { ONBOARD } from "@/lib/onboard";
 import "./site/site.css";
 
 const MAPS = "https://www.google.com/maps/search/?api=1&query=PineBrook+Technologies%2C+IT+Park%2C+Dehradun";
 
 /**
- * /contact: the details on the left and the one inquiry form inline on the right. The form is the page's own, so Get in Touch in the header
- * scrolls to it instead of opening the dialog over it (see openModal in src/contexts/InquiryModalContext.tsx).
+ * /contact: the details on the left and the website's one remaining form on the right. Every other call to action on the site opens the
+ * workspace instead of a form.
  */
 export function ContactSection() {
   return (
@@ -31,11 +32,14 @@ export function ContactSection() {
                 <div className="site-contact__fact">
                   <span className="site-contact__icon" aria-hidden="true"><MessageSquare size={22} /></span>
                   <div>
-                    <h2 className="site-contact__title">Talk to a Specialist</h2>
+                    <h2 className="site-contact__title">Start in your workspace</h2>
                     <p className="site-contact__text">
-                      Review your current bottlenecks and growth roadmap with veteran GCC architects and technology strategists. Tell us what you need and we reply within 24 business hours.
+                      The fastest route: sign in with your work email, pick the problem you want solved, and follow every reply from our senior team in one place. No forms to chase.
                     </p>
-                    <Button className="site-contact__jump" variant="secondary" href={`#${INLINE_INQUIRY_ID}`}>Go to the Form</Button>
+                    <div className="flex flex-wrap gap-3">
+                      <Button href={ONBOARD.request()}>Get Started</Button>
+                      <Button className="site-contact__jump" variant="secondary" href={`#${INLINE_INQUIRY_ID}`}>Send a Message Instead</Button>
+                    </div>
                   </div>
                 </div>
               </Card>
@@ -77,8 +81,8 @@ export function ContactSection() {
             </div>
 
             <GlassPanel>
-              <h2 className="site-contact__form-title">Send an Inquiry</h2>
-              <p className="site-contact__form-lead">Fill out the details below and an executive partner will reach out within 24 business hours.</p>
+              <h2 className="site-contact__form-title">Or send us a message</h2>
+              <p className="site-contact__form-lead">Prefer not to sign in? Leave your details and a partner replies within one business day.</p>
               <InquiryForm variant="inline" />
             </GlassPanel>
           </div>

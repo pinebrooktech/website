@@ -32,7 +32,7 @@ function Everything({ scope }: { scope: string }) {
       <Group title="Button: variant x size x state">
         {(["primary", "secondary", "ghost"] as const).map((v) => (
           <div key={v} style={row}>
-            <Button variant={v}>Get in Touch</Button>
+            <Button variant={v}>Get Started</Button>
             <Button variant={v} size="lg">Start the Readiness Check</Button>
             <Button variant={v} disabled>Disabled</Button>
             <Button variant={v} href="#top">As a Link</Button>

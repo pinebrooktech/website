@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, Check } from "lucide-react";
-import { useInquiryModal } from "../../contexts/InquiryModalContext";
+import { DPDPA_SLUG, ONBOARD } from "@/lib/onboard";
 import { DPDPA_DEADLINE } from "@/lib/seo/dpdpa";
 import { ANSWERS, SECTORS, SIZES, areasFor, questionKey, scoreAnswers, type AreaResult, type Gap } from "@/lib/dpdpa/readiness";
 import { Button, Chip, GlassPanel, Input, Select } from "../ui";
@@ -238,7 +238,6 @@ function readinessDetails(org: Org, answers: Record<string, string>) {
 }
 
 function Dashboard({ org, answers, onReset }: { org: Org; answers: Record<string, string>; onReset: () => void }) {
-  const { openModal } = useInquiryModal();
   const r = scoreAnswers(answers);
   const total = r.overall ?? 0;
   const details = readinessDetails(org, answers);
@@ -366,8 +365,8 @@ function Dashboard({ org, answers, onReset }: { org: Org; answers: Record<string
       <ScanBand variant="card" />
 
       <div className="flex flex-wrap gap-4">
-        <Button variant="secondary" onClick={() => openModal("DPDPA readiness check", details)}>
-          Get in Touch
+        <Button variant="secondary" href={ONBOARD.request(DPDPA_SLUG)}>
+          Request DPDPA Support
         </Button>
         <Button variant="ghost" onClick={onReset}>Start Again</Button>
       </div>

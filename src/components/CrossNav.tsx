@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Band, Button, Card, SectionHeading } from "./ui";
 import { Reveal } from "./Reveal";
-import { useInquiryModal } from "../contexts/InquiryModalContext";
+import { ONBOARD } from "@/lib/onboard";
 
 export type CrossNavItem = {
   href: string;
@@ -16,13 +16,13 @@ export type CrossNavClosing = {
   title: string;
   accent: string;
   body: string;
-  /** Topic preset for the shared inquiry dialog. */
+  /** Unused: kept so existing callers still type-check. The button opens a request in the workspace. */
   topic?: string;
 };
 
 /**
  * The "Discover ..." row of link cards at the foot of each main page. With `closing`, a smoked-glass closing band follows
- * it, holding the page's one primary Get in Touch button (it opens the shared inquiry dialog).
+ * it, holding the page's one primary button: Get Started, which opens a request in the workspace (signing in on the way).
  */
 export function CrossNav({
   title,
@@ -35,7 +35,6 @@ export function CrossNav({
   items: CrossNavItem[];
   closing?: CrossNavClosing;
 }) {
-  const { openModal } = useInquiryModal();
   return (
     <>
       <Band tone="alt">
@@ -58,7 +57,7 @@ export function CrossNav({
         <Band tone="dark">
           <div className="flex flex-col items-center gap-8 text-center">
             <SectionHeading size="section" title={closing.title} accent={closing.accent} lead={closing.body} align="center" />
-            <Button size="lg" onClick={() => openModal(closing.topic)}>Get in Touch</Button>
+            <Button size="lg" href={ONBOARD.request()}>Get Started</Button>
           </div>
         </Band>
       ) : null}
