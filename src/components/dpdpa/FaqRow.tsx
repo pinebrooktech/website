@@ -3,11 +3,6 @@
 import { useId, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
-/**
- * One FAQ row. Opens on hover for mouse users, and on click, tap or keyboard for everyone else.
- * A click pins the row open so it does not close when the pointer leaves.
- * The answer stays in the DOM when closed, so crawlers and the FAQPage JSON-LD still match visible text.
- */
 export function FaqRow({ q, a }: { q: string; a: string }) {
   const [hover, setHover] = useState(false);
   const [pinned, setPinned] = useState(false);

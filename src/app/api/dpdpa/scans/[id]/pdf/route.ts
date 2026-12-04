@@ -5,7 +5,6 @@ import { scanAccess } from "@/lib/dpdpa/route";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-/** The customer report PDF from the scanner, for the team, and for clients on scans in their own history. */
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const access = await scanAccess(`/api/dpdpa/scans/${id}/pdf`, id);

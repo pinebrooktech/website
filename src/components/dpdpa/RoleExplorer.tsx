@@ -4,11 +4,6 @@ import { useEffect, useState } from "react";
 import { Checkbox, Chip, GlassPanel, SectionHeading } from "../ui";
 import { Hero, HeroLede, wrap } from "./ui";
 
-/*
-  The DPO tab follows the approved design. The other three roles were drafted in the same
-  shape and are pending compliance review (#25). The page is noindex.
-*/
-
 export const roles = [
   {
     key: "dpo",
@@ -72,7 +67,6 @@ export function RoleExplorer() {
   const [role, setRole] = useState<RoleKey>("dpo");
   const [done, setDone] = useState<Record<string, boolean>>({});
 
-  // Allow links such as /dpdpa/professionals?role=it to preselect a tab.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("role");
     if (q && roles.some((r) => r.key === q)) setRole(q as RoleKey);

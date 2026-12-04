@@ -1,8 +1,5 @@
 name: Deploy to Vercel
 
-# Deploys with the Vercel CLI using pinebrooktech's token, so it works on the Hobby plan regardless of who authored the commit.
-# A push deploys only after CI has passed on it: master goes to production, the migration integration branch to a preview.
-# workflow_dispatch stays for auto-merge.yml, whose GITHUB_TOKEN push does not start CI, and for manual redeploys.
 on:
   workflow_run:
     workflows: [CI]
@@ -20,19 +17,16 @@ permissions:
   contents: read
 
 env:
-  # Dispatch: the chosen target on the chosen ref. After CI: production only for master, a preview for any other branch.
   TARGET: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || (github.event.workflow_run.head_branch == 'master' && 'production' || 'preview') }}
   SOURCE_SHA: ${{ github.event_name == 'workflow_dispatch' && github.sha || github.event.workflow_run.head_sha }}
   SOURCE_BRANCH: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || github.event.workflow_run.head_branch }}
 
-# Queue deploys instead of cancelling one that is mid-flight. Previews queue apart from production.
 concurrency:
   group: vercel-deploy-${{ github.event_name == 'workflow_dispatch' && github.event.inputs.target || (github.event.workflow_run.head_branch == 'master' && 'production' || 'preview') }}
   cancel-in-progress: false
 
 jobs:
   deploy:
-    # After CI: only a successful run that was started by a push (not a pull request).
     if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     env:

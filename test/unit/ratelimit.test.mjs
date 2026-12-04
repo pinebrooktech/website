@@ -1,4 +1,3 @@
-// The public forms are limited per visitor. The key must come from the address the platform saw, never from a header the client controls.
 import assert from "node:assert/strict";
 import { register } from "node:module";
 import { test } from "node:test";
@@ -9,7 +8,6 @@ const { limited } = await import("../../src/lib/ratelimit.ts");
 const req = (headers) => new Request("http://localhost/api/x", { headers });
 
 test("a rotating client-supplied first X-Forwarded-For value does not reset the limit", () => {
-  // The client sends a fresh first value each time; the proxy appends the real peer last.
   const results = Array.from({ length: 12 }, (_, i) => limited(req({ "x-forwarded-for": `10.9.${i}.1, 203.0.113.7` }), "rot", 10));
   assert.deepEqual(results, [...Array(10).fill(false), true, true]);
 });
@@ -17,7 +15,6 @@ test("a rotating client-supplied first X-Forwarded-For value does not reset the 
 test("the platform header wins over anything the client forwards", () => {
   const results = Array.from({ length: 5 }, (_, i) => limited(req({ "x-vercel-forwarded-for": "198.51.100.4", "x-forwarded-for": `1.1.1.${i}`, "x-real-ip": `2.2.2.${i}` }), "plat", 3));
   assert.deepEqual(results, [false, false, false, true, true]);
-  // A different platform address has its own count.
   assert.equal(limited(req({ "x-vercel-forwarded-for": "198.51.100.5" }), "plat", 3), false);
 });
 

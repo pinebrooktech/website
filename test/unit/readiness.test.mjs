@@ -1,6 +1,3 @@
-// The readiness engine (src/lib/dpdpa/readiness.ts) is the one scorer for the public check and the workspace check (decision D8).
-// These run the real module. The two surfaces reach it differently: the public form scores the browser's answers with
-// scoreAnswers(); the workspace scores a stored check with overallScore() and bandsOf(). They must agree on every answer set.
 import assert from "node:assert/strict";
 import { register } from "node:module";
 import { test } from "node:test";
@@ -9,14 +6,11 @@ register("./ts-alias-hooks.mjs", import.meta.url);
 const { ANSWERS, areasFor, bandsOf, collectAnswers, overallScore, previewSummary, questionKey, scoreAnswers } = await import("../../src/lib/dpdpa/readiness.ts");
 const { READINESS_AREAS, SOLUTIONS, slugOf } = await import("../../src/lib/services/catalogue.ts");
 
-/** Every question in every area, answered the same way. */
 const all = (value, kids = "yes") => collectAnswers(kids, () => value).answers;
-/** Cycles through the four answers, offset so different sets differ. */
 const cycle = (offset, kids = "yes") => {
   let n = offset;
   return collectAnswers(kids, () => ANSWERS[n++ % ANSWERS.length].value).answers;
 };
-/** Seeded, so a failure is repeatable. */
 const random = (seed, kids = "yes") => {
   let x = seed;
   return collectAnswers(kids, () => {
@@ -39,9 +33,7 @@ const SETS = [
 
 test("identical answers give identical scores and bands on the public check and in the workspace", () => {
   for (const [name, answers] of SETS) {
-    // The public form: the browser's answers, scored in place.
     const publicCheck = scoreAnswers(answers);
-    // The workspace: the same answers stored on a check, read back by the functions its page calls.
     const stored = { areas: null, answers: { ...answers } };
     assert.equal(publicCheck.overall, overallScore(stored), `${name}: score`);
     assert.deepEqual(publicCheck.bands, bandsOf(stored), `${name}: bands`);
@@ -53,7 +45,6 @@ test("identical answers give identical scores and bands on the public check and 
 });
 
 test("the same answers score the same however the form read them", () => {
-  // The public form builds its answers from clicks, the workspace from a posted form: both through collectAnswers.
   const posted = new Map(Object.entries(random(7)));
   const fromForm = collectAnswers("yes", (key) => posted.get(key));
   assert.equal(fromForm.missing, 0);
@@ -69,7 +60,6 @@ test("the rules: Yes 2, Partly 1, No and Not sure 0; bands at 40 and 70; Not sur
   assert.deepEqual(new Set(Object.values(scoreAnswers(all("partly")).bands)), new Set(["mostly"]));
   assert.deepEqual(new Set(Object.values(scoreAnswers(all("no")).bands)), new Set(["work"]));
   assert.deepEqual(new Set(Object.values(scoreAnswers(all("unsure")).bands)), new Set(["ask"]));
-  // Notice has two questions: Yes and No is 50 percent, Mostly in place; No and Partly is 25 percent, Needs work.
   const notice = READINESS_AREAS.find((area) => area.key === "notice");
   const half = { ...all("yes"), [questionKey(notice, 1)]: "no" };
   assert.equal(scoreAnswers(half).bands.notice, "mostly");
@@ -84,11 +74,9 @@ test("the Children's data area counts only when the visitor says they serve chil
   assert.ok(!("children" in without.bands));
   assert.equal(withKids.areas.length, READINESS_AREAS.length);
   assert.equal(without.areas.length, READINESS_AREAS.length - 1);
-  // Answers in the Children's area are ignored when it does not apply: the score is the same as if they were never given.
   const children = READINESS_AREAS.find((area) => area.children);
   const stray = { ...all("yes", "no"), [questionKey(children, 0)]: "no", [questionKey(children, 1)]: "no" };
   assert.equal(scoreAnswers(stray).overall, without.overall);
-  // And it moves the score when it does apply.
   const failing = { ...all("yes", "yes"), [questionKey(children, 0)]: "no", [questionKey(children, 1)]: "no" };
   assert.equal(scoreAnswers(failing).overall, 94);
 });

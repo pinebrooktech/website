@@ -1,17 +1,9 @@
-// PineBrook's services and the ten areas of the DPDPA readiness assessment: the one place they are written.
-// SOLUTIONS is read by the website's solution cards (src/components/ExecutionGap.tsx), the footer's Solutions column
-// (src/components/site/nav.ts), the workspace's Services page, the sign-in reel and the request form. READINESS_AREAS is
-// read by the readiness form (public and workspace) and its scorer, src/lib/dpdpa/readiness.ts. Nothing else keeps a copy.
-
 export const SITE = "https://pinebrooktechnologies.com";
 
-/** `icon` is the icon key: the path of a 24 by 24 stroke icon, drawn the same way on the website and in the workspace. */
-export type Solution = { title: string; description: string; solution: string; icon: string; href?: string };
+type Solution = { title: string; description: string; solution: string; icon: string; href?: string };
 
-/** The choice for a requirement that fits none of the services. */
 export const GENERAL = "something-else";
 
-/** A service's key, as in /services?request=manual-processes and the footer's /#manual-processes. */
 export const slugOf = (title: string) => title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 export const SOLUTIONS: Solution[] = [
@@ -87,12 +79,10 @@ export const SOLUTIONS: Solution[] = [
   },
 ];
 
-/** The nine problems PineBrook solves, in order: every service but DPDPA Compliance (the tenth, which has its own page and band). The home cards, the footer and the sign-in reel show these. */
 export const PROBLEMS: Solution[] = SOLUTIONS.filter((item) => !item.href);
 
 export type Area = { key: string; name: string; weight: number; questions: string[]; fix: string; children?: true };
 
-/** The weights are the share each area carries in the readiness score. */
 export const READINESS_AREAS: Area[] = [
   {
     key: "notice",

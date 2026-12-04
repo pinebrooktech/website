@@ -27,7 +27,6 @@ async function permitted(path: string, message: string) {
   }
 }
 
-/** A scan: with a full report for clients (their own organisation, no limit) and the team (any organisation), with a partial one for a guest (a few free scans in all). */
 export async function startDpdpaScan(form: FormData) {
   const user = await permitted(appPath("/dpdpa"), "You cannot run scans.");
   const viewer = dpdpaViewer(user);
@@ -91,10 +90,6 @@ export async function cancelDpdpaScan(form: FormData) {
   redirect(path);
 }
 
-/**
- * One click from a full report: the team gets a help request in Queries with the controls that need
- * action attached, and the person follows its status and the reply on the same screen.
- */
 export async function askForHelp(form: FormData) {
   const id = String(form.get("id") ?? "");
   const path = appPath(`/dpdpa/scans/${encodeURIComponent(id)}`);
@@ -133,12 +128,7 @@ export async function askForHelp(form: FormData) {
   back(path, { saved: `Sent. ${query.ref} is with the PineBrook team.` });
 }
 
-/**
- * A guest asks to become a client. It goes to Queries like any help request, with their scans attached;
- * when the team makes them a client in People and access, the full scanner and reports open on their next click.
- */
 export async function requestFullAccess(form: FormData) {
-  // "from" comes from a hidden field, so only a path under the workspace is accepted.
   const path = safeAppPath(form.get("from"), appPath("/dpdpa"));
   const user = await permitted(path, "You cannot ask for full access.");
   if (user.role !== "guest") back(path, { error: "Your account already has more than guest access." });

@@ -6,22 +6,15 @@ import "./ui.css";
 
 export type DialogProps = {
   open: boolean;
-  /** Called on Esc, on the close button and on a click outside. The dialog stays open until the parent sets `open` to false. */
   onClose: () => void;
   title: ReactNode;
   description?: ReactNode;
-  /** Buttons, right-aligned under the content. */
   actions?: ReactNode;
-  /** Accessible name of the close button. */
   closeLabel?: string;
   className?: string;
   children?: ReactNode;
 };
 
-/**
- * A modal dialog on the native <dialog> element, always light glass. showModal() gives the focus trap, the inert page behind it and Esc;
- * `:root:has(dialog[open])` in ui.css locks page scroll; focus goes back to what opened it on close.
- */
 export function Dialog({ open, onClose, title, description, actions, closeLabel = "Close", className, children }: DialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const opener = useRef<HTMLElement | null>(null);
@@ -38,7 +31,6 @@ export function Dialog({ open, onClose, title, description, actions, closeLabel 
     }
   }, [open]);
 
-  // Leaving the page or unmounting while open still hands focus back.
   useEffect(() => () => opener.current?.focus?.(), []);
 
   return (

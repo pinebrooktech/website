@@ -3,7 +3,7 @@ import { ContactSection } from "@/components/ContactSection";
 
 export const metadata: Metadata = {
   title: "Contact | PineBrook Technologies",
-  description: "Get in touch with PineBrook Technologies. Schedule a discovery call or submit an inquiry for custom AI solutions, GCC setup, and strategic digital advisory.",
+  description: "Contact PineBrook Technologies: open a free workspace to request custom AI solutions, GCC setup or digital advisory, or send us a message.",
   robots: "index, follow",
   alternates: {
     canonical: "https://pinebrooktechnologies.com/contact",
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
     type: "website",
     url: "https://pinebrooktechnologies.com/contact",
     title: "Contact | PineBrook Technologies",
-    description: "Get in touch with PineBrook Technologies. Connect with our engineering and advisory leadership.",
+    description: "Contact PineBrook Technologies. Connect with our engineering and advisory leadership.",
     images: [
       {
         url: "https://pinebrooktechnologies.com/og-image.jpg", width: 1200, height: 630,
@@ -53,7 +53,7 @@ export default function Page() {
       "@type": "ContactPage",
       "name": "Contact | PineBrook Technologies",
       "url": "https://pinebrooktechnologies.com/contact",
-      "description": "Get in touch with PineBrook Technologies for AI Engineering, Global Operations & Advisory.",
+      "description": "Contact PineBrook Technologies for AI Engineering, Global Operations & Advisory.",
       "mainEntity": {
         "@type": "Organization",
         "name": "PineBrook Technologies",

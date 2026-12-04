@@ -1,9 +1,3 @@
-// Checks that a deployment really sends Brotli. It asks for a page the way a browser does (`Accept-Encoding: gzip, deflate, br`), then for the CSS and JavaScript that page
-// links, and prints how each came back. It exits 1 if any of them was not Brotli.
-//
-//   npm run check:brotli -- https://accounts.pinebrooktechnologies.com/signin
-//
-// Vercel's CDN does the compression, so run it against a deployment. `next start` has gzip only and will fail this check by design.
 import { get as httpGet } from "node:http";
 import { get as httpsGet } from "node:https";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
@@ -14,7 +8,6 @@ if (!page) {
   process.exit(2);
 }
 
-/** One request with compression left on the wire, so the byte count is what the network carried. */
 function fetchRaw(url) {
   const get = url.startsWith("https:") ? httpsGet : httpGet;
   return new Promise((resolve, reject) => {

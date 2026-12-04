@@ -112,7 +112,6 @@ export async function editCard(id: unknown, input: { title?: unknown; descriptio
   });
 }
 
-/** The team archives; the card leaves the board for everyone and can be restored. */
 export async function archiveCard(id: unknown) {
   return attempt(async () => {
     const person = await staff();
@@ -136,7 +135,6 @@ export async function restoreCard(form: FormData) {
   redirect(appPath(`/workflow/archived?${new URLSearchParams(result.error ? { error: result.error } : { saved: result.message ?? "" })}`));
 }
 
-/** Deleting is for admins only, here and everywhere else. */
 export async function deleteCard(form: FormData) {
   const card = cardId(form.get("id"));
   const result = await attempt(async () => {
@@ -150,7 +148,6 @@ export async function deleteCard(form: FormData) {
   redirect(appPath(`/workflow/archived?${new URLSearchParams(result.error ? { error: result.error } : { saved: result.message ?? "" })}`));
 }
 
-/** From the board's card panel: an admin may delete straight away. */
 export async function deleteCardNow(id: unknown) {
   return attempt(async () => {
     const admin = await requirePermission("delete", "Only admins can delete. Archive the card instead.");

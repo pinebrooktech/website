@@ -8,12 +8,10 @@ const MAX_ROWS = 20_000;
 
 const cell = (value: unknown) => {
   const text = value === null || value === undefined ? "" : String(value);
-  // A leading = + - @ would run as a formula in a spreadsheet.
   const safe = /^[=+\-@\t\r]/.test(text) ? `'${text}` : text;
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
-/** The audit log, filtered like the page, as CSV. Admins only, and the download itself is logged. */
 export async function GET(request: Request) {
   const user = await currentUser();
   if (!user || user.blocked || !can(user.role, "audit")) {

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Band, Button, Card, SectionHeading } from "./ui";
 import { Reveal } from "./Reveal";
 import { DPDPA_DEADLINE } from "@/lib/seo/dpdpa";
+import { ONBOARD } from "@/lib/onboard";
 
 const items = [
   { t: "Readiness assessment", d: "Score ten areas of the Act and get a 90-day roadmap.", href: "/dpdpa/readiness" },
@@ -12,7 +13,6 @@ const items = [
 ];
 
 export function DpdpaBand() {
-  // Computed after mount: the site is statically exported, so a build-time count would go stale.
   const [days, setDays] = useState<number | null>(null);
   useEffect(() => {
     setDays(Math.max(0, Math.ceil((DPDPA_DEADLINE.getTime() - Date.now()) / 864e5)));
@@ -28,7 +28,7 @@ export function DpdpaBand() {
                 eyebrow="DPDPA, 2023"
                 title="Core DPDPA duties apply from"
                 accent="13 May 2027."
-                lead="Map your data, fix the gaps, keep it working. Start with a free readiness assessment."
+                lead="Find out what personal data you hold, close the gaps, and stay compliant. Start with a free readiness check."
               />
             </div>
           </Reveal>
@@ -53,11 +53,11 @@ export function DpdpaBand() {
         </ul>
 
         <div className="flex flex-wrap items-center gap-4">
-          <Button href="/dpdpa/readiness" size="lg" variant="primary">
+          <Button href={ONBOARD.readiness} size="lg" variant="primary">
             Start the Readiness Check
           </Button>
-          <Button href="/dpdpa" size="lg" variant="ghost">
-            DPDPA Services
+          <Button href="/dpdpa" size="lg" variant="secondary">
+            Our Offerings
           </Button>
         </div>
       </div>

@@ -3,8 +3,6 @@
 import { useEffect, useState } from "react";
 import "./site.css";
 
-// The quotes' wording is written by PineBrook, not supplied by the clients. Keep each to three lines: the card clips the rest.
-// Add another client here and it joins the carousel.
 const TESTIMONIALS = [
   {
     quote: "PineBrook ran a full DPDPA check across our hospital and fixed the gaps in our Hospital Information System. Patient data is now protected.",

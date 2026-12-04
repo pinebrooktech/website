@@ -14,7 +14,6 @@ export const dynamic = "force-dynamic";
 const SEVERITY = { high: "High", medium: "Medium", low: "Low" } as const;
 const date = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
 
-/** The scanner's catalogue: each control, the obligation behind it and the text of the law. Clients and the team. */
 export default async function LawPage() {
   const { user, allowed } = await pageAccess("dpdpa.scan", appPath("/dpdpa/law"));
   if (!allowed) return <Denied title="What we" accent="check." />;

@@ -10,7 +10,6 @@ import { appPath } from "@/lib/paths";
 
 const back = (query: Record<string, string>): never => redirect(appPath(`/settings?${new URLSearchParams(query)}`));
 
-/** Saves every module's switch and roles at once. Only a super may; anyone else is refused and logged. */
 export async function saveModuleSettings(form: FormData) {
   let user;
   try {

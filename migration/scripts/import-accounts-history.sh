@@ -1,16 +1,4 @@
 #!/usr/bin/env bash
-# Imports the full history of pinebrooktech/Accounts (main) into this repository on the current branch.
-#
-# Result: 73 Accounts commits (authors, dates and messages unchanged, every path prefixed with
-# .migration/accounts/) plus one merge commit = 74 new commits on top of the current branch.
-# `git log --follow` and `git blame` work across the import, and keep working through later `git mv` commits.
-#
-# The Accounts commits get new SHAs because their paths change. The old -> new map is written to
-# migration/accounts-sha-map.tsv so links to old Accounts commits and PRs can still be resolved.
-#
-# Usage, from the website repo root on the integration branch, with a clean tree:
-#   bash migration/scripts/import-accounts-history.sh [accounts-remote-url-or-path] [ref]
-# Defaults: https://github.com/pinebrooktech/Accounts main
 set -euo pipefail
 
 SRC="${1:-https://github.com/pinebrooktech/Accounts}"
@@ -29,9 +17,6 @@ COUNT="$(git rev-list --count HEAD)"
 TIP_OLD="$(git rev-parse HEAD)"
 echo "Accounts $REF: $COUNT commits, tip $TIP_OLD"
 
-# Move every path in every commit under $PREFIX. filter-branch ships with git; git-filter-repo is not needed.
-# Commits authored or committed by "Claude" are re-attributed to the pinebrooktech account (its verified email), and
-# "Co-Authored-By: Claude …" trailers are dropped, so GitHub shows pinebrooktech. Dates and other authors are kept.
 export FILTER_BRANCH_SQUELCH_WARNING=1
 export PB_NAME="${PB_NAME:-pinebrooktech}" PB_EMAIL="${PB_EMAIL:-cloud@pinebrooktechnologies.com}"
 git filter-branch --env-filter '
@@ -54,12 +39,10 @@ git filter-branch --env-filter '
 [ "$(git ls-tree --name-only HEAD)" = ".migration" ] || { echo "Rewrite left paths outside $PREFIX" >&2; exit 1; }
 ! git log --format="%an%n%cn%n%B" HEAD | grep -qiE "^claude$|^co-authored-by: *claude" || { echo "Claude attribution left after rewrite" >&2; exit 1; }
 
-# old SHA -> new SHA, oldest first
 paste -d' ' <(git rev-list --reverse "refs/original/refs/heads/$REF") <(git rev-list --reverse HEAD) > "$WORK/map.txt"
 TIP_NEW="$(git rev-parse HEAD)"
 
 cd "$ROOT"
-# The merge and map commits are made as pinebrooktech too.
 export GIT_AUTHOR_NAME="$PB_NAME" GIT_AUTHOR_EMAIL="$PB_EMAIL" GIT_COMMITTER_NAME="$PB_NAME" GIT_COMMITTER_EMAIL="$PB_EMAIL"
 git fetch --quiet "$WORK/accounts" "$REF"
 git merge --quiet --no-ff --allow-unrelated-histories --no-edit FETCH_HEAD \

@@ -1,9 +1,6 @@
 import { limited } from "@/lib/ratelimit";
 import { statusLabel, trackedQuery } from "@/lib/queries";
 
-// Where an enquiry stands, for the visitor who sent it. The browser holds the reference and tracking token it was given when the
-// enquiry arrived; this passes back the status and the team's reply, nothing else.
-
 export const dynamic = "force-dynamic";
 
 const PER_MINUTE = 30;

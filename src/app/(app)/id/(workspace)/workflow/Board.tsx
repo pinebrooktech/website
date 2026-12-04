@@ -16,7 +16,6 @@ type Panel = { kind: "card"; id: string } | { kind: "new" } | { kind: "import" }
 
 const inColumn = (cards: Card[], col: Column) => cards.filter((card) => card.col === col).sort((a, b) => a.position - b.position);
 
-/** The same placement the server makes, applied at once so the board does not wait on the network. */
 function place(cards: Card[], id: string, col: Column, before: string | null): Card[] | null {
   const card = cards.find((entry) => entry.id === id);
   if (!card) return null;
@@ -42,8 +41,7 @@ function Meta({ card }: { card: Card }) {
   );
 }
 
-/** "live" while a Neon Realtime subscription keeps the cards current. Anything else falls back to polling. */
-export type LiveState = "off" | "connecting" | "live" | "stale" | "closed" | "error";
+type LiveState = "off" | "connecting" | "live" | "stale" | "closed" | "error";
 
 export type BoardAccess = { canDelete: boolean; archived: number };
 
@@ -74,13 +72,11 @@ export function Board({
   const panelRef = useRef<HTMLElement>(null);
   const importText = useRef<HTMLTextAreaElement>(null);
 
-  // Fresh server data replaces local state, except mid-drag, where it waits for the drop.
   useEffect(() => {
     latest.current = initial;
     if (!dragId.current) setCards(initial);
   }, [initial]);
 
-  // Picks up other people's changes whenever the live subscription is not delivering them.
   const polling = live !== "live";
   useEffect(() => {
     if (!polling) return;
@@ -103,7 +99,6 @@ export function Board({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-    // Re-run only when a different panel opens.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [panel?.kind, panel?.kind === "card" ? panel.id : null]);
 
@@ -116,7 +111,6 @@ export function Board({
   function close() {
     setPanel(null);
     setFormError("");
-    // A card that moved column was redrawn, so find it again by id.
     const card = opener.current?.dataset.card;
     const target = opener.current?.isConnected
       ? opener.current
@@ -293,7 +287,6 @@ export function Board({
                     onDragEnd={() => {
                       setDragging(null);
                       setOver(null);
-                      // Still set means the drag was cancelled: catch up on anything that arrived meanwhile.
                       if (dragId.current) {
                         dragId.current = null;
                         setCards(latest.current);

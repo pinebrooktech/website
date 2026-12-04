@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Badge, Band, Button, Card, Checkbox, Chip, Field, GlassPanel, Input, SectionHeading, Segmented, Select, StatusDot, Textarea } from "@/components/ui";
 import { Interactive } from "./Interactive";
 
-// Development only: next.config.ts lists "dev.tsx" as a page extension outside production, so this route does not exist in a build.
 export const metadata: Metadata = { title: "UI gallery", robots: { index: false, follow: false } };
 
 const label: React.CSSProperties = { margin: 0, font: "500 12px/16px var(--font-mono)", letterSpacing: "0.05em", textTransform: "uppercase", color: "var(--text-muted)" };
@@ -32,7 +31,7 @@ function Everything({ scope }: { scope: string }) {
       <Group title="Button: variant x size x state">
         {(["primary", "secondary", "ghost"] as const).map((v) => (
           <div key={v} style={row}>
-            <Button variant={v}>Get in Touch</Button>
+            <Button variant={v}>Get Started</Button>
             <Button variant={v} size="lg">Start the Readiness Check</Button>
             <Button variant={v} disabled>Disabled</Button>
             <Button variant={v} href="#top">As a Link</Button>

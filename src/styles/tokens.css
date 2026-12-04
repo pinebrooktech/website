@@ -1,60 +1,37 @@
-/*
- * Design tokens. The look is split 60 / 30 / 10:
- *   60  liquid glass   every surface that holds content (cards, panels, the sidebar, toasts): translucent, blurred, lit at the edge.
- *   30  slate          the colour under all of it: the backdrop, text, rules and the sidebar's tone.
- *   10  neumorphism    controls only (buttons, fields, switches, the sidebar toggle): soft raised and pressed shapes.
- * Names that components already use (--surface, --ink, --edge, ...) stay; their values now come from this scheme.
- * Colour is written as alpha over the slate backdrop so a surface picks up whatever sits behind it.
- * Light is the default theme (:root and [data-theme="light"]). Dark is smoked glass and applies only inside [data-theme="dark"]:
- * the workspace sidebar, and on the website the home hero and the closing call-to-action band.
- */
 :root {
-  /* slate: the 30 */
   --slate-50: #f8fafc;
   --slate-100: #f1f5f9;
   --slate-200: #e2e8f0;
   --slate-300: #cbd5e1;
   --slate-400: #94a3b8;
   --slate-500: #64748b;
-  --slate-600: #475569;
   --slate-700: #334155;
-  --slate-800: #1e293b;
   --slate-900: #0f172a;
-  --slate-950: #020617;
 }
 :root {
   --brand-surface: var(--slate-900);
-  --brand-surface-lowest: var(--slate-950);
-  --brand-surface-container: var(--slate-800);
-  --brand-surface-highest: var(--slate-700);
   --brand-primary: #0066d6;
   --brand-secondary: #5ac8fa;
   --brand-accent: #c4d4ff;
-  --brand-text: var(--slate-200);
-  --brand-text-muted: var(--slate-300);
-  --brand-border: #ffffff14;
-  --lt-surface: var(--slate-50);
-  --lt-alt: var(--slate-100);
+  --brand-text: var(--slate-100);
+  --brand-text-muted: var(--slate-200);
+  --dark-navy: #0b1326;
+  --dark-navy-deep: #060e20;
+  --dark-raised: #16213a;
+  --hero-vignette: radial-gradient(ellipse at center, rgb(6 14 32 / 0.2) 0%, rgb(6 14 32 / 0.55) 70%, rgb(6 14 32 / 0.88) 100%);
   --lt-ink: var(--slate-900);
-  --lt-muted: var(--slate-600);
-  --lt-rule: var(--slate-200);
-  --lt-edge: var(--slate-300);
+  --lt-muted: var(--slate-700);
   --lt-link: #0053b0;
   --danger: #b42318;
   --white: #ffffff;
   --status-ok: #15803d;
   --status-warn: #b45309;
-  --primary-hover: var(--lt-link);
   --on-primary: var(--white);
-  /* the accent button's face: white text on every stop of it measures 4.5:1 or more */
   --primary-fill: linear-gradient(160deg, #1073dc 0%, var(--brand-primary) 52%, #0057b8 100%);
-  --shadow-glow: 0 0 10px rgba(0, 122, 255, 0.3);
-  --shadow-glow-hover: 0 0 15px rgba(0, 122, 255, 0.5);
   --shadow-cta: 0 4px 20px rgba(0, 102, 214, 0.4);
   --shadow-cta-hover: 0 6px 28px rgba(0, 102, 214, 0.6);
   --shadow-plate: 0 4px 20px rgba(255, 255, 255, 0.15);
 
-  /* small fills the workspace used as literals */
   --knob-lo: #dbe3ee;
   --report-ok: #15803d;
   --report-ok-bg: #e4f3ea;
@@ -65,7 +42,6 @@
   --report-mute: #475066;
   --report-mute-bg: #edf0f5;
 
-  /* Workspace illustration and surface colours that app.css used as literals. They keep their values; Phase 7 folds them into the scheme. */
   --ws-0066d6: #0066d6;
   --ws-15803d: #15803d;
   --ws-4aa3ff: #4aa3ff;
@@ -82,12 +58,10 @@
   --ws-eef1f9: #eef1f9;
   --ws-f6f9ff: #f6f9ff;
 }
-/* light is the default and also an explicit scope, for a light surface inside a dark one (a dialog opened over a dark band) */
 :root, [data-theme="light"] {
   --surface: transparent;
   --surface-alt: rgb(15 23 42 / 0.05);
   --surface-raised: linear-gradient(145deg, rgb(255 255 255 / 0.6), rgb(255 255 255 / 0.3) 52%), rgb(255 255 255 / 0.34);
-  --surface-contrast: var(--slate-800);
   --ink: var(--lt-ink);
   --text: var(--lt-ink);
   --text-muted: var(--lt-muted);
@@ -97,9 +71,7 @@
   --accent-text: var(--brand-primary);
   --link: var(--lt-link);
   --focus-ring: var(--brand-primary);
-  --shadow-nav: 0 8px 24px rgba(15, 23, 42, 0.14);
 
-  /* light glass and light neumorphism (the workspace) */
   --glass-solid: #f4f7fb;
   --glass-line: rgb(255 255 255 / 0.8);
   --glass-hair: rgb(15 23 42 / 0.09);
@@ -126,8 +98,7 @@
 [data-theme="dark"] {
   --surface: transparent;
   --surface-alt: rgb(2 6 23 / 0.38);
-  --surface-raised: linear-gradient(145deg, rgb(255 255 255 / 0.1), rgb(255 255 255 / 0.02) 48%), rgb(15 23 42 / 0.5);
-  --surface-contrast: var(--slate-700);
+  --surface-raised: var(--dark-raised);
   --ink: var(--white);
   --text: var(--brand-text);
   --text-muted: var(--brand-text-muted);
@@ -137,9 +108,7 @@
   --accent-text: var(--brand-secondary);
   --link: var(--brand-accent);
   --focus-ring: var(--brand-secondary);
-  --shadow-nav: 0 8px 24px rgba(2, 6, 23, 0.4);
 
-  /* statuses on smoked glass: lighter text, tinted fill */
   --tone-ok: #4ade80;
   --tone-ok-bg: rgb(74 222 128 / 0.14);
   --tone-warn: #fbbf24;
@@ -149,7 +118,6 @@
   --tone-info: #7dd3fc;
   --tone-info-bg: rgb(90 200 250 / 0.14);
 
-  /* dark glass and dark neumorphism (the sidebar, the sign-in screen, the website's dark bands) */
   --glass-solid: #131c30;
   --glass-line: rgb(255 255 255 / 0.16);
   --glass-hair: rgb(2 6 23 / 0.55);
@@ -161,15 +129,12 @@
   --neu-hi: rgb(255 255 255 / 0.07);
   --neu-lo: rgb(2 6 23 / 0.7);
   --neu-sheen: rgb(255 255 255 / 0.09);
-  /* a full-width dark band: smoked glass, lit from the top */
   --control-line: var(--slate-400);
-  --band-fill: linear-gradient(160deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.02) 42%), radial-gradient(48rem 28rem at 88% -10%, rgb(0 102 214 / 0.34), transparent 64%), rgb(15 23 42 / 0.94);
+  --band-fill: var(--dark-navy);
 }
-/* Recipes built from the tokens above. They sit on every theme scope so each one resolves against its own scope. */
 :root, [data-theme="dark"], [data-theme="light"] {
   --glass-filter: blur(var(--glass-blur)) saturate(1.7);
   --shadow-glass: inset 0 1px 0 var(--glass-glow), inset 0 0 0 1px var(--glass-line), 0 0 0 1px var(--glass-hair), var(--glass-drop);
-  --neu-raised: 6px 6px 14px var(--neu-lo), -6px -6px 14px var(--neu-hi);
   --neu-raised-sm: 3px 3px 8px var(--neu-lo), -3px -3px 8px var(--neu-hi);
   --neu-inset: inset 3px 3px 7px var(--neu-lo), inset -3px -3px 7px var(--neu-hi);
   --neu-press: inset 2px 2px 5px var(--neu-lo), inset -2px -2px 5px var(--neu-hi);
@@ -177,12 +142,16 @@
 }
 :root {
   --glass-blur: 22px;
-  /* Scrollbars: a blue thumb in a faint groove reads on both the light backdrop and the dark sign-in screen. */
+  --liquid-fill: linear-gradient(135deg, rgb(255 255 255 / 0.82), rgb(255 255 255 / 0.62));
+  --liquid-edge: rgb(255 255 255 / 0.75);
+  --liquid-filter: blur(28px) saturate(1.9) brightness(1.04);
+  --liquid-shadow: inset 0 1px 0 rgb(255 255 255 / 0.95), inset 0 -1px 0 rgb(255 255 255 / 0.35), inset 0 0 24px rgb(255 255 255 / 0.35), 0 24px 56px -16px rgb(15 23 42 / 0.32), 0 2px 8px rgb(15 23 42 / 0.08);
+  --liquid-sheen: radial-gradient(120% 60% at 0% 0%, rgb(255 255 255 / 0.55), transparent 55%), radial-gradient(80% 50% at 100% 100%, rgb(186 220 255 / 0.35), transparent 60%);
+  --liquid-hover: rgb(255 255 255 / 0.7);
   --scroll-track: rgb(100 116 139 / 0.14);
   --scroll-thumb: linear-gradient(180deg, rgb(74 163 255 / 0.85), rgb(0 102 214 / 0.85));
   --scroll-thumb-hover: linear-gradient(180deg, rgb(110 182 255 / 0.95), rgb(26 130 238 / 0.95));
   --scroll-thumb-flat: rgb(0 102 214 / 0.7);
-  /* the slate backdrop every glass surface blurs: soft blue light on slate (the workspace's body, the gallery) */
   --backdrop: radial-gradient(52rem 38rem at 6% -8%, rgb(0 102 214 / 0.28), transparent 62%), radial-gradient(44rem 34rem at 104% 4%, rgb(90 200 250 / 0.36), transparent 58%), radial-gradient(46rem 38rem at 62% 112%, rgb(100 116 139 / 0.36), transparent 62%), linear-gradient(165deg, var(--slate-50), var(--slate-200));
   --space-1: 4px;
   --space-2: 8px;
@@ -192,22 +161,18 @@
   --space-8: 32px;
   --space-12: 48px;
   --space-16: 64px;
-  --space-24: 96px;
 
-  /* layers: the website header, its open menu, a dialog, a toast */
   --z-header: 40;
   --z-menu: 50;
   --z-dialog: 60;
   --z-toast: 70;
 
-  /* controls: one radius, two heights (40 and 48); a coarse pointer gets 44 so a touch target is never smaller */
   --control-md: 40px;
   --control-lg: 48px;
   --touch-min: 44px;
   --focus-width: 2px;
   --focus-offset: 2px;
 
-  /* website bands: vertical rhythm, side gutter, and the content column */
   --band-y: clamp(64px, 9vw, 128px);
   --band-x: clamp(16px, 4vw, 48px);
   --wrap: 1200px;
@@ -223,36 +188,23 @@
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
-  /* the accent phrase of a heading (D5): Newsreader italic 500 on the website, the accent colour alone in the workspace.
-     src/index.css (website only) switches --accent-phrase-font and --accent-phrase-style on. */
   --font-accent: var(--font-newsreader), ui-serif, Georgia, serif;
   --accent-phrase-font: inherit;
   --accent-phrase-style: normal;
   --accent-phrase-weight: inherit;
-  /* website type scale: H1 84px, 96px from 1280px up; H2 44 to 60px; weight 500; display tracking -2.4px at 96px */
   --h1-size: clamp(44px, 8vw, 84px);
   --h2-size: clamp(44px, 5.2vw, 60px);
   --tracking-display: -0.025em;
   --tracking-h2: -0.02em;
-  --text-display: 500 var(--h1-size)/1.02 var(--font-display);
-  --text-section: 500 var(--h2-size)/1.06 var(--font-display);
-  --text-hero: 700 76px/1.08 var(--font-display);
-  --text-h2: 600 48px/60px var(--font-display);
   --text-h3: 700 30px/36px var(--font-display);
   --text-h4: 600 20px/27.5px var(--font-display);
-  --text-stat-xl: 700 60px/1 var(--font-display);
   --text-stat: 700 30px/36px var(--font-display);
-  --text-lead: 400 18px/28px var(--font-sans);
   --text-body: 400 16px/24px var(--font-sans);
   --text-body-sm: 400 14px/20px var(--font-sans);
   --text-button: 500 14px/20px var(--font-sans);
-  --text-button-lg: 600 16px/24px var(--font-sans);
-  --text-eyebrow: 600 14px/20px var(--font-sans);
   --text-label: 500 12px/16px var(--font-sans);
-  --text-code: 400 14px/20px var(--font-mono);
 }
 @media (min-width: 1280px) { :root { --h1-size: 96px; } }
-/* Where blur is unwelcome (the person asked for less transparency, or the page is on paper) glass becomes plain slate. */
 @media (prefers-reduced-transparency: reduce), print {
   :root, [data-theme="dark"], [data-theme="light"] {
     --glass-filter: none;
@@ -262,7 +214,6 @@
   }
 }
 @media (pointer: coarse) { :root { --control-md: var(--touch-min); } }
-/* Text fields are 40px tall with a fine pointer on a wide screen; below 640px (or with a coarse pointer) they are 44px so a tap never misses. */
 :root { --field-md: var(--control-md); }
 @media (max-width: 639px) { :root { --field-md: var(--touch-min); } }
 @media (prefers-contrast: more) {

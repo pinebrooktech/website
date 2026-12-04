@@ -38,7 +38,6 @@ function Counter({ value }: { value: string }) {
       const elapsed = now - startTime;
       const progress = Math.min(elapsed / duration, 1);
 
-      // Easing out quad
       const easeProgress = progress * (2 - progress);
       const current = Math.floor(easeProgress * target);
 

@@ -1,18 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { Check, Loader2 } from "lucide-react";
 import { Button, Checkbox, Field, Input, Select, Textarea } from "@/components/ui";
-import { INLINE_INQUIRY_EVENT, INLINE_INQUIRY_ID } from "@/contexts/inquiry-ids";
-import { useInquiryModal } from "@/contexts/InquiryModalContext";
+import { useSiteNotice } from "@/contexts/SiteNoticeContext";
 import { COUNTRIES, type Country } from "@/lib/countries";
+import { ONBOARD } from "@/lib/onboard";
 import "./site.css";
 
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const PHONE_CHARS_REGEX = /^[0-9\s\-()]+$/;
 
-/** What someone can pick when the page gave no topic. A topic a page passes to openModal() replaces this list. */
 const TOPICS = ["Discovery call", "Global Capability Centre", "Digital Advisory", "Productivity Engineering", "DPDPA compliance", "Something else"];
 
 type Values = { firstName: string; lastName: string; company: string; location: string; email: string; phone: string; message: string; topic: string };
@@ -41,55 +40,17 @@ function validate(field: keyof Errors, value: string, country: Country): string 
   }
 }
 
-/**
- * The website's one inquiry form. InquiryDialog shows it in a dialog; /contact shows it inline (variant "inline", which also answers Get in Touch
- * by scrolling to itself instead of opening a dialog over its own form). It posts to /api/inquire; the JSON is the same for both.
- * `topic` presets what the inquiry is about; `details` (readiness results, say) travel with it.
- */
-export function InquiryForm({
-  variant = "dialog",
-  topic: presetTopic = "",
-  details = null,
-  onDone,
-}: {
-  variant?: "dialog" | "inline";
-  topic?: string;
-  details?: Record<string, unknown> | null;
-  /** Called by the "Close" button on the confirmation. */
-  onDone?: () => void;
-}) {
-  const { showToast, setSubmitted, hasSubmitted } = useInquiryModal();
-  const inline = variant === "inline";
-  const [values, setValues] = useState<Values>({ ...EMPTY, topic: presetTopic });
+export function InquiryForm() {
+  const { showToast } = useSiteNotice();
+  const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [consent, setConsent] = useState(false);
   const [consentError, setConsentError] = useState(false);
   const [status, setStatus] = useState<"idle" | "submitting" | "success" | "error">("idle");
   const [problem, setProblem] = useState("");
-  const [preset, setPreset] = useState({ topic: presetTopic, details });
   const india = useMemo(() => COUNTRIES.find((c) => c.code === "IN") ?? COUNTRIES[0], []);
   const [country, setCountry] = useState<Country>(india);
   const root = useRef<HTMLDivElement>(null);
-  const first = useRef<HTMLInputElement>(null);
-
-  // In a dialog, focus lands on the first field once the dialog is open.
-  useEffect(() => {
-    if (inline) return;
-    const timer = window.setTimeout(() => first.current?.focus(), 60);
-    return () => window.clearTimeout(timer);
-  }, [inline]);
-
-  // Inline: Get in Touch and "request" buttons elsewhere on the page hand over a topic and details here.
-  useEffect(() => {
-    if (!inline) return;
-    const onInline = (event: Event) => {
-      const next = (event as CustomEvent<{ topic: string; details: Record<string, unknown> | null }>).detail;
-      setPreset({ topic: next.topic, details: next.details });
-      setValues((v) => ({ ...v, topic: next.topic || v.topic }));
-    };
-    window.addEventListener(INLINE_INQUIRY_EVENT, onInline);
-    return () => window.removeEventListener(INLINE_INQUIRY_EVENT, onInline);
-  }, [inline]);
 
   const set = (field: keyof Values, value: string) => {
     setValues((v) => ({ ...v, [field]: value }));
@@ -123,16 +84,14 @@ export function InquiryForm({
         firstname: values.firstName.trim(),
         lastname: values.lastName.trim(),
         companyName: values.company.trim(),
-        // The server keeps no separate message field: what the person wrote goes where Location goes when that is empty.
         location: values.location.trim() || values.message.trim(),
         email: values.email.trim(),
         phoneExtension: country.dialCode,
         phoneNumber: values.phone.trim(),
-        topic: preset.topic || values.topic,
-        form: preset.details ? "readiness-booking" : inline ? "contact" : "inquiry",
+        topic: values.topic,
+        form: "contact",
         page: window.location.pathname,
         consent: true,
-        ...(preset.details ? { details: preset.details } : {}),
       };
       const response = await fetch("/api/inquire", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       if (!response.ok) {
@@ -142,7 +101,6 @@ export function InquiryForm({
         } catch {}
         throw new Error(message);
       }
-      setSubmitted();
       showToast("PineBrook team will reach out to you shortly.");
       setStatus("success");
     } catch (error) {
@@ -152,48 +110,38 @@ export function InquiryForm({
   };
 
   const reset = () => {
-    setValues({ ...EMPTY, topic: preset.topic });
+    setValues(EMPTY);
     setErrors({});
     setConsent(false);
     setStatus("idle");
   };
 
-  // A person who already sent one in the last day sees the confirmation in the dialog instead of a second form.
-  if (status === "success" || (hasSubmitted && !inline)) {
+  if (status === "success") {
     return (
-      <div className="site-form__done" role="status" id={inline ? INLINE_INQUIRY_ID : undefined}>
+      <div className="site-form__done" role="status">
         <span className="site-form__tick" aria-hidden="true"><Check size={28} /></span>
         <h3 className="site-form__done-title">Inquiry Received</h3>
         <p className="site-form__done-text">A PineBrook partner will contact you shortly.</p>
-        {inline ? (
+        <p className="site-form__done-text">Sign in to your workspace to track the reply and request services there.</p>
+        <div className="site-form__done-actions">
+          <Button href={ONBOARD.start}>Open Your Free Workspace</Button>
           <Button variant="secondary" onClick={reset}>Send Another Inquiry</Button>
-        ) : (
-          <Button variant="secondary" onClick={onDone}>Close</Button>
-        )}
+        </div>
       </div>
     );
   }
 
-  const ids = inline ? "inline" : "dialog";
   return (
-    <div ref={root} id={inline ? INLINE_INQUIRY_ID : undefined} className="site-form">
+    <div ref={root} className="site-form">
       <form onSubmit={submit} noValidate className="site-form__grid">
-        {preset.topic ? (
-          <p className="site-form__topic site-form__wide">
-            About <strong>{preset.topic}</strong>
-            {preset.details ? <span> · Your readiness answers and scores are sent with this request, so we can prepare.</span> : null}
-          </p>
-        ) : (
-          <Select label="Topic" fieldClassName="site-form__wide" value={values.topic} onChange={(e) => set("topic", e.target.value)}>
-            <option value="">Choose a topic (optional)</option>
-            {TOPICS.map((t) => (
-              <option key={t} value={t}>{t}</option>
-            ))}
-          </Select>
-        )}
+        <Select label="Topic" fieldClassName="site-form__wide" value={values.topic} onChange={(e) => set("topic", e.target.value)}>
+          <option value="">Choose a topic (optional)</option>
+          {TOPICS.map((t) => (
+            <option key={t} value={t}>{t}</option>
+          ))}
+        </Select>
 
         <Input
-          ref={first}
           label="First Name *"
           name="firstName"
           autoComplete="given-name"
@@ -202,9 +150,9 @@ export function InquiryForm({
           error={errors.firstName}
           onChange={(e) => set("firstName", e.target.value)}
           onBlur={() => blur("firstName")}
-          id={`${ids}-first`}
+          id="inline-first"
         />
-        <Input label="Last Name" name="lastName" autoComplete="family-name" value={values.lastName} onChange={(e) => set("lastName", e.target.value)} id={`${ids}-last`} />
+        <Input label="Last Name" name="lastName" autoComplete="family-name" value={values.lastName} onChange={(e) => set("lastName", e.target.value)} id="inline-last" />
         <Input
           label="Company Name *"
           name="company"
@@ -214,11 +162,11 @@ export function InquiryForm({
           error={errors.company}
           onChange={(e) => set("company", e.target.value)}
           onBlur={() => blur("company")}
-          id={`${ids}-company`}
+          fieldClassName="site-form__wide"
+          id="inline-company"
         />
-        <Input label="Location" name="location" autoComplete="address-level2" placeholder="e.g. London, UK" value={values.location} onChange={(e) => set("location", e.target.value)} id={`${ids}-location`} />
 
-        <Field label="Phone Number *" error={errors.phone} id={`${ids}-phone`} className="site-form__wide">
+        <Field label="Phone Number *" error={errors.phone} id="inline-phone" className="site-form__wide">
           {(control) => (
             <div className="site-form__phone">
               <Select aria-label="Country code" name="country" value={country.code} onChange={(e) => pickCountry(e.target.value)} autoComplete="country">
@@ -254,9 +202,9 @@ export function InquiryForm({
           error={errors.email}
           onChange={(e) => set("email", e.target.value)}
           onBlur={() => blur("email")}
-          fieldClassName="site-form__wide"
-          id={`${ids}-email`}
+          id="inline-email"
         />
+        <Input label="Location" name="location" autoComplete="address-level2" placeholder="e.g. London, UK" value={values.location} onChange={(e) => set("location", e.target.value)} id="inline-location" />
         <Textarea
           label="How can we help you?"
           name="message"
@@ -265,7 +213,7 @@ export function InquiryForm({
           value={values.message}
           onChange={(e) => set("message", e.target.value)}
           fieldClassName="site-form__wide"
-          id={`${ids}-message`}
+          id="inline-message"
         />
 
         <div className="site-form__wide site-form__consent">

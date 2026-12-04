@@ -9,11 +9,6 @@ export type SavedCheck = { ok: true; jobId: string } | { ok: false; error: strin
 
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * Stores a readiness check the visitor made on the public page as their own, once they are signed in and have asked for it with
- * "Save and Track This Check". The answers are checked here as the workspace form's are; the check is named by the id the browser
- * made, so asking twice stores it once. It is the visitor's check only: nothing goes to Queries or to the team.
- */
 export async function saveReadinessCheck(input: { id: string; organisation: string; sector: string; size: string; kids: string; answers: Record<string, string> }): Promise<SavedCheck> {
   let user;
   try {
@@ -36,7 +31,6 @@ export async function saveReadinessCheck(input: { id: string; organisation: stri
   await addRun({
     jobId,
     kind: "preview",
-    // A check made on the public page has no website; the name the person gave it stands in, as a check's title.
     url: organisation || "Saved readiness check",
     organisationId: null,
     organisationName: organisation || null,

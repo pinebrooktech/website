@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
-import { Button } from "@/components/ui/Button";
+import { Button } from "@/components/ui";
 import { codeStep, type CodeState } from "./actions";
 import { CODE_LENGTH, CodeBoxes } from "./CodeBoxes";
 
@@ -26,7 +26,7 @@ export function EmailCodeForm({ callbackUrl }: { callbackUrl?: string }) {
               className="signin__input"
             />
           </label>
-          <Button type="submit" name="intent" value="send" variant="primary" size="lg" disabled={pending}>
+          <Button view="app" type="submit" name="intent" value="send" variant="primary" size="lg" disabled={pending}>
             Receive Mail OTP
           </Button>
         </>
@@ -40,14 +40,14 @@ export function EmailCodeForm({ callbackUrl }: { callbackUrl?: string }) {
             OTP
             <CodeBoxes value={code} onChange={setCode} resetKey={state} />
           </label>
-          <Button type="submit" name="intent" value="verify" size="lg" disabled={pending || code.length < CODE_LENGTH}>
+          <Button view="app" type="submit" name="intent" value="verify" size="lg" disabled={pending || code.length < CODE_LENGTH}>
             Sign In
           </Button>
           <div className="signin__links">
-            <Button type="submit" name="intent" value="send" variant="ghost" formNoValidate disabled={pending}>
+            <Button view="app" type="submit" name="intent" value="send" variant="ghost" formNoValidate disabled={pending}>
               Resend OTP
             </Button>
-            <Button type="submit" name="intent" value="restart" variant="ghost" formNoValidate disabled={pending}>
+            <Button view="app" type="submit" name="intent" value="restart" variant="ghost" formNoValidate disabled={pending}>
               Use a Different Email
             </Button>
           </div>

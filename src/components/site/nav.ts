@@ -5,9 +5,8 @@ import {
 import { appPath } from "@/lib/paths";
 import { PROBLEMS, slugOf } from "@/lib/services/catalogue";
 
-/** The website's menu tree, written once for the header, the mobile menu and the footer (migration/PLAN.md section 4.5). */
-export type NavLink = { label: string; href: string; note: string; icon: LucideIcon };
-export type NavGroup = { heading?: string; links: NavLink[] };
+type NavLink = { label: string; href: string; note: string; icon: LucideIcon };
+type NavGroup = { heading?: string; links: NavLink[] };
 export type NavEntry = { label: string; href: string; groups: NavGroup[] };
 
 export const NAV: NavEntry[] = [
@@ -86,10 +85,8 @@ export const NAV: NavEntry[] = [
   },
 ];
 
-/** The footer's Solutions column: the catalogue's nine problems (DPDPA, the tenth service, has its own column), each at its card on Home. */
 export const FOOTER_SOLUTIONS = PROBLEMS.map((item) => ({ label: item.title, href: `/#${slugOf(item.title)}` }));
 
-/** Which top-level menu a page belongs to, so the current one is marked. Company covers Mission, Contact and Privacy. */
 export function entryIsCurrent(entry: NavEntry, pathname: string | null): boolean {
   if (!pathname) return false;
   if (entry.label === "Company") return ["/mission", "/contact", "/privacy"].some((p) => pathname === p || pathname.startsWith(`${p}/`));
