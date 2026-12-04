@@ -73,3 +73,33 @@ export function database(schema: string | readonly string[]) {
 
   return { query, transaction };
 }
+
+// `alter table ... add column if not exists` and `create index if not exists` take their table lock (ACCESS EXCLUSIVE, and SHARE
+// for the index) before they notice the object is already there, so every instance's first query would queue behind, and block,
+// live traffic on a shared table. These look in the catalog first and only run the statement when the object is really missing.
+// `table`, `column` and `name` are fixed strings in this codebase, never user input.
+
+/** SQL that adds a column only when the table lacks it. `definition` is the type and constraints, e.g. `text not null default ''`. */
+export function addColumn(table: string, column: string, definition: string) {
+  return `
+  do $$
+  begin
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = current_schema() and table_name = '${table}' and column_name = '${column}'
+    ) then
+      alter table ${table} add column if not exists ${column} ${definition};
+    end if;
+  end $$;`;
+}
+
+/** SQL that creates an index only when no relation of that name exists. `on` is the table and column list, e.g. `queries (created_at desc)`. */
+export function addIndex(name: string, on: string) {
+  return `
+  do $$
+  begin
+    if to_regclass('${name}') is null then
+      create index if not exists ${name} on ${on};
+    end if;
+  end $$;`;
+}

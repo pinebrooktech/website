@@ -371,8 +371,11 @@ before(async () => {
     };
   };
   const newContext = browser.newContext.bind(browser);
-  browser.newContext = async (...args) => {
-    const context = await newContext(...args);
+  // The sign-in page limits code requests per visitor. Every test context is its own visitor, as the platform's address header would make it.
+  let visitors = 0;
+  browser.newContext = async (options = {}) => {
+    const n = ++visitors;
+    const context = await newContext({ ...options, extraHTTPHeaders: { "x-real-ip": `10.${n >> 8}.${n & 255}.1`, ...options.extraHTTPHeaders } });
     context.on("page", settleNavigations);
     return context;
   };
@@ -390,6 +393,14 @@ test("signed-out visitors reach only sign-in", async () => {
     const response = await fetch(`${base}${path}`, { redirect: "manual" });
     assert.equal(response.status, 307, path);
     assert.match(response.headers.get("location") ?? "", /\/signin/, path);
+  }
+  // A signed-out call to an API gets a readable 401, not a redirect to the sign-in page.
+  for (const path of ["/api/audit/export", "/api/dpdpa/scans/scan-doon/report", "/api/workflow/anything"]) {
+    const response = await fetch(`${base}${path}`, { redirect: "manual" });
+    assert.equal(response.status, 401, path);
+    assert.match(response.headers.get("content-type") ?? "", /application\/json/, path);
+    assert.equal(response.headers.get("location"), null, path);
+    assert.match((await response.json()).message, /Sign in/, path);
   }
 });
 
@@ -781,6 +792,12 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.equal((await intake({ message: "No way to reach me", consent: true })).status, 400);
   assert.equal((await intake(form({ consent: false }))).status, 400, "an enquiry was taken without consent");
   assert.equal((await intake({ kind: "lead", email: "not-an-email", consent: true })).status, 400);
+  // A full enquiry needs a valid email too, with the same answer the lead form gets.
+  for (const email of [undefined, "", "not-an-email"]) {
+    const refused = await intake(form({ email }));
+    assert.equal(refused.status, 400, `an enquiry was taken with email ${JSON.stringify(email)}`);
+    assert.equal((await refused.json()).message, "A valid work email is required.");
+  }
   // An enquiry past the website's 90-day promise goes when the next one arrives.
   await db.query("insert into queries (id, source, topic, email, created_at) values (9999, 'website', 'Old enquiry', 'old@past.example', now() - interval '91 days')");
   const website = await intake(
@@ -817,7 +834,7 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   );
   assert.equal(booking.status, 200);
   const bookingBody = await booking.json();
-  const posted = await intake(form({ firstname: "Arjun", companyName: "Arjun Traders", topic: "Talent Constraints" }));
+  const posted = await intake(form({ firstname: "Arjun", companyName: "Arjun Traders", email: "arjun@traders.example", topic: "Talent Constraints" }));
   assert.equal(posted.status, 200);
 
   const team = await signIn(ACCOUNTS.colleague);
@@ -1715,6 +1732,30 @@ test("pages fit a phone screen", async () => {
   assert.equal(await owner.locator('[data-module="workflow"]').count(), 1, "the owner did not get Settings");
   assert.equal(await owner.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${appPath("/settings")} scrolls sideways`);
   await owner.context().close();
+});
+
+test("the sign-in page limits how many codes one visitor can ask for", async () => {
+  // This context has its own address (the platform header); every address in the suite is separate, so the others are unaffected.
+  const context = await browser.newContext();
+  const page = await context.newPage();
+  await page.goto(`${base}${appPath("/signin")}`);
+  await page.waitForLoadState("networkidle");
+  await page.fill("input[name=email]", "limit.probe@probe.example");
+  await page.getByRole("button", { name: "Receive Mail OTP" }).click();
+  await page.locator("input[name=code]").waitFor();
+  let refused = false;
+  for (let i = 0; i < 25 && !refused; i++) {
+    await page.getByRole("button", { name: "Resend OTP" }).click();
+    await page.waitForLoadState("networkidle");
+    // The answer has arrived when the Resend button is enabled again, or gone because the form went back to asking for an email.
+    await page.waitForFunction(() => {
+      const button = [...document.querySelectorAll("button")].find((entry) => entry.textContent?.trim() === "Resend OTP");
+      return !button || !button.disabled;
+    });
+    refused = (await page.getByRole("alert").filter({ hasText: "Too many requests" }).count()) > 0;
+  }
+  assert.ok(refused, "twenty-five code requests from one visitor were all accepted");
+  await context.close();
 });
 
 test("signing out ends the session", async () => {
