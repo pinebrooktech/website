@@ -4,11 +4,11 @@ import { ArrowRight } from "lucide-react";
 import { Button } from "../ui";
 import { useInquiryModal } from "../../contexts/InquiryModalContext";
 
-/** Ghost button that opens the inquiry dialog, for the "Ask about your sector" card. */
+/** Secondary button that opens the inquiry dialog, for the "Ask about your sector" card. */
 export function AskLink({ label, topic }: { label: string; topic: string }) {
   const { openModal } = useInquiryModal();
   return (
-    <Button variant="ghost" onClick={() => openModal(topic)} className="self-start">
+    <Button variant="secondary" onClick={() => openModal(topic)} className="self-start">
       {label} <ArrowRight className="w-4 h-4" aria-hidden="true" />
     </Button>
   );
