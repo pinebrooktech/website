@@ -109,7 +109,7 @@ export function DpdpaHub() {
               ].map(([label, slug]) => (
                 <Chip key={slug} href={`/dpdpa/industries/${slug}`}>{label}</Chip>
               ))}
-              <Chip href="/dpdpa/industries">More</Chip>
+              <Chip href="/dpdpa/industries">More sectors</Chip>
             </div>
             <p className="m-0 text-[17px] text-text-muted">The same Act lands differently in a hospital and a bank. See what changes for yours.</p>
           </Card>

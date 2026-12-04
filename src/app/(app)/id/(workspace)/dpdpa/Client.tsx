@@ -34,6 +34,7 @@ async function ClientRuns({ viewer }: { viewer: DpdpaViewer }) {
         ) : (
           runs.map((run) => {
             const result = runResult(run);
+            const action = run.scanId ? "Open report" : isRunning(run) ? "Follow scan" : "Details";
             return (
               <div key={run.jobId} data-run={run.jobId} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", ...row }}>
                 <span style={{ flex: "1 1 220px", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
@@ -46,8 +47,8 @@ async function ClientRuns({ viewer }: { viewer: DpdpaViewer }) {
                   <StatusDot tone={result.tone}>{result.text}</StatusDot>
                   <span style={muted}>{result.sub}</span>
                 </span>
-                <Link href={scanHref(run)} aria-label={`${run.scanId ? "Open report for" : "Follow the scan of"} ${run.site}, ${when(run.createdAt)}`} className="link-action">
-                  {run.scanId ? "Open report" : isRunning(run) ? "Follow scan" : "Details"}
+                <Link href={scanHref(run)} aria-label={`${action} for ${run.site}, ${when(run.createdAt)}`} className="link-action">
+                  {action}
                 </Link>
               </div>
             );
