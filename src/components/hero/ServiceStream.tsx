@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { PROBLEMS } from "@/lib/services/catalogue";
+import { ONBOARD } from "@/lib/onboard";
+import { PROBLEMS, slugOf } from "@/lib/services/catalogue";
 
 // The board is drawn in viewBox units. A stream enters on the left, runs through
 // the nine problems row by row (turning at each end, like a brook), and leaves the
@@ -29,6 +30,7 @@ const STONES = PROBLEMS.slice(0, 9).map((problem, i) => {
   const col = row % 2 === 0 ? step : 2 - step;
   return {
     ...problem,
+    href: ONBOARD.request(slugOf(problem.title)),
     x: (COLS[col] / W) * 100,
     y: (ROWS[row] / H) * 100,
     at: LEAD + STRAIGHT * (i - row) + BEND * row,
@@ -62,7 +64,7 @@ export function ServiceStream({ cta, aside, foot, className }: Props) {
   const [stage, setStage] = useState<Stage>("run");
   const [picked, setPicked] = useState<number | null>(null);
   const [tabStop, setTabStop] = useState(0);
-  const buttons = useRef<(HTMLButtonElement | null)[]>([]);
+  const buttons = useRef<(HTMLAnchorElement | null)[]>([]);
 
   useEffect(() => {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
@@ -83,8 +85,9 @@ export function ServiceStream({ cta, aside, foot, className }: Props) {
     return () => timers.forEach((timer) => window.clearTimeout(timer));
   }, []);
 
+  // Each stone opens its request form in the app (sign-in first, then back to it).
   // One tab stop for the nine stones; the arrow keys move along the stream.
-  const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, i: number) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLAnchorElement>, i: number) => {
     const to = KEYS[event.key];
     if (!to) return;
     event.preventDefault();
@@ -117,19 +120,19 @@ export function ServiceStream({ cta, aside, foot, className }: Props) {
         </svg>
         <div className="stream__stones" role="toolbar" aria-label="Problems we fix">
           {STONES.map((stone, i) => (
-            <button
+            <a
               key={stone.title}
               ref={(node) => {
                 buttons.current[i] = node;
               }}
-              type="button"
+              href={stone.href}
               className="stream__stone"
               style={{ left: `${stone.x}%`, top: `${stone.y}%`, width: `${(STONE / W) * 100}%` }}
               tabIndex={i === tabStop ? 0 : -1}
               data-fixed={i < fixed}
               data-latest={!done && i === fixed - 1}
               data-picked={picked === i}
-              aria-label={`${stone.title}. ${stone.description}`}
+              aria-label={`Send a request about ${stone.title}`}
               onMouseEnter={() => setPicked(i)}
               onMouseLeave={() => setPicked(null)}
               onFocus={() => {
@@ -137,13 +140,12 @@ export function ServiceStream({ cta, aside, foot, className }: Props) {
                 setTabStop(i);
               }}
               onBlur={() => setPicked(null)}
-              onClick={() => setPicked(i)}
               onKeyDown={(event) => onKeyDown(event, i)}
             >
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <path d={stone.icon} />
               </svg>
-            </button>
+            </a>
           ))}
         </div>
       </div>
@@ -156,7 +158,7 @@ export function ServiceStream({ cta, aside, foot, className }: Props) {
         ) : (
           <>
             <strong>Nine problems. One partner.</strong>
-            <span>{done ? "Select one to see what changes." : " "}</span>
+            <span>{done ? "Select one to send us a request about it." : " "}</span>
           </>
         )}
       </p>
