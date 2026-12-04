@@ -1,6 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { Toast } from "@/components/ui/Toast";
 import { INLINE_INQUIRY_EVENT, INLINE_INQUIRY_ID } from "./inquiry-ids";
 
 // Block repeat inquiries for 24 hours to prevent spam/abuse
@@ -95,4 +96,14 @@ export function useInquiryModal() {
     throw new Error("useInquiryModal must be used within an InquiryModalProvider");
   }
   return context;
+}
+
+/** The website's notices (showToast above), drawn with the shared Toast. Mounted once, by each layout that has the provider. */
+export function InquiryToast() {
+  const { toast, dismissToast } = useInquiryModal();
+  return (
+    <Toast key={toast?.id} open={Boolean(toast)} onClose={dismissToast} tone="ok" duration={5000}>
+      {toast?.message}
+    </Toast>
+  );
 }
