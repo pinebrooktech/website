@@ -28,12 +28,6 @@ const GROUPS: { label: string; items: Item[] }[] = [
         permission: "queries",
       },
       {
-        href: appPath("/data"),
-        label: "Data view",
-        icon: "M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v6c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6",
-        permission: "data",
-      },
-      {
         href: appPath("/readiness"),
         label: "Readiness check",
         icon: "M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
