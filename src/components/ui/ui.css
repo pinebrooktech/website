@@ -32,6 +32,9 @@
   .ui-btn--ghost { background: transparent; color: var(--link); padding-inline: var(--space-3); }
   .ui-btn--ghost:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
   .ui-btn--ghost:active { transform: none; }
+  /* an invisible 44px hit area centred on the control keeps its 40px look; neighbours sit more than 4px away, so the areas never overlap */
+  .ui-btn, .ui-chip { position: relative; }
+  .ui-btn::before, .ui-chip::before { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, var(--touch-min)); height: max(100%, var(--touch-min)); transform: translate(-50%, -50%); }
   .ui-btn:disabled, .ui-btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
   .ui-btn__icon { display: inline-flex; flex: none; }
 
@@ -52,7 +55,7 @@
   .ui-field__label { font: 500 14px/20px var(--font-sans); color: var(--ink); }
   .ui-field__hint { margin: 0; font: 400 12px/16px var(--font-sans); color: var(--text-muted); }
   .ui-field__error { margin: 0; font: 500 12px/16px var(--font-sans); color: var(--tone-bad); }
-  .ui-input { box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--control-md); padding: 0 var(--space-3); font: 400 14px/20px var(--font-sans); color: var(--ink); background: var(--field); border: 1px solid var(--control-line); border-radius: var(--radius-lg); box-shadow: var(--neu-inset); transition: border-color var(--duration-fast) ease; }
+  .ui-input { box-sizing: border-box; width: 100%; min-width: 0; min-height: var(--field-md); padding: 0 var(--space-3); font: 400 14px/20px var(--font-sans); color: var(--ink); background: var(--field); border: 1px solid var(--control-line); border-radius: var(--radius-lg); box-shadow: var(--neu-inset); transition: border-color var(--duration-fast) ease; }
   .ui-input--lg { min-height: var(--control-lg); padding-inline: var(--space-4); font-size: 16px; line-height: 24px; }
   textarea.ui-input { min-height: 96px; padding-block: var(--space-3); resize: vertical; }
   .ui-input::placeholder { color: var(--text-muted); opacity: 1; }
@@ -64,8 +67,8 @@
   .ui-select select option { color: var(--lt-ink); background: var(--white); }
 
   /* ---------- Checkbox ---------- */
-  .ui-check { display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--touch-min); font: 400 14px/20px var(--font-sans); color: var(--ink); cursor: pointer; }
-  .ui-check input { position: absolute; width: 24px; height: 24px; margin: 0; opacity: 0; cursor: inherit; }
+  .ui-check { position: relative; display: inline-flex; align-items: center; gap: var(--space-3); min-height: var(--touch-min); font: 400 14px/20px var(--font-sans); color: var(--ink); cursor: pointer; }
+  .ui-check input { position: absolute; top: 50%; left: calc((24px - var(--touch-min)) / 2); width: var(--touch-min); height: var(--touch-min); margin: calc(var(--touch-min) / -2) 0 0; opacity: 0; cursor: inherit; }
   .ui-check__box { position: relative; flex: none; width: 24px; height: 24px; border-radius: var(--radius-lg); background: var(--field); box-shadow: var(--neu-inset); border: 1px solid var(--control-line); }
   .ui-check__box::after { content: ""; position: absolute; left: 8px; top: 3px; width: 6px; height: 12px; border-right: 2.5px solid var(--on-primary); border-bottom: 2.5px solid var(--on-primary); transform: rotate(45deg) scale(0); transition: transform var(--duration-fast) ease; }
   .ui-check input:checked + .ui-check__box { border-color: transparent; background: var(--primary-fill); box-shadow: var(--neu-raised-sm); }
