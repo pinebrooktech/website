@@ -53,12 +53,10 @@ type Props = {
   cta: ReactNode;
   /** Shown beside the board, above the action. */
   aside?: ReactNode;
-  /** Shown under the action. */
-  foot?: ReactNode;
   className?: string;
 };
 
-export function ServiceStream({ cta, aside, foot, className }: Props) {
+export function ServiceStream({ cta, aside, className }: Props) {
   const [fixed, setFixed] = useState(0);
   const [flowing, setFlowing] = useState(false);
   const [stage, setStage] = useState<Stage>("run");
@@ -169,7 +167,6 @@ export function ServiceStream({ cta, aside, foot, className }: Props) {
           <div className="stream__cta">{cta}</div>
         </div>
       </div>
-      {foot ? <div className="stream__foot">{foot}</div> : null}
     </div>
   );
 }
