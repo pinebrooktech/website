@@ -717,10 +717,13 @@ test("a new address signs in as a guest and sees nothing but their account", asy
 });
 
 test("queries: the team works on requests, the website sends its forms, nothing leaves", async () => {
-  const intake = (body) => fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+  const intake = (body) => fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json", origin: base }, body: JSON.stringify(body) });
   const form = (extra) => ({ firstname: "Test", companyName: "Test Co", phoneExtension: "+91", phoneNumber: "90000 00000", consent: true, ...extra });
   assert.equal((await fetch(`${base}/api/inquire`)).status, 405);
-  assert.equal((await fetch(`${base}/api/inquire`, { method: "POST", body: "[1]" })).status, 400);
+  assert.equal((await fetch(`${base}/api/inquire`, { method: "POST", headers: { origin: base }, body: "[1]" })).status, 400);
+  assert.equal((await fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json", origin: "https://elsewhere.example" }, body: JSON.stringify(form({ email: "a@b.example" })) })).status, 403, "another site posted a form");
+  assert.equal((await fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(form({ email: "a@b.example" })) })).status, 403, "a post with no origin was taken");
+  assert.equal((await fetch(`${base}/api/inquire-status`, { method: "POST", headers: { "content-type": "application/json", origin: "https://elsewhere.example" }, body: "{}" })).status, 403, "another site read an enquiry status");
   assert.equal((await intake({ message: "No way to reach me", consent: true })).status, 400);
   assert.equal((await intake(form({ consent: false }))).status, 400, "an enquiry was taken without consent");
   assert.equal((await intake({ kind: "lead", email: "not-an-email", consent: true })).status, 400);
@@ -738,7 +741,7 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.equal(sentBody.success, true);
   assert.equal(sentBody.ref, "Q-0003");
   assert.match(sentBody.track, /^[\w-]{20,}$/);
-  const status = (ref, track) => fetch(`${base}/api/inquire-status`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref, track }) });
+  const status = (ref, track) => fetch(`${base}/api/inquire-status`, { method: "POST", headers: { "content-type": "application/json", origin: base }, body: JSON.stringify({ ref, track }) });
   assert.equal((await status("Q-0003", "")).status, 400);
   assert.equal((await status("Q-0003", "not-the-token-not-the-token")).status, 404);
   assert.equal((await status("Q-0001", sentBody.track)).status, 404, "a token opened someone else's request");
@@ -1860,7 +1863,7 @@ test("flush-logs empties the logs, and only when told which database", async () 
 test("the public form limits how fast one visitor can post", async () => {
   const answers = [];
   for (let i = 0; i < 25; i++) {
-    const response = await fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });
+    const response = await fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json", origin: base }, body: "{}" });
     answers.push(response.status);
     if (response.status === 429) assert.equal(response.headers.get("retry-after"), "60");
   }
