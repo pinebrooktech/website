@@ -65,7 +65,7 @@ export default function Organisations() {
         </Band>
 
         <Faq items={faqs} />
-        <CtaBand lead="Scoped to" em="your size" label="Request DPDPA Support" topic="dpdpa-organisations" />
+        <CtaBand lead="Scoped to" em="your size" label="Request DPDPA Support" />
       </Page>
     </>
   );

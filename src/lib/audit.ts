@@ -76,7 +76,7 @@ export async function record(actor: AuditActor, action: string, target?: string 
   }
 }
 
-export type AuditFilter = { group?: string; actor?: string; before?: number };
+type AuditFilter = { group?: string; actor?: string; before?: number };
 
 /** Newest first, AUDIT_PAGE at a time. `before` is the id of the last entry on the previous page. */
 export async function readAudit(filter: AuditFilter): Promise<{ entries: AuditEntry[]; more: boolean }> {

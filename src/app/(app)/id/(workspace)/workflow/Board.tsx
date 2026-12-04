@@ -43,7 +43,7 @@ function Meta({ card }: { card: Card }) {
 }
 
 /** "live" while a Neon Realtime subscription keeps the cards current. Anything else falls back to polling. */
-export type LiveState = "off" | "connecting" | "live" | "stale" | "closed" | "error";
+type LiveState = "off" | "connecting" | "live" | "stale" | "closed" | "error";
 
 export type BoardAccess = { canDelete: boolean; archived: number };
 

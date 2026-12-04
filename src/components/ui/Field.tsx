@@ -35,7 +35,7 @@ export function Field({ label, hint, error, id, className, children }: FieldProp
 }
 
 /** The label, hint and error props shared by Input, Textarea and Select. With a label they wrap themselves in a Field. */
-export type WithField = { label?: ReactNode; hint?: ReactNode; error?: ReactNode; fieldClassName?: string };
+type WithField = { label?: ReactNode; hint?: ReactNode; error?: ReactNode; fieldClassName?: string };
 
 export function wrapField(props: WithField & { id?: string }, render: (control: Partial<FieldControlProps>) => ReactNode) {
   if (props.label === undefined) {
