@@ -9,7 +9,7 @@ export function Hero() {
     <section className="hero" data-theme="dark" aria-labelledby="hero-title">
       <div className="hero__inner">
         <h1 id="hero-title" className="hero__title">
-          <span>Your Technology Partner</span> <span>for Business Growth</span>
+          <span>Your Solutions Partner</span> <span>for Business Growth</span>
         </h1>
         <ServiceStream
           aside={<VoiceCarousel voices={TESTIMONIALS} delay={12000} />}
