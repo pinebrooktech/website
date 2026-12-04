@@ -1,11 +1,10 @@
 import type { Metadata, Viewport } from "next";
 import { fontVars } from "@/lib/fonts";
 import { SmoothScroll } from "@/components/SmoothScroll";
-import { Toast } from "@/components/Toast";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
 import { InquiryDialog } from "@/components/site/InquiryDialog";
-import { InquiryModalProvider } from "@/contexts/InquiryModalContext";
+import { InquiryModalProvider, InquiryToast } from "@/contexts/InquiryModalContext";
 import { SessionHintProvider } from "@/contexts/SessionHintContext";
 import "@/styles/tokens.css";
 import "@/index.css";
@@ -139,7 +138,7 @@ export default function RootLayout({
               </div>
             </SmoothScroll>
             <InquiryDialog />
-            <Toast />
+            <InquiryToast />
           </SessionHintProvider>
         </InquiryModalProvider>
       </body>

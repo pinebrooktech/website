@@ -8,8 +8,7 @@ import { SlimFooter } from "@/components/site/Footer";
 import { SlimHeader } from "@/components/site/SlimHeader";
 import { Testimonials } from "@/components/site/Testimonials";
 import { Trust } from "@/components/site/Trust";
-import { Toast } from "@/components/Toast";
-import { InquiryModalProvider } from "@/contexts/InquiryModalContext";
+import { InquiryModalProvider, InquiryToast } from "@/contexts/InquiryModalContext";
 
 // The nine problems PineBrook solves. DPDPA Compliance, the tenth service, is what the preview above already shows.
 const SERVICES = PROBLEMS.map(({ title, icon }) => ({ title, icon }));
@@ -63,7 +62,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         <Trust />
         <SlimFooter />
         <InquiryDialog />
-        <Toast />
+        <InquiryToast />
       </div>
     </InquiryModalProvider>
   );
