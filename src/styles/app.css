@@ -450,6 +450,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   .signin__card { flex: 0 1 360px; max-width: 360px; }
 }
 @media print { .auth { background: var(--white); } .signin__intro::before { display: none; } }
+@media (min-width: 721px) { .signin__side { align-self: stretch; } .signin__side > .signin__box { flex: 1 1 auto; } }
 
 .signin__headline { margin: 0 0 clamp(14px, 2.4vh, 22px); font: 700 clamp(28px, 3.6vw, 44px)/1.1 var(--font-display); color: var(--ink); text-wrap: balance; max-width: 22ch; }
 .signin__headline span { color: var(--brand-primary); }
@@ -599,6 +600,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 @keyframes pgrid-text { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .pgrid__reveal, .pgrid__tile { transition: none; } .pgrid__pulse, .pgrid__tile::after, .pgrid__tile path, .pgrid__caption strong { animation: none !important; } }
 
+.signin__trust { display: flex; justify-content: center; box-sizing: border-box; width: 100%; padding: 8px clamp(16px, 5vw, 64px) 0; }
 .trust-logos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px clamp(20px, 3vw, 36px); margin: 0; padding: 4px 0 0; list-style: none; color: var(--slate-700); }
 .trust-logos a, .trust-logos span { display: inline-flex; align-items: center; min-height: 44px; color: inherit; opacity: 0.85; transition: opacity var(--duration-base) ease, color var(--duration-base) ease; }
 .trust-logos a:hover, .trust-logos span:hover { opacity: 1; color: var(--lt-ink); }
