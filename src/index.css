@@ -93,20 +93,33 @@ p {
   .hero__inner { width: 100%; max-width: 1200px; margin-inline: auto; display: flex; flex-direction: column; gap: clamp(32px, 4vw, 56px); }
   .hero__title { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(1.75rem, 5.2vw, 4.75rem); line-height: 1.08; letter-spacing: -0.02em; text-transform: uppercase; color: var(--white); text-wrap: balance; }
   .hero__title span { display: block; }
-  .hero__voice { margin: 0; max-width: 30em; }
-  .hero__voice blockquote { margin: 0; padding: 0; border: 0; }
-  .hero__voice blockquote p { margin: 0; font-family: var(--font-accent); font-style: italic; font-weight: 500; font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem); line-height: 1.45; color: var(--slate-100); }
-  .hero__voice blockquote p::before { content: "\201C"; }
-  .hero__voice blockquote p::after { content: "\201D"; }
-  .hero__voice figcaption { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.875rem; line-height: 1.4; }
-  .hero__voice figcaption strong { font-weight: 600; color: var(--white); }
-  .hero__voice figcaption span { color: var(--slate-400); }
-  .hero__voice--end { margin-left: auto; text-align: right; }
-  .hero__voice--end figcaption { justify-content: flex-end; }
+  /* Testimonials: one quote at a time, sliding left. */
+  .voices { display: flex; flex-direction: column; gap: 16px; }
+  .voices__slides { display: grid; }
+  .voices__slide { grid-area: 1 / 1; align-self: end; margin: 0; opacity: 0; visibility: hidden; transition: opacity 450ms ease, translate 550ms cubic-bezier(0.22, 0.8, 0.3, 1), visibility 0s linear 550ms; }
+  .voices__slide[data-state="active"] { opacity: 1; translate: 0 0; visibility: visible; transition-delay: 180ms, 180ms, 0s; }
+  .voices__slide[data-state="leaving"] { translate: -32px 0; }
+  .voices__slide[data-state="waiting"] { translate: 32px 0; transition: none; }
+  .voices__slide blockquote { margin: 0; padding: 0; border: 0; }
+  .voices__slide blockquote p { margin: 0; font-family: var(--font-accent); font-style: italic; font-weight: 500; font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem); line-height: 1.45; color: var(--slate-100); text-wrap: pretty; }
+  .voices__slide blockquote p::before { content: "\201C"; }
+  .voices__slide blockquote p::after { content: "\201D"; }
+  .voices__slide figcaption { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.875rem; line-height: 1.4; }
+  .voices__slide figcaption strong { font-weight: 600; color: var(--white); }
+  .voices__slide figcaption span { color: var(--slate-400); }
+  .voices__controls { display: flex; align-items: center; gap: 2px; margin-left: -2px; }
+  .voices__play { display: grid; place-items: center; width: 28px; height: 28px; margin-right: 6px; padding: 0; border: 1px solid rgb(196 212 255 / 0.18); border-radius: 50%; background: none; color: var(--slate-300); cursor: pointer; transition: color var(--duration-base) ease, border-color var(--duration-base) ease; }
+  .voices__play:hover { color: var(--white); border-color: var(--brand-secondary); }
+  .voices__play svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+  .voices__dot { position: relative; width: 28px; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .voices__dot::after { content: ""; position: absolute; top: 50%; left: 50%; width: 8px; height: 8px; border-radius: var(--radius-full); translate: -50% -50%; background: var(--slate-500); transition: width 300ms ease, background-color 300ms ease; }
+  .voices__dot:hover::after { background: var(--slate-300); }
+  .voices__dot[aria-current="true"]::after { width: 22px; background: var(--brand-secondary); }
+  .voices__play:focus-visible, .voices__dot:focus-visible { outline: 2px solid var(--brand-secondary); outline-offset: 2px; border-radius: var(--radius-full); }
 
   /* The action waits, dark, at the end of the stream and lights up when the stream reaches it.
      Hover and keyboard focus light it early. */
-  .stream .hero__cta.ui-btn { min-height: 56px; padding-inline: 28px; border-radius: var(--radius-2xl); border-color: var(--brand-secondary); color: var(--white); box-shadow: inset 0 0 0 999px transparent, var(--shadow-cta); transition: box-shadow 600ms ease, border-color 600ms ease, filter var(--duration-base) ease, transform var(--duration-fast) ease; }
+  .stream .hero__cta.ui-btn { min-height: var(--cta-h); padding-inline: 28px; border-radius: var(--radius-2xl); border-color: var(--brand-secondary); color: var(--white); box-shadow: inset 0 0 0 999px transparent, var(--shadow-cta); transition: box-shadow 600ms ease, border-color 600ms ease, filter var(--duration-base) ease, transform var(--duration-fast) ease; }
   .stream .hero__cta.ui-btn:hover { box-shadow: inset 0 0 0 999px transparent, var(--shadow-cta-hover); }
   .stream:not([data-stage="arrived"]) .hero__cta.ui-btn:not(:hover, :focus-visible) { border-color: rgb(196 212 255 / 0.18); box-shadow: inset 0 0 0 999px var(--dark-raised), 0 4px 20px transparent; }
   .stream .hero__cta.ui-btn::after { content: ""; position: absolute; inset: -1px; border-radius: inherit; border: 2px solid var(--brand-secondary); opacity: 0; pointer-events: none; }
@@ -121,7 +134,7 @@ p {
 
   /* The stream: a brook running through the nine problems, clearing each as it reaches it,
      then on into the call to action. Phones stack it: board, caption, action, voices. */
-  .stream { --board: min(100%, 460px); --stream-bed: color-mix(in srgb, var(--brand-accent) 8%, var(--dark-navy-deep)); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "caption" "cta" "aside" "foot"; }
+  .stream { --board: min(100%, 460px); --cta-h: 56px; --stream-bed: color-mix(in srgb, var(--brand-accent) 8%, var(--dark-navy-deep)); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "caption" "cta" "aside"; }
   .stream__board { grid-area: board; position: relative; width: var(--board); aspect-ratio: 320 / 280; }
   .stream__svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; fill: none; stroke-linecap: round; }
   .stream__bed { stroke: var(--stream-bed); stroke-width: 22; }
@@ -144,20 +157,20 @@ p {
   .stream__outflow { display: none; }
   .stream__cta { flex: 1 1 auto; display: flex; }
   .stream__cta .ui-btn { flex: 1 1 auto; }
-  .stream__foot { grid-area: foot; margin-top: 32px; }
 
   /* Wider screens: the board on the left; the stream leaves its bottom row and runs right into the action. */
   @media (min-width: 768px) {
-    .stream { --board: clamp(300px, 34vw, 460px); grid-template-columns: var(--board) minmax(0, 1fr); grid-template-areas: "board end" "caption foot"; }
-    .stream__end { grid-area: end; display: block; position: relative; min-width: 0; }
-    .stream__aside { margin: calc(var(--board) * 8 / 320) 0 0; padding-left: clamp(32px, 4.5vw, 72px); }
-    /* Level with the bottom row of the board (y = 240 of a 320-wide viewBox). */
-    .stream__mouth { position: absolute; left: 0; right: 0; top: calc(var(--board) * 240 / 320); width: auto; margin: 0; translate: 0 -50%; }
+    .stream { --board: clamp(300px, 34vw, 460px); grid-template-columns: var(--board) minmax(0, 1fr); grid-template-areas: "board end" "caption ."; }
+    /* The end column is exactly as tall as the board. The action sits level with the bottom row
+       (y = 240 of 280, in a 320-wide viewBox); the testimonials sit centred in the space above it. */
+    .stream__end { grid-area: end; display: flex; flex-direction: column; justify-content: flex-end; height: calc(var(--board) * 280 / 320); min-width: 0; }
+    .stream__aside { width: min(32em, 100% - clamp(32px, 4.5vw, 72px)); flex: none; margin: auto 0 auto auto; padding-bottom: clamp(16px, 2vw, 24px); }
+    .stream__aside .voices__slide blockquote p { font-size: clamp(1.0625rem, 0.6rem + 0.9vw, 1.3125rem); }
+    .stream__mouth { flex: none; width: auto; margin: 0 0 calc(var(--board) * 40 / 320 - var(--cta-h) / 2); }
     .stream__outflow { display: block; position: relative; flex: 1 1 auto; min-width: 24px; height: calc(var(--board) * 22 / 320); background: var(--stream-bed); }
     .stream__outflow::after { content: ""; position: absolute; inset: 0; height: calc(var(--board) * 3 / 320); margin-block: auto; background: var(--brand-secondary); transform: scaleX(0); transform-origin: left center; transition: transform var(--stream-outflow) cubic-bezier(0.4, 0, 0.8, 0.6); }
     .stream[data-stage="outflow"] .stream__outflow::after, .stream[data-stage="arrived"] .stream__outflow::after { transform: scaleX(1); }
     .stream__cta, .stream__cta .ui-btn { flex: none; }
-    .stream__foot { margin-top: 12px; }
   }
 
   @keyframes stream-ripple { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }

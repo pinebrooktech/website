@@ -1,21 +1,8 @@
 import { Button } from "./ui";
 import { ServiceStream } from "./hero/ServiceStream";
+import { VoiceCarousel } from "./hero/VoiceCarousel";
 import { ONBOARD } from "@/lib/onboard";
-import { TESTIMONIALS, type Testimonial } from "@/lib/testimonials";
-
-function Voice({ voice, className }: { voice: Testimonial; className: string }) {
-  return (
-    <figure className={`hero__voice ${className}`}>
-      <blockquote>
-        <p>{voice.quote}</p>
-      </blockquote>
-      <figcaption>
-        <strong>{voice.name}</strong>
-        <span>{voice.place ?? voice.role}</span>
-      </figcaption>
-    </figure>
-  );
-}
+import { TESTIMONIALS } from "@/lib/testimonials";
 
 export function Hero() {
   return (
@@ -25,13 +12,12 @@ export function Hero() {
           <span>Your Technology Partner</span> <span>for Business Growth</span>
         </h1>
         <ServiceStream
-          aside={<Voice voice={TESTIMONIALS[0]} className="hero__voice--start" />}
+          aside={<VoiceCarousel voices={TESTIMONIALS} delay={12000} />}
           cta={
             <Button id="hero-readiness-btn" href={ONBOARD.readiness} size="lg" variant="primary" className="hero__cta">
               Start the Readiness Check
             </Button>
           }
-          foot={<Voice voice={TESTIMONIALS[1]} className="hero__voice--end" />}
         />
       </div>
     </section>
