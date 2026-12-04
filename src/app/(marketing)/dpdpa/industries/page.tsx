@@ -45,7 +45,7 @@ export default function Industries() {
 
         <Band tone="alt">
           <SectionHeading as="h2" title="Data each sector" accent="commonly handles." lead="A starting view, not a rule. Your data map is what counts." />
-          <div className="overflow-x-auto">
+          <div className="ui-scroll-region" tabIndex={0} role="region" aria-label="Kinds of personal data each sector commonly handles">
             <table className="w-full min-w-[640px] border-collapse text-base border-t-2 border-ink">
               <caption className="sr-only">Kinds of personal data each sector commonly handles</caption>
               <thead>
