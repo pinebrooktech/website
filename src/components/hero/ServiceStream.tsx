@@ -155,8 +155,7 @@ export function ServiceStream({ cta, aside, className }: Props) {
           </>
         ) : (
           <>
-            <strong>Nine problems.</strong>
-            <span>Select one to send us a request about it.</span>
+            <strong>Select one to know more</strong>
           </>
         )}
       </p>
