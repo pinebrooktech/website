@@ -267,7 +267,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .inline-form a { display: inline-flex; align-items: center; min-height: 44px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
-.update-host { position: fixed; inset: 0; z-index: var(--z-toast); pointer-events: none; } .update-host > * { pointer-events: auto; }
+.toast-host { position: fixed; inset: 0; z-index: var(--z-toast); pointer-events: none; } .toast-host > * { pointer-events: auto; }
 
 .rp { --rp-ok: var(--report-ok); --rp-ok-bg: var(--report-ok-bg); --rp-gap: var(--report-gap); --rp-gap-bg: var(--report-gap-bg); --rp-info: var(--report-info); --rp-info-bg: var(--report-info-bg); --rp-mute: var(--report-mute); --rp-mute-bg: var(--report-mute-bg); display: flex; flex-direction: column; gap: 24px; max-width: 1000px; }
 .rp, .rp * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
