@@ -9,16 +9,11 @@ import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, ScrollSmoother);
 
-/**
- * Wraps scrolling page content in GSAP ScrollSmoother. Used by the marketing layout only (the workspace scrolls natively), and switched off
- * while the visitor prefers reduced motion (it is created and killed as the preference changes), when the wrapper is a plain div.
- * Anything position:fixed (the header, dialogs, toast) must live OUTSIDE this wrapper, because the smoothed content is moved with transforms.
- */
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   const wrapper = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-  const [reduce, setReduce] = useState(true); // until the preference is read, nothing is smoothed
+  const [reduce, setReduce] = useState(true);
 
   useEffect(() => {
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -41,7 +36,6 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
         normalizeScroll: false,
       });
 
-      // Same-page hash links (e.g. #readiness) glide instead of jumping.
       const onClick = (e: MouseEvent) => {
         const a = (e.target as HTMLElement).closest("a[href^='#']") as HTMLAnchorElement | null;
         if (!a) return;
@@ -54,7 +48,6 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       };
       document.addEventListener("click", onClick);
 
-      // Arriving with a hash (e.g. /#solutions from another page).
       if (location.hash) {
         const target = document.getElementById(location.hash.slice(1));
         if (target) requestAnimationFrame(() => smoother.scrollTo(target, false, "top 96px"));

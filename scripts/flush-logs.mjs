@@ -1,17 +1,5 @@
-// Empties the database's logs: the audit log. Nothing else.
-//
-//   node --env-file=.env.local scripts/flush-logs.mjs                               look only: counts rows, changes nothing
-//   node --env-file=.env.local scripts/flush-logs.mjs --confirm=<database>@<host>   flush, naming the database it will empty
-//
-// It reads DATABASE_URL (or POSTGRES_URL) like the app does, so it runs against whichever database that points at.
-// --confirm must name the database and its host, exactly as the look prints them: Neon calls the database "neondb" on every
-// branch, so the name alone would not tell production from a copy. The flush is one transaction, and it leaves a single
-// audit entry saying that the logs were flushed and how many rows went, so an empty audit log is never silent. Nothing
-// undoes it but a restore from a backup.
 import pg from "pg";
 
-// The tables that are logs: history that only records what happened. The rest is data the app runs on.
-// A flush's own audit entry is not counted, so running it twice does not overwrite the record of the first.
 const LOGS = [
   { table: "audit_log", what: "Every sign-in, access change and edit", count: "count(*) filter (where action <> 'system.logs_flushed')" },
 ];
@@ -45,10 +33,8 @@ const database = decodeURIComponent(pathname.slice(1));
 const target = `${database}@${hostname}`;
 const rows = (n) => `${Number(n).toLocaleString("en-GB")} ${Number(n) === 1 ? "row" : "rows"}`;
 
-// Neon URLs say sslmode=require; verify-full is the same check without node-postgres's deprecation warning (as in lib/db.ts).
 const client = new pg.Client({ connectionString: url.replace("sslmode=require", "sslmode=verify-full") });
 
-/** Returns the exit code. */
 async function run() {
   const present = [];
   for (const log of LOGS) {
@@ -83,7 +69,6 @@ async function run() {
 
   await client.query("begin");
   try {
-    // Do not queue behind the app for long: a busy table is a reason to try again, not to hold everyone up.
     await client.query("set local lock_timeout = '10s'");
     await client.query(`truncate table ${present.map((log) => log.table).join(", ")} restart identity`);
     if (present.some((log) => log.table === "audit_log")) {

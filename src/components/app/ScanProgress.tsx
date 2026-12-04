@@ -2,13 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 
-/**
- * A bar that fills with the scan's progress and counts its percentage. The server knows the progress in
- * steps (it refreshes every few seconds), so the bar glides to each new step and creeps on slowly while
- * the next one runs, instead of jumping and then standing still. `target` is the progress the stages
- * so far account for; `ceiling` is as far as the running stage can plausibly have got, and the bar never passes it
- * until the server says so.
- */
 export function ScanProgress({ target, ceiling, state }: { target: number; ceiling: number; state: "queued" | "running" | "failed" | "done" }) {
   const [shown, setShown] = useState(0);
   const latest = useRef({ target, ceiling, state });

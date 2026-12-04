@@ -14,7 +14,6 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    // suppressHydrationWarning: BOOT_SCRIPT sets html[data-sidebar] before React hydrates.
     <html lang="en" className={appFontVars} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />

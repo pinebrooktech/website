@@ -1,10 +1,6 @@
 import { Badge, Band, Card, SectionHeading } from "../ui";
 import { PARTNERS, TRUST_NOTE } from "./Trust";
 
-/**
- * The hosting partners' security audits, as a band for Home and /dpdpa. The list and its limits are Trust.tsx's (one source, shared
- * with the sign-in page's corner badge): only what each partner's trust page states, and always as the partner's, not PineBrook's.
- */
 export function TrustBand() {
   return (
     <Band tone="alt" id="trust" className="scroll-mt-24" aria-label="Security audits held by our hosting partners">

@@ -2,9 +2,6 @@ import { record } from "@/lib/audit";
 import { addQuery, purgeIfDue } from "@/lib/queries";
 import { limited } from "@/lib/ratelimit";
 
-// Every form on the marketing site posts here. The enquiry goes straight into the queries table, where the team reads it under
-// Queries, and nowhere else: no spreadsheet, email or third-party service. Same-origin only, so no CORS headers are sent.
-
 export const dynamic = "force-dynamic";
 
 const FORMS = ["contact", "inquiry", "readiness-booking", "dpdpa-lead", "solution"];
@@ -13,7 +10,6 @@ const PER_MINUTE = 10;
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
-/** The readiness results sent with a booking: plain strings in plain objects, two levels deep. */
 function cleanDetails(value: unknown, depth = 0): Record<string, unknown> | undefined {
   if (!value || typeof value !== "object" || Array.isArray(value) || depth > 1) return undefined;
   const out: Record<string, unknown> = {};
@@ -28,7 +24,6 @@ function cleanDetails(value: unknown, depth = 0): Record<string, unknown> | unde
   return out;
 }
 
-/** Flattens to strings, numbers, booleans and lists of them, clipped, so a stray payload cannot grow the row. */
 function clean(value: unknown, depth = 0): unknown {
   if (value === null || typeof value === "boolean" || typeof value === "number") return value;
   if (typeof value === "string") return value.slice(0, 5000);
@@ -70,8 +65,6 @@ export async function POST(request: Request) {
   const isLead = body.kind === "lead";
   const form = typeof body.form === "string" && FORMS.includes(body.form) ? body.form : isLead ? "dpdpa-lead" : "inquiry";
 
-  // A "lead" is a checklist or guide request from a DPDPA page: a work email is required, and name,
-  // organisation and sector are optional. No phone number.
   if (isLead) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, "A valid work email is required.");
   } else if (!firstname || !companyName || !phoneExtension || !phoneNumber) {
@@ -89,7 +82,6 @@ export async function POST(request: Request) {
     organisation: companyName,
     phone,
     topic: resolvedTopic,
-    // Everything the form sent, as sent, for the full record.
     firstname,
     lastname,
     location,
@@ -115,7 +107,6 @@ export async function POST(request: Request) {
     await record(null, "queries.received", query.ref, { source: "website", form, topic: query.topic });
     const expired = await purgeIfDue();
     if (expired) await record(null, "queries.expired", null, { deleted: expired, olderThanDays: 90 });
-    // The reference and tracking token let this visitor's browser follow the enquiry (/api/inquire-status).
     return Response.json({ success: true, ref: query.ref, track: query.track });
   } catch (error) {
     console.error("Enquiry not saved:", error instanceof Error ? error.message : error);

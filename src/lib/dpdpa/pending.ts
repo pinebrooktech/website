@@ -1,14 +1,7 @@
-/**
- * The public readiness check, kept in this browser between "Save and Track This Check" and the sign-in that follows.
- * It is written only by that click, read only on the page the click leads to, and cleared once the check is stored (or
- * after a week). Nothing here leaves the browser: the stored copy is made by the visitor's own request after sign-in.
- */
-
 const KEY = "pb_readiness_pending";
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
 export type Pending = {
-  /** Names the check, so a repeated request after sign-in stores it once. */
   id: string;
   at: number;
   organisation: string;
@@ -45,6 +38,5 @@ export function clearPending() {
   try {
     localStorage.removeItem(KEY);
   } catch {
-    /* nothing to clear */
   }
 }

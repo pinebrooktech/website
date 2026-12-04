@@ -39,10 +39,6 @@ function validate(field: keyof Errors, value: string, country: Country): string 
   }
 }
 
-/**
- * The website's inquiry form, shown inline on /contact. Work email and location share a row. It posts to /api/inquire with
- * form "contact". After a successful send it confirms receipt and offers the workspace, where the reply can be tracked.
- */
 export function InquiryForm() {
   const { showToast } = useSiteNotice();
   const [values, setValues] = useState<Values>(EMPTY);
@@ -87,7 +83,6 @@ export function InquiryForm() {
         firstname: values.firstName.trim(),
         lastname: values.lastName.trim(),
         companyName: values.company.trim(),
-        // The server keeps no separate message field: what the person wrote goes where Location goes when that is empty.
         location: values.location.trim() || values.message.trim(),
         email: values.email.trim(),
         phoneExtension: country.dialCode,

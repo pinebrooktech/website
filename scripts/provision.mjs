@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-// Sets up production for PineBrook Accounts: a Neon database, the Vercel project and its
-// environment variables, the accounts.pinebrooktechnologies.com domain, and optionally a deploy.
-// Safe to run again: it reuses what exists and never rotates AUTH_SECRET.
-//
-//   VERCEL_TOKEN=… NEON_API_KEY=… RESEND_API_KEY=… node scripts/provision.mjs --deploy
-//
-// --dry-run   read only: checks the tokens and prints what would change
-// --deploy    deploy to production with the Vercel CLI at the end
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 
@@ -20,7 +12,6 @@ const PROJECT = env.VERCEL_PROJECT ?? "accounts";
 const DOMAIN = env.DOMAIN ?? "accounts.pinebrooktechnologies.com";
 const REPO = env.GITHUB_REPO ?? "pinebrooktech/Accounts";
 const NEON_PROJECT = env.NEON_PROJECT ?? "pinebrook-accounts";
-// Keep the database next to the functions: vercel.json runs them in sin1 (Singapore).
 const NEON_REGION = env.NEON_REGION ?? "aws-ap-southeast-1";
 
 const step = (text) => console.log(`\n${text}`);
@@ -57,12 +48,10 @@ if (!env.DATABASE_URL && !env.NEON_API_KEY) fail("Set DATABASE_URL to a Neon poo
 
 step(DRY ? "Dry run. Nothing will be changed." : "Provisioning.");
 
-// 1. Vercel account
 const me = await vercel("GET", "/v2/user");
 if (!me.ok) fail(`Vercel rejected the token: ${explain(me)}`);
 note(`Vercel: signed in as ${me.data.user.username}${env.VERCEL_TEAM_ID ? `, team ${env.VERCEL_TEAM_ID}` : ""}.`);
 
-// 2. Database
 let databaseUrl = env.DATABASE_URL;
 if (databaseUrl) {
   step("Database: using DATABASE_URL as given.");
@@ -87,7 +76,6 @@ if (databaseUrl) {
   if (project) {
     const database = env.NEON_DATABASE ?? "neondb";
     const role = env.NEON_ROLE ?? "neondb_owner";
-    // A new project's branch takes a few seconds before it hands out connection strings.
     for (let attempt = 0; attempt < 20 && !databaseUrl; attempt++) {
       const uri = await neon("GET", `/projects/${project.id}/connection_uri?database_name=${database}&role_name=${role}&pooled=true`);
       if (uri.ok && uri.data.uri) databaseUrl = uri.data.uri;
@@ -99,7 +87,6 @@ if (databaseUrl) {
   }
 }
 
-// 3. Vercel project
 step(`Vercel project "${PROJECT}".`);
 let project = (await vercel("GET", `/v9/projects/${encodeURIComponent(PROJECT)}`)).data;
 if (project?.id) {
@@ -123,7 +110,6 @@ if (project?.id) {
   note(`Created ${project.id}.`);
 }
 
-// 4. Environment variables
 step("Environment variables.");
 const existing = new Set(
   project ? ((await vercel("GET", `/v9/projects/${project.id}/env`)).data?.envs ?? []).map((entry) => entry.key) : [],
@@ -167,7 +153,6 @@ if (!DRY && project) {
   if (!saved.ok) fail(`Could not save environment variables: ${explain(saved)}`);
 }
 
-// 5. Domain
 step(`Domain ${DOMAIN}.`);
 let domain = project ? (await vercel("GET", `/v9/projects/${project.id}/domains/${DOMAIN}`)).data : null;
 if (domain?.name) {
@@ -195,7 +180,6 @@ if (config && config.misconfigured === false) {
   note("Vercel issues the HTTPS certificate once the record resolves.");
 }
 
-// 6. Deploy
 if (args.has("--deploy")) {
   step("Deploying to production.");
   if (DRY || !project) {

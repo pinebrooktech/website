@@ -24,10 +24,6 @@ type Search = { error?: string; saved?: string; check?: string; new?: string; sa
 
 const ANSWER_LABEL = Object.fromEntries(ANSWERS.map((answer) => [answer.value, answer.label]));
 
-/**
- * One check's result, in the detail the role gets. Guest: each area's state, and the way to full access.
- * Client: the score and what to fix, and Connect to ask PineBrook for help. The team: the full audit, every answer with its points.
- */
 async function Preview({ run, level, help, access }: { run: Run; level: Level; help: Query | null; access: Query | null }) {
   const running = isRunning(run);
   const failed = run.status === "failed" || run.status === "cancelled";
@@ -88,13 +84,10 @@ async function Preview({ run, level, help, access }: { run: Run; level: Level; h
   );
 }
 
-/** The readiness check: a questionnaire scored by area, for guests and clients. The website scanner is a separate service. */
 export default async function ReadinessPage({ searchParams }: { searchParams: Promise<Search> }) {
-  // The address is already known, so it is read alongside the access check; nothing is read for a refused viewer.
   const [{ user, allowed }, search] = await Promise.all([pageAccess("readiness", appPath("/readiness")), searchParams]);
   if (!allowed) return <Denied title="DPDPA" accent="readiness." />;
   const viewer = dpdpaViewer(user!);
-  // The asked-for check is looked up beside the list, and used only when the list does not hold it.
   const [runs, lookup] = await Promise.all([
     listRuns({ kind: "preview", email: viewer.email, limit: 10 }),
     search.check ? runByJob(search.check) : Promise.resolve(null),
@@ -103,10 +96,7 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
   const chosen = ownsCheck(viewer.email, asked) ? asked : search.new ? null : (runs[0] ?? null);
   const level = readinessLevel(viewer.role);
   const showing = chosen && !search.new ? chosen : null;
-  // The request lookups only need the check's id, so they run while the scanner sync below brings it up to date;
-  // each is used only if the check turns out finished.
   const [, help, access] = await Promise.all([
-    // Checks made before readiness and the scanner were separated were scanned, and may still be finishing.
     syncRuns(viewer.caller, chosen && !runs.includes(chosen) ? [chosen, ...runs] : runs),
     showing && level === "full" ? queryFor(checkLink(showing.jobId), viewer.email) : Promise.resolve(null),
     showing && level === "partial" ? queryFor(ACCESS_LINK, viewer.email) : Promise.resolve(null),
@@ -133,7 +123,6 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
       <Flash error={search.error} saved={search.saved} />
       {search.save ? <SavePending /> : null}
       {showing ? <Preview run={showing} level={level} help={finished && level === "full" ? help : null} access={finished && level === "partial" ? access : null} /> : <ReadinessCheck workspace={{ action: startReadinessCheck }} />}
-      {/* A list of one, under that one check, only repeats it. */}
       {runs.length > 1 || (runs.length === 1 && (search.new || !chosen)) ? (
         <Card as="section" className="stack" aria-labelledby="your-checks">
           <div style={cardHead}>

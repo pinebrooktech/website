@@ -27,7 +27,6 @@ function download(name: string, columns: Column[], rows: Row[]) {
   URL.revokeObjectURL(url);
 }
 
-/** The whole record, one field per line, for values too long for a cell. */
 function RecordPanel({ columns, row, onClose }: { columns: Column[]; row: Row; onClose: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
@@ -122,7 +121,6 @@ function Pager({ page, pages, onPage }: { page: number; pages: number; onPage: (
   );
 }
 
-/** Rows already in the browser (a CSV, or a query's result): searched, sorted and paged here. */
 function SheetView({ name, columns, rows, note }: { name: string; columns: Column[]; rows: Row[]; note?: string }) {
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<Sort>(null);
@@ -176,7 +174,6 @@ function SheetView({ name, columns, rows, note }: { name: string; columns: Colum
   );
 }
 
-/** A table in the database, read a page at a time. Searching and sorting happen there, over every row. */
 function TableView({ link, table }: { link: string; table: TableInfo }) {
   const [search, setSearch] = useState("");
   const [applied, setApplied] = useState("");
@@ -188,7 +185,6 @@ function TableView({ link, table }: { link: string; table: TableInfo }) {
   const [open, setOpen] = useState<Row | null>(null);
   const latest = useRef(0);
 
-  // Typing waits a moment before it asks the database.
   useEffect(() => {
     const timer = setTimeout(() => {
       setApplied(search);
@@ -202,7 +198,6 @@ function TableView({ link, table }: { link: string; table: TableInfo }) {
     setBusy(true);
     openTable(link, { schema: table.schema, table: table.name, page, search: applied, sort: sort?.name ?? null, descending: sort?.descending ?? false }).then(
       (answer) => {
-        // A slower, older answer must not replace a newer one.
         if (request !== latest.current) return;
         setBusy(false);
         setError(answer.ok ? "" : answer.error);
@@ -401,7 +396,6 @@ export function Viewer() {
       const answer = await openDatabase(value);
       if (answer.ok) {
         setSource({ kind: "database", link: value, label: answer.label, tables: answer.tables });
-        // The link holds a password, so it does not stay in the box.
         setText("");
       } else setError(answer.error);
     } catch {

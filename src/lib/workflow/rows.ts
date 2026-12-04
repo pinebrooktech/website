@@ -1,7 +1,6 @@
 import { splitPeople } from "./parse";
 import type { Card, Column } from "./types";
 
-/** A workflow_cards row as node-postgres and the Realtime client both read it. */
 export type CardRow = {
   id: string;
   title: string;
@@ -34,7 +33,6 @@ export function toCard(row: CardRow): Card {
 
 const DAY = 86_400_000;
 
-/** Done cards finished before this drop off the board. Rounded to the UTC day so a live query renews with the same parameters all day. */
 export function doneCutoff(days: number, now = Date.now()) {
   return new Date(Math.floor(now / DAY) * DAY - days * DAY);
 }

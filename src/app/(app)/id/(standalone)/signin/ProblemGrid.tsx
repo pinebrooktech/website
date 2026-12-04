@@ -2,23 +2,13 @@
 
 import { useEffect, useId, useState } from "react";
 
-/**
- * The nine problems PineBrook fixes, as a 3 by 3 grid. A line flows through the grid in a snake (left to right, back, and across again)
- * and each tile it reaches turns from an open problem (pale, with an amber marker) into a fixed one (solid blue, with a tick). When all
- * nine are fixed the grid holds, then starts over. Hover or focus on a tile names it and pauses the flow. Reduced motion gets the
- * finished grid, still.
- */
-
 type Problem = { title: string; icon: string };
 
 const STEP = 1100;
 const HOLD = 2600;
-// The snake through the grid's cell centres, in a 6 by 6 box (centres at 1, 3 and 5): row 1 left to right, row 2 back, row 3 across.
-// It is 16 units long and the tile at place r along it sits 2r units in.
 const PATH = "M1 1 H5 V3 H1 V5 H5";
 const LENGTH = 16;
 
-/** A tile's place along the snake: 0 to 8. */
 const rankOf = (index: number) => {
   const row = Math.floor(index / 3);
   const col = index % 3;
@@ -47,10 +37,8 @@ export function ProblemGrid({ items }: { items: Problem[] }) {
   }, [done, held, reduced, count]);
 
   const fixed = reduced ? count : done;
-  // The tile the flow has just reached, by its place along the snake.
   const latest = items.findIndex((_, index) => rankOf(index) === fixed - 1);
   const named = held ?? latest;
-  // The line reaches the last fixed tile's centre.
   const progress = Math.min(LENGTH, Math.max(0, (fixed - 1) * 2));
 
   return (

@@ -6,7 +6,6 @@ import { Refusal, actorOf, requirePermission } from "@/lib/session";
 
 type Answer<T> = ({ ok: true } & T) | { ok: false; error: string };
 
-/** Every action checks the role again, and turns a refusal or a database error into a message for the screen. */
 async function answer<T>(work: (actor: ReturnType<typeof actorOf>) => Promise<T>): Promise<Answer<T>> {
   try {
     const user = await requirePermission("data", "Only employees and admins can use Data.");
@@ -22,7 +21,6 @@ export async function openDatabase(link: string) {
   return answer(async (actor) => {
     const { host, database, user } = describeLink(String(link));
     const tables = await listTables(String(link));
-    // The log names the database, never the link: that holds a password.
     await record(actor, "data.connected", `${host}/${database}`, { user, tables: tables.length });
     return { label: `${database} on ${host}`, tables };
   });
