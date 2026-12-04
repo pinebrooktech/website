@@ -16,7 +16,7 @@ export function NotFoundPage() {
           <div className="site-nf__actions">
             <Button href="/" size="lg">Back to Home</Button>
             <Button href="/dpdpa" size="lg" variant="secondary">Explore DPDPA</Button>
-            <Button size="lg" variant="ghost" onClick={() => openModal()}>Get in Touch</Button>
+            <Button size="lg" variant="secondary" onClick={() => openModal()}>Get in Touch</Button>
           </div>
         </div>
       </section>
