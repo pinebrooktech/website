@@ -1,48 +1,60 @@
-import Link from "next/link";
-import { Reveal } from "./Reveal";
+"use client";
 
-export type CrossNavItem = {
+import Link from "next/link";
+import { Band, Button, Card, SectionHeading } from "./ui";
+import { Reveal } from "./Reveal";
+import { ONBOARD } from "@/lib/onboard";
+
+type CrossNavItem = {
   href: string;
   title: string;
   body: string;
   cta: string;
-  /** Outlines the card in blue, used for the contact link. */
-  accent?: boolean;
 };
 
-/** The "Discover ..." row of three link cards at the foot of each main page. */
+type CrossNavClosing = {
+  title: string;
+  accent: string;
+  body: string;
+};
+
 export function CrossNav({
   title,
+  accent,
   items,
-  tone = "alt",
+  closing,
 }: {
   title: string;
+  accent?: string;
   items: CrossNavItem[];
-  tone?: "alt" | "page";
+  closing?: CrossNavClosing;
 }) {
   return (
-    <section className={`px-6 py-20 md:py-24 ${tone === "alt" ? "bg-lt-alt" : "bg-lt-surface"}`}>
-      <div className="mx-auto max-w-7xl">
-        <h2 className="m-0 mb-10 text-center font-display text-2xl font-medium text-lt-ink sm:text-3xl md:text-4xl">{title}</h2>
-        <ul className="m-0 grid list-none grid-cols-1 gap-6 p-0 md:grid-cols-3">
+    <>
+      <Band tone="alt">
+        <SectionHeading size="sub" title={title} accent={accent} align="center" className="mb-10" />
+        <ul className={`m-0 mx-auto grid list-none grid-cols-1 gap-6 p-0 ${items.length > 2 ? "md:grid-cols-3" : "max-w-4xl md:grid-cols-2"}`}>
           {items.map((it, i) => (
             <Reveal as="li" key={it.href} delay={i * 0.08} className="flex">
-              <Link
-                href={it.href}
-                className={`group flex w-full flex-col justify-between rounded-2xl border bg-white p-7 transition-colors duration-200 hover:border-brand-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary ${
-                  it.accent ? "border-brand-primary" : "border-lt-rule"
-                }`}
-              >
+              <Card as={Link} href={it.href} interactive className="group flex w-full flex-col justify-between no-underline">
                 <div>
-                  <h3 className="m-0 mb-2 font-display text-lg font-medium text-lt-ink">{it.title}</h3>
-                  <p className="m-0 text-sm leading-relaxed text-lt-muted">{it.body}</p>
+                  <h3 className="m-0 mb-2 font-display text-lg font-medium text-ink">{it.title}</h3>
+                  <p className="m-0 text-sm leading-relaxed text-text-muted">{it.body}</p>
                 </div>
-                <span className="mt-6 inline-block text-sm font-semibold text-lt-link group-hover:underline">{it.cta} →</span>
-              </Link>
+                <span className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-link group-hover:underline">{it.cta} →</span>
+              </Card>
             </Reveal>
           ))}
         </ul>
-      </div>
-    </section>
+      </Band>
+      {closing ? (
+        <Band tone="dark">
+          <div className="flex flex-col items-center gap-8 text-center">
+            <SectionHeading size="section" title={closing.title} accent={closing.accent} lead={closing.body} align="center" />
+            <Button size="lg" variant="secondary" href={ONBOARD.request()}>Get Started</Button>
+          </div>
+        </Band>
+      ) : null}
+    </>
   );
 }

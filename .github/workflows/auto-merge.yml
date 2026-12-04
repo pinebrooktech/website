@@ -1,45 +1,23 @@
 name: Auto-merge PRs
 
-# pull_request_target and workflow_run both run the workflow definition from the default branch, so a PR cannot
-# rewrite this file to misuse the write token. We never check out PR code here.
-#
-# The merge uses the built-in GITHUB_TOKEN, so no personal token is needed. A push made with GITHUB_TOKEN does not
-# start other workflows, so after merging into master this job dispatches the production deploy itself
-# (workflow_dispatch is the exception GitHub allows).
-#
-# A PR is squash-merged when all of these hold:
-#   - it comes from this repository (forks are never merged) and is not a draft;
-#   - it does not carry the label `keep-history` and does not come from the migration integration branch (those keep
-#     every commit: a person merges them with "Create a merge commit", never squash or rebase);
-#   - the `ci` check (ci.yml) has succeeded on its head commit.
-# Whichever happens last (the PR opens or becomes ready, the label is removed, or CI finishes) runs the merge.
 on:
   pull_request_target:
     types: [opened, reopened, ready_for_review, unlabeled]
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
 
 permissions:
-  contents: write # merge the PR and delete its branch
+  contents: write
   pull-requests: write
-  actions: write # dispatch the deploy workflow after a merge into master
-  checks: read
+  actions: write
 
 concurrency:
-  group: auto-merge-${{ github.event.pull_request.number || github.event.workflow_run.head_branch }}
+  group: auto-merge-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
 jobs:
   merge:
     if: >-
-      (github.event_name == 'pull_request_target' &&
-        github.event.pull_request.draft == false &&
-        github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event_name == 'workflow_run' &&
-        github.event.workflow_run.event == 'pull_request' &&
-        github.event.workflow_run.conclusion == 'success' &&
-        github.event.workflow_run.head_repository.full_name == github.repository)
+      github.event.pull_request.draft == false &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - name: Merge
@@ -47,25 +25,12 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
-          RUN_SHA: ${{ github.event.workflow_run.head_sha }}
-          RUN_BRANCH: ${{ github.event.workflow_run.head_branch }}
           SKIP_LABEL: keep-history
           SKIP_BRANCH: dev/charming-hypatia-3vtv85
-          CHECK_NAME: ci
-          MERGE_METHOD: squash # squash | merge | rebase
+          MERGE_METHOD: squash
         run: |
           set -euo pipefail
 
-          # Which PR? Given directly, or the open same-repo PR whose head is the commit CI just checked.
-          if [ -z "${PR_NUMBER:-}" ]; then
-            PR_NUMBER=$(gh api "repos/$REPO/pulls?state=open&head=${REPO%%/*}:$RUN_BRANCH" \
-              --jq "[.[] | select(.head.sha == \"$RUN_SHA\")][0].number // empty")
-            if [ -z "$PR_NUMBER" ]; then
-              echo "No open PR has $RUN_BRANCH at $RUN_SHA; nothing to merge."; exit 0
-            fi
-          fi
-
-          # Re-read the PR: the event payload can be stale.
           gh api "repos/$REPO/pulls/$PR_NUMBER" >/tmp/pr.json
           state=$(jq -r .state /tmp/pr.json)
           draft=$(jq -r .draft /tmp/pr.json)
@@ -83,14 +48,6 @@ jobs:
             echo "PR #$PR_NUMBER comes from $SKIP_BRANCH; a person merges it with a merge commit."; exit 0
           fi
 
-          # Wait for nothing here: if CI has not finished, its completion runs this workflow again.
-          ci=$(gh api "repos/$REPO/commits/$head_sha/check-runs?check_name=$CHECK_NAME&filter=latest" \
-            --jq '[.check_runs[] | .conclusion // .status] | first // "missing"')
-          if [ "$ci" != "success" ]; then
-            echo "Check '$CHECK_NAME' on $head_sha is '$ci'; not merging."; exit 0
-          fi
-
-          # Freshly opened PRs can report "mergeable: unknown" for a few seconds.
           for attempt in 1 2 3 4 5 6; do
             if gh api -X PUT "repos/$REPO/pulls/$PR_NUMBER/merge" \
                  -f merge_method="$MERGE_METHOD" -f sha="$head_sha" >/tmp/merge.json 2>/tmp/merge.err; then

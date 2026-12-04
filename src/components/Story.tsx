@@ -1,3 +1,4 @@
+import { Band, Card, SectionHeading } from "./ui";
 import { Mail, Search, Users, Settings, TrendingUp } from "lucide-react";
 import { CrossNav } from "./CrossNav";
 import { Reveal } from "./Reveal";
@@ -27,88 +28,76 @@ const steps = [
 export function Story() {
   return (
     <>
-      <section id="mission">
-        {/* Hero */}
-        <div className="relative flex min-h-[70vh] items-center justify-center overflow-hidden">
-          <div className="absolute inset-0 bg-[url('/images/himalayas.jpg')] bg-cover bg-center" aria-hidden="true" />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/25 via-black/10 to-black/30" aria-hidden="true" />
-          <div className="relative z-10 mx-auto max-w-7xl px-6 pb-20 pt-32 text-center">
-            <h1 className="m-0 mx-auto mb-6 max-w-4xl font-display text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl md:text-6xl">Our Mission</h1>
-            <p className="m-0 mx-auto max-w-3xl text-lg leading-relaxed text-white md:text-xl">
-              We transform regional talent into enterprise-ready delivery teams that operate with the reliability, security, and discipline expected by global organizations.
-            </p>
-          </div>
-        </div>
+      <Band id="mission" className="pb-8 pt-36 md:pb-12 md:pt-44">
+        <SectionHeading
+          as="h1"
+          title="Our"
+          accent="Mission."
+          lead="We transform regional talent into enterprise-ready delivery teams that operate with the reliability, security, and discipline expected by global organizations."
+        />
+      </Band>
 
-        {/* How we work */}
-        <div id="approach" className="scroll-mt-20 bg-lt-surface px-6 py-24">
-          <div className="mx-auto max-w-7xl">
-            <h2 className="m-0 mb-16 text-center font-display text-3xl font-medium text-lt-ink md:text-5xl">
-              How we close <span className="text-brand-primary">the gap</span>
-            </h2>
+      <Band tone="alt" id="approach" className="scroll-mt-20">
+        <SectionHeading title="How we close" accent="the gap." align="center" className="mb-16" />
 
-            <ol className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
-              {steps.map((s, si) => {
-                const Icon = s.icon;
-                return (
-                  <Reveal as="li" key={s.tag} delay={si * 0.08} className="flex flex-col gap-4 rounded-2xl border border-lt-rule bg-white p-6">
-                    <Icon className="h-6 w-6 text-brand-primary" aria-hidden="true" />
-                    <div className="flex flex-col gap-3">
-                      <h3 className="m-0 font-display text-lg font-medium leading-tight text-lt-ink">
-                        <span className="block text-lt-link">{s.tag}.</span>
-                        {s.title}
-                      </h3>
-                      <p className="m-0 text-sm leading-relaxed text-lt-muted">{s.desc}</p>
-                    </div>
-                  </Reveal>
-                );
-              })}
-            </ol>
-
-            <p className="m-0 mx-auto mt-12 max-w-3xl text-center font-[family-name:var(--font-newsreader)] text-xl font-medium italic leading-relaxed text-lt-link md:text-2xl">
-              We&apos;re more than an IT vendor. We find what&apos;s slowing your operations down, then build and run the solution with you.
-            </p>
-          </div>
-        </div>
-
-        {/* Leadership */}
-        <div id="leadership" className="scroll-mt-20 bg-lt-ink px-6 py-24">
-          <div className="mx-auto max-w-7xl">
-            <div className="mx-auto mb-14 max-w-3xl text-center">
-              <h2 className="m-0 mb-4 font-display text-3xl font-medium text-white md:text-5xl">PineBrook leadership</h2>
-              <p className="m-0 text-base text-white">Veteran technology builders and operators guiding our regional capability centers.</p>
-            </div>
-
-            <ul className="m-0 mx-auto grid max-w-3xl list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2">
-              {leaders.map((l) => (
-                <li key={l.name} className="flex flex-col rounded-[20px] bg-white p-6">
-                  <div className="mb-2 flex items-center justify-between">
-                    <h3 className="m-0 font-display text-lg font-medium leading-none text-lt-ink">{l.name}</h3>
-                    <a
-                      href={`mailto:${l.email}`}
-                      className="rounded p-1 text-brand-primary transition-colors hover:text-lt-link focus-visible:outline-2 focus-visible:outline-brand-primary"
-                      aria-label={`Email ${l.name}`}
-                    >
-                      <Mail className="h-4 w-4" aria-hidden="true" />
-                    </a>
+        <ol className="m-0 grid list-none grid-cols-1 gap-4 p-0 sm:grid-cols-2 lg:grid-cols-4">
+          {steps.map((s, si) => {
+            const Icon = s.icon;
+            return (
+              <Reveal as="li" key={s.tag} delay={si * 0.08} className="flex">
+                <Card className="flex w-full flex-col gap-4">
+                  <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
+                  <div className="flex flex-col gap-3">
+                    <h3 className="m-0 font-display text-lg font-medium leading-tight text-ink">
+                      <span className="block font-mono text-xs font-medium uppercase tracking-wider text-text-muted">0{si + 1} · {s.tag}</span>
+                      {s.title}
+                    </h3>
+                    <p className="m-0 text-sm leading-relaxed text-text-muted">{s.desc}</p>
                   </div>
-                  <span className="mb-4 block text-xs font-semibold uppercase tracking-wider text-lt-link">{l.role}</span>
-                  <p className="m-0 flex-grow text-sm leading-relaxed text-lt-muted">{l.bio}</p>
-                </li>
-              ))}
-            </ul>
-          </div>
-        </div>
-      </section>
+                </Card>
+              </Reveal>
+            );
+          })}
+        </ol>
+
+        <p className="m-0 mx-auto mt-12 max-w-3xl text-center font-[family-name:var(--font-accent)] text-xl font-medium italic leading-relaxed text-accent-text md:text-2xl">
+          We&apos;re more than an IT vendor. We find what&apos;s slowing your operations down, then build and run the solution with you.
+        </p>
+      </Band>
+
+      <Band id="leadership" className="scroll-mt-20">
+        <SectionHeading title="PineBrook" accent="leadership." lead="Veteran technology builders and operators guiding our regional capability centers." align="center" className="mb-14" />
+
+        <ul className="m-0 mx-auto grid max-w-3xl list-none grid-cols-1 gap-6 p-0 sm:grid-cols-2">
+          {leaders.map((l) => (
+            <li key={l.name} className="flex">
+              <Card className="flex w-full flex-col">
+                <div className="mb-2 flex items-center justify-between">
+                  <h3 className="m-0 font-display text-lg font-medium leading-none text-ink">{l.name}</h3>
+                  <a
+                    href={`mailto:${l.email}`}
+                    className="ui-focusable inline-flex h-11 w-11 items-center justify-center rounded-lg text-primary transition-colors hover:text-link"
+                    aria-label={`Email ${l.name}`}
+                  >
+                    <Mail className="h-4 w-4" aria-hidden="true" />
+                  </a>
+                </div>
+                <span className="mb-4 block font-mono text-xs font-medium uppercase tracking-wider text-text-muted">{l.role}</span>
+                <p className="m-0 flex-grow text-sm leading-relaxed text-text-muted">{l.bio}</p>
+              </Card>
+            </li>
+          ))}
+        </ul>
+      </Band>
 
       <CrossNav
-        tone="page"
-        title="Discover our capabilities and industry impact"
+        title="Discover our capabilities and"
+        accent="industry impact."
         items={[
           { href: "/capabilities", title: "Capabilities", body: "Digital Advisory, Global Capability Centre (GCC), and Business Productivity Engineering.", cta: "Explore Capabilities" },
           { href: "/industries", title: "Industries", body: "Dedicated solutions for financial services, healthcare analytics, manufacturing, and pharma logistics.", cta: "Explore Industries" },
-          { href: "/contact", title: "Contact PineBrook", body: "Get in touch to explore team placement, advisory, and custom AI delivery roadmaps.", cta: "Get in Touch", accent: true },
         ]}
+        closing={{ title: "Contact", accent: "PineBrook.", body: "Open a free workspace account to plan team placement, advisory or a custom AI roadmap with us, and track every reply in one place." }}
       />
     </>
   );

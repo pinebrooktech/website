@@ -1,0 +1,78 @@
+import Link from "next/link";
+import { askForHelp } from "@/app/(app)/id/(workspace)/dpdpa/actions";
+import { connectReadiness } from "@/app/(app)/id/(workspace)/readiness/actions";
+import { Button, Card } from "@/components/ui";
+import { STATUS_TONE } from "@/components/app/Services";
+import { StatusDot, h2, muted } from "@/components/app/parts";
+import { statusLabel, type Query } from "@/lib/queries";
+import { appPath } from "@/lib/paths";
+
+const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
+const day = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(at);
+
+export function RequestStatus({ query }: { query: Query }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-help={query.ref}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px" }}>
+        <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{query.ref}</span>
+        <StatusDot tone={STATUS_TONE[query.status] ?? "neutral"}>{statusLabel(query.status)}</StatusDot>
+        <span style={muted}>Sent {day(query.requestedAt ?? query.createdAt)}</span>
+      </div>
+      {query.reply ? (
+        <p className="svc-reply">
+          <span style={{ font: "600 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>
+            PineBrook replied{query.repliedAt ? ` on ${day(query.repliedAt)}` : ""}
+          </span>
+          {query.reply}
+        </p>
+      ) : null}
+      <Link href={appPath("/services#requests")} className="link-action" style={{ minHeight: 0 }}>
+        All your requests
+      </Link>
+    </div>
+  );
+}
+
+export function Connect({ id, query }: { id: string; query: Query | null }) {
+  if (!query?.requestedAt) return null;
+  return (
+    <Card as="section" className="stack card--selected no-print" aria-labelledby="connect">
+      <h2 id="connect" style={h2}>
+        Connect with PineBrook
+      </h2>
+      <RequestStatus query={query} />
+    </Card>
+  );
+}
+
+export function ConnectAction({ id, query }: { id: string; query: Query | null }) {
+  if (query?.requestedAt) return null;
+  return (
+    <form action={connectReadiness}>
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit">Connect</Button>
+    </form>
+  );
+}
+
+export function HelpRequest({ id, query }: { id: string; query: Query | null }) {
+  if (!query?.requestedAt) return null;
+  return (
+    <Card as="section" className="stack card--selected no-print" aria-labelledby="help-scan">
+      <h2 id="help-scan" style={h2}>
+        Need help fixing these?
+      </h2>
+      <RequestStatus query={query} />
+    </Card>
+  );
+}
+
+export function HelpAction({ id, query }: { id: string; query: Query | null }) {
+  if (query?.requestedAt) return null;
+  return (
+    <form action={askForHelp}>
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit">Ask PineBrook to Help</Button>
+    </form>
+  );
+}

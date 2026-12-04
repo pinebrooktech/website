@@ -1,7 +1,7 @@
 import * as React from "react";
 import { cn } from "../lib/utils";
 
-export interface OrbitingCirclesProps extends React.HTMLAttributes<HTMLDivElement> {
+interface OrbitingCirclesProps extends React.HTMLAttributes<HTMLDivElement> {
   className?: string;
   children?: React.ReactNode;
   reverse?: boolean;
@@ -20,10 +20,9 @@ export function OrbitingCircles({
   delay = 0,
   radius = 50,
   path = true,
-  pathClassName = "stroke-white/5",
+  pathClassName = "stroke-slate-400",
   ...props
 }: OrbitingCirclesProps) {
-  // Convert children to array to compute spacing angles
   const childrenArray = React.Children.toArray(children);
 
   return (
@@ -46,7 +45,6 @@ export function OrbitingCircles({
       )}
 
       {childrenArray.map((child, index) => {
-        // Distribute items evenly along the 360 degree circle
         const angleOffset = (360 / childrenArray.length) * index;
 
         return (
