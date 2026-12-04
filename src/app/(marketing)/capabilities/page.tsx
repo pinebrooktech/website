@@ -3,7 +3,6 @@ import { CorePillars } from "@/components/CorePillars";
 import { Faq } from "@/components/dpdpa/ui";
 import { faqLd, type FaqItem } from "@/lib/seo/dpdpa";
 
-// Answers use only facts already published on this page.
 const faqs: FaqItem[] = [
   {
     q: "What is a Global Capability Centre (GCC)?",

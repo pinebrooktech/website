@@ -6,10 +6,6 @@ import { clearPending, readPending } from "@/lib/dpdpa/pending";
 import { saveReadinessCheck } from "@/lib/dpdpa/save-check";
 import { appPath } from "@/lib/paths";
 
-/**
- * Where "Save and Track This Check" lands after sign-in (/readiness?save=1). If this browser kept the answers that click was made
- * for, they are stored as the signed-in person's check and the page moves to it. With nothing kept it says so and shows the form.
- */
 export function SavePending() {
   const router = useRouter();
   const started = useRef(false);

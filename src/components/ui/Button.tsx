@@ -8,23 +8,10 @@ type Variant = "primary" | "secondary" | "ghost" | "outline" | "cta";
 type Size = "md" | "lg";
 
 type Common = {
-  /**
-   * site (default): the website and shared primitives, `ui-btn` classes from ui.css.
-   * app: the workspace look, `pb-btn` classes from src/styles/app.css. Same props, same markup otherwise.
-   */
   view?: View;
-  /**
-   * primary: the raised blue key. secondary (site) or outline (app): a neumorphic key. ghost: a text link.
-   * cta (app): a primary key with the call-to-action radius. Each view also accepts the other's name:
-   * outline renders as secondary on site, secondary renders as outline in app, cta renders as primary on site.
-   * Title Case labels; at most one primary per section.
-   */
   variant?: Variant;
-  /** md is 40px tall (44px on a touch screen), lg is 48px. */
   size?: Size;
-  /** Leading icon. Decorative: the label carries the meaning. */
   icon?: ReactNode;
-  /** Trailing right-arrow icon (the workspace's forward key). Decorative. */
   iconRight?: boolean;
 };
 type AsButton = Common & Omit<ComponentPropsWithRef<"button">, "color"> & { href?: undefined };
@@ -47,7 +34,6 @@ function ArrowRight() {
   );
 }
 
-/** One button for the whole product. With `href` it renders a link (next/link for a path on this site, a plain <a> otherwise). Server-safe. */
 export function Button(props: ButtonProps) {
   const { view = "site", variant = "primary", size = "md", icon, iconRight, className, children, ...rest } = props;
   const base = CLASS[view];
@@ -62,7 +48,6 @@ export function Button(props: ButtonProps) {
   );
   if (rest.href !== undefined) {
     const { href, disabled, onClick, ...anchor } = rest as AsLink;
-    // A disabled link keeps its place in the layout but cannot be followed, focused or clicked.
     const guard = disabled
       ? { "aria-disabled": true as const, tabIndex: -1, onClick: (e: MouseEvent<HTMLAnchorElement>) => e.preventDefault() }
       : { onClick };

@@ -1,25 +1,10 @@
-/**
- * The sign-in email: plain text and HTML, with the code in six boxes.
- *
- * Gmail's "Copy code" button, and the code suggestions on phones, find a code by reading the message's text, and
- * how they decide is not published. So the boxes must not hide the code from a reader that is not looking at them:
- *  - the plain-text part is the sentence that has always carried the code, word for word;
- *  - the six digits are adjacent inline elements with no whitespace between them, so the text of the boxes is the
- *    whole code, "123456", not "1 2 3 4 5 6" as table cells would give;
- *  - the same sentence is in the hidden preheader, which is also what a mail list shows as its preview;
- *  - the code is in the body and never the subject, which shows on lock screens.
- * Nothing is fetched from the network when the email opens: no images, fonts or tracking.
- */
-
 const BRAND = "PineBrook Accounts";
 
-/** The same for every address, and without the code. */
 const SIGNIN_SUBJECT = `${BRAND} sign-in code`;
 
 const SANS = "-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const MONO = "'SFMono-Regular',Menlo,Consolas,'Liberation Mono','Courier New',monospace";
 
-// Small enough for six boxes to fit a 320 px phone, whatever the client does with the stylesheet below.
 const BOX = [
   "display:inline-block",
   "box-sizing:border-box",
@@ -35,7 +20,6 @@ const BOX = [
 ].join(";");
 
 export function signinEmail(code: string, minutes: number): { subject: string; text: string; html: string } {
-  // The only values that reach the markup. A code is digits by construction; this keeps it so.
   if (!/^\d{6}$/.test(code)) throw new Error("A sign-in code is six digits");
   if (!Number.isInteger(minutes) || minutes < 1) throw new Error("Minutes must be a whole number");
 
@@ -45,7 +29,6 @@ export function signinEmail(code: string, minutes: number): { subject: string; t
 
   const text = [sentence, "", works, ignore].join("\n");
 
-  // No whitespace between the spans: the digits must read as one number.
   const boxes = [...code].map((digit) => `<span class="digit" style="${BOX}">${digit}</span>`).join("");
 
   const html = `<!doctype html>

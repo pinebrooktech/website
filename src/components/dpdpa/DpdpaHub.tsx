@@ -4,11 +4,6 @@ import { ScanBand } from "../site/ScanBand";
 import { TrustBand } from "../site/TrustBand";
 import { Band, CtaBand, Page, body, lede, ruleTop, wrap } from "./ui";
 
-/*
-  The /dpdpa hub. Readiness is the one primary action in the hero and in the closing band (PLAN.md 4.4); the body call to action is the scan.
-  Colours and radii come from the tokens through the theme bridge, so nothing here is a literal.
-*/
-
 const lifecycle = [
   { t: "Collect", d: "Tell people what you take, and why." },
   { t: "Use", d: "Only for the purpose they agreed to." },
@@ -33,7 +28,6 @@ const stages = [
 export function DpdpaHub() {
   return (
     <Page>
-      {/* HERO */}
       <section className="px-(--band-x) pt-40 md:pt-48 pb-16 md:pb-[72px]">
         <div className={`${wrap} flex flex-col gap-10`}>
           <SectionHeading as="h1" title="DPDPA, built into" accent="how you handle data." className="max-w-5xl" />
@@ -48,7 +42,6 @@ export function DpdpaHub() {
         </div>
       </section>
 
-      {/* LIFECYCLE STRIP */}
       <section className="px-(--band-x) pb-20 md:pb-28">
         <GlassPanel className={`${wrap} flex flex-col gap-10`}>
           <SectionHeading as="h2" size="sub" title="The lifecycle of" accent="personal data." />
@@ -69,7 +62,6 @@ export function DpdpaHub() {
         </GlassPanel>
       </section>
 
-      {/* WHAT THE DPDPA ASKS */}
       <section className="px-(--band-x) pb-20 md:pb-28">
         <div className={`${wrap} flex flex-wrap gap-12 lg:gap-[72px]`}>
           <div className="flex-[1_1_380px] min-w-0 flex flex-col gap-6">
@@ -92,7 +84,6 @@ export function DpdpaHub() {
         </div>
       </section>
 
-      {/* FIND YOUR PATH */}
       <Band tone="alt">
         <SectionHeading as="h2" title="Start from" accent="where you are." lead="Pick your sector, your size, or your role. Each path ends at the same three services." />
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -148,7 +139,6 @@ export function DpdpaHub() {
         </div>
       </Band>
 
-      {/* THREE STAGES */}
       <Band>
         <SectionHeading as="h2" title="Three stages," accent="one thread." lead="We don't stop at a report. We map your data, build the controls, then keep them working." />
         <ol className={`list-none m-0 p-0 flex flex-col ${ruleTop}`}>
@@ -167,12 +157,10 @@ export function DpdpaHub() {
         </ol>
       </Band>
 
-      {/* SCAN */}
       <ScanBand />
 
       <TrustBand />
 
-      {/* CTA BAND */}
       <CtaBand lead="See where you stand in" em="a minute" label="Start the Readiness Check" href="/dpdpa/readiness" />
     </Page>
   );

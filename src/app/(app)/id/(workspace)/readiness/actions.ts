@@ -28,11 +28,6 @@ async function permitted(message: string) {
   }
 }
 
-/**
- * A readiness check: the questionnaire on pinebrooktechnologies.com/dpdpa/readiness, scored by area and
- * shown back as a preview. It is not a scan; the website scan is the DPDPA scanner, a separate service.
- * The whole form, each answer beside its question, goes to Queries for the team.
- */
 export async function startReadinessCheck(form: FormData) {
   const user = await permitted("The DPDPA readiness check is not available to you.");
   const url = addressOf(form);
@@ -45,7 +40,6 @@ export async function startReadinessCheck(form: FormData) {
   const kids = kidsAnswer === "yes" || kidsAnswer === "no" ? kidsAnswer : "";
   if (!url) back({ new: "1", error: "Enter your website address, like https://www.example.com." });
   if (!sector || !size || !kids) back({ new: "1", error: "Tell us your sector, how many people's data you hold and whether you serve children." });
-  // Every question in every area that applies; the Children's data area only where children may use the service.
   const { answers, missing } = collectAnswers(kids as "yes" | "no", (key) => form.get(key));
   if (missing) back({ new: "1", error: `Answer every question. ${missing} ${missing === 1 ? "is" : "are"} still open.` });
 
@@ -65,8 +59,6 @@ export async function startReadinessCheck(form: FormData) {
     status: "complete",
   });
   const answerLabel = (value: string) => ANSWERS.find((answer) => answer.value === value)?.label ?? value;
-  // The run's areas are stored first, so a failure there does not leave a request for the team about an unfinished check;
-  // the audit entry and the request do not depend on one another.
   await saveAreas(jobId, {});
   const [, query] = await Promise.all([
     record(actorOf(user), "readiness.check_started", url, { check: jobId, ...about }),
@@ -96,10 +88,6 @@ export async function startReadinessCheck(form: FormData) {
   redirect(`${PATH}?${new URLSearchParams({ check: jobId })}`);
 }
 
-/**
- * Connect: one click sends the check, with its preview by area, to Queries as a help request. The person
- * follows its status and the team's reply on the same screen.
- */
 export async function connectReadiness(form: FormData) {
   const id = String(form.get("id") ?? "");
   const user = await permitted("The DPDPA readiness check is not available to you.");

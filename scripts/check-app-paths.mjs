@@ -1,20 +1,12 @@
-// Fails when a workspace path is written as a quoted literal outside src/lib/paths.ts. Workspace URLs must go through
-// appPath() (src/lib/paths.ts), so the prefix can change in one place. appPath("/x") itself is the allowed form, and
-// marketing /dpdpa/* pages are allowed.
-//
-//   npm run check:paths
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ROOT = process.cwd();
-// The workspace and everything that builds its URLs. The marketing site has its own routes and is not scanned.
 const SCAN = ["src/app/(app)", "src/components/app", "src/lib", "src/auth.ts", "src/proxy.ts", "next.config.ts", "e2e"];
 const SKIP = new Set(["src/lib/paths.ts"]);
 
 const SEGMENTS = "home|workflow|queries|organisations|members|audit|settings|data|readiness|services|account|signin|id|dpdpa/new|dpdpa/scans|dpdpa/jobs|dpdpa/law|dpdpa";
-// A string, template or selector that starts with one of those paths, or has one after href=" / href^=" / action=".
 const QUOTED = new RegExp(`(?:["'\`]|href\\^?=\\\\?["']|action=\\\\?["'])/(?:${SEGMENTS})(?![A-Za-z0-9_-])`, "g");
-// Marketing routes under /dpdpa (src/app/(marketing)/dpdpa): readiness, industries, organisations, professionals, resources, services/*.
 const MARKETING = /^\/dpdpa\/(?:readiness|industries|organisations|professionals|resources|services)(?![A-Za-z0-9_-])/;
 
 function* walk(path) {
@@ -46,7 +38,6 @@ for (const root of SCAN) {
         for (const match of line.matchAll(QUOTED)) {
           const path = line.slice(match.index + match[0].indexOf("/"));
           if (MARKETING.test(path)) continue;
-          // appPath("/home") is the sanctioned form. A line marked app-path-ok is a deliberate literal (the proxy matcher, a legacy redirect source).
           if (line.slice(0, match.index).endsWith("appPath(") || line.includes("app-path-ok")) continue;
           found.push(`${name}:${index + 1}: ${line.trim().slice(0, 140)}`);
           break;

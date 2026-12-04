@@ -7,7 +7,6 @@ const path = "/dpdpa/resources";
 const title = "DPDPA questions answered";
 const description = "Six plain answers about the Digital Personal Data Protection Act, the terms you will hear, and how it sits alongside CERT-In rules.";
 
-// noindex until compliance signs off the remaining backlog and sources in TODO.md (#25, #32).
 export const metadata = dpdpaMetadata({ title, description, path, index: false });
 
 const faqs: FaqItem[] = [
@@ -53,7 +52,6 @@ const terms = [
   { t: "Significant Data Fiduciary", d: "A fiduciary the government names for extra duties." },
 ];
 
-// Source links to be confirmed by compliance before the page is indexed (#32).
 const sources = [
   { t: "Digital Personal Data Protection Act, 2023 (MeitY)", href: "https://www.meity.gov.in/writereaddata/files/Digital%20Personal%20Data%20Protection%20Act%202023.pdf" },
   { t: "Digital Personal Data Protection Rules, 2025 (Gazette notification)", href: "https://egazette.gov.in/" },

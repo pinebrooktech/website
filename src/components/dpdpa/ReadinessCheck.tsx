@@ -9,23 +9,13 @@ import { Button, Chip, GlassPanel, Input, Select } from "../ui";
 import { SaveCheck } from "./SaveCheck";
 import { TrackedRequest } from "./SendResults";
 
-/*
-  The DPDPA readiness form, one component for the public page and the workspace. The areas, questions, weights and the
-  scoring are not here: they are lib/services/catalogue.ts and lib/dpdpa/readiness.ts (decision D8). The public page
-  never shows a result: when the last question is answered, the check is handed to the workspace (SaveCheck), which
-  shows it there after sign-in. In the workspace the last step posts the answers to the server action it is given,
-  which stores the check and shows it.
-*/
-
 type Kids = "yes" | "no";
 type Org = { name: string; website: string; sector: string; size: string; kids: Kids };
 
-/** A server action that takes the finished form. The workspace passes startReadinessCheck. */
 export type WorkspaceMode = { action: (form: FormData) => void | Promise<void> };
 
 const panel = "flex flex-col gap-7";
 
-/** The last step's button in the workspace: it posts the form, and says so while it does. */
 function SubmitWhen({ ready, children }: { ready: boolean; children: React.ReactNode }) {
   const { pending } = useFormStatus();
   return (
@@ -38,7 +28,6 @@ function SubmitWhen({ ready, children }: { ready: boolean; children: React.React
 export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
   const [org, setOrg] = useState<Org>({ name: "", website: "", sector: SECTORS[0], size: "S", kids: "no" });
   const [answers, setAnswers] = useState<Record<string, string>>({});
-  // step 0 is the intake; 1..areas.length are areas; past that the check is finished and handed to the workspace.
   const [step, setStep] = useState(0);
 
   const areas = areasFor({ kids: org.kids });
@@ -48,8 +37,6 @@ export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
   const areaComplete = area ? area.questions.every((_, j) => answers[questionKey(area, j)] !== undefined) : true;
   const ends = Boolean(workspace) && step === last;
 
-  // Next and Back leave the reader where the button was. If the new step's top is above the fold, or under the fixed header
-  // on a phone, bring it into view.
   const top = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
   useEffect(() => {
@@ -59,7 +46,6 @@ export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
     }
     const box = top.current;
     const gap = box?.getBoundingClientRect().top ?? 0;
-    // A plain window scroll: the website's smooth scrolling follows it, where scrollIntoView's own animation fights it.
     if (box && gap < 96) window.scrollTo({ top: window.scrollY + gap - 112, behavior: "auto" });
   }, [step]);
 
@@ -103,7 +89,6 @@ export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
 
   return (
     <div ref={top} className="flex flex-wrap gap-10 items-start scroll-mt-28">
-      {/* Area rail */}
       <ol className="list-none m-0 p-0 flex-[1_1_220px] flex flex-col gap-1" aria-label="Steps">
         {["About you", ...areas.map((a) => a.name)].map((name, s) => {
           const isCur = !done && s === step;

@@ -8,21 +8,13 @@ import { ONBOARD } from "@/lib/onboard";
 import { appPath, safeAppPath } from "@/lib/paths";
 import { Button, Card } from "../ui";
 
-/**
- * The finished public check is handed to the workspace. The answers are kept in this browser, and the browser goes to the
- * workspace's readiness page (/readiness?save=1), through sign-in when the visitor is signed out. That page stores them as the
- * visitor's check once they are signed in. Until then nothing has left the browser.
- */
-
 export type FinishedCheck = { org: { name: string; sector: string; size: string; kids: "yes" | "no" }; answers: Record<string, string> };
 
-/** Where a finished check goes: the workspace result, through sign-in when the visitor is signed out. */
 export function resultTarget(signedIn: boolean): string {
   const after = safeAppPath(appPath("/readiness?save=1"));
   return signedIn ? after : `${ONBOARD.signIn}?${new URLSearchParams({ callbackUrl: after })}`;
 }
 
-/** Keeps the finished check in this browser and goes to its result. False when this browser will not keep it. */
 export function handOffCheck({ org, answers }: FinishedCheck, signedIn: boolean): boolean {
   const kept = writePending({
     id: crypto.randomUUID(),
@@ -38,7 +30,6 @@ export function handOffCheck({ org, answers }: FinishedCheck, signedIn: boolean)
   return true;
 }
 
-/** The screen after the last question: hands the check to the workspace, with a visible link in case the browser does not move on. */
 export function SaveCheck({ org, answers }: FinishedCheck) {
   const { signedIn } = useSessionHint();
   const [blocked, setBlocked] = useState(false);
@@ -48,7 +39,6 @@ export function SaveCheck({ org, answers }: FinishedCheck) {
     setBlocked(!handOffCheck({ org, answers }, signedIn));
   }, [org, answers, signedIn]);
 
-  // Once, as the screen appears; a second run of the effect (React strict mode) does not hand off again.
   useEffect(() => {
     if (started.current) return;
     started.current = true;

@@ -1,16 +1,11 @@
 @import "tailwindcss";
 
-/*
- * Theme bridge. The design tokens live in src/styles/tokens.css; this file only lets Tailwind utilities read them.
- * The font variables come from the next/font classes on <html>, and the --font-* names below are the same ones tokens.css defines.
- */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
 }
 
-/* New names: colours and radii, read from the tokens at the place of use, so a data-theme scope changes them. */
 @theme inline {
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
@@ -37,7 +32,6 @@
   --radius-3xl: var(--radius-3xl);
 }
 
-/* The accent phrase of a heading is Newsreader italic 500 on the website only (D5). The workspace keeps the plain default from tokens.css. */
 :root {
   --accent-phrase-font: var(--font-accent);
   --accent-phrase-style: italic;
@@ -55,8 +49,6 @@
   }
 }
 
-/* Reduced motion: pause looping animations (orbits, scan lines, card pulses).
-   Paused rather than removed, so orbit chips keep their resting positions. */
 @media (prefers-reduced-motion: reduce) {
   [class*="animate-"],
   [style*="animation"] {
@@ -95,7 +87,6 @@ p {
   }
 }
 
-/* ---------- home hero: the original look (video, navy vignette, white uppercase headline) ---------- */
 @layer components {
   .hero { background: var(--dark-navy-deep); color: var(--white); }
   .hero__vignette { background: var(--hero-vignette); }
@@ -104,13 +95,11 @@ p {
   .hero__lead { color: var(--white); text-shadow: 0 1px 2px rgb(0 0 0 / 0.8); }
   .hero__cta { box-shadow: var(--shadow-cta); }
   .hero__cta:hover { box-shadow: var(--shadow-cta-hover); transform: translateY(-2px); }
-  /* the testimonials ride on one light liquid-glass card, controls included, so every part reads over the video */
   .hero__voices .testimonials { margin-top: 0; max-width: none; padding: var(--space-3); border: 1px solid var(--liquid-edge); border-radius: var(--radius-3xl); background: var(--liquid-fill); box-shadow: var(--liquid-shadow); -webkit-backdrop-filter: var(--liquid-filter); backdrop-filter: var(--liquid-filter); }
   .hero__voices .testimonials__viewport { background: none; box-shadow: none; }
   .hero__voices .testimonials__controls { margin-top: 0; padding: 0 var(--space-2); }
 }
 
-/* ---------- home: the assessment offer card (its original light two-pane look) ---------- */
 @layer components {
   .lead-offer { border: 1px solid var(--edge); border-radius: var(--radius-3xl); background: var(--white); transition: border-color var(--duration-slow) ease; }
   .lead-offer:hover { border-color: var(--primary); }

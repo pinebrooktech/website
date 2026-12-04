@@ -5,14 +5,9 @@ import { InquiryForm } from "./site/InquiryForm";
 import { ONBOARD } from "@/lib/onboard";
 import "./site/site.css";
 
-/** The inquiry form's container: the "Send a Message Instead" link jumps here. */
 const FORM_ID = "inquiry";
 const MAPS = "https://www.google.com/maps/search/?api=1&query=PineBrook+Technologies%2C+IT+Park%2C+Dehradun";
 
-/**
- * /contact: the details on the left and the website's one remaining form on the right. Every other call to action on the site opens the
- * workspace instead of a form.
- */
 export function ContactSection() {
   return (
     <>

@@ -2,13 +2,9 @@ import "server-only";
 import { Client, type QueryConfig } from "pg";
 import { isPublicHost } from "@/lib/data/host";
 
-// The Data screen reads someone else's Postgres through a link the person pastes. Nothing about the link
-// is stored: each request opens a connection, reads inside a read-only transaction, and closes it.
-
 export const PAGE_ROWS = 50;
 const QUERY_ROWS = 1000;
 const CELL_CHARS = 2000;
-/** Counting stops here, so a huge table still answers quickly. */
 const COUNT_LIMIT = 100_000;
 
 export type TableInfo = { schema: string; name: string; kind: "table" | "view"; rows: number | null };
@@ -19,7 +15,6 @@ export class DataError extends Error {}
 
 const ident = (name: string) => `"${name.replaceAll('"', '""')}"`;
 
-/** Where the link points, without its password. Safe to show and to log. */
 export function describeLink(link: string) {
   let url: URL;
   try {
@@ -63,7 +58,6 @@ async function reading<T>(link: string, work: (client: Client) => Promise<T>): P
   const { url } = describeLink(link);
   try {
     if (!(await isPublicHost(url.hostname))) throw new DataError("Private and local addresses cannot be opened.");
-    // Neon links say sslmode=require. verify-full keeps the same checks and avoids node-postgres's deprecation warning.
     const client = new Client({
       connectionString: url.toString().replace("sslmode=require", "sslmode=verify-full"),
       connectionTimeoutMillis: 10_000,
@@ -99,7 +93,6 @@ async function gridOf(client: Client, result: { fields: { name: string; dataType
   };
 }
 
-/** Every table and view the link's user can read, outside Postgres's own schemas. */
 export function listTables(link: string) {
   return reading(link, async (client) => {
     const { rows } = await client.query<TableInfo>(
@@ -119,7 +112,6 @@ export function listTables(link: string) {
 
 export type TableRequest = { schema: string; table: string; page: number; search: string; sort: string | null; descending: boolean };
 
-/** One page of a table. Search matches the text of the whole row, in any column. */
 export function readTable(link: string, request: TableRequest) {
   return reading(link, async (client): Promise<TablePage> => {
     const from = `${ident(request.schema)}.${ident(request.table)} as r`;
@@ -130,7 +122,6 @@ export function readTable(link: string, request: TableRequest) {
 
     let order = "";
     if (request.sort) {
-      // Only a real column of this table may be sorted on, whatever the browser sent.
       const { rows } = await client.query(
         "select 1 from pg_attribute where attrelid = to_regclass($1) and attname = $2 and attnum > 0 and not attisdropped",
         [`${ident(request.schema)}.${ident(request.table)}`, request.sort],
@@ -149,12 +140,10 @@ export function readTable(link: string, request: TableRequest) {
   });
 }
 
-/** Runs one reading statement and returns its first rows. */
 export function runQuery(link: string, sql: string) {
   return reading(link, async (client): Promise<Grid & { more: boolean }> => {
     const text = sql.trim().replace(/;\s*$/, "");
     if (!text) throw new DataError("Write a query first.");
-    // The extended protocol takes one statement at a time, so nothing can follow the cursor and leave the read-only transaction.
     await client.query({ text: `declare pinebrook_data no scroll cursor for ${text}`, queryMode: "extended" } as QueryConfig);
     const result = await client.query({ text: `fetch ${QUERY_ROWS + 1} from pinebrook_data`, rowMode: "array" });
     const more = result.rows.length > QUERY_ROWS;

@@ -18,13 +18,11 @@ export default async function WorkflowPage() {
   const email = user!.email;
   const cutoff = doneCutoff(DONE_WINDOW_DAYS);
 
-  // The archived count, the board rows and the sealed live query do not depend on each other, so they run together.
-  // Read and seal the same query, so the board renders at once and the subscription carries on from there.
   const [archived, { rows, hiddenDone }, sealedQuery] = await Promise.all([
     countArchivedCards(),
     listCardRows(cutoff),
     realtimeUrl
-      ? // A bad NEON_REALTIME_SECRET must not take the board down: it falls back to polling.
+      ?
         sealCards(cutoff).catch((error: unknown) => {
           console.error("Could not seal the live board query", error);
           return null;

@@ -20,7 +20,6 @@ function isPrivateAddress(address: string) {
   return v6 === "::" || v6 === "::1" || /^f[cd]/.test(v6) || /^fe[89ab]/.test(v6);
 }
 
-/** False for a host that resolves to a private, loopback or link-local address. DATA_ALLOW_PRIVATE=1 lifts that for local development. */
 export async function isPublicHost(hostname: string) {
   if (process.env.DATA_ALLOW_PRIVATE === "1") return true;
   const host = hostname.replace(/^\[|\]$/g, "");

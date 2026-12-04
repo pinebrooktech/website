@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { Badge, Band, Button, Card, Checkbox, Chip, Field, GlassPanel, Input, SectionHeading, Segmented, Select, StatusDot, Textarea } from "@/components/ui";
 import { Interactive } from "./Interactive";
 
-// Development only: next.config.ts lists "dev.tsx" as a page extension outside production, so this route does not exist in a build.
 export const metadata: Metadata = { title: "UI gallery", robots: { index: false, follow: false } };
 
 const label: React.CSSProperties = { margin: 0, font: "500 12px/16px var(--font-mono)", letterSpacing: "0.05em", textTransform: "uppercase", color: "var(--text-muted)" };

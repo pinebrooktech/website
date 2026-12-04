@@ -24,7 +24,6 @@ export const dynamic = "force-dynamic";
 
 const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 
-/** Earlier scans of the same site that this person may open, newest first. */
 async function earlierScans(viewer: DpdpaViewer, view: ReportView): Promise<ScanSummary[]> {
   const page = await listScans(viewer.caller, { site: view.site, limit: 25 }).catch(() => null);
   const earlier = (page?.items ?? [])
@@ -67,7 +66,6 @@ function Trackers({ grid }: { grid: TrackerGrid }) {
   );
 }
 
-/** Who the site sends data to, from the unscored Website security observations. */
 function SiteSecurity({ view }: { view: ReportView }) {
   const observations = view.report.results.filter((result) => view.controls[result.control_id]?.category === "informational");
   const withDomains = observations.map((result) => ({
@@ -117,7 +115,6 @@ function SiteSecurity({ view }: { view: ReportView }) {
   );
 }
 
-/** Trackers per visit, third parties and the screenshots of each visit. Screen only: the printed report stops at the plan. */
 function Detail({ view, trackers }: { view: ReportView; trackers: TrackerGrid | null }) {
   const { report } = view;
   const shots = view.scenarios.filter((scenario) => scenario.screenshots.length);
@@ -151,7 +148,6 @@ function Detail({ view, trackers }: { view: ReportView; trackers: TrackerGrid | 
   );
 }
 
-/** What moved since the previous scan of the site. It needs a second report from the scanner, so it streams in after the rest. */
 async function Change({ viewer, view, entries }: { viewer: DpdpaViewer; view: ReportView; entries: Entry[] }) {
   const earlier = await earlierScans(viewer, view);
   const previous = earlier[0] ? await getScan(viewer.caller, earlier[0].scan_id).catch(() => null) : null;
@@ -168,20 +164,17 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   if (!allowed) return <Denied title="DPDPA" accent="report." />;
   const viewer = dpdpaViewer(user!);
 
-  // A client opens reports from their own organisation's history only, and gets the same answer as for a missing one otherwise.
   if (!(await mayOpenScan(viewer, id))) {
     await record(actorOf(user), "access.denied", path, { kind: "page", permission: "dpdpa.scan" });
     return <Page title="DPDPA" accent="report." lead="There is no report with that id." />;
   }
 
-  // A guest gets the partial report, built from the stored result alone: the full report is never fetched for them.
   if (viewer.tier === "guest") {
     const own = (await runsByScan([id])).get(id);
     await record(actorOf(user), "dpdpa.report_viewed", id, { site: own?.site, tier: "guest" });
     return own ? <GuestReport viewer={viewer} run={own} scanId={id} search={search} /> : <Page title="DPDPA" accent="report." lead="There is no report with that id." />;
   }
 
-  // The report, its trackers, who ran it and the help request do not depend on one another, so they go out together.
   const loaded = await Promise.all([
     Promise.all([getScan(viewer.caller, id), getTrackers(viewer.caller, id).catch(() => null)]),
     runsByScan([id]).then((runs) => runs.get(id)),

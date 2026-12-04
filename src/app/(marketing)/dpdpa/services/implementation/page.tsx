@@ -10,7 +10,6 @@ const description =
 
 export const metadata = dpdpaMetadata({ title, description, path });
 
-// Copy below the hero follows the approved design. FAQ answers are drafts pending review (#25).
 const faqs: FaqItem[] = [
   { q: "Do you work with our existing stack?", a: "Yes. We build into the systems you already run, and we agree the approach with your engineers during scoping." },
   { q: "Do we need a consent management tool?", a: "Not always. Some teams buy a tool and others build the flow into their product. We recommend one after looking at your systems and how many places you collect data." },
