@@ -1,4 +1,3 @@
-// Runs against the real src/lib/paths.ts (Node strips the types), so APP_BASE can change without this file changing.
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { APP_BASE, appPath, inApp, safeAppPath } from "../../src/lib/paths.ts";

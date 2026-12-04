@@ -14,11 +14,6 @@ function Check() {
   );
 }
 
-/**
- * A guest's one way to become a client: a click asks the PineBrook team, who open full access in People and
- * access. Once asked, the card shows the request's status and the team's reply instead of the button. Pass
- * `teaser` (what is hidden) to show it blurred behind a lock, as on a partial result; without it the card lists what full access adds.
- */
 export function FullAccess({ query, from, title = "Get full access", teaser, action = true }: { query: Query | null; from: string; title?: string; teaser?: string[]; action?: boolean }) {
   const asked = query?.requestedAt ? query : null;
   return (
@@ -57,7 +52,6 @@ export function FullAccess({ query, from, title = "Get full access", teaser, act
   );
 }
 
-/** The button alone, for a page header where it stays in reach. Pass `action={false}` to the card so it does not show a second one. */
 export function FullAccessAction({ query, from }: { query: Query | null; from: string }) {
   if (query?.requestedAt) return null;
   return (

@@ -38,7 +38,7 @@ export default function Industries() {
               <div className="flex flex-col gap-3">
                 <SectionHeading as="h2" size="sub" title="Telecom, manufacturing, hospitality" />
               </div>
-              <AskLink label="Get in Touch" topic="dpdpa-other-sector" />
+              <AskLink label="Request DPDPA Support" />
             </Card>
           </ul>
         </section>
@@ -85,7 +85,7 @@ export default function Industries() {
           </div>
         </Band>
 
-        <CtaBand lead="What changes for" em="your sector" tail="?" label="Get in Touch" topic="dpdpa-sector-checklist" />
+        <CtaBand lead="What changes for" em="your sector" tail="?" label="Request DPDPA Support" />
       </Page>
     </>
   );

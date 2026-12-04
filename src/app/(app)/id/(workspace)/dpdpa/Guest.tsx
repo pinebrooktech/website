@@ -16,7 +16,6 @@ import { ScansFallback } from "./Client";
 import { kicker, strong } from "./parts";
 import { appPath } from "@/lib/paths";
 
-/** The free allowance as pips: filled for each scan used. */
 export function Pips({ used, total = GUEST_FREE_SCANS }: { used: number; total?: number }) {
   const left = Math.max(0, total - used);
   return (
@@ -28,7 +27,6 @@ export function Pips({ used, total = GUEST_FREE_SCANS }: { used: number; total?:
   );
 }
 
-/** The guest's scans. Kept apart so the header and the allowance show at once while the scanner is asked about unfinished ones. */
 async function GuestRuns({ viewer }: { viewer: DpdpaViewer }) {
   const runs = await listRuns({ kind: "scan", email: viewer.email, limit: 20 }).then((list) => syncRuns(viewer.caller, list));
   return (
@@ -62,7 +60,6 @@ async function GuestRuns({ viewer }: { viewer: DpdpaViewer }) {
   );
 }
 
-/** A guest's own scans, how many free ones are left, and the way to full access. */
 export async function GuestScans({ viewer, search }: { viewer: DpdpaViewer; search: DpdpaSearch }) {
   const [used, help] = await Promise.all([scansUsed(viewer.email), queryFor(ACCESS_LINK, viewer.email)]);
   const left = Math.max(0, GUEST_FREE_SCANS - used);
@@ -126,12 +123,7 @@ function Ring({ score }: { score: number | null }) {
   );
 }
 
-/**
- * What a guest sees of a report: the score, the band and the state of each area. Never a finding, the plan,
- * the evidence or a download. The locked block under it is a picture, not the report's data.
- */
 export async function GuestReport({ viewer, run, scanId, search }: { viewer: DpdpaViewer; run: Run; scanId: string; search: DpdpaSearch }) {
-  // The sync updates `run` in place; the two reads do not depend on it.
   const [, help, used] = await Promise.all([syncRuns(viewer.caller, [run]), queryFor(ACCESS_LINK, viewer.email), scansUsed(viewer.email)]);
   const left = Math.max(0, GUEST_FREE_SCANS - used);
   const gaps = run.counts?.GAP ?? 0;

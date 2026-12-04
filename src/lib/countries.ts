@@ -6,7 +6,6 @@ export interface Country {
   placeholder: string;
 }
 
-// Complete list of countries with dial codes and emoji flags
 export const COUNTRIES: Country[] = [
   { code: "AF", name: "Afghanistan", dialCode: "+93", flag: "🇦🇫", placeholder: "70 123 4567" },
   { code: "AL", name: "Albania", dialCode: "+355", flag: "🇦🇱", placeholder: "68 123 4567" },

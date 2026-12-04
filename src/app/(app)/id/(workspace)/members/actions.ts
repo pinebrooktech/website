@@ -25,24 +25,18 @@ async function run(work: () => Promise<string>) {
 
 const admin = () => requirePermission("members", "Only admins can change people and access.");
 
-/** Only a super makes a super. The form never offers it to an admin, so a request for it is a doctored form, and is logged. */
 async function mayGrant(me: User, role: Role, who: string) {
   if (role !== "super" || me.role === "super") return;
   await record(actorOf(me), "access.denied", who, { kind: "action", permission: "super role" });
   throw new Refusal("Only a super can make someone super.");
 }
 
-/** Only a super changes, suspends, reinstates or removes a super. Admins manage everyone below. The form never offers it to an admin, so an attempt is logged. */
 async function mayManage(target: User, me: User) {
   if (target.role !== "super" || me.role === "super") return;
   await record(actorOf(me), "access.denied", target.email, { kind: "action", permission: "change a super" });
   throw new Refusal("Only a super can change a super.");
 }
 
-/**
- * Changes that would leave the workspace without someone to manage it are refused. `next` is the role the
- * person ends up with, or null when they are suspended or removed.
- */
 async function guard(target: User, me: User, next: Role | null) {
   await mayManage(target, me);
   if (target.fixed) {
@@ -112,7 +106,6 @@ export async function setSuspended(form: FormData) {
     const target = await getUser(String(form.get("email") ?? ""));
     const suspend = form.get("suspend") === "true";
     if (!target) throw new Refusal("That person no longer has an account.");
-    // Reinstating is as much a change to a super as suspending is.
     await mayManage(target, me);
     if (suspend) await guard(target, me, null);
     await updateUser(target.email, { suspended: suspend }, me.email);
@@ -127,7 +120,6 @@ export async function removePerson(form: FormData) {
     const target = await getUser(String(form.get("email") ?? ""));
     if (!target) throw new Refusal("That person no longer has an account.");
     await guard(target, me, null);
-    // A role switcher pinned by ADMIN_EMAILS is not "fixed", but the address is still set by the environment.
     if (fixedRole(target.email)) throw new Refusal(`That account is set by ${fixedRole(target.email) === "super" ? "SUPER_EMAILS" : "ADMIN_EMAILS"}.`);
     await removeUser(target.email);
     await record(actorOf(me), "iam.user_removed", target.email, { role: target.role });

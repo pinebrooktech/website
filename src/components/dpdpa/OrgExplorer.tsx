@@ -5,11 +5,6 @@ import { Check } from "lucide-react";
 import { Card, Chip } from "../ui";
 import { Band, Hero, HeroLede } from "./ui";
 
-/*
-  Mid-market content follows the approved design. Startup and large enterprise content was
-  drafted in the same shape and is pending compliance review (#25). The page is noindex.
-*/
-
 export const sizes = [
   {
     key: "startup",
@@ -51,7 +46,6 @@ type SizeKey = (typeof sizes)[number]["key"];
 export function OrgExplorer() {
   const [size, setSize] = useState<SizeKey>("mid");
 
-  // Allow links such as /dpdpa/organisations?size=large to preselect a size.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("size");
     if (q && sizes.some((s) => s.key === q)) setSize(q as SizeKey);

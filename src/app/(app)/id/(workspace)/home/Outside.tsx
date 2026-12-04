@@ -15,9 +15,6 @@ import type { Viewer } from "@/lib/session";
 import { Pips } from "../dpdpa/Guest";
 import { appPath } from "@/lib/paths";
 
-/** What Home's address carries. Kept for old links to /home?connect=…, which now go to Services. */
-
-
 function RunRow({ run, href }: { run: Run; href: string }) {
   const result = runResult(run);
   return (
@@ -33,10 +30,6 @@ function RunRow({ run, href }: { run: Run; href: string }) {
 
 type Caller = Parameters<typeof syncRuns>[0];
 
-/**
- * Brings runs up to date with the scanner, which is slow, after the rest of the page has gone out. Until then the
- * same card is shown from the stored rows (a copy, because the sync updates the runs in place).
- */
 async function Synced({ runs, caller, children }: { runs: Run[]; caller: Caller; children: (synced: Run[]) => ReactNode }) {
   return <>{children(await syncRuns(caller, runs))}</>;
 }
@@ -53,7 +46,6 @@ function Streamed({ runs, caller, children }: { runs: Run[]; caller: Caller; chi
 
 const checkHref = (run: Run) => appPath(`/readiness?${new URLSearchParams({ check: run.jobId })}`);
 
-/** A card of the latest runs. The action is left out where the page header already has it. */
 function RunsCard({ id, title, action, href, allHref, runs, open }: { id: string; title: string; action?: string; href?: string; allHref: string; runs: Run[]; open: (run: Run) => string }) {
   return (
     <Card as="section" padding="none" className="stack tile" aria-labelledby={id} data-home={id}>
@@ -77,7 +69,6 @@ function RunsCard({ id, title, action, href, allHref, runs, open }: { id: string
   );
 }
 
-/** The ten services as small tiles that open the request form with the service chosen. */
 function ServiceChips({ limit = 6 }: { limit?: number }) {
   return (
     <Card as="section" padding="none" className="stack tile" aria-labelledby="services-preview" data-home="services-preview">
@@ -121,12 +112,7 @@ function RequestsCard({ queries }: { queries: Awaited<ReturnType<typeof listMine
   );
 }
 
-/**
- * A guest's Home: their free scans first, then the readiness check, requests they have sent, the way to
- * full access and the services. Cards that would be empty (no requests yet) are left out.
- */
 export async function GuestHome({ user, services, readiness, scanner, used }: { user: Viewer; services: boolean; readiness: boolean; scanner: boolean; used: number }) {
-  // `used` is the free scans spent, read once by the page for its header.
   const caller = { email: user.email, admin: false };
   const [scans, checks, requests, help] = await Promise.all([
     scanner ? listRuns({ kind: "scan", email: user.email, limit: 3 }) : Promise.resolve([]),
@@ -179,10 +165,6 @@ export async function GuestHome({ user, services, readiness, scanner, used }: { 
   );
 }
 
-/**
- * A client's Home: one screen, a grid of cards, nothing to scroll. Each card is left out when it has nothing
- * to show: a client with no readiness checks has no readiness card, and the sidebar still reaches Readiness.
- */
 export async function ClientHome({ user, scanner, readiness, services }: { user: Viewer; scanner: boolean; readiness: boolean; services: boolean }) {
   const caller = { email: user.email, admin: false };
   const [organisation, people, scans, checks, requests] = await Promise.all([
@@ -192,7 +174,6 @@ export async function ClientHome({ user, scanner, readiness, services }: { user:
     readiness ? listRuns({ kind: "preview", email: user.email, limit: 3 }) : Promise.resolve([]),
     services ? listMine(user.email, 3) : Promise.resolve([]),
   ]);
-  // How many cards there are decides the columns, so four fill a 2 by 2 and five or six a 3 by 2.
   const count = [scans.length, checks.length, requests.length, organisation || people.length, services].filter(Boolean).length;
   return (
     <div className="home-grid home-grid--fit" data-count={count}>

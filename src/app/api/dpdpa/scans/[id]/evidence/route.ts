@@ -5,7 +5,6 @@ export const dynamic = "force-dynamic";
 
 const PASS_HEADERS = ["content-type", "content-disposition", "x-evidence-sha256", "x-evidence-verified"];
 
-/** Evidence files (screenshots, saved pages), passed through from the scanner for the team, and for clients on scans in their own history. */
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const access = await scanAccess(`/api/dpdpa/scans/${id}/evidence`, id);
@@ -18,7 +17,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const headers = new Headers({
       "cache-control": "private, no-store",
       "x-content-type-options": "nosniff",
-      // Saved pages are the scanned site's HTML: never let them run here.
       "content-security-policy": "sandbox; default-src 'none'; img-src 'self' data:; style-src 'unsafe-inline'",
     });
     for (const name of PASS_HEADERS) {

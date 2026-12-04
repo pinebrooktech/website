@@ -4,11 +4,9 @@ import { SITE } from "@/lib/services/catalogue";
 
 export { SITE };
 
-/** Core duties under the DPDP Rules, 2025 apply 18 months after notification. */
 export const DPDPA_DEADLINE = new Date("2027-05-13");
 const IMAGE = `${SITE}/og-image.jpg`;
 
-/** Keeps a description within the 160 characters search results show, ending on a full sentence where possible. */
 export function fit(text: string, max = 160): string {
   if (text.length <= max) return text;
   const head = text.slice(0, max);
@@ -17,7 +15,6 @@ export function fit(text: string, max = 160): string {
   return head.slice(0, head.lastIndexOf(" ", max - 3)).replace(/[,;:]$/, "") + "...";
 }
 
-/** Metadata for every /dpdpa page: canonical, Open Graph and Twitter card in one place. */
 export function dpdpaMetadata({
   title,
   description,
@@ -43,7 +40,7 @@ export function dpdpaMetadata({
   };
 }
 
-export type Crumb = { name: string; path: string };
+type Crumb = { name: string; path: string };
 
 export function breadcrumbLd(crumbs: Crumb[]) {
   return {
@@ -73,7 +70,6 @@ export function serviceLd({ name, path, description }: { name: string; path: str
 
 export type FaqItem = { q: string; a: string; more?: string; pending?: boolean };
 
-/** FAQPage markup built from the same array that renders the page, skipping unreviewed answers. */
 export function faqLd(items: FaqItem[]) {
   return {
     "@context": "https://schema.org",
