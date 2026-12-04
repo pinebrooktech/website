@@ -1,5 +1,5 @@
 import "server-only";
-import { database } from "@/lib/db";
+import { addIndex, database } from "@/lib/db";
 
 /** Entries older than this are deleted, a few at a time, as new ones arrive. */
 export const AUDIT_RETENTION_DAYS = 400;
@@ -15,9 +15,9 @@ const db = database(`
     target text,
     detail jsonb not null default '{}'::jsonb
   );
-  create index if not exists audit_log_at on audit_log (at desc);
-  create index if not exists audit_log_actor on audit_log (actor_email, id desc);
-  create index if not exists audit_log_action on audit_log (action, id desc);
+  ${addIndex("audit_log_at", "audit_log (at desc)")}
+  ${addIndex("audit_log_actor", "audit_log (actor_email, id desc)")}
+  ${addIndex("audit_log_action", "audit_log (action, id desc)")}
 `);
 
 /** Action names, grouped by the part of the app they come from. The prefix before the dot is the group. */
