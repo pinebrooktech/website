@@ -48,7 +48,7 @@ export const QUERY_SOURCES = {
   access: "Full access",
   website: "Website form",
 } as const;
-export type QuerySource = keyof typeof QUERY_SOURCES;
+type QuerySource = keyof typeof QUERY_SOURCES;
 export const isSource = (value: unknown): value is QuerySource => typeof value === "string" && value in QUERY_SOURCES;
 
 export const QUERY_STATUSES = [
@@ -57,7 +57,7 @@ export const QUERY_STATUSES = [
   { value: "answered", label: "Answered" },
   { value: "closed", label: "Closed" },
 ] as const;
-export type QueryStatus = (typeof QUERY_STATUSES)[number]["value"];
+type QueryStatus = (typeof QUERY_STATUSES)[number]["value"];
 export const isStatus = (value: unknown): value is QueryStatus => QUERY_STATUSES.some((status) => status.value === value);
 export const statusLabel = (value: string) => QUERY_STATUSES.find((status) => status.value === value)?.label ?? value;
 
@@ -122,7 +122,7 @@ type Row = {
 
 export const refOf = (id: number) => `Q-${String(id).padStart(4, "0")}`;
 /** "Q-0012", "q12" or "12" to 12. */
-export const idOf = (ref: string) => {
+const idOf = (ref: string) => {
   const match = /^(?:q-?)?(\d{1,12})$/i.exec(ref.trim());
   return match ? Number(match[1]) : null;
 };
@@ -155,7 +155,7 @@ const fromRow = (row: Row): Query => ({
   repliedBy: row.replied_by,
 });
 
-export type NewQuery = {
+type NewQuery = {
   source: QuerySource;
   topic: string;
   name?: string;
@@ -290,7 +290,7 @@ export async function sentToday(email: string) {
 export const WEBSITE_RETENTION_DAYS = 90;
 
 /** Deletes website enquiries past their retention period. Returns how many went. */
-export async function purgeExpired() {
+async function purgeExpired() {
   const rows = await db.query<{ id: string }>(
     "delete from queries where source = 'website' and created_at < now() - make_interval(days => $1) returning id",
     [WEBSITE_RETENTION_DAYS],

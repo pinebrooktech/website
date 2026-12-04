@@ -6,8 +6,8 @@ import { appPath } from "@/lib/paths";
 import { PROBLEMS, slugOf } from "@/lib/services/catalogue";
 
 /** The website's menu tree, written once for the header, the mobile menu and the footer (migration/PLAN.md section 4.5). */
-export type NavLink = { label: string; href: string; note: string; icon: LucideIcon };
-export type NavGroup = { heading?: string; links: NavLink[] };
+type NavLink = { label: string; href: string; note: string; icon: LucideIcon };
+type NavGroup = { heading?: string; links: NavLink[] };
 export type NavEntry = { label: string; href: string; groups: NavGroup[] };
 
 export const NAV: NavEntry[] = [

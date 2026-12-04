@@ -3,7 +3,7 @@
 
 export type Status = "PASS" | "GAP" | "UNCLEAR" | "NOT_ASSESSABLE" | "INFO";
 export type Severity = "high" | "medium" | "low";
-export type ScenarioId = "S1" | "S2" | "S3";
+type ScenarioId = "S1" | "S2" | "S3";
 export type ChildrenData = "yes" | "no" | "unsure";
 export type JobStatus = "queued" | "running" | "complete" | "failed" | "cancelled";
 
@@ -70,7 +70,7 @@ export type Report = {
   capture_problems?: string[];
 };
 
-export type ScenarioState = { scenario: ScenarioId; banner_found: boolean | null; blocked_suspected: boolean | null; screenshots: string[] };
+type ScenarioState = { scenario: ScenarioId; banner_found: boolean | null; blocked_suspected: boolean | null; screenshots: string[] };
 
 export type ReportView = {
   report: Report;
@@ -84,11 +84,11 @@ export type ReportView = {
   discovered_pages: Record<string, string>;
 };
 
-export type TrackerCell = { seen: boolean; first_t_ms: number | null; requests: number; cookies: string[] };
-export type TrackerRow = { vendor: string; category: string; domains: string[]; cells: Record<ScenarioId, TrackerCell> };
+type TrackerCell = { seen: boolean; first_t_ms: number | null; requests: number; cookies: string[] };
+type TrackerRow = { vendor: string; category: string; domains: string[]; cells: Record<ScenarioId, TrackerCell> };
 export type TrackerGrid = { rows: TrackerRow[]; banner_found: boolean | null };
 
-export type ProgressEvent = { stage: string; state: string; t_ms: number; detail: Record<string, unknown> };
+type ProgressEvent = { stage: string; state: string; t_ms: number; detail: Record<string, unknown> };
 
 export type JobView = {
   job_id: string;
@@ -128,8 +128,6 @@ export const STATUS_NAME: Record<Status, string> = {
   NOT_ASSESSABLE: "Needs your confirmation",
   INFO: "Observation",
 };
-
-export const STATUS_ORDER: Status[] = ["GAP", "PASS", "UNCLEAR", "NOT_ASSESSABLE", "INFO"];
 
 /** The seven areas, in the order a report and a guest preview show them, with their usual number of checks. */
 export const AREAS: { key: string; name: string; checks: number }[] = [
