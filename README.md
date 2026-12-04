@@ -42,5 +42,5 @@ Built by [**@itsyashvardhan**](https://github.com/itsyashvardhan).
 
 ## License
 
-[Apache License 2.0](LICENSE). Any use must keep the copyright and [NOTICE](NOTICE), which credits the author.
-PineBrook names, logos, images, video and site copy are not licensed; see NOTICE.
+[Apache License 2.0](LICENSE). Any use must keep the copyright and [NOTICE](notes/NOTICE), which credits the author.
+PineBrook names, logos, images, video and site copy are not licensed; see notes/NOTICE.
