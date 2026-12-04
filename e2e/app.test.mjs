@@ -395,6 +395,14 @@ test("signed-out visitors reach only sign-in", async () => {
     assert.equal(response.status, 307, path);
     assert.match(response.headers.get("location") ?? "", /\/signin/, path);
   }
+  // A signed-out call to an API gets a readable 401, not a redirect to the sign-in page.
+  for (const path of ["/api/audit/export", "/api/dpdpa/scans/scan-doon/report", "/api/workflow/anything"]) {
+    const response = await fetch(`${base}${path}`, { redirect: "manual" });
+    assert.equal(response.status, 401, path);
+    assert.match(response.headers.get("content-type") ?? "", /application\/json/, path);
+    assert.equal(response.headers.get("location"), null, path);
+    assert.match((await response.json()).message, /Sign in/, path);
+  }
 });
 
 test("the landing page says what it checks, shows the nine services and only the audits the hosting partners hold", async () => {
