@@ -1,6 +1,6 @@
 import "server-only";
 import { ROLES, domainOf, fixedRole, isAdmin, isRole, isRoleSwitcher, pinnedEmails, staffDomain, type Role } from "@/lib/access";
-import { database } from "@/lib/db";
+import { addColumn, addIndex, database } from "@/lib/db";
 
 const ROLE_VALUES = ROLES.map((role) => `'${role}'`).join(", ");
 const NAMES_EVERY_ROLE = ROLES.map((role) => `pg_get_constraintdef(oid) like '%''${role}''%'`).join(" and ");
@@ -42,8 +42,8 @@ const db = database([
     updated_at timestamptz not null default now(),
     updated_by text
   );
-  create index if not exists iam_users_organisation on iam_users (organisation_id);
-  alter table organisations add column if not exists archived_at timestamptz;
+  ${addIndex("iam_users_organisation", "iam_users (organisation_id)")}
+  ${addColumn("organisations", "archived_at", "timestamptz")}
 `,
 ]);
 

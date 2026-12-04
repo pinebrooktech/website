@@ -1,6 +1,6 @@
 import { randomInt } from "node:crypto";
 import type { PoolClient } from "pg";
-import { database } from "@/lib/db";
+import { addColumn, addIndex, database } from "@/lib/db";
 import { CARD_COLUMNS, doneCutoff, toCard, type CardRow } from "./rows";
 import { DONE_WINDOW_DAYS, type Card, type Column } from "./types";
 
@@ -20,9 +20,9 @@ create table if not exists workflow_cards (
   created_at   timestamptz not null default now(),
   updated_at   timestamptz not null default now()
 );
-create index if not exists workflow_cards_col on workflow_cards (col, position);
-alter table workflow_cards add column if not exists archived_at timestamptz;
-alter table workflow_cards add column if not exists archived_by text;
+${addIndex("workflow_cards_col", "workflow_cards (col, position)")}
+${addColumn("workflow_cards", "archived_at", "timestamptz")}
+${addColumn("workflow_cards", "archived_by", "text")}
 `;
 
 const { query, transaction } = database(SCHEMA);
