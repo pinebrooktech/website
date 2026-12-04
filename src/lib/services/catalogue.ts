@@ -6,7 +6,7 @@
 export const SITE = "https://pinebrooktechnologies.com";
 
 /** `icon` is the icon key: the path of a 24 by 24 stroke icon, drawn the same way on the website and in the workspace. */
-export type Solution = { title: string; description: string; solution: string; icon: string; href?: string };
+type Solution = { title: string; description: string; solution: string; icon: string; href?: string };
 
 /** The choice for a requirement that fits none of the services. */
 export const GENERAL = "something-else";
