@@ -28,7 +28,8 @@ function validate(field: keyof Errors, value: string, country: Country): string 
     case "company":
       return v ? "" : "Company name is required";
     case "email":
-      return v && !EMAIL_REGEX.test(v) ? "Please enter a valid email address" : "";
+      if (!v) return "Work email is required";
+      return EMAIL_REGEX.test(v) ? "" : "Please enter a valid email address";
     case "phone": {
       if (!v) return "Phone number is required";
       if (!PHONE_CHARS_REGEX.test(v)) return "Phone number can only contain digits, spaces, hyphens and parentheses";
@@ -243,10 +244,11 @@ export function InquiryForm({
         </Field>
 
         <Input
-          label="Work Email Address"
+          label="Work Email Address *"
           name="email"
           type="email"
           autoComplete="email"
+          required
           placeholder="you@company.com"
           value={values.email}
           error={errors.email}
