@@ -839,7 +839,7 @@ test("a new address signs in as a guest and sees nothing but their account", asy
 });
 
 test("queries: the team works on requests, the website sends its forms, nothing leaves", async () => {
-  // Every website form posts to /api/inquire in-process; there is no secret to send. The JSON is what ContactSection and InquiryModal send.
+  // Every website form posts to /api/inquire in-process; there is no secret to send. The JSON is what the contact form (InquiryForm) sends.
   const intake = (body) => fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const form = (extra) => ({ firstname: "Test", companyName: "Test Co", phoneExtension: "+91", phoneNumber: "90000 00000", consent: true, ...extra });
   assert.equal((await fetch(`${base}/api/inquire`)).status, 405);
@@ -1907,6 +1907,7 @@ test("a /contact inquiry appears in Queries for the team", async () => {
   await visitor.locator("input[name=consent]").check({ force: true });
   await visitor.getByRole("button", { name: "Send Inquiry" }).click();
   assert.match(await text(visitor.locator(".site-form__done")), /Inquiry Received/);
+  assert.equal(await visitor.locator(`.site-form__done a[href$="${APP_BASE}/home"]`, { hasText: "Open Your Free Workspace" }).count(), 1);
   await visitor.close();
 
   const team = await signIn(ACCOUNTS.colleague);
