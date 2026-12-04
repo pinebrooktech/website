@@ -35,6 +35,10 @@
   .ui-btn:disabled, .ui-btn[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
   .ui-btn__icon { display: inline-flex; flex: none; }
 
+  /* ---------- Scroll region: a wide table that scrolls sideways; reachable by keyboard, with a visible ring ---------- */
+  .ui-scroll-region { overflow-x: auto; max-width: 100%; }
+  .ui-scroll-region:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+
   /* ---------- Card and GlassPanel: liquid glass ---------- */
   .ui-card { box-sizing: border-box; min-width: 0; background: var(--surface-raised); color: var(--text); border: 1px solid transparent; border-radius: var(--radius-2xl); box-shadow: var(--shadow-glass); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); }
   .ui-card--panel { border-radius: var(--radius-3xl); }
