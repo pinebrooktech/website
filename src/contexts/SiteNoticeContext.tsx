@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-// Block repeat inquiries for 24 hours to prevent spam/abuse
+// The contact form's repeat-send lock: 24 hours, to prevent spam/abuse.
 const INQUIRY_TIMEOUT_MS = 24 * 60 * 60 * 1000;
 
 interface ToastMessage {
@@ -10,8 +10,8 @@ interface ToastMessage {
   message: string;
 }
 
-/** The website's notices and the contact form's 24-hour "already sent" lock. There is no inquiry dialog: calls to action open the workspace. */
-interface InquiryModalContextType {
+/** The website's notices (toast) and the contact form's 24-hour resend lock. */
+interface SiteNoticeContextType {
   toast: ToastMessage | null;
   showToast: (message: string) => void;
   dismissToast: () => void;
@@ -19,9 +19,9 @@ interface InquiryModalContextType {
   setSubmitted: () => void;
 }
 
-const InquiryModalContext = createContext<InquiryModalContextType | undefined>(undefined);
+const SiteNoticeContext = createContext<SiteNoticeContextType | undefined>(undefined);
 
-export function InquiryModalProvider({ children }: { children: React.ReactNode }) {
+export function SiteNoticeProvider({ children }: { children: React.ReactNode }) {
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [hasSubmitted, setHasSubmitted] = useState(false);
 
@@ -56,13 +56,13 @@ export function InquiryModalProvider({ children }: { children: React.ReactNode }
     [toast, showToast, dismissToast, hasSubmitted, setSubmitted],
   );
 
-  return <InquiryModalContext.Provider value={value}>{children}</InquiryModalContext.Provider>;
+  return <SiteNoticeContext.Provider value={value}>{children}</SiteNoticeContext.Provider>;
 }
 
-export function useInquiryModal() {
-  const context = useContext(InquiryModalContext);
+export function useSiteNotice() {
+  const context = useContext(SiteNoticeContext);
   if (!context) {
-    throw new Error("useInquiryModal must be used within an InquiryModalProvider");
+    throw new Error("useSiteNotice must be used within a SiteNoticeProvider");
   }
   return context;
 }
