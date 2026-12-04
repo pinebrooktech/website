@@ -88,7 +88,7 @@ export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
       <div className="h-1.5 rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={areas.length} aria-valuenow={step - 1} aria-label="Progress">
         <div className="h-1.5 rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${((step - 1) / areas.length) * 100}%` }}></div>
       </div>
-      <h3 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-medium text-ink">{area.name}</h3>
+      <h2 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-medium text-ink">{area.name}</h2>
       {area.questions.map((q, j) => {
         const k = questionKey(area, j);
         return (
@@ -168,7 +168,7 @@ export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
                 }}
               >
                 <div className="text-sm text-text-muted">Step 1 of {areas.length + 1}</div>
-                <h3 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-medium text-ink">Tell us about your organisation</h3>
+                <h2 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-medium text-ink">Tell us about your organisation</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   {workspace ? (
                     <Input label="Website address" required inputMode="url" value={org.website} placeholder="https://www.example.com" autoComplete="url" onChange={(e) => setOrg({ ...org, website: e.target.value })} />
@@ -263,7 +263,7 @@ function Dashboard({ org, answers, onReset }: { org: Org; answers: Record<string
   return (
     <GlassPanel className={`${panel} gap-10`} aria-live="polite">
       <div className="flex flex-col gap-2">
-        <h3 className="m-0 font-display text-[28px] md:text-[38px] font-medium leading-tight text-ink">{org.name.trim() || "Your organisation"}: readiness dashboard</h3>
+        <h2 className="m-0 font-display text-[28px] md:text-[38px] font-medium leading-tight text-ink">{org.name.trim() || "Your organisation"}: readiness dashboard</h2>
         <p className="m-0 text-sm text-text-muted">{org.sector} · self-declared answers, to be validated with evidence · not legal advice</p>
       </div>
 
@@ -305,7 +305,7 @@ function Dashboard({ org, answers, onReset }: { org: Org; answers: Record<string
       </div>
 
       <div className="flex flex-col gap-4">
-        <h4 className="m-0 font-display text-2xl font-medium text-ink">Readiness by area</h4>
+        <h3 className="m-0 font-display text-2xl font-medium text-ink">Readiness by area</h3>
         {r.areas.map((a) => (
           <div key={a.area.key} className="grid grid-cols-[minmax(0,130px)_1fr_48px] md:grid-cols-[220px_1fr_48px] gap-4 items-center text-base" data-area={a.area.key} data-band={a.band}>
             <span>{a.area.name}</span>
@@ -318,7 +318,7 @@ function Dashboard({ org, answers, onReset }: { org: Org; answers: Record<string
       </div>
 
       <div className="flex flex-col gap-2">
-        <h4 className="m-0 font-display text-2xl font-medium text-ink">Top priority gaps</h4>
+        <h3 className="m-0 font-display text-2xl font-medium text-ink">Top priority gaps</h3>
         {r.gaps.length === 0 ? (
           <p className="m-0 text-base text-text-muted">No gaps found.</p>
         ) : (
@@ -339,7 +339,7 @@ function Dashboard({ org, answers, onReset }: { org: Org; answers: Record<string
       </div>
 
       <div className="flex flex-col gap-4">
-        <h4 className="m-0 font-display text-2xl font-medium text-ink">Your 90-day roadmap</h4>
+        <h3 className="m-0 font-display text-2xl font-medium text-ink">Your 90-day roadmap</h3>
         <div className="grid grid-cols-[repeat(auto-fit,minmax(200px,1fr))] gap-4">
           {phases.map(([t, gs]) => {
             const fixes = [...new Set(gs.map((g) => g.area.fix))];
