@@ -8,12 +8,10 @@ coverage/
 !.env.example
 
 .vercel
-.env*
 .impeccable
 DESIGN.md 
 PRODUCT.md 
 
-.vercel
 .next
 out/
 next-env.d.ts
@@ -26,3 +24,4 @@ logs
 new/*
 docs/*
 !public/llms.txt
+.neon

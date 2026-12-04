@@ -1,0 +1,72 @@
+import { Button, Card } from "@/components/ui";
+import Link from "next/link";
+import { Denied, Flash, Page } from "@/components/app/Page";
+import { RequestForm, RequestList, ServiceTiles } from "@/components/app/Services";
+import { cardHead, h2, muted } from "@/components/app/parts";
+import { dpdpaViewer } from "@/lib/dpdpa/access";
+import { countQueries, listMine } from "@/lib/queries";
+import { hrefOf } from "@/lib/queries-links";
+import { allows, pageAccess } from "@/lib/session";
+import { appPath } from "@/lib/paths";
+
+export const metadata = { title: "Services" };
+export const dynamic = "force-dynamic";
+
+type Search = { request?: string; sent?: string; error?: string };
+
+export default async function ServicesPage({ searchParams }: { searchParams: Promise<Search> }) {
+  const [{ user, allowed }, search] = await Promise.all([pageAccess("services", appPath("/services")), searchParams]);
+  if (!allowed) return <Denied title="Our" accent="services." />;
+  const tier = dpdpaViewer(user!).tier;
+  const team = allows(user, "queries");
+  const [mine, counts] = await Promise.all([listMine(user!.email, 50), team ? countQueries() : Promise.resolve(null)]);
+  const hrefs = mine.map((query) => hrefOf(query.link, tier));
+
+  return (
+    <Page
+      title="Our"
+      accent="services."
+      lead="Ten ways PineBrook helps."
+      actions={
+        <Button href={appPath("/services?request=something-else#request")}>
+          Share a Requirement
+        </Button>
+      }
+    >
+      {team && counts ? (
+        <p className="notice notice--ok">
+          {counts.fresh} new and {counts.open} open requests from everyone are in <Link href={appPath("/queries")}>Queries</Link>.
+        </p>
+      ) : null}
+
+      <section aria-label="Services">
+        <ServiceTiles chosen={search.request} />
+      </section>
+
+      <Card as="section" className="stack" id="request"  aria-labelledby="request-title">
+        <div style={cardHead}>
+          <h2 id="request-title" style={h2}>
+            Send a request
+          </h2>
+        </div>
+        <Flash error={search.error} />
+        <RequestForm chosen={search.request} organisation={user!.organisationName ?? ""} />
+      </Card>
+
+      <Card as="section" className="stack" id="requests"  aria-labelledby="requests-title">
+        <div style={cardHead}>
+          <h2 id="requests-title" style={h2}>
+            Your requests
+          </h2>
+          <span style={muted}>{mine.length ? `${mine.filter((query) => query.status === "new" || query.status === "progress").length} open` : ""}</span>
+        </div>
+        <Flash saved={search.sent ? `Sent. ${search.sent} is with the PineBrook team.` : undefined} />
+        {mine.length ? (
+          <RequestList queries={mine} hrefs={hrefs} />
+        ) : (
+          <p style={{ margin: 0, ...muted }}>No requests yet.</p>
+        )}
+      </Card>
+    </Page>
+  );
+}

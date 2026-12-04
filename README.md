@@ -17,9 +17,12 @@
 | Icons | ![Lucide](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/lucide-react?logo=lucide&label=Lucide&color=f56565) |
 | Utilities | ![clsx](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/clsx?label=clsx&color=555555) ![tailwind-merge](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/tailwind-merge?label=tailwind-merge&color=555555) |
 | Fonts | ![next/font](https://img.shields.io/badge/next%2Ffont-Inter%20·%20Space%20Grotesk%20·%20JetBrains%20Mono%20·%20Newsreader-000000?logo=googlefonts&logoColor=white) |
+| Auth | ![Auth.js](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/next-auth?logo=authelia&label=Auth.js&color=7c3aed) |
+| Database | ![Neon Postgres](https://img.shields.io/badge/Neon-Postgres-00e599?logo=postgresql&logoColor=white) ![node-postgres](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/pg?label=pg&color=336791) ![Neon Realtime](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/@neon/realtime?label=Neon%20Realtime&color=00e599) |
+| Testing | ![Playwright](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/dev/playwright?logo=playwright&label=Playwright&color=2ead33) |
 | Runtime | ![Node.js](https://img.shields.io/badge/Node.js-22-5fa04e?logo=nodedotjs&logoColor=white) |
-| Hosting | ![Vercel](https://img.shields.io/badge/Vercel-static%20export%20%2B%20functions-000000?logo=vercel) |
-| CI/CD | ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-CI%20·%20deploy%20·%20auto--merge-2088ff?logo=githubactions&logoColor=white) |
+| Hosting | ![Vercel](https://img.shields.io/badge/Vercel-Next.js%20%2B%20Functions-000000?logo=vercel) ![Vercel Functions](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/@vercel/functions?logo=vercel&label=%40vercel%2Ffunctions&color=000000) |
+| CI/CD | ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-deploy%20·%20auto--merge-2088ff?logo=githubactions&logoColor=white) |
 
 ## SEO
 
@@ -31,7 +34,7 @@
 | Structured data | ![JSON-LD](https://img.shields.io/badge/JSON--LD-Organization%20·%20WebSite%20·%20Person-2ea44f) |
 | Social cards | ![Open Graph](https://img.shields.io/badge/Open%20Graph-1200×630-2ea44f) ![Twitter Card](https://img.shields.io/badge/Twitter%20Card-summary__large__image-2ea44f) |
 | Metadata | ![Canonical](https://img.shields.io/badge/canonical-pinebrooktechnologies.com-2ea44f) ![Locale](https://img.shields.io/badge/locale-en--IN-2ea44f) |
-| Rendering | ![Static](https://img.shields.io/badge/pages-pre--rendered%20HTML-2ea44f) |
+| Rendering | ![Static](https://img.shields.io/badge/marketing%20pages-pre--rendered%20HTML-2ea44f) |
 
 ## Credits
 

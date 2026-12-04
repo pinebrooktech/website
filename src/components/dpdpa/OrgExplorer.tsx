@@ -2,12 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Check } from "lucide-react";
-import { Band, Hero, HeroLede, card } from "./ui";
-
-/*
-  Mid-market content follows the approved design. Startup and large enterprise content was
-  drafted in the same shape and is pending compliance review (#25). The page is noindex.
-*/
+import { Card, Chip } from "../ui";
+import { Band, Hero, HeroLede } from "./ui";
 
 export const sizes = [
   {
@@ -50,7 +46,6 @@ type SizeKey = (typeof sizes)[number]["key"];
 export function OrgExplorer() {
   const [size, setSize] = useState<SizeKey>("mid");
 
-  // Allow links such as /dpdpa/organisations?size=large to preselect a size.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search).get("size");
     if (q && sizes.some((s) => s.key === q)) setSize(q as SizeKey);
@@ -74,20 +69,17 @@ export function OrgExplorer() {
           {sizes.map((s, i) => {
             const on = s.key === size;
             return (
-              <button
+              <Chip
                 key={s.key}
-                type="button"
                 role="radio"
                 aria-checked={on}
                 tabIndex={on ? 0 : -1}
                 onClick={() => setSize(s.key)}
                 onKeyDown={(e) => onKey(e, i)}
-                className={`text-left px-6 py-5 rounded-xl border text-xl transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0066D6] ${
-                  on ? "bg-[#e6effc] border-[#0066D6]" : "bg-white border-[#d9e2f1] hover:border-[#8697be]"
-                }`}
+                className="justify-start rounded-2xl px-6 py-5 text-left text-xl whitespace-normal aria-checked:text-accent-text aria-checked:[box-shadow:var(--neu-press)]"
               >
                 {s.label}
-              </button>
+              </Chip>
             );
           })}
         </div>
@@ -96,26 +88,26 @@ export function OrgExplorer() {
       <Band tone="alt">
         <div className="flex flex-wrap gap-12 lg:gap-16 items-start" aria-live="polite">
           <div className="flex-[1_1_420px] min-w-0 flex flex-col gap-5">
-            <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.1] pb-4 border-b-2 border-[#0b1326]">{cur.applyTitle}</h2>
+            <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.1] pb-4 border-b-2 border-ink text-ink">{cur.applyTitle}</h2>
             <ul className="list-none m-0 p-0 flex flex-col">
               {cur.applies.map((a) => (
-                <li key={a} className="flex items-center gap-4 py-3.5 border-b border-[#d9e2f1] text-base">
-                  <Check className="w-4 h-4 shrink-0 text-[#0066D6]" strokeWidth={2.25} aria-hidden="true" />
+                <li key={a} className="flex items-center gap-4 py-3.5 border-b border-rule text-base">
+                  <Check className="w-4 h-4 shrink-0 text-accent-text" strokeWidth={2.25} aria-hidden="true" />
                   {a}
                 </li>
               ))}
             </ul>
           </div>
           <div className="flex-[1_1_420px] min-w-0 flex flex-col gap-5">
-            <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.1] pb-4">Where teams your size usually start</h2>
+            <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.1] pb-4 text-ink">Where teams your size usually start</h2>
             <ol className="list-none m-0 p-0 flex flex-col gap-4">
               {cur.start.map((st, i) => (
-                <li key={st.t} className={`${card} px-6 py-5`}>
-                  <div className="font-display text-[26px] font-medium leading-tight">
-                    <span className="text-[#0066D6]">{i === 0 ? "First." : "Then."}</span> {st.t}
+                <Card as="li" key={st.t} padding="none" className="px-6 py-5">
+                  <div className="font-display text-[26px] font-medium leading-tight text-ink">
+                    <span className="text-accent-text">{i === 0 ? "First." : "Then."}</span> {st.t}
                   </div>
-                  <p className="m-0 mt-1 text-base text-[#374662]">{st.d}</p>
-                </li>
+                  <p className="m-0 mt-1 text-base text-text-muted">{st.d}</p>
+                </Card>
               ))}
             </ol>
           </div>

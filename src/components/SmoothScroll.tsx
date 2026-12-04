@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -9,19 +9,22 @@ import { useGSAP } from "@gsap/react";
 
 gsap.registerPlugin(useGSAP, ScrollTrigger, ScrollSmoother);
 
-/**
- * Wraps scrolling page content in GSAP ScrollSmoother.
- * Anything position:fixed (navbar, modals, toast) must live OUTSIDE this wrapper,
- * because the smoothed content is moved with transforms.
- */
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   const wrapper = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
+  const [reduce, setReduce] = useState(true);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = () => setReduce(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
 
   useGSAP(
     () => {
-      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (reduce) return;
 
       const smoother = ScrollSmoother.create({
@@ -33,7 +36,6 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
         normalizeScroll: false,
       });
 
-      // Same-page hash links (e.g. #readiness) glide instead of jumping.
       const onClick = (e: MouseEvent) => {
         const a = (e.target as HTMLElement).closest("a[href^='#']") as HTMLAnchorElement | null;
         if (!a) return;
@@ -46,18 +48,24 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       };
       document.addEventListener("click", onClick);
 
-      // Arriving with a hash (e.g. /#solutions from another page).
+      const onHash = () => {
+        const target = location.hash && document.getElementById(location.hash.slice(1));
+        if (target) smoother.scrollTo(target, true, "top 96px");
+      };
+      window.addEventListener("hashchange", onHash);
+
       if (location.hash) {
         const target = document.getElementById(location.hash.slice(1));
         if (target) requestAnimationFrame(() => smoother.scrollTo(target, false, "top 96px"));
       }
 
       return () => {
+        window.removeEventListener("hashchange", onHash);
         document.removeEventListener("click", onClick);
         smoother.kill();
       };
     },
-    { dependencies: [pathname], revertOnUpdate: true }
+    { dependencies: [pathname, reduce], revertOnUpdate: true }
   );
 
   return (

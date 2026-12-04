@@ -1,0 +1,24 @@
+import { existsSync } from "node:fs";
+import { dirname, resolve as resolvePath } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const SRC = resolvePath(dirname(fileURLToPath(import.meta.url)), "../../src");
+
+function withExtension(path) {
+  for (const candidate of [path, `${path}.ts`, `${path}.tsx`, `${path}/index.ts`]) {
+    if (existsSync(candidate) && !candidate.endsWith("/") && /\.tsx?$/.test(candidate)) return pathToFileURL(candidate).href;
+  }
+  return null;
+}
+
+export async function resolve(specifier, context, next) {
+  if (specifier === "server-only") return { url: "data:text/javascript,export {}", shortCircuit: true };
+  if (specifier.startsWith("@/")) {
+    const found = withExtension(resolvePath(SRC, specifier.slice(2)));
+    if (found) return next(found, context);
+  } else if (specifier.startsWith(".") && context.parentURL?.startsWith("file:") && !/\.\w+$/.test(specifier)) {
+    const found = withExtension(resolvePath(dirname(fileURLToPath(context.parentURL)), specifier));
+    if (found) return next(found, context);
+  }
+  return next(specifier, context);
+}

@@ -1,0 +1,226 @@
+import { Button, Card } from "@/components/ui";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
+import { runResult, scanHref, scoreTone, when } from "@/components/app/dpdpa";
+import { FullAccess } from "@/components/app/FullAccess";
+import { RequestList } from "@/components/app/Services";
+import { StatusDot, cardHead, h2, label, muted, row, strong } from "@/components/app/parts";
+import { GUEST_FREE_SCANS } from "@/lib/dpdpa/access";
+import { listRuns, syncRuns, type Run } from "@/lib/dpdpa/runs";
+import { getOrganisation, listOrganisationUsers } from "@/lib/iam";
+import { listMine, queryFor } from "@/lib/queries";
+import { ACCESS_LINK } from "@/lib/queries-links";
+import { SOLUTIONS, slugOf } from "@/lib/services/catalogue";
+import type { Viewer } from "@/lib/session";
+import { Pips } from "../dpdpa/Guest";
+import { appPath } from "@/lib/paths";
+
+function RunRow({ run, href }: { run: Run; href: string }) {
+  const result = runResult(run);
+  return (
+    <Link href={href} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "2px 12px", minHeight: 44, textDecoration: "none", ...row, paddingTop: 8 }}>
+      <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
+        <span style={{ ...strong, fontFamily: "var(--font-mono)", overflowWrap: "anywhere" }}>{run.site}</span>
+        <span style={muted}>{when(run.createdAt)}</span>
+      </span>
+      {run.kind === "scan" && run.score !== null ? <StatusDot tone={scoreTone(run.score)}>{run.score} / 100</StatusDot> : <StatusDot tone={result.tone}>{result.text}</StatusDot>}
+    </Link>
+  );
+}
+
+type Caller = Parameters<typeof syncRuns>[0];
+
+async function Synced({ runs, caller, children }: { runs: Run[]; caller: Caller; children: (synced: Run[]) => ReactNode }) {
+  return <>{children(await syncRuns(caller, runs))}</>;
+}
+
+function Streamed({ runs, caller, children }: { runs: Run[]; caller: Caller; children: (shown: Run[]) => ReactNode }) {
+  return (
+    <Suspense fallback={children(runs.map((run) => ({ ...run })))}>
+      <Synced runs={runs} caller={caller}>
+        {children}
+      </Synced>
+    </Suspense>
+  );
+}
+
+const checkHref = (run: Run) => appPath(`/readiness?${new URLSearchParams({ check: run.jobId })}`);
+
+function RunsCard({ id, title, action, href, allHref, runs, open }: { id: string; title: string; action?: string; href?: string; allHref: string; runs: Run[]; open: (run: Run) => string }) {
+  return (
+    <Card as="section" padding="none" className="stack tile" aria-labelledby={id} data-home={id}>
+      <div style={cardHead}>
+        <h2 id={id} style={h2}>
+          {title}
+        </h2>
+        {action && href ? (
+          <Button href={href} variant="secondary">
+            {action}
+          </Button>
+        ) : null}
+      </div>
+      {runs.slice(0, 3).map((run) => (
+        <RunRow key={run.jobId} run={run} href={open(run)} />
+      ))}
+      <Link href={allHref} className="link-action">
+        See all
+      </Link>
+    </Card>
+  );
+}
+
+function ServiceChips({ limit = 6 }: { limit?: number }) {
+  return (
+    <Card as="section" padding="none" className="stack tile" aria-labelledby="services-preview" data-home="services-preview">
+      <div style={cardHead}>
+        <h2 id="services-preview" style={h2}>
+          Services
+        </h2>
+        <Link href={appPath("/services")} className="link-action">
+          All services
+        </Link>
+      </div>
+      <ul className="chips">
+        {SOLUTIONS.slice(0, limit).map((item) => (
+          <li key={item.title}>
+            <Link href={appPath(`/services?request=${slugOf(item.title)}#request`)}>
+              <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round">
+                <path d={item.icon} />
+              </svg>
+              <span>{item.title}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
+function RequestsCard({ queries }: { queries: Awaited<ReturnType<typeof listMine>> }) {
+  return (
+    <Card as="section" padding="none" className="stack tile" aria-labelledby="requests-preview" data-home="requests-preview">
+      <div style={cardHead}>
+        <h2 id="requests-preview" style={h2}>
+          Your requests
+        </h2>
+        <Link href={appPath("/services#requests")} className="link-action">
+          All requests
+        </Link>
+      </div>
+      <RequestList queries={queries} compact />
+    </Card>
+  );
+}
+
+export async function GuestHome({ user, services, readiness, scanner, used }: { user: Viewer; services: boolean; readiness: boolean; scanner: boolean; used: number }) {
+  const caller = { email: user.email, admin: false };
+  const [scans, checks, requests, help] = await Promise.all([
+    scanner ? listRuns({ kind: "scan", email: user.email, limit: 3 }) : Promise.resolve([]),
+    readiness ? listRuns({ kind: "preview", email: user.email, limit: 3 }) : Promise.resolve([]),
+    services ? listMine(user.email, 3) : Promise.resolve([]),
+    queryFor(ACCESS_LINK, user.email),
+  ]);
+  const left = Math.max(0, GUEST_FREE_SCANS - used);
+  return (
+    <div className="home-grid">
+      {scanner ? (
+        <Card as="section" padding="none" className="stack tile" aria-labelledby="free-scans" data-home="free-scans">
+          <div style={cardHead}>
+            <h2 id="free-scans" style={h2}>
+              Free scans
+            </h2>
+            <span style={{ display: "inline-flex", alignItems: "center", gap: 10 }}>
+              <Pips used={used} />
+              <span style={muted}>{left} left</span>
+            </span>
+          </div>
+          {scans.length ? (
+            <Streamed runs={scans} caller={caller}>
+              {(shown) => shown.map((run) => <RunRow key={run.jobId} run={run} href={scanHref(run)} />)}
+            </Streamed>
+          ) : (
+            <p style={{ margin: 0, ...muted }}>No scans yet. Use New Scan above.</p>
+          )}
+        </Card>
+      ) : null}
+      {scanner ? <FullAccess query={help} from={appPath("/home")} title={left === 0 ? "Free scans used" : "Get full access"} /> : null}
+      {readiness ? (
+        checks.length ? (
+          <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href={appPath("/readiness?new=1")} allHref={appPath("/readiness")} runs={checks} open={checkHref} />
+        ) : (
+          <Card as="section" padding="none" className="stack tile" aria-labelledby="readiness-preview" data-home="readiness-preview">
+            <h2 id="readiness-preview" style={h2}>
+              Readiness check
+            </h2>
+            <p style={{ margin: 0, ...muted }}>Answer a few questions and see where you stand, area by area.</p>
+            <Button href={appPath("/readiness?new=1")} variant="secondary" style={{ alignSelf: "flex-start" }}>
+              Start the Check
+            </Button>
+          </Card>
+        )
+      ) : null}
+      {requests.length ? <RequestsCard queries={requests} /> : null}
+      {services ? <ServiceChips /> : null}
+    </div>
+  );
+}
+
+export async function ClientHome({ user, scanner, readiness, services }: { user: Viewer; scanner: boolean; readiness: boolean; services: boolean }) {
+  const caller = { email: user.email, admin: false };
+  const [organisation, people, scans, checks, requests] = await Promise.all([
+    user.organisationId ? getOrganisation(user.organisationId) : Promise.resolve(null),
+    user.organisationId ? listOrganisationUsers(user.organisationId) : Promise.resolve([]),
+    scanner ? listRuns({ kind: "scan", email: user.email, organisationId: user.organisationId, limit: 3 }) : Promise.resolve([]),
+    readiness ? listRuns({ kind: "preview", email: user.email, limit: 3 }) : Promise.resolve([]),
+    services ? listMine(user.email, 3) : Promise.resolve([]),
+  ]);
+  const count = [scans.length, checks.length, requests.length, organisation || people.length, services].filter(Boolean).length;
+  return (
+    <div className="home-grid home-grid--fit" data-count={count}>
+      {scans.length ? (
+        <Streamed runs={scans} caller={caller}>
+          {(shown) => <RunsCard id="dpdpa-preview" title="Website scans" allHref={appPath("/dpdpa")} runs={shown} open={scanHref} />}
+        </Streamed>
+      ) : null}
+      {checks.length ? <RunsCard id="readiness-preview" title="Readiness checks" action="New Check" href={appPath("/readiness?new=1")} allHref={appPath("/readiness")} runs={checks} open={checkHref} /> : null}
+      {requests.length ? <RequestsCard queries={requests} /> : null}
+      {organisation || people.length ? (
+        <Card as="section" padding="none" className="stack tile" aria-labelledby="organisation" data-home="organisation">
+          <h2 id="organisation" style={h2}>
+            {organisation?.name ?? "Your organisation"}
+          </h2>
+          {organisation ? (
+            <dl style={{ margin: 0, display: "grid", gridTemplateColumns: "1fr", gap: 8 }}>
+              {organisation.domain ? (
+                <div>
+                  <dt style={label}>Email domain</dt>
+                  <dd style={{ margin: 0, font: "500 14px/20px var(--font-mono)", color: "var(--ink)" }}>{organisation.domain}</dd>
+                </div>
+              ) : null}
+              <div>
+                <dt style={label}>PineBrook contact</dt>
+                <dd style={{ margin: 0, font: "var(--text-body-sm)", color: "var(--ink)", overflowWrap: "anywhere" }}>{organisation.contactEmail || "it@pinebrooktechnologies.com"}</dd>
+              </div>
+            </dl>
+          ) : null}
+          {people.length ? (
+            <ul className="people">
+              {people.slice(0, 6).map((person) => (
+                <li key={person.email} title={`${person.name} · ${person.email}`}>
+                  {person.name
+                    .split(/\s+/)
+                    .slice(0, 2)
+                    .map((word) => word[0])
+                    .join("")
+                    .toUpperCase()}
+                </li>
+              ))}
+              {people.length > 6 ? <li>+{people.length - 6}</li> : null}
+            </ul>
+          ) : null}
+        </Card>
+      ) : null}
+      {services ? <ServiceChips /> : null}
+    </div>
+  );
+}
