@@ -63,3 +63,26 @@ export function database(schema: string | readonly string[]) {
 
   return { query, transaction };
 }
+
+export function addColumn(table: string, column: string, definition: string) {
+  return `
+  do $$
+  begin
+    if not exists (
+      select 1 from information_schema.columns
+      where table_schema = current_schema() and table_name = '${table}' and column_name = '${column}'
+    ) then
+      alter table ${table} add column if not exists ${column} ${definition};
+    end if;
+  end $$;`;
+}
+
+export function addIndex(name: string, on: string) {
+  return `
+  do $$
+  begin
+    if to_regclass('${name}') is null then
+      create index if not exists ${name} on ${on};
+    end if;
+  end $$;`;
+}
