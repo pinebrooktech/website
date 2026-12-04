@@ -59,7 +59,7 @@ export function Footer() {
             <Column title="Solutions" links={FOOTER_SOLUTIONS} />
             <Column title="DPDPA" links={DPDPA} />
             <Column title="Company" links={COMPANY} />
-            <Column title="Account" links={signedIn ? [{ label: "Workspace", href: appPath("/home") }] : [{ label: "Sign In", href: appPath("/signin") }]} />
+            <Column title="Account" links={signedIn ? [{ label: "Workspace", href: appPath("/home") }] : [{ label: "Explore", href: appPath("/signin") }]} />
           </nav>
         </div>
         <div className="site-footer__map">
