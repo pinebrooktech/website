@@ -4,7 +4,7 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 import { Toast } from "@/components/Toast";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { InquiryModalProvider } from "@/contexts/InquiryModalContext";
+import { SiteNoticeProvider } from "@/contexts/SiteNoticeContext";
 import { SessionHintProvider } from "@/contexts/SessionHintContext";
 import "@/styles/tokens.css";
 import "@/index.css";
@@ -126,7 +126,7 @@ export default function RootLayout({
       </head>
       {/* The ground is slate with the blue light (--backdrop); inline because src/index.css sets an unlayered body background. */}
       <body className="min-h-screen selection:bg-primary/30 selection:text-white" style={{ background: "var(--backdrop)", backgroundAttachment: "fixed" }}>
-        <InquiryModalProvider>
+        <SiteNoticeProvider>
           <SessionHintProvider>
             <Header />
             <SmoothScroll>
@@ -139,7 +139,7 @@ export default function RootLayout({
             </SmoothScroll>
             <Toast />
           </SessionHintProvider>
-        </InquiryModalProvider>
+        </SiteNoticeProvider>
       </body>
     </html>
   );
