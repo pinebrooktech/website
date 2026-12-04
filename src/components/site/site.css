@@ -25,6 +25,8 @@
 
   /* ---------- logo ---------- */
   .site-logo { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); border-radius: var(--radius-lg); text-decoration: none; }
+  .site-logo { position: relative; }
+  .site-logo::before { content: ""; position: absolute; top: 50%; left: 0; right: 0; height: max(100%, var(--touch-min)); transform: translateY(-50%); }
   .site-logo img { display: block; width: auto; height: 40px; max-width: none; }
 
   /* ---------- header ---------- */
@@ -132,7 +134,8 @@
   .site-footer__legal p { margin: 0; }
   @media (min-width: 720px) { .site-footer__cols { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
   @media (min-width: 1100px) { .site-footer__top { grid-template-columns: minmax(14rem, 18rem) minmax(0, 1fr); gap: var(--space-16); } }
-  @media (pointer: coarse) { .site-footer__link { padding-block: var(--space-2); } }
+  /* a footer link is a 44px row on a phone and with a touch screen (20px line + 2 x 12px), so the list drops its gap there */
+  @media (pointer: coarse), (max-width: 719px) { .site-footer__link { padding-block: var(--space-3); } .site-footer__list { gap: 0; } }
 
   /* ---------- inquiry form and dialog ---------- */
   .ui-dialog.site-dialog { width: min(640px, calc(100vw - 2 * var(--space-4))); }
