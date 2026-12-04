@@ -1,4 +1,4 @@
-export type Testimonial = { quote: string; name: string; role: string; place?: string; href?: string; initials: string };
+export type Testimonial = { quote: string; name: string; role: string; place?: string; href?: string };
 
 export const TESTIMONIALS: Testimonial[] = [
   {
@@ -6,13 +6,11 @@ export const TESTIMONIALS: Testimonial[] = [
     name: "Uttara Care Hospital",
     role: "Pauri · DPDPA compliance",
     place: "Pauri",
-    initials: "UC",
   },
   {
     quote: "PineBrook built our website with full compliance in place from the start, so we launched without a legal worry.",
     name: "ISSA Foundation",
     role: "issafoundation.co.in",
     href: "https://issafoundation.co.in",
-    initials: "IF",
   },
 ];
