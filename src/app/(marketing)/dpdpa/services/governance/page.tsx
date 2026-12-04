@@ -63,7 +63,7 @@ export default function Governance() {
         </Band>
 
         <Faq items={faqs} />
-        <CtaBand lead="Keep your controls" em="working" label="Request DPDPA Support" topic="dpdpa-governance" />
+        <CtaBand lead="Keep your controls" em="working" label="Request DPDPA Support" />
       </Page>
     </>
   );

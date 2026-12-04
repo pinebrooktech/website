@@ -49,8 +49,6 @@ export async function saveModules(next: ModuleState, by: string) {
   return changes;
 }
 
-export type ModuleChange = Awaited<ReturnType<typeof saveModules>>[number];
-
 /** When each changed module was last saved, and by whom. */
 export async function moduleHistory() {
   const rows = await db.query<{ id: string; updated_at: Date; updated_by: string | null }>("select id, updated_at, updated_by from app_modules");

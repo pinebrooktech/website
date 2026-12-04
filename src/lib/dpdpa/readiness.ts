@@ -36,7 +36,7 @@ export const ANSWERS = [
 ] as const;
 
 export type Answer = (typeof ANSWERS)[number]["value"];
-export const isAnswer = (value: unknown): value is Answer => ANSWERS.some((answer) => answer.value === value);
+const isAnswer = (value: unknown): value is Answer => ANSWERS.some((answer) => answer.value === value);
 
 /**
  * The scanner's areas that speak to each assessment area. Only checks made before readiness and the

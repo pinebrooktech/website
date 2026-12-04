@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { cache } from "react";
-import type { ChildrenData, ControlDefinition, JobView, LawExcerpt, ReportView, ScanPage, ScanSummary, TrackerGrid } from "./types";
+import type { ChildrenData, ControlDefinition, JobView, LawExcerpt, ReportView, ScanPage, TrackerGrid } from "./types";
 
 // The scanner runs as its own service (Python and Chromium, which Vercel cannot host). Only this
 // server talks to it; browsers never see DPDP_API_URL or the secret.
@@ -86,15 +86,6 @@ export function listScans(caller: Caller, query: { site?: string; cursor?: strin
   return json<ScanPage>(caller, `/api/scans?${params}`);
 }
 
-/** Every scan of a domain, with and without "www.", newest first. The API matches sites exactly. */
-export async function scansForDomain(caller: Caller, domain: string): Promise<ScanSummary[]> {
-  const bare = domain.replace(/^www\./, "");
-  const pages = await Promise.all([bare, `www.${bare}`].map((site) => listScans(caller, { site, limit: 100 })));
-  return pages
-    .flatMap((page) => page.items)
-    .sort((a, b) => b.scanned_at.localeCompare(a.scanned_at));
-}
-
 export const getScan = (caller: Caller, id: string) => json<ReportView>(caller, `/api/scans/${encodeURIComponent(id)}`);
 export const getTrackers = (caller: Caller, id: string) => json<TrackerGrid>(caller, `/api/scans/${encodeURIComponent(id)}/trackers`);
 
@@ -122,7 +113,6 @@ export const getControls = (caller: Caller) => remembered("controls", () => json
 // Within one render the page and syncRuns both ask for the same job: one call to the scanner serves both.
 const jobOnce = cache((email: string, admin: boolean, id: string) => json<JobView>({ email, admin }, `/api/jobs/${encodeURIComponent(id)}`));
 export const getJob = (caller: Caller, id: string) => jobOnce(caller.email, caller.admin, id);
-export const listJobs = (caller: Caller, limit = 10) => json<JobView[]>(caller, `/api/jobs?limit=${limit}`);
 export const cancelJob = (caller: Caller, id: string) =>
   json<JobView>(caller, `/api/jobs/${encodeURIComponent(id)}/cancel`, { method: "POST" });
 
@@ -157,12 +147,4 @@ export function startScan(caller: Caller, url: string, attest: boolean, children
 /** An evidence file (a screenshot, a saved page) as the scanner serves it. */
 export function evidenceFile(caller: Caller, id: string, path: string) {
   return call(caller, `/api/scans/${encodeURIComponent(id)}/evidence/file?${new URLSearchParams({ path })}`);
-}
-
-/** Whether a scanned site belongs to a client organisation's email domain. */
-export function siteMatches(site: string, domain: string | null) {
-  if (!domain) return false;
-  const host = site.toLowerCase().replace(/^www\./, "");
-  const own = domain.toLowerCase().replace(/^www\./, "");
-  return host === own || host.endsWith(`.${own}`);
 }
