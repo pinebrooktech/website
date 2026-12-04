@@ -1,6 +1,7 @@
 import { record } from "@/lib/audit";
 import { addQuery, purgeIfDue } from "@/lib/queries";
 import { limited } from "@/lib/ratelimit";
+import { fromOwnSite } from "@/lib/origin";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ function clean(value: unknown, depth = 0): unknown {
 const fail = (status: number, message: string, headers?: HeadersInit) => Response.json({ message }, { status, headers });
 
 export async function POST(request: Request) {
+  if (!fromOwnSite(request)) return fail(403, "Forbidden");
   if (limited(request, "inquire", PER_MINUTE)) return fail(429, "Too many requests. Please wait a minute and try again.", { "Retry-After": "60" });
 
   const raw = await request.text();
