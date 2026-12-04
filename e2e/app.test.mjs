@@ -845,6 +845,12 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.equal((await intake({ message: "No way to reach me", consent: true })).status, 400);
   assert.equal((await intake(form({ consent: false }))).status, 400, "an enquiry was taken without consent");
   assert.equal((await intake({ kind: "lead", email: "not-an-email", consent: true })).status, 400);
+  // A full enquiry needs a valid email too, with the same answer the lead form gets.
+  for (const email of [undefined, "", "not-an-email"]) {
+    const refused = await intake(form({ email }));
+    assert.equal(refused.status, 400, `an enquiry was taken with email ${JSON.stringify(email)}`);
+    assert.equal((await refused.json()).message, "A valid work email is required.");
+  }
   // An enquiry past the website's 90-day promise goes when the next one arrives.
   await db.query("insert into queries (id, source, topic, email, created_at) values (9999, 'website', 'Old enquiry', 'old@past.example', now() - interval '91 days')");
   const website = await intake(
@@ -881,7 +887,7 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   );
   assert.equal(booking.status, 200);
   const bookingBody = await booking.json();
-  const posted = await intake(form({ firstname: "Arjun", companyName: "Arjun Traders", topic: "Talent Constraints" }));
+  const posted = await intake(form({ firstname: "Arjun", companyName: "Arjun Traders", email: "arjun@traders.example", topic: "Talent Constraints" }));
   assert.equal(posted.status, 200);
 
   const team = await signIn(ACCOUNTS.colleague);
