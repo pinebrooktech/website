@@ -47,7 +47,7 @@ Names only here; `.env.example` has a comment for each. On Vercel every variable
 | `DPDP_STAFF_EMAIL_DOMAIN`, `DPDP_REPORT_ORIGIN`, `DPDPA_GUEST_FREE_SCANS`, `DPDPA_CLIENT_DAILY_LIMIT` | optional | Scanner settings |
 | `APP_TIMEZONE` | optional | Time zone for dates and times in the workspace (default `Asia/Kolkata`) |
 
-Not set by hand: `VERCEL_*`, `NODE_ENV`, `NEXT_PUBLIC_BUILD_ID` (derived at build), `E2E_*`, `RESEND_API_URL` and `DATA_ALLOW_PRIVATE` (tests only).
+Not set by hand: `VERCEL_*`, `NODE_ENV`, `NEXT_PUBLIC_BUILD_ID` (derived at build), `E2E_*` and `RESEND_API_URL` (tests only).
 The old `QUERIES_INTAKE_SECRET`, `ACCOUNTS_QUERIES_URL` and `GOOGLE_SHEETS_*` are no longer read by the code.
 
 ## Forms

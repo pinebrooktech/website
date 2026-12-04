@@ -36,7 +36,6 @@ const PERMISSIONS = {
   workflow: ["employee", "admin"],
   "organisations.view": ["employee", "admin"],
   "organisations.edit": ["employee", "admin"],
-  data: ["employee", "admin"],
   readiness: ["guest", "client", "employee", "admin"],
   "dpdpa.scan": ["guest", "client", "employee", "admin"],
   "dpdpa.all": ["employee", "admin"],
@@ -53,7 +52,6 @@ export type Permission = keyof typeof PERMISSIONS;
 export const MODULES = {
   workflow: { name: "Workflow", note: "The delivery board and its archive.", roles: ["employee", "admin"] },
   organisations: { name: "Organisations", note: "Client organisations and their email domains.", roles: ["employee", "admin"] },
-  data: { name: "Data view", note: "Read-only views of Postgres databases and CSV files.", roles: ["employee", "admin"] },
   readiness: {
     name: "Readiness check",
     note: "The DPDPA readiness check: a questionnaire, a preview by area and Connect, which sends it to Queries. Always on, for everyone.",
@@ -93,7 +91,6 @@ const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
   workflow: "workflow",
   "organisations.view": "organisations",
   "organisations.edit": "organisations",
-  data: "data",
   readiness: "readiness",
   "dpdpa.scan": "dpdpa",
   "dpdpa.all": "dpdpa",

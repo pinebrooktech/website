@@ -65,11 +65,8 @@ export async function POST(request: Request) {
   const isLead = body.kind === "lead";
   const form = typeof body.form === "string" && FORMS.includes(body.form) ? body.form : isLead ? "dpdpa-lead" : "inquiry";
 
-  if (isLead) {
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, "A valid work email is required.");
-  } else if (!firstname || !companyName || !phoneExtension || !phoneNumber) {
-    return fail(400, "First name, Company, and Phone number are required.");
-  }
+  if (!isLead && (!firstname || !companyName || !phoneExtension || !phoneNumber)) return fail(400, "First name, Company, and Phone number are required.");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return fail(400, "A valid work email is required.");
   if (body.consent !== true) return fail(400, "Please tick the consent box so we can use your details to reply.");
 
   const details = cleanDetails(body.details);
