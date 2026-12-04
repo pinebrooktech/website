@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { fontVars } from "@/lib/fonts";
 import { SmoothScroll } from "@/components/SmoothScroll";
 import { Toast } from "@/components/Toast";
@@ -137,6 +138,7 @@ export default function RootLayout({
             <Toast />
           </SessionHintProvider>
         </SiteNoticeProvider>
+        <Analytics />
       </body>
     </html>
   );
