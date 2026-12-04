@@ -7,34 +7,27 @@
 
 ## Tech stack
 
-| Layer | Technology |
-| --- | --- |
-| Framework | ![Next.js](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/next?logo=nextdotjs&label=Next.js&color=000000) |
-| UI | ![React](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/react?logo=react&label=React&color=149eca) |
-| Language | ![TypeScript](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/dev/typescript?logo=typescript&label=TypeScript&color=3178c6) |
-| Styling | ![Tailwind CSS](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/dev/tailwindcss?logo=tailwindcss&label=Tailwind%20CSS&color=06b6d4) |
-| Animation | ![GSAP](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/gsap?logo=greensock&label=GSAP&color=0ae448) ![Motion](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/motion?logo=framer&label=Motion&color=fff200) |
-| Icons | ![Lucide](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/lucide-react?logo=lucide&label=Lucide&color=f56565) |
-| Utilities | ![clsx](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/clsx?label=clsx&color=555555) ![tailwind-merge](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/tailwind-merge?label=tailwind-merge&color=555555) |
-| Fonts | ![next/font](https://img.shields.io/badge/next%2Ffont-Inter%20·%20Space%20Grotesk%20·%20JetBrains%20Mono%20·%20Newsreader-000000?logo=googlefonts&logoColor=white) |
-| Auth | ![Auth.js](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/next-auth?logo=authelia&label=Auth.js&color=7c3aed) |
-| Database | ![Neon Postgres](https://img.shields.io/badge/Neon-Postgres-00e599?logo=postgresql&logoColor=white) ![node-postgres](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/pg?label=pg&color=336791) ![Neon Realtime](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/@neon/realtime?label=Neon%20Realtime&color=00e599) |
-| Testing | ![Playwright](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/dev/playwright?logo=playwright&label=Playwright&color=2ead33) |
-| Runtime | ![Node.js](https://img.shields.io/badge/Node.js-22-5fa04e?logo=nodedotjs&logoColor=white) |
-| Hosting | ![Vercel](https://img.shields.io/badge/Vercel-Next.js%20%2B%20Functions-000000?logo=vercel) ![Vercel Functions](https://img.shields.io/github/package-json/dependency-version/pinebrooktech/website/@vercel/functions?logo=vercel&label=%40vercel%2Ffunctions&color=000000) |
-| CI/CD | ![GitHub Actions](https://img.shields.io/badge/GitHub%20Actions-deploy%20·%20auto--merge-2088ff?logo=githubactions&logoColor=white) |
+<div align="center">
+
+<sub>Framework</sub><br>
+<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=nextdotjs&logoColor=ffffff" height="24" alt="Next.js">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=react&logoColor=61DAFB" height="24" alt="React">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=typescript&logoColor=3178C6" height="24" alt="TypeScript">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=nodedotjs&logoColor=5FA04E" height="24" alt="Node.js">
+
+<sub>Style &amp; motion</sub><br>
+<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=tailwindcss&logoColor=06B6D4" height="24" alt="Tailwind CSS">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=greensock&logoColor=88CE02" height="24" alt="GSAP">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=framer&logoColor=ffffff" height="24" alt="Motion">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=lucide&logoColor=F56565" height="24" alt="Lucide">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=googlefonts&logoColor=4285F4" height="24" alt="Google Fonts">
+
+<sub>Platform</sub><br>
+<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=neon&logoColor=00E599" height="24" alt="Neon">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=postgresql&logoColor=4169E1" height="24" alt="PostgreSQL">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=vercel&logoColor=ffffff" height="24" alt="Vercel">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=githubactions&logoColor=2088FF" height="24" alt="GitHub Actions">
+
+</div>
 
 ## SEO
 
-| Signal | Status |
-| --- | --- |
-| Sitemap | [![Sitemap](https://img.shields.io/badge/sitemap.xml-live-2ea44f)](https://pinebrooktechnologies.com/sitemap.xml) |
-| Crawling | [![robots.txt](https://img.shields.io/badge/robots.txt-search%20%2B%20AI%20crawlers%20allowed-2ea44f)](https://pinebrooktechnologies.com/robots.txt) |
-| LLM discovery | [![llms.txt](https://img.shields.io/badge/llms.txt-live-2ea44f)](https://pinebrooktechnologies.com/llms.txt) |
-| Structured data | ![JSON-LD](https://img.shields.io/badge/JSON--LD-Organization%20·%20WebSite%20·%20Person-2ea44f) |
-| Social cards | ![Open Graph](https://img.shields.io/badge/Open%20Graph-1200×630-2ea44f) ![Twitter Card](https://img.shields.io/badge/Twitter%20Card-summary__large__image-2ea44f) |
-| Metadata | ![Canonical](https://img.shields.io/badge/canonical-pinebrooktechnologies.com-2ea44f) ![Locale](https://img.shields.io/badge/locale-en--IN-2ea44f) |
-| Rendering | ![Static](https://img.shields.io/badge/marketing%20pages-pre--rendered%20HTML-2ea44f) |
+<div align="center">
+
+<sub>Indexing & AI</sub><br>
+<a href="https://pinebrooktechnologies.com/sitemap.xml"><img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=googlesearchconsole&logoColor=4285F4" height="24" alt="Sitemap"></a>&nbsp;&nbsp;<a href="https://pinebrooktechnologies.com/robots.txt"><img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=google&logoColor=4285F4" height="24" alt="robots.txt"></a>&nbsp;&nbsp;<a href="https://pinebrooktechnologies.com/llms.txt"><img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=anthropic&logoColor=ffffff" height="24" alt="llms.txt"></a>&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=json&logoColor=ffffff" height="24" alt="JSON-LD">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=facebook&logoColor=1877F2" height="24" alt="Open Graph">&nbsp;&nbsp;<img src="https://img.shields.io/badge/%20-161b22?style=flat-square&logo=x&logoColor=ffffff" height="24" alt="Twitter Card">
+
+</div>
 
 ## Credits
 
