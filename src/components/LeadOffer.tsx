@@ -1,62 +1,55 @@
 "use client";
 
-import { CheckCircle2 } from "lucide-react";
-import { Band, Button, GlassPanel, SectionHeading } from "./ui";
+import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { Band, Button } from "./ui";
 import { Reveal } from "./Reveal";
-import { useInquiryModal } from "../contexts/InquiryModalContext";
+import { ONBOARD } from "@/lib/onboard";
 
 const deliverables = [
-  "Technology and Architecture Audit",
-  "Operational Gap Analysis",
-  "AI and Automation Opportunities",
-  "ROI and Cost Savings Estimation",
-  "Actionable Improvement Roadmap",
-  "Quick Wins Identification",
+  "Technology and architecture audit",
+  "Operational gap analysis",
+  "AI and automation opportunities",
+  "ROI and cost savings estimate",
+  "A practical improvement roadmap",
+  "Quick wins you can act on now",
 ];
 
-/** The closing call-to-action band of the home page: smoked dark glass (D6). */
+/** The home page's assessment offer, in its original look: one light two-pane card. The button opens a request in the workspace. */
 export function LeadOffer() {
-  const { openModal } = useInquiryModal();
-
   return (
-    <Band tone="dark" aria-label="Operations assessment offer">
-      <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
-        <Reveal className="flex flex-col gap-8">
-          <SectionHeading
-            title="Discover hidden productivity and cost optimization"
-            accent="opportunities."
-            lead="Get a detailed evaluation of your operations, technology landscape, automation opportunities, and productivity gaps. Receive a practical roadmap within two weeks."
-          />
-          <dl className="m-0 flex flex-wrap items-center gap-x-8 gap-y-3">
-            <div className="flex flex-col-reverse gap-1">
-              <dt className="text-sm leading-5 text-text-muted">Assessment value</dt>
-              <dd className="m-0 font-display text-xl font-semibold text-ink">Worth ₹2-5 Lakh</dd>
+    <Band tone="alt" aria-labelledby="lead-offer-title">
+      <Reveal>
+        <div className="lead-offer grid overflow-hidden lg:grid-cols-2">
+          <div className="flex flex-col justify-center gap-6 border-b border-rule p-8 md:p-14 lg:border-r lg:border-b-0">
+            <h2 id="lead-offer-title" className="m-0 font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-ink lg:text-[38px]">
+              Discover hidden productivity and cost optimization opportunities.
+            </h2>
+            <p className="m-0 text-lg leading-relaxed text-text">
+              Get a detailed evaluation of your operations, technology landscape, automation opportunities, and productivity gaps. Receive a practical roadmap within two weeks.
+            </p>
+            <div className="flex flex-wrap items-center gap-6">
+              <span className="font-display text-xl font-semibold text-ink">Worth ₹2-5 Lakh</span>
+              <span className="h-7 w-px bg-edge" aria-hidden="true" />
+              <span className="font-display text-xl font-semibold text-ink">2 Weeks Delivery</span>
             </div>
-            <div className="h-9 w-px bg-rule" aria-hidden="true" />
-            <div className="flex flex-col-reverse gap-1">
-              <dt className="text-sm leading-5 text-text-muted">Turnaround</dt>
-              <dd className="m-0 font-display text-xl font-semibold text-ink">2 weeks delivery</dd>
-            </div>
-          </dl>
-        </Reveal>
+          </div>
 
-        <Reveal delay={0.1}>
-          <GlassPanel>
-            <h3 className="m-0 mb-7 font-display text-[21px] font-semibold text-ink">Assessment deliverables</h3>
-            <ul className="m-0 mb-9 flex list-none flex-col gap-4 p-0">
+          <div className="lead-offer__side p-8 md:p-14">
+            <h3 className="m-0 mb-7 font-display text-[21px] font-semibold text-ink">Assessment Deliverables</h3>
+            <ul className="m-0 mb-9 flex list-none flex-col gap-[18px] p-0">
               {deliverables.map((item) => (
-                <li key={item} className="flex items-start gap-3.5 text-text">
-                  <CheckCircle2 className="mt-[3px] h-5 w-5 shrink-0 text-accent-text" aria-hidden="true" />
+                <li key={item} className="flex items-start gap-3.5 text-ink">
+                  <CheckCircle2 className="mt-[3px] h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                   <span>{item}</span>
                 </li>
               ))}
             </ul>
-            <Button size="lg" variant="secondary" className="w-full" onClick={() => openModal("Operations assessment")}>
-              Get in Touch
+            <Button size="lg" className="w-full" href={ONBOARD.request()}>
+              Book Your Assessment <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </Button>
-          </GlassPanel>
-        </Reveal>
-      </div>
+          </div>
+        </div>
+      </Reveal>
     </Band>
   );
 }

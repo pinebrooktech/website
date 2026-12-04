@@ -1,12 +1,16 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Band, Button, SectionHeading } from "./ui";
-import { useInquiryModal } from "../contexts/InquiryModalContext";
+import { ArrowRight } from "lucide-react";
+import { Button } from "./ui";
+import { Testimonials } from "./site/Testimonials";
+import { ONBOARD } from "@/lib/onboard";
 
-/** The home hero: smoked dark glass (D6) over the background video. The video is decoration; the glass keeps the text at 4.5:1 or better. */
+/**
+ * The home hero, in its original look: the background video under a navy vignette, the uppercase headline, one call to action
+ * (the readiness check, inside the workspace) and what customers say, on a light glass card.
+ */
 export function Hero() {
-  const { openModal } = useInquiryModal();
   const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
@@ -18,47 +22,35 @@ export function Hero() {
   }, []);
 
   return (
-    <Band tone="dark" contained={false} className="flex min-h-svh items-center overflow-hidden pt-32 pb-24">
+    <section className="hero relative flex min-h-svh items-center overflow-hidden pt-32 pb-20" data-theme="dark">
       <div className="pointer-events-none absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
-        <video
-          ref={videoRef}
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="auto"
-          className="hero-video absolute inset-0 h-full w-full object-cover object-center"
-        >
+        <video ref={videoRef} autoPlay loop muted playsInline preload="auto" className="hero-video absolute inset-0 h-full w-full object-cover object-center">
           <source src="/videos/hero-background.mp4" type="video/mp4" />
         </video>
-        {/* The smoke: the dark band fill laid over the video, blurred at the glass strength. */}
-        <div className="absolute inset-0 opacity-80" style={{ background: "var(--band-fill)", backdropFilter: "var(--glass-filter)", WebkitBackdropFilter: "var(--glass-filter)" }} />
+        <div className="hero__vignette absolute inset-0" />
+        <div className="hero__fade absolute bottom-0 left-0 right-0 h-32" />
       </div>
 
-      <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col items-center gap-8 px-[var(--band-x)] text-center">
-        <SectionHeading
-          as="h1"
-          align="center"
-          title="Your technology partner for"
-          accent="business growth."
-          lead="We build capability centres, automate operations with AI, and make your data handling DPDPA-ready."
-          className="max-w-[56rem]"
-        />
-        <div className="mt-2 flex w-full flex-col items-stretch justify-center gap-4 sm:w-auto sm:flex-row">
-          <Button href="/dpdpa/readiness" size="lg" variant="primary">
-            Start the Readiness Check
-          </Button>
-          <Button
-            id="hero-schedule-btn"
-            data-hero-schedule="true"
-            size="lg"
-            variant="secondary"
-            onClick={() => openModal("Find your delivery bottleneck")}
-          >
-            Get in Touch
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl flex-col items-center gap-7 px-6 text-center">
+        <h1 className="hero__title m-0 max-w-6xl font-display text-[clamp(1.75rem,5.2vw,4.75rem)] font-bold uppercase leading-[1.08] tracking-[-0.02em] text-balance">
+          <span className="block md:whitespace-nowrap">Your Technology Partner</span>
+          <span className="block md:whitespace-nowrap">for Business Growth</span>
+        </h1>
+
+        <p className="hero__lead m-0 max-w-[600px] text-base font-medium leading-relaxed md:text-[19px]">
+          We build capability centres, automate operations with AI, and get your data handling ready for India&rsquo;s DPDP Act.
+        </p>
+
+        <div className="mt-2 flex flex-col items-center">
+          <Button id="hero-readiness-btn" href={ONBOARD.readiness} size="lg" variant="primary" className="hero__cta">
+            Start the Readiness Check <ArrowRight className="h-5 w-5" aria-hidden="true" />
           </Button>
         </div>
+
+        <div className="hero__voices mt-6 w-full max-w-[36rem] text-left" data-theme="light">
+          <Testimonials />
+        </div>
       </div>
-    </Band>
+    </section>
   );
 }

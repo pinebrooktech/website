@@ -486,6 +486,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
   .signin .pb-heading__title { font-size: 28px; }
   .signin .pb-heading__lead { font-size: 16px; line-height: 24px; }
   .signin__card { flex-basis: 100%; gap: 12px; padding: 18px; border-radius: var(--radius-2xl); }
+  .signin__side { flex-basis: 100%; }
   .signin__form { gap: 12px; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
@@ -499,7 +500,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 /* Landing page: headline, the looping preview of what is inside, and the carousel. */
 .signin__headline { margin: 0 0 clamp(14px, 2.4vh, 22px); font: 700 clamp(28px, 3.6vw, 44px)/1.1 var(--font-display); color: var(--ink); text-wrap: balance; max-width: 22ch; }
 .signin__headline span { color: var(--brand-primary); }
-.signin__intro { max-width: 36rem; }
+.signin__intro { max-width: 34rem; }
 .preview { position: relative; overflow: hidden; border-radius: var(--radius-2xl); background: var(--white); box-shadow: inset 0 0 0 1px rgb(0 102 214 / 0.14), 0 28px 50px -26px rgb(0 70 160 / 0.5); color: var(--lt-ink); user-select: none; }
 .preview__bar { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: linear-gradient(var(--ws-f6f9ff), var(--ws-eaf2ff)); border-bottom: 1px solid rgb(0 102 214 / 0.1); }
 .preview__dots { display: flex; gap: 5px; flex: none; }
@@ -540,7 +541,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 @keyframes preview-blink { 50% { opacity: 0; } }
 @media (max-width: 720px) {
   .signin__headline { font-size: 26px; max-width: none; }
-  .signin__card { order: -1; }
+  .signin__side { order: -1; }
   .preview__score, .preview__score svg { width: 96px; height: 96px; }
   .preview__num strong { font-size: 26px; }
   .preview__name { width: 5em; }
@@ -612,23 +613,54 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .score-big span { font: 500 13px/18px var(--font-sans); color: var(--text-muted); }
 .usage { display: inline-flex; flex-wrap: wrap; gap: 4px 12px; font: 500 13px/20px var(--font-mono); color: var(--text-muted); }
 
-/* Landing page: the nine services reel. */
-.reel { margin-top: clamp(12px, 2vh, 20px); padding: clamp(12px, 2vh, 16px) clamp(12px, 2.4vw, 20px) 0; border-radius: var(--radius-2xl); background: var(--white); box-shadow: inset 0 0 0 1px rgb(0 102 214 / 0.14), 0 18px 36px -26px rgb(0 70 160 / 0.45); color: var(--lt-ink); overflow: hidden; }
-.reel__tiles { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: clamp(4px, 1vw, 10px); margin: 0; padding: 0; list-style: none; }
-.reel__tiles li { min-width: 0; opacity: 0; transform: translateY(10px) scale(0.9); animation: reel-in 520ms cubic-bezier(0.22, 0.8, 0.3, 1) forwards; animation-delay: calc(var(--i) * 70ms + 200ms); }
-.reel__tile { display: flex; align-items: center; justify-content: center; width: 100%; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--radius-lg); background: var(--ws-eaf3ff); color: var(--brand-primary); cursor: pointer; transition: transform 220ms cubic-bezier(0.22, 0.8, 0.3, 1), background 220ms, color 220ms, box-shadow 220ms; }
-.reel__tile:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
-.reel__tile[data-active="true"] { transform: translateY(-3px) scale(1.08); background: var(--brand-primary); color: var(--white); box-shadow: 0 10px 20px -8px rgb(0 102 214 / 0.65); }
-.reel__tile path { stroke-dasharray: 1; stroke-dashoffset: 0; }
-.reel__tile[data-active="true"] path { animation: reel-draw 900ms ease-out; }
-.reel__caption { margin: 12px 0 0; padding-bottom: 14px; min-height: 20px; }
-.reel__caption strong { font: 700 15px/20px var(--font-display); color: var(--lt-ink); animation: reel-text 320ms ease-out; }
-@keyframes reel-in { to { opacity: 1; transform: none; } }
-@keyframes reel-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-@keyframes reel-text { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .reel__tiles li { opacity: 1; transform: none; animation: none; } .reel__tile, .reel__caption strong { transition: none; animation: none; } .reel__tile[data-active="true"] path { animation: none; } }
-/* Landing page: the hosting partners' audits, in the bottom-right corner. */
-@keyframes trust-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+/* Sign-in: the box that holds the nine problems we fix beside the form, and the logo row under it. */
+.signin__side { container-type: inline-size; flex: 1 1 600px; max-width: 720px; min-width: 0; display: flex; flex-direction: column; gap: clamp(12px, 2.4vh, 20px); }
+.signin__box { display: grid; grid-template-columns: minmax(0, 1fr); border-radius: var(--radius-3xl); background: var(--surface-raised); box-shadow: var(--shadow-glass); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); overflow: hidden; }
+.signin__box .signin__card { order: -1; flex: none; max-width: none; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.signin__lead { margin: 0; font: 400 15px/22px var(--font-sans); color: var(--text); }
+@container (min-width: 600px) {
+  .signin__box { grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); }
+  .signin__box .signin__card { order: 0; }
+  .signin__box .pgrid { border-right: 1px solid var(--rule); border-top: 0; }
+}
+
+/* The 3 by 3 grid of problems with the flowing line. */
+.pgrid { display: flex; flex-direction: column; gap: 14px; padding: clamp(18px, 3vh, 28px) clamp(18px, 2.6vw, 28px); border-top: 1px solid var(--rule); background: linear-gradient(160deg, rgb(255 255 255 / 0.7), rgb(234 243 255 / 0.55)); color: var(--lt-ink); }
+.pgrid__title { margin: 0; font: 700 18px/24px var(--font-display); color: var(--lt-ink); }
+.pgrid__title span { color: var(--brand-primary); }
+.pgrid__board { position: relative; width: 100%; max-width: 300px; aspect-ratio: 1; margin-inline: auto; }
+.pgrid__flow { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pgrid__rail { fill: none; stroke: rgb(0 102 214 / 0.18); stroke-width: 2.5px; stroke-dasharray: 3 5; stroke-linecap: round; stroke-linejoin: round; }
+.pgrid__reveal { fill: none; stroke: var(--white); stroke-width: 1.2; stroke-linecap: square; transition: stroke-dasharray 700ms cubic-bezier(0.45, 0, 0.2, 1); }
+.pgrid__line { fill: none; stroke: var(--brand-primary); stroke-width: 3.5px; stroke-linecap: round; stroke-linejoin: round; }
+.pgrid__pulse { fill: none; stroke: rgb(255 255 255 / 0.9); stroke-width: 2px; stroke-dasharray: 6 18; stroke-linecap: round; animation: pgrid-flow 1.2s linear infinite; }
+.pgrid__tiles { position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: repeat(3, minmax(0, 1fr)); height: 100%; margin: 0; padding: 0; list-style: none; }
+.pgrid__tiles li { display: grid; place-items: center; min-width: 0; }
+.pgrid__tile { position: relative; display: grid; place-items: center; width: 68%; aspect-ratio: 1; padding: 0; border: 0; border-radius: var(--radius-xl); background: var(--white); color: var(--slate-500); box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.12), 0 6px 14px -8px rgb(15 23 42 / 0.3); cursor: default; transition: background 360ms ease, color 360ms ease, box-shadow 360ms ease, transform 360ms cubic-bezier(0.22, 0.8, 0.3, 1); }
+.pgrid__tile:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 3px; }
+.pgrid__tile[data-state="fixed"] { background: var(--primary-fill); color: var(--white); box-shadow: 0 10px 22px -10px rgb(0 102 214 / 0.75); }
+.pgrid__tile[data-latest="true"] { transform: scale(1.1); }
+.pgrid__tile[data-latest="true"]::after { content: ""; position: absolute; inset: -6px; border-radius: calc(var(--radius-xl) + 6px); box-shadow: 0 0 0 2px rgb(0 102 214 / 0.5); animation: pgrid-ring 900ms ease-out; pointer-events: none; }
+.pgrid__tile[data-latest="true"] path { stroke-dasharray: 1; animation: pgrid-draw 700ms ease-out; }
+.pgrid__badge { position: absolute; top: -5px; right: -5px; display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; background: var(--status-warn); color: var(--white); box-shadow: 0 0 0 2px var(--white); transition: background 360ms ease; }
+.pgrid__tile[data-state="open"] .pgrid__badge { width: 10px; height: 10px; top: -3px; right: -3px; }
+.pgrid__tile[data-state="fixed"] .pgrid__badge { background: var(--status-ok); }
+.pgrid__caption { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 26px; margin: 0; }
+.pgrid__caption strong { font: 700 15px/20px var(--font-display); color: var(--lt-ink); animation: pgrid-text 320ms ease-out; }
+.pgrid__status { padding: 3px 10px; border-radius: 999px; font: 700 12px/16px var(--font-sans); background: var(--tone-warn-bg); color: var(--tone-warn); }
+.pgrid__status[data-state="fixed"] { background: var(--tone-ok-bg); color: var(--tone-ok); }
+@keyframes pgrid-flow { to { stroke-dashoffset: -24; } }
+@keyframes pgrid-ring { from { opacity: 1; transform: scale(0.85); } to { opacity: 0; transform: scale(1.15); } }
+@keyframes pgrid-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes pgrid-text { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .pgrid__reveal, .pgrid__tile { transition: none; } .pgrid__pulse, .pgrid__tile::after, .pgrid__tile path, .pgrid__caption strong { animation: none !important; } }
+
+/* The hosting partners and their audits, as monochrome logos only, under the sign-in pane. */
+.trust-logos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px clamp(20px, 3vw, 36px); margin: 0; padding: 4px 0 0; list-style: none; color: var(--slate-700); }
+.trust-logos a, .trust-logos span { display: inline-flex; align-items: center; min-height: 44px; color: inherit; opacity: 0.85; transition: opacity var(--duration-base) ease, color var(--duration-base) ease; }
+.trust-logos a:hover, .trust-logos span:hover { opacity: 1; color: var(--lt-ink); }
+.trust-logos a:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; border-radius: 6px; }
+.trust-logos svg { display: block; width: auto; }
 
 /* A screen's header, and so its main buttons, stays at the top while the page scrolls. */
 .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }

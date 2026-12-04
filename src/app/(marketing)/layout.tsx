@@ -4,7 +4,6 @@ import { SmoothScroll } from "@/components/SmoothScroll";
 import { Toast } from "@/components/Toast";
 import { Footer } from "@/components/site/Footer";
 import { Header } from "@/components/site/Header";
-import { InquiryDialog } from "@/components/site/InquiryDialog";
 import { InquiryModalProvider } from "@/contexts/InquiryModalContext";
 import { SessionHintProvider } from "@/contexts/SessionHintContext";
 import "@/styles/tokens.css";
@@ -138,7 +137,6 @@ export default function RootLayout({
                 <Footer />
               </div>
             </SmoothScroll>
-            <InquiryDialog />
             <Toast />
           </SessionHintProvider>
         </InquiryModalProvider>

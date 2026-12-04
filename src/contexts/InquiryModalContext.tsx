@@ -1,7 +1,6 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import { INLINE_INQUIRY_EVENT, INLINE_INQUIRY_ID } from "./inquiry-ids";
 
 // Block repeat inquiries for 24 hours to prevent spam/abuse
 const INQUIRY_TIMEOUT_MS = 24 * 60 * 60 * 1000;
@@ -11,16 +10,8 @@ interface ToastMessage {
   message: string;
 }
 
+/** The website's notices and the contact form's 24-hour "already sent" lock. There is no inquiry dialog: calls to action open the workspace. */
 interface InquiryModalContextType {
-  isOpen: boolean;
-  /**
-   * Opens the one inquiry form. `topic` presets what it is about; `details` travel with the enquiry, for example readiness results.
-   * On a page that already shows the form inline (/contact) the form is brought into view instead of opening a dialog over it.
-   */
-  openModal: (topic?: unknown, details?: Record<string, unknown>) => void;
-  topic: string;
-  details: Record<string, unknown> | null;
-  closeModal: () => void;
   toast: ToastMessage | null;
   showToast: (message: string) => void;
   dismissToast: () => void;
@@ -31,11 +22,8 @@ interface InquiryModalContextType {
 const InquiryModalContext = createContext<InquiryModalContextType | undefined>(undefined);
 
 export function InquiryModalProvider({ children }: { children: React.ReactNode }) {
-  const [isOpen, setIsOpen] = useState(false);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [hasSubmitted, setHasSubmitted] = useState(false);
-  const [topic, setTopic] = useState("");
-  const [details, setDetails] = useState<Record<string, unknown> | null>(null);
 
   useEffect(() => {
     try {
@@ -48,24 +36,6 @@ export function InquiryModalProvider({ children }: { children: React.ReactNode }
       // storage can be blocked; the form still works
     }
   }, []);
-
-  // Callers sometimes pass openModal straight to onClick, so ignore anything that is not a string.
-  const openModal = useCallback((t?: unknown, d?: Record<string, unknown>) => {
-    const nextTopic = typeof t === "string" ? t : "";
-    const nextDetails = typeof t === "string" && d ? d : null;
-    const inline = document.getElementById(INLINE_INQUIRY_ID);
-    if (inline) {
-      // The page has its own form: take the person to it rather than covering it.
-      window.dispatchEvent(new CustomEvent(INLINE_INQUIRY_EVENT, { detail: { topic: nextTopic, details: nextDetails } }));
-      inline.scrollIntoView({ behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
-      inline.querySelector<HTMLElement>("input:not([type=hidden]), textarea, select")?.focus({ preventScroll: true });
-      return;
-    }
-    setTopic(nextTopic);
-    setDetails(nextDetails);
-    setIsOpen(true);
-  }, []);
-  const closeModal = useCallback(() => setIsOpen(false), []);
 
   const dismissToast = useCallback(() => setToast(null), []);
   const showToast = useCallback((message: string) => {
@@ -82,8 +52,8 @@ export function InquiryModalProvider({ children }: { children: React.ReactNode }
   }, []);
 
   const value = useMemo(
-    () => ({ isOpen, openModal, topic, details, closeModal, toast, showToast, dismissToast, hasSubmitted, setSubmitted }),
-    [isOpen, openModal, topic, details, closeModal, toast, showToast, dismissToast, hasSubmitted, setSubmitted],
+    () => ({ toast, showToast, dismissToast, hasSubmitted, setSubmitted }),
+    [toast, showToast, dismissToast, hasSubmitted, setSubmitted],
   );
 
   return <InquiryModalContext.Provider value={value}>{children}</InquiryModalContext.Provider>;

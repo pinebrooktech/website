@@ -103,3 +103,25 @@ p {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* ---------- home hero: the original look (video, navy vignette, white uppercase headline) ---------- */
+@layer components {
+  .hero { background: var(--dark-navy-deep); color: var(--white); }
+  .hero__vignette { background: var(--hero-vignette); }
+  .hero__fade { background: linear-gradient(to top, var(--dark-navy-deep), transparent); }
+  .hero__title { color: var(--white); }
+  .hero__lead { color: var(--white); text-shadow: 0 1px 2px rgb(0 0 0 / 0.8); }
+  .hero__cta { box-shadow: var(--shadow-cta); }
+  .hero__cta:hover { box-shadow: var(--shadow-cta-hover); transform: translateY(-2px); }
+  /* the testimonials ride on one light liquid-glass card, controls included, so every part reads over the video */
+  .hero__voices .testimonials { margin-top: 0; max-width: none; padding: var(--space-3); border: 1px solid var(--liquid-edge); border-radius: var(--radius-3xl); background: var(--liquid-fill); box-shadow: var(--liquid-shadow); -webkit-backdrop-filter: var(--liquid-filter); backdrop-filter: var(--liquid-filter); }
+  .hero__voices .testimonials__viewport { background: none; box-shadow: none; }
+  .hero__voices .testimonials__controls { margin-top: 0; padding: 0 var(--space-2); }
+}
+
+/* ---------- home: the assessment offer card (its original light two-pane look) ---------- */
+@layer components {
+  .lead-offer { border: 1px solid var(--edge); border-radius: var(--radius-3xl); background: var(--white); transition: border-color var(--duration-slow) ease; }
+  .lead-offer:hover { border-color: var(--primary); }
+  .lead-offer__side { background: var(--slate-50); }
+}

@@ -23,7 +23,7 @@ const faqs: FaqItem[] = [
   },
   {
     q: "What if I am not sure which model fits my sector?",
-    a: "PineBrook starts with a diagnostic. You can request one through the Get in Touch button on the Industries page or the contact page.",
+    a: "PineBrook starts with a diagnostic. Request one from your free PineBrook workspace: use Get Started on the Industries page and choose the problem you want looked at.",
   },
 ];
 
