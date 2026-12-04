@@ -113,7 +113,7 @@ export default function PrivacyPage() {
                 <li>Contact details: full name, work email address and telephone number.</li>
                 <li>Professional details: company name, role and city or location.</li>
                 <li>Enquiry content: project requirements, operational problems, team size needs and anything you write in a message field.</li>
-                <li>DPDPA readiness answers and scores, only if you send them with a call request from the readiness check. Otherwise they stay in your browser.</li>
+                <li>DPDPA readiness answers and scores. When you finish the readiness check, your answers and organisation details are kept in your browser until you sign in, and are discarded if you have not signed in within seven days. Once you sign in, we save them to your account in the PineBrook workspace and remove the copy from your browser. Nothing is sent before you sign in.</li>
                 <li>Technical data: browser details and IP address in our hosting provider&apos;s server logs, used only for security monitoring and site stability. This website uses no analytics, advertising or tracking tools.</li>
                 <li>Map: the footer of every page shows our office on an embedded Google Maps map. When it comes into view, your browser loads it from Google, which receives your IP address and browser details and may set its own cookies, under Google&apos;s privacy policy. We receive nothing from it. The &quot;Get directions&quot; link also opens Google Maps.</li>
               </ul>
