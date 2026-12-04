@@ -1,6 +1,6 @@
 import "server-only";
 import { randomBytes, timingSafeEqual } from "node:crypto";
-import { database } from "@/lib/db";
+import { addColumn, addIndex, database } from "@/lib/db";
 
 // Every form that reaches PineBrook lands here: requests from the Services hub, DPDPA readiness forms
 // and one-click help requests from checks and reports, and the website's forms through /api/inquire. The whole submission
@@ -29,16 +29,16 @@ const db = database(`
   );
   -- Where the request came from inside Accounts (a check or a report), when the person asked for
   -- help with it in one click, and the team's reply, which the person sees.
-  alter table queries add column if not exists link text;
-  alter table queries add column if not exists requested_at timestamptz;
+  ${addColumn("queries", "link", "text")}
+  ${addColumn("queries", "requested_at", "timestamptz")}
   -- Website visitors are not signed in: they follow their enquiry with this token, which only they hold.
-  alter table queries add column if not exists track text;
-  alter table queries add column if not exists reply text not null default '';
-  alter table queries add column if not exists replied_at timestamptz;
-  alter table queries add column if not exists replied_by text;
-  create index if not exists queries_created on queries (created_at desc);
-  create index if not exists queries_link on queries (link, submitted_by);
-  create index if not exists queries_submitted_by on queries (submitted_by, id desc);
+  ${addColumn("queries", "track", "text")}
+  ${addColumn("queries", "reply", "text not null default ''")}
+  ${addColumn("queries", "replied_at", "timestamptz")}
+  ${addColumn("queries", "replied_by", "text")}
+  ${addIndex("queries_created", "queries (created_at desc)")}
+  ${addIndex("queries_link", "queries (link, submitted_by)")}
+  ${addIndex("queries_submitted_by", "queries (submitted_by, id desc)")}
 `);
 
 export const QUERY_SOURCES = {
