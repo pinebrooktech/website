@@ -54,6 +54,13 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       };
       document.addEventListener("click", onClick);
 
+      // A hash that changes on this page without a click above (a /#card link from the footer, back and forward, a typed URL).
+      const onHash = () => {
+        const target = location.hash && document.getElementById(location.hash.slice(1));
+        if (target) smoother.scrollTo(target, true, "top 96px");
+      };
+      window.addEventListener("hashchange", onHash);
+
       // Arriving with a hash (e.g. /#solutions from another page).
       if (location.hash) {
         const target = document.getElementById(location.hash.slice(1));
@@ -61,6 +68,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
       }
 
       return () => {
+        window.removeEventListener("hashchange", onHash);
         document.removeEventListener("click", onClick);
         smoother.kill();
       };
