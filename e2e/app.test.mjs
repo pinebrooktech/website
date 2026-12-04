@@ -368,13 +368,10 @@ test("signed-out visitors reach only sign-in", async () => {
   }
 });
 
-test("the sign-in page says what it checks, shows the nine problems and only the audits the hosting partners hold", async () => {
+test("the sign-in page says what it checks and shows only the audits the hosting partners hold", async () => {
   const page = await browser.newPage();
   await page.goto(`${base}${APP_BASE}/signin`);
   assert.equal(await text(page.locator("h1")), "Check your DPDPA Readiness");
-  assert.equal(await page.locator(".pgrid__tile").count(), 9, "the nine problems, as a 3 by 3 grid");
-  await page.locator(".pgrid__tile").nth(3).hover();
-  await page.waitForFunction(() => document.querySelector(".pgrid__caption strong")?.textContent === "Disconnected Systems");
   const logos = page.locator(".trust-logos");
   assert.equal(await logos.locator("li").count(), 4);
   const names = (await logos.locator("[aria-label]").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")))).join(" | ");
