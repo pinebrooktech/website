@@ -4,7 +4,7 @@ import { DPDPA_SLUG, ONBOARD } from "@/lib/onboard";
 
 export function AskLink({ label }: { label: string }) {
   return (
-    <Button variant="ghost" href={ONBOARD.request(DPDPA_SLUG)} className="self-start">
+    <Button variant="secondary" href={ONBOARD.request(DPDPA_SLUG)} className="self-start">
       {label} <ArrowRight className="w-4 h-4" aria-hidden="true" />
     </Button>
   );
