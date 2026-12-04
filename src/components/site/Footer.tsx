@@ -38,6 +38,7 @@ function Column({ title, links }: { title: string; links: { label: string; href:
 
 export function Footer() {
   const { signedIn } = useSessionHint();
+  const account = signedIn ? { label: "Workspace", href: appPath("/home") } : { label: "Explore", href: appPath("/signin") };
   return (
     <footer className="site-footer" data-theme="light">
       <div className="site-footer__wrap">
@@ -54,22 +55,22 @@ export function Footer() {
               {" · "}
               <a href="https://www.linkedin.com/company/pinebrook-technologies" target="_blank" rel="noopener noreferrer" className="site-footer__link">LinkedIn</a>
             </address>
+            <Link href={account.href} className="site-footer__link site-footer__account">{account.label}</Link>
+            <div className="site-footer__map">
+              <iframe
+                title="PineBrook Technologies office on Google Maps"
+                src={MAP_EMBED}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
+            </div>
           </div>
           <nav aria-label="Footer" className="site-footer__cols">
             <Column title="Solutions" links={FOOTER_SOLUTIONS} />
             <Column title="DPDPA" links={DPDPA} />
             <Column title="Company" links={COMPANY} />
-            <Column title="Account" links={signedIn ? [{ label: "Workspace", href: appPath("/home") }] : [{ label: "Explore", href: appPath("/signin") }]} />
           </nav>
-        </div>
-        <div className="site-footer__map">
-          <iframe
-            title="PineBrook Technologies office on Google Maps"
-            src={MAP_EMBED}
-            loading="lazy"
-            referrerPolicy="no-referrer-when-downgrade"
-            allowFullScreen
-          />
         </div>
         <div className="site-footer__legal">
           <p>© 2026 PINEBROOK TECHNOLOGIES PVT LTD.</p>
