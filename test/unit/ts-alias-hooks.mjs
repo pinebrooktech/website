@@ -12,6 +12,7 @@ function withExtension(path) {
 }
 
 export async function resolve(specifier, context, next) {
+  if (specifier === "server-only") return { url: "data:text/javascript,export {}", shortCircuit: true };
   if (specifier.startsWith("@/")) {
     const found = withExtension(resolvePath(SRC, specifier.slice(2)));
     if (found) return next(found, context);

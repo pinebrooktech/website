@@ -2,6 +2,8 @@
 
 Status: plan, 3 Dec 2026. All decisions D1–D12 confirmed by the owner (defaults, except D12 as written). Nothing has been executed on `master` or `main`.
 Scope change, 3 Dec 2026: at the owner's request the uptime and service status module (the `/uptime` and `/status` pages, `/api/cron/ping`, the Neon "uptime" function and its schedule, `src/lib/uptime/**`) was removed entirely. The sections below no longer carry it; `research/` still describes the app as it was audited, with it.
+
+Scope change, 4 Dec 2026: at the owner's request the Data view module (`/id/data`, `src/lib/data/**`, the `data` permission and module switch, `DATA_ALLOW_PRIVATE`) was removed: it let staff open arbitrary Postgres links, and the independent review found its private-address guard could be bypassed. Past `data.*` audit entries stay readable; a saved `data` row in `app_modules` is ignored.
 Note: `research/AUDIT.md` was written before D1 and says `/app`; read it as `/id`.
 Evidence: `research/AUDIT.md` (code audit of both repos), `research/UX-REPORT.md` (live crawl of both sites).
 Prompts for the orchestrator and every sub-agent: `PROMPTS.md`. History import: `scripts/import-accounts-history.sh` (tested).
@@ -121,7 +123,7 @@ Production and Preview**. "Copy" means copy the value unchanged from the Account
 | `GOOGLE_SHEETS_ID`, `GOOGLE_SHEETS_WEBHOOK_URL` | unused | delete |
 
 Not set by hand: `VERCEL_*`, `NODE_ENV`, `BUILD_ID`/`NEXT_PUBLIC_BUILD_ID` (derived at build), `POSTGRES_URL` (fallback
-only), `E2E_*`, `RESEND_API_URL`, `DATA_ALLOW_PRIVATE` (tests and local only).
+only), `E2E_*`, `RESEND_API_URL` (tests only).
 
 GitHub Actions secrets: `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` (deploy and token health). CI needs none:
 its Postgres is a service container. `PINEBROOK_PAT` is no longer used and can be deleted.

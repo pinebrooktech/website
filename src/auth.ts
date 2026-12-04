@@ -57,7 +57,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       const { pathname } = request.nextUrl;
       const isApi = pathname.startsWith("/api/");
       if (!inApp(pathname) && !isApi) return true;
-      if (!session?.user?.email) return pathname === appPath("/signin");
+      if (!session?.user?.email) {
+        if (isApi) return Response.json({ message: "Sign in to use this." }, { status: 401, headers: { "Cache-Control": "no-store" } });
+        return pathname === appPath("/signin");
+      }
       if (pathname === appPath("/signin") || pathname === appPath("/")) return Response.redirect(new URL(appPath("/home"), request.nextUrl));
       return true;
     },

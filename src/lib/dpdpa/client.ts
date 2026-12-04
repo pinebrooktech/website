@@ -36,6 +36,9 @@ export type Caller = { email: string; admin: boolean };
 
 async function call(caller: Caller, path: string, init: RequestInit = {}, timeoutMs = 20_000): Promise<Response> {
   if (!API_URL) throw new ScannerError(503, "not_configured", "The DPDPA scanner is not connected.", "Set DPDP_API_URL.");
+  if (!SECRET && process.env.NODE_ENV === "production") {
+    throw new ScannerError(503, "not_configured", "The DPDPA scanner is not connected.", "Set DPDP_API_AUTH_SECRET.");
+  }
   const headers = new Headers(init.headers);
   if (SECRET) headers.set("authorization", `Bearer ${token(caller.email, caller.admin ? "admin" : "staff")}`);
   try {
