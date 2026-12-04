@@ -1,4 +1,5 @@
 import { limited } from "@/lib/ratelimit";
+import { foreignOrigin } from "@/lib/origin";
 import { statusLabel, trackedQuery } from "@/lib/queries";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +9,8 @@ const PER_MINUTE = 30;
 const fail = (status: number, message: string, headers?: HeadersInit) => Response.json({ message }, { status, headers });
 
 export async function POST(request: Request) {
+  const forbidden = foreignOrigin(request);
+  if (forbidden) return forbidden;
   if (limited(request, "inquire-status", PER_MINUTE)) return fail(429, "Too many requests. Please wait a minute and try again.", { "Retry-After": "60" });
   let body: { ref?: unknown; track?: unknown } = {};
   try {
