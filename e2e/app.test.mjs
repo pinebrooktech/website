@@ -354,7 +354,6 @@ before(async () => {
     RESEND_API_KEY: "e2e-resend-key",
     RESEND_API_URL: `${target.url}/mail`,
     MAIL_FROM: "PineBrook Accounts <accounts@pinebrooktechnologies.com>",
-    DATA_ALLOW_PRIVATE: "1",
   });
   base = app.url;
   browser = await chromium.launch();
@@ -635,14 +634,14 @@ test("a colleague sees the same board", async () => {
   await page.context().close();
 });
 
-test("the removed uptime and service status module is gone", async () => {
+test("the removed uptime, service status and Data view modules are gone", async () => {
   const page = await signIn(ACCOUNTS.staff);
-  for (const path of [appPath("/uptime"), appPath("/status")]) assert.equal((await page.goto(`${base}${path}`)).status(), 404, `${path} still answers`);
+  for (const path of [appPath("/uptime"), appPath("/status"), appPath("/data")]) assert.equal((await page.goto(`${base}${path}`)).status(), 404, `${path} still answers`);
   assert.equal((await page.request.get(`${base}/api/cron/ping`)).status(), 404, "the scheduled check endpoint still answers");
   await page.goto(`${base}${APP_BASE}/home`);
   const nav = await text(page.locator("nav"));
-  assert.doesNotMatch(nav, /Uptime|Service status/);
-  assert.equal(await page.locator(`nav a[href="${APP_BASE}/uptime"], nav a[href="${APP_BASE}/status"]`).count(), 0);
+  assert.doesNotMatch(nav, /Uptime|Service status|Data view/);
+  assert.equal(await page.locator(`nav a[href="${APP_BASE}/uptime"], nav a[href="${APP_BASE}/status"], nav a[href="${APP_BASE}/data"]`).count(), 0);
   assert.doesNotMatch(await text(page.locator("main")), /Services up|Open incidents|monitors/i);
   await page.context().close();
 });
@@ -701,69 +700,6 @@ test("a role switcher signs in unadded and changes role from the sidebar", async
   const colleague = await signIn(ACCOUNTS.colleague);
   assert.equal(await colleague.getByRole("group", { name: "Switch role" }).count(), 0);
   await colleague.context().close();
-});
-
-test("the team opens a CSV or a database in Data view, read only", async () => {
-  const page = await signIn(ACCOUNTS.colleague);
-  await page.locator(`nav a[href="${APP_BASE}/data"]`).click();
-  await page.waitForURL(`${base}${APP_BASE}/data`);
-
-  // A CSV with a quoted comma and a line break inside a cell.
-  await page.fill("textarea[name=source]", 'city,people,note\nDehradun,803983,"hills, mostly"\nPune,3124458,"two\nlines"\nAgra,1585704,');
-  await page.getByRole("button", { name: "Open", exact: true }).click();
-  const grid = page.locator("table.data-grid");
-  await grid.waitFor();
-  assert.match(await text(page.getByRole("status")), /3 rows, 3 columns/);
-  await grid.getByRole("button", { name: "people" }).click();
-  assert.deepEqual(await grid.locator("tbody tr td:first-child").allInnerTexts(), ["Dehradun", "Agra", "Pune"], "numbers sort as numbers");
-  await page.getByRole("searchbox", { name: "Search rows" }).fill("HILLS");
-  assert.match(await text(page.getByRole("status")), /1 of 3 rows/);
-  await grid.locator("tbody tr").first().click();
-  assert.match(await text(page.locator("aside")), /note hills, mostly/);
-  await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: "Close File" }).click();
-
-  // A database link: tables, rows, search and sort over the whole table, and a query.
-  await page.fill("textarea[name=source]", DATABASE_URL);
-  await page.getByRole("button", { name: "Open", exact: true }).click();
-  const tables = page.getByRole("navigation", { name: "Tables" });
-  await tables.getByRole("button", { name: /^iam_users/ }).click();
-  await grid.getByRole("button", { name: "email" }).click();
-  await page.locator('th[aria-sort="ascending"]').waitFor();
-  await page.getByRole("searchbox", { name: "Search rows" }).fill("RAHUL@");
-  await page.getByRole("status").filter({ hasText: "1 to 1 of 1 rows" }).waitFor();
-  assert.match(await text(grid.locator("tbody")), /rahul@pinebrooktechnologies\.com/);
-
-  await page.getByRole("button", { name: "Query", exact: true }).click();
-  const sql = page.getByRole("textbox", { name: "Query" });
-  assert.equal(await sql.inputValue(), 'select * from "public"."iam_users" limit 100');
-  await sql.fill("select role, count(*) as people from iam_users group by role order by role");
-  await page.getByRole("button", { name: "Run Query" }).click();
-  await grid.getByRole("button", { name: "people" }).waitFor();
-
-  // Nothing can write: not a writing statement, and not a second statement after a reading one.
-  const before = (await db.query("select count(*)::int as n from workflow_cards")).rows[0].n;
-  for (const [statement, message] of [
-    ["with gone as (delete from workflow_cards returning 1) select * from gone", /must not contain data-modifying statements/],
-    ["select 1; delete from workflow_cards", /./],
-    ["delete from workflow_cards", /./],
-  ]) {
-    await sql.fill(statement);
-    await page.getByRole("button", { name: "Run Query" }).click();
-    assert.match(await text(page.locator("p[role=alert]")), message, statement);
-  }
-  assert.equal((await db.query("select count(*)::int as n from workflow_cards")).rows[0].n, before);
-
-  // The log names the database and the query, never the link's password.
-  const { rows } = await db.query("select action, target, detail::text as detail from audit_log where action like 'data.%' order by id");
-  assert.deepEqual([...new Set(rows.map((row) => row.action))], ["data.connected", "data.query_run"]);
-  // The test database's password is also its user name, so look for the link's "user:password@" instead.
-  const secret = `:${new URL(DATABASE_URL).password}@`;
-  assert.ok(rows.every((row) => !`${row.target} ${row.detail}`.includes(secret) && !row.detail.includes("password")), "the password reached the audit log");
-  await page.getByRole("button", { name: "Close Database" }).click();
-  await page.locator("textarea[name=source]").waitFor();
-  assert.equal(await page.inputValue("textarea[name=source]"), "", "the link was left in the box");
-  await page.context().close();
 });
 
 test("a new address signs in as a guest and sees nothing but their account", async () => {
@@ -1564,18 +1500,18 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   for (const href of [appPath("/members"), appPath("/audit"), appPath("/workflow"), appPath("/queries"), appPath("/dpdpa")]) assert.equal(await nav.locator(`a[href="${href}"]`).count(), 1, `a super lost ${href}`);
   await nav.locator(`a[href="${APP_BASE}/settings"]`).click();
   await owner.waitForURL(/\/settings/);
-  await owner.locator('[data-module="data"] input[name="data.enabled"]').uncheck({ force: true });
+  await owner.locator('[data-module="organisations"] input[name="organisations.enabled"]').uncheck({ force: true });
   // Readiness is always on for everyone: Settings shows it with no switch and no role ticks.
   assert.equal(await owner.locator('[data-module="readiness"] input').count(), 0);
   await owner.getByRole("button", { name: "Save Modules" }).click();
-  assert.match(await text(owner.locator("p[role=status]")), /Saved\. Data view changed/);
-  await nav.locator(`a[href="${APP_BASE}/data"]`).waitFor({ state: "detached" });
+  assert.match(await text(owner.locator("p[role=status]")), /Saved\. Organisations changed/);
+  await nav.locator(`a[href="${APP_BASE}/organisations"]`).waitFor({ state: "detached" });
 
   // Off for everyone: the menu drops it, the page says so, and so do its actions.
   const colleague = await signIn(ACCOUNTS.colleague);
-  assert.equal(await colleague.locator(`nav a[href="${APP_BASE}/data"]`).count(), 0);
+  assert.equal(await colleague.locator(`nav a[href="${APP_BASE}/organisations"]`).count(), 0);
   assert.equal(await colleague.locator(`nav a[href="${APP_BASE}/dpdpa"]`).count(), 1, "the team lost the scanner");
-  await colleague.goto(`${base}${APP_BASE}/data`);
+  await colleague.goto(`${base}${APP_BASE}/organisations`);
   assert.match(await text(colleague.locator("main")), /turned off for your role/);
   await colleague.context().close();
 
@@ -1595,12 +1531,12 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   const { rows } = await db.query("select target, detail from audit_log where action = 'settings.module_changed' order by id");
   assert.deepEqual(
     rows.map((row) => `${row.target}: ${row.detail.from} to ${row.detail.to}`),
-    ["Data view: Employee, Admin to Off"],
+    ["Organisations: Employee, Admin to Off"],
   );
 
   // Back on, as the other tests expect.
   await owner.goto(`${base}${APP_BASE}/settings`);
-  await owner.locator('[data-module="data"] input[name="data.enabled"]').check({ force: true });
+  await owner.locator('[data-module="organisations"] input[name="organisations.enabled"]').check({ force: true });
   await owner.getByRole("button", { name: "Save Modules" }).click();
   await owner.locator("p[role=status]", { hasText: "Saved." }).waitFor();
 
@@ -1767,7 +1703,7 @@ test("pages fit a phone screen", async () => {
   await outsider.context().close();
   const page = await signIn(ACCOUNTS.staff);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of [appPath("/home"), appPath("/workflow"), appPath("/workflow/archived"), appPath("/organisations"), appPath("/members"), appPath("/audit"), appPath("/account"), appPath("/data"), appPath("/dpdpa"), appPath("/dpdpa/new"), appPath("/dpdpa/scans/scan-doon"), appPath("/dpdpa/law"), appPath("/queries"), appPath("/services"), appPath("/settings")]) {
+  for (const path of [appPath("/home"), appPath("/workflow"), appPath("/workflow/archived"), appPath("/organisations"), appPath("/members"), appPath("/audit"), appPath("/account"), appPath("/dpdpa"), appPath("/dpdpa/new"), appPath("/dpdpa/scans/scan-doon"), appPath("/dpdpa/law"), appPath("/queries"), appPath("/services"), appPath("/settings")]) {
     await page.goto(`${base}${path}`);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways`);
   }

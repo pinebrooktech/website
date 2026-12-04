@@ -40,7 +40,7 @@ applies on the person's next click. `proxy.ts` only decides signed in or not: ev
 | --- | --- |
 | Guest (default) | Home, the Services hub, the Readiness check (no limit; the state of each area) and three free website scans (a partial report: the score and each area, no findings, plan, evidence or downloads). **Get Full Access** sends a request to Queries; an admin then makes them a client in People and access |
 | Client | Home (one screen of cards, empty ones left out), their organisation, the Services hub, Readiness, and the DPDPA scanner: scans and full reports, of their own organisation's history only |
-| Employee | Workflow, Organisations, Queries (where readiness checks arrive), Readiness, Data and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
+| Employee | Workflow, Organisations, Queries (where readiness checks arrive), Readiness and the DPDPA scanner with every scan. Adds, edits and archives; never deletes |
 | Admin | Everything employees do, plus deleting, People and access, and the Audit log |
 | Super | Everything admins do, plus Settings, where modules are turned on and off. The first super is an address in `SUPER_EMAILS`; after that only a super makes a super |
 
@@ -132,7 +132,7 @@ app. They are stored as an admin, so taking the address out of the variable take
 access, and those are stored as super. (Once this version has run against the database, `update iam_users set role = 'super' where
 email = '…'` makes one too.) A super is an admin who also has Settings, so supers follow admins in the module ticks below.
 
-Each module (Workflow, Organisations, Data view, Readiness, DPDPA scanner, Services, Queries)
+Each module (Workflow, Organisations, Readiness, DPDPA scanner, Services, Queries)
 has an on/off switch and a tick per role. A module only narrows what a role may do: unticking
 Guests on a module removes it from guests, but ticking a role can never
 give it more than the table above. Home, your account, People and access, the Audit log and
@@ -243,26 +243,6 @@ each answer next to its question), and the website's forms. The whole submission
   the cron at 21:00 UTC. Each deletion is in the audit log as `queries.expired`. Requests from Home and
   readiness forms are kept until the team deletes them.
 - Sending, receiving, every change, archive and delete are in the audit log, by reference, not content.
-
-## Data
-
-`/data` (employees and admins) opens a Postgres database or a CSV to look through.
-
-- **Database link:** paste `postgresql://user:password@host/database` (Neon links work).
-  The tables and views that user can read are listed with their approximate row counts.
-  A table is read 50 rows at a time; search matches any column and sorting is by any
-  column, both done in the database over the whole table. The Query tab runs one reading
-  statement and shows up to 1,000 rows. Click a row for the whole record.
-- **CSV:** paste rows copied from a spreadsheet or choose a file up to 30 MB (comma, tab
-  or semicolon separated, column names on the first line). It is read in the browser and
-  never uploaded. Search, sort and paging work the same way.
-- **Download:** the page or result on screen, as CSV.
-- **Read only:** every request opens its own connection, runs inside a read-only
-  transaction with a 20 second limit, and closes it (`src/lib/data/postgres.ts`). The link is
-  never stored: it lives in the browser tab and travels with each request. Private and
-  local addresses are refused unless `DATA_ALLOW_PRIVATE=1`. Opening a database and
-  running a query are in the audit log with the host and database name, never the
-  password. A read-only database user is still the safest thing to paste.
 
 ## Updates
 
