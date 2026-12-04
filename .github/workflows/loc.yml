@@ -1,0 +1,58 @@
+name: Lines of code
+
+# Counts the code on master and publishes a shields.io endpoint badge (loc.json) to the `badges` branch, which the
+# README shows. The branch holds one commit, replaced on every run. Merges made by auto-merge.yml push with
+# GITHUB_TOKEN and so start no push-triggered workflows; the deploy it dispatches does, hence workflow_run.
+on:
+  push:
+    branches: [master]
+  workflow_run:
+    workflows: [Deploy to Vercel]
+    types: [completed]
+    branches: [master]
+  schedule:
+    - cron: "41 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write # push the badges branch
+
+concurrency:
+  group: loc
+  cancel-in-progress: true
+
+jobs:
+  count:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+
+      - name: Count
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y -qq cloc >/dev/null
+          lines=$(cloc --vcs=git --quiet --json --exclude-lang=Markdown,JSON,Text,SVG \
+            --not-match-f='(package-lock\.json|bun\.lock)$' | jq '.SUM.code')
+          pretty=$(LC_ALL=en_US.UTF-8 printf "%'d" "$lines" 2>/dev/null || echo "$lines")
+          echo "Lines of code: $lines"
+          mkdir -p "$RUNNER_TEMP/badges"
+          cd "$RUNNER_TEMP/badges"
+          jq -n --arg m "$pretty" '{schemaVersion: 1, label: "lines of code", message: $m, color: "blue"}' > loc.json
+          # This branch is data only: keep Vercel from building it.
+          echo '{"git":{"deploymentEnabled":false}}' > vercel.json
+
+      - name: Publish
+        env:
+          REPO: ${{ github.repository }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/badges"
+          git init -q -b badges
+          git config user.name itsyashvardhan
+          git config user.email 68675629+itsyashvardhan@users.noreply.github.com
+          git add loc.json vercel.json
+          git commit -q -m "Update lines-of-code badge"
+          git push -q --force "https://x-access-token:${TOKEN}@github.com/${REPO}.git" badges
