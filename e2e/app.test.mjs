@@ -244,6 +244,7 @@ async function codeLogin(page, account) {
   await page.fill("input[name=email]", account.email);
   await page.getByRole("button", { name: "Receive Mail OTP" }).click();
   await page.locator("input[name=code]").waitFor();
+  assert.equal(await text(page.locator("[role=status].ui-toast__text, .ui-toast__text").first()), "Check your email for the one-time code.", "the code step tells the visitor to check email");
   const message = mail.slice(sentBefore).find((entry) => entry.to?.[0] === account.email);
   assert.ok(message, `no code was emailed to ${account.email}`);
   assert.equal(message.subject, "PineBrook Accounts sign-in code");

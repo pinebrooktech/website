@@ -38,7 +38,7 @@ export function UpdateToast() {
 
   if (!stale || dismissed) return null;
   return (
-    <div data-update-toast className="update-host no-print">
+    <div data-update-toast className="toast-host no-print">
       <Toast open onClose={() => setDismissed(true)} duration={0} className="no-print" action={{ label: "Refresh", onClick: () => window.location.reload() }}>
         Refresh for latest update
       </Toast>
