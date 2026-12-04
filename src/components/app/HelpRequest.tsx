@@ -10,7 +10,6 @@ import { appPath } from "@/lib/paths";
 const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
 const day = (at: Date) => new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(at);
 
-/** Where a request stands: its reference, status and the team's reply. */
 export function RequestStatus({ query }: { query: Query }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-help={query.ref}>
@@ -34,12 +33,7 @@ export function RequestStatus({ query }: { query: Query }) {
   );
 }
 
-/**
- * The readiness check's call to action. One click sends the check to Queries; once sent, the card shows
- * the request's status and the team's reply instead of the button.
- */
 export function Connect({ id, query }: { id: string; query: Query | null }) {
-  // A check's own record exists before anyone connects, so only a request that was sent counts.
   if (!query?.requestedAt) return null;
   return (
     <Card as="section" className="stack card--selected no-print" aria-labelledby="connect">
@@ -51,7 +45,6 @@ export function Connect({ id, query }: { id: string; query: Query | null }) {
   );
 }
 
-/** The button itself, for the page header where it stays in reach: nothing once the request has been sent. */
 export function ConnectAction({ id, query }: { id: string; query: Query | null }) {
   if (query?.requestedAt) return null;
   return (
@@ -62,7 +55,6 @@ export function ConnectAction({ id, query }: { id: string; query: Query | null }
   );
 }
 
-/** Asks PineBrook for help with a DPDPA report. Once sent, the card shows its status and the team's reply. */
 export function HelpRequest({ id, query }: { id: string; query: Query | null }) {
   if (!query?.requestedAt) return null;
   return (
@@ -75,7 +67,6 @@ export function HelpRequest({ id, query }: { id: string; query: Query | null }) 
   );
 }
 
-/** The button itself, for the page header: nothing once the request has been sent. */
 export function HelpAction({ id, query }: { id: string; query: Query | null }) {
   if (query?.requestedAt) return null;
   return (

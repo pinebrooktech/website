@@ -8,13 +8,11 @@ import { appPath } from "@/lib/paths";
 import { useSessionHint } from "@/contexts/SessionHintContext";
 import { panelKeyDown } from "./menu-keys";
 
-/** The signed-in person's menu in the header: Workspace, Your account, Sign Out. Opening and closing is owned by the header (one menu open at a time). */
 export function AccountMenu({ open, onOpenChange, panelId }: { open: boolean; onOpenChange: (open: boolean, focusFirst?: boolean) => void; panelId: string }) {
   const { name, initials } = useSessionHint();
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
 
-  // Arrow Down on the closed button opens the menu with the first item focused; the header sets `focusFirst` through this ref.
   const focusFirst = useRef(false);
   useEffect(() => {
     if (open && focusFirst.current) panel.current?.querySelector<HTMLElement>("a, button")?.focus();

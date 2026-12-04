@@ -1,11 +1,3 @@
-// End-to-end run of the built app: sign-in with emailed codes, the dashboard,
-// roles and what each one sees, the delivery workflow and the rest of the workspace, against a real Postgres.
-//
-//   npm run build
-//   E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/accounts_e2e npm run e2e
-//
-// The run deletes the app's tables in that database, so it refuses anything but a local one
-// unless E2E_ALLOW_REMOTE_DB=1.
 import assert from "node:assert/strict";
 import { execFile, spawn } from "node:child_process";
 import { createHmac, randomBytes } from "node:crypto";
@@ -19,31 +11,22 @@ const DATABASE_URL = process.env.E2E_DATABASE_URL;
 const DPDP_SECRET = randomBytes(32).toString("hex");
 
 const ACCOUNTS = {
-  // Admin through ADMIN_EMAILS. The colleague is staff an admin adds as an employee.
   staff: { email: "priya@pinebrooktechnologies.com" },
   colleague: { email: "rahul@pinebrooktechnologies.com" },
   blocked: { email: "former@pinebrooktechnologies.com" },
-  // Listed in ROLE_SWITCH_EMAILS (nobody is by default): signs in without being added, and switches role from the sidebar.
   switcher: { email: "yashvardhan.singh@pinebrooktechnologies.com" },
   outsider: { email: "ananya@doonretail.example" },
   partner: { email: "guest@partner.example" },
-  // From no organisation's domain: stays a guest throughout.
   visitor: { email: "visitor@elsewhere.example" },
-  // Guests of their own for the blending tests: a saved readiness check, a service request from the website, a scan from the scan band.
   saver: { email: "saver@elsewhere.example" },
   requester: { email: "requester@elsewhere.example" },
   scanner: { email: "scanner@elsewhere.example" },
-  // Pinned to super by SUPER_EMAILS: signs in without being added and owns Settings.
   owner: { email: "owner@pinebrooktechnologies.com" },
-  // Made super by the owner in People and access, so it is the database that says so, not the environment.
   deputy: { email: "deputy@pinebrooktechnologies.com" },
-  // The address that used to be the one hardcoded superadmin. It has no standing now: the code names nobody.
   retired: { email: "cloud@pinebrooktechnologies.com" },
-  // Already in the database when the app first runs, from before the super role existed.
   legacy: { email: "legacy.admin@old.example" },
 };
 
-// The people tables exactly as they were before the super role: a role check that does not name it.
 const LEGACY_IAM_SCHEMA = `
   create table organisations (
     id text primary key,
@@ -74,7 +57,6 @@ let app;
 let base;
 let browser;
 let db;
-/** Emails the app sent through its Resend client, captured by the stand-in service. */
 const mail = [];
 
 async function freePort() {
@@ -85,7 +67,6 @@ async function freePort() {
   return port;
 }
 
-/** Tokens the stand-in scanner API received, decoded after their signature was checked. */
 const dpdpCalls = [];
 
 function scanReport(id, site, score) {
@@ -141,7 +122,6 @@ const SCANS = {
   "scan-doon": scanReport("scan-doon", "www.doonretail.example", 55),
   "scan-other": scanReport("scan-other", "other.example", 90),
 };
-// An earlier scan of the same site: N-01 was a gap then, and the score lower.
 SCANS["scan-doon-old"] = structuredClone(SCANS["scan-doon"]);
 Object.assign(SCANS["scan-doon-old"].report, { scan_id: "scan-doon-old", scanned_at: "2026-10-01T06:00:00Z", overall_score: 40 });
 SCANS["scan-doon-old"].report.results.find((entry) => entry.control_id === "N-01").status = "GAP";
@@ -158,7 +138,6 @@ const summary = (view) => ({
 });
 const jobs = new Map();
 
-/** A stand-in for the DPDPA scanner's API, checking the same signed token the real one does. */
 function dpdpApi(request, response, path) {
   const send = (status, body) => {
     response.writeHead(status, { "content-type": "application/json" });
@@ -212,7 +191,6 @@ function dpdpApi(request, response, path) {
   send(404, { error: { code: "not_found", message: path } });
 }
 
-/** Stand-in outbound services on one local port: the Resend mail endpoint and the DPDPA scanner API. */
 async function startTarget() {
   const server = createServer((request, response) => {
     if (request.url.startsWith("/dpdp/")) return dpdpApi(request, response, request.url.slice("/dpdp".length));
@@ -258,12 +236,9 @@ async function startApp(env) {
   throw new Error(`next start did not answer:\n${log}`);
 }
 
-/** The six-digit code in an email's body. The subject never carries it. */
 const codeOf = (message) => message.text.match(/sign-in code is (\d{6})/)?.[1];
 
-/** Asks for a code on the sign-in page the browser is on, reads it from the email the app sent, types it in. */
 async function codeLogin(page, account) {
-  // A fresh row each time, so many test sign-ins do not hit the hourly send limit.
   await db.query("delete from signin_codes where email = $1", [account.email]).catch(() => {});
   const sentBefore = mail.length;
   await page.fill("input[name=email]", account.email);
@@ -278,7 +253,6 @@ async function codeLogin(page, account) {
   await page.waitForLoadState("networkidle");
 }
 
-/** Signs in the way a person does: asks for a code, reads it from the email the app sent, types it in. */
 async function signIn(account, first = appPath("/signin")) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
@@ -288,13 +262,10 @@ async function signIn(account, first = appPath("/signin")) {
   return page;
 }
 
-// The readiness form is one component, on /dpdpa/readiness and in the workspace: an intake, then one step for each area.
 const AREA_QUESTIONS = [["notice", 2], ["consent", 2], ["purpose", 2], ["retention", 2], ["rights", 2], ["security", 3], ["logging", 2], ["children", 2], ["vendors", 2], ["governance", 2]];
 const ANSWER_LABEL = { yes: "Yes", partly: "Partly", no: "No", unsure: "Not sure" };
 
-/** Fills the intake, then answers every question (`answer("security.0")` gives yes, partly, no or unsure) and presses the last button. Returns how many were asked. */
 async function takeReadiness(page, { website, organisation, sector = "Healthcare", size = "S", kids = "no", answer = () => "yes" }) {
-  // The form is a client component: a click before it has hydrated would submit the bare form.
   await page.waitForLoadState("networkidle");
   if (website !== undefined) await page.getByLabel("Website address").fill(website);
   if (organisation) await page.getByLabel("Organisation (optional)").fill(organisation);
@@ -311,13 +282,12 @@ async function takeReadiness(page, { website, organisation, sector = "Healthcare
       await page.locator("fieldset").nth(q).getByRole("button", { name: ANSWER_LABEL[answer(`${key}.${q}`)], exact: true }).click();
       asked++;
     }
-    await page.getByRole("button", { name: /^(Next|See My Dashboard|See My Result)/ }).click();
+    await page.getByRole("button", { name: /^(Next|See My Result)/ }).click();
     step++;
   }
   return asked;
 }
 
-// Pages stream: their content may sit in a hidden holder for a moment before it is revealed, and hidden text has no line breaks. Wait for it to be shown.
 const text = async (locator) => {
   await locator.waitFor({ state: "visible" });
   return (await locator.innerText()).replace(/\s+/g, " ").trim();
@@ -335,8 +305,6 @@ before(async () => {
   await db.query(
     "drop table if exists queries, dpdpa_runs, app_modules, workflow_cards, signin_codes, audit_log, iam_users, organisations cascade",
   );
-  // The whole run is on a database that began as a live one would: with the old role check and someone already in it.
-  // The app has to widen the check by itself the first time it touches the table, and keep that person.
   await db.query(LEGACY_IAM_SCHEMA);
   await db.query("insert into iam_users (email, name, role) values ($1, 'Legacy Admin', 'admin')", [ACCOUNTS.legacy.email]);
 
@@ -357,9 +325,6 @@ before(async () => {
   });
   base = app.url;
   browser = await chromium.launch();
-  // Pages with a loading screen stream: React puts the content in a hidden holder (div[hidden][id^="S:"]) and reveals it
-  // shortly after, sometimes after the load event that page.goto() waits for. A check made in that gap sees hidden
-  // elements (getByRole counts 0, check() finds nothing visible). So every goto also waits until nothing is held back.
   const revealed = (page) =>
     page.waitForFunction(() => !document.querySelector('div[hidden][id^="S:"], template[id^="B:"]'), null, { timeout: 15_000 });
   const settleNavigations = (page) => {
@@ -371,7 +336,6 @@ before(async () => {
     };
   };
   const newContext = browser.newContext.bind(browser);
-  // The sign-in page limits code requests per visitor. Every test context is its own visitor, as the platform's address header would make it.
   let visitors = 0;
   browser.newContext = async (options = {}) => {
     const n = ++visitors;
@@ -394,7 +358,6 @@ test("signed-out visitors reach only sign-in", async () => {
     assert.equal(response.status, 307, path);
     assert.match(response.headers.get("location") ?? "", /\/signin/, path);
   }
-  // A signed-out call to an API gets a readable 401, not a redirect to the sign-in page.
   for (const path of ["/api/audit/export", "/api/dpdpa/scans/scan-doon/report", "/api/workflow/anything"]) {
     const response = await fetch(`${base}${path}`, { redirect: "manual" });
     assert.equal(response.status, 401, path);
@@ -404,20 +367,20 @@ test("signed-out visitors reach only sign-in", async () => {
   }
 });
 
-test("the landing page says what it checks, shows the nine services and only the audits the hosting partners hold", async () => {
+test("the sign-in page says what it checks, shows the nine problems and only the audits the hosting partners hold", async () => {
   const page = await browser.newPage();
   await page.goto(`${base}${APP_BASE}/signin`);
   assert.equal(await text(page.locator("h1")), "Check your DPDPA Readiness");
-  assert.equal(await page.locator(".reel__tile").count(), 9, "the nine services");
-  // Hovering a service takes the spotlight and names it.
-  await page.locator(".reel__tile").nth(3).hover();
-  await page.waitForFunction(() => document.querySelector(".reel__caption strong")?.textContent === "Disconnected Systems");
-  assert.equal(await page.locator(".reel__tile[data-active=true]").count(), 1);
-  // The corner badge opens on a click and lists the partners' audits, and nothing it cannot back.
-  await page.locator(".trust summary").click();
-  const trust = await text(page.locator(".trust__panel"));
-  assert.match(trust, /Vercel\s*App hosting\s*SOC 2 Type 2\s*ISO 27001:2022\s*Neon\s*Database\s*SOC 2 Type 2\s*ISO 27001/);
-  assert.match(trust, /not PineBrook’s own/);
+  assert.equal(await page.locator(".pgrid__tile").count(), 9, "the nine problems, as a 3 by 3 grid");
+  await page.locator(".pgrid__tile").nth(3).hover();
+  await page.waitForFunction(() => document.querySelector(".pgrid__caption strong")?.textContent === "Disconnected Systems");
+  const logos = page.locator(".trust-logos");
+  assert.equal(await logos.locator("li").count(), 4);
+  const names = (await logos.locator("[aria-label]").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")))).join(" | ");
+  assert.match(names, /Vercel, App hosting: SOC 2 Type 2, ISO 27001:2022/);
+  assert.match(names, /Neon, Database: SOC 2 Type 2, ISO 27001 \(via Databricks\)/);
+  assert.match(await logos.getAttribute("aria-label"), /not PineBrook’s own/);
+  assert.equal((await text(logos)).replace(/\s+/g, ""), "VercelNeonSOC2TYPEIIISO27001", "logos only, no description text");
   assert.doesNotMatch(await text(page.locator("body")), /HIPAA|GDPR|SOC 1\b|DPDPA compliant/);
   await page.close();
 });
@@ -429,7 +392,6 @@ test("blocked addresses are never sent a code", async () => {
     await page.goto(`${base}${APP_BASE}/signin`);
     await page.fill("input[name=email]", account.email);
     await page.getByRole("button", { name: "Receive Mail OTP" }).click();
-    // The same reply as for a real address, so the form does not reveal who has access.
     await page
       .getByRole("status")
       .filter({ hasText: `If ${account.email} can sign in here` })
@@ -444,8 +406,6 @@ test("a staff address nobody has added is told so, and the box is emptied", asyn
   const page = await browser.newPage();
   await page.goto(`${base}${APP_BASE}/signin`);
   const sentBefore = mail.length;
-  // Whatever the capitals, twice over: the second answer must empty the box as the first did. The address that
-  // used to be the hardcoded superadmin is one of them: nothing in the code names a person any more.
   for (const typed of ["Rahul@PineBrookTechnologies.COM", "NOBODY@PINEBROOKTECHNOLOGIES.COM", ACCOUNTS.retired.email]) {
     await page.fill("input[name=email]", typed);
     await page.getByRole("button", { name: "Receive Mail OTP" }).click();
@@ -456,7 +416,6 @@ test("a staff address nobody has added is told so, and the box is emptied", asyn
   assert.equal((await db.query("select 1 from iam_users where email like '%@pinebrooktechnologies.com'")).rowCount, 0);
   await page.close();
 
-  // An admin adds the colleague, who can then ask for a code.
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}${APP_BASE}/members`);
   const add = admin.locator("section", { hasText: "Add someone before they sign in" }).locator("form");
@@ -480,22 +439,17 @@ test("staff sign in with a code emailed to them", async () => {
   const sent = mail.at(-1);
   assert.equal(sent.auth, "Bearer e2e-resend-key");
   assert.deepEqual(sent.to, [ACCOUNTS.colleague.email]);
-  // The subject is the same for everyone and carries no code; the code is in the body.
   assert.equal(sent.subject, "PineBrook Accounts sign-in code");
   const code = codeOf(sent);
   assert.ok(code, `no code in the email: ${sent.text}`);
   assert.ok(!sent.subject.includes(code), "the code is in the subject");
 
-  // The email is plain text and HTML. The text part is the sentence Gmail's Copy code button already reads, word for word.
   assert.equal(sent.text.split("\n")[0], `Your PineBrook Accounts sign-in code is ${code}`);
   assert.ok(sent.html, "the email has no HTML part");
-  // The code is in six boxes, one digit each, in order, as adjacent elements with nothing between them so that the
-  // text of the boxes is the whole code and not "1 2 3 4 5 6".
   assert.ok(/(?:<span class="digit"[^>]*>\d<\/span>){6}/.test(sent.html), "the six boxes are not adjacent");
   assert.deepEqual([...sent.html.matchAll(/<span class="digit"[^>]*>(\d)<\/span>/g)].map((match) => match[1]), [...code]);
   assert.ok(sent.html.includes(`>Your PineBrook Accounts sign-in code is ${code}</div>`), "the sentence is not in the preheader");
   assert.ok(!/(?:src|href)=|url\(|https?:\/\//.test(sent.html), "opening the email fetches something");
-  // Drawn as a person sees it, on a phone: six boxes on one row, nothing wider than the screen, and the code reads as one number.
   const view = await browser.newPage({ viewport: { width: 320, height: 640 } });
   await view.setContent(sent.html);
   const drawn = await view.evaluate(() => {
@@ -511,12 +465,10 @@ test("staff sign in with a code emailed to them", async () => {
   assert.deepEqual({ boxes: drawn.boxes, rows: drawn.rows, sideways: drawn.sideways }, { boxes: 6, rows: 1, sideways: 0 });
   assert.ok(drawn.shown.includes(`sign-in code is ${code}`), `the code does not read as one number: ${drawn.shown}`);
 
-  // A second request within a minute keeps the first code instead of sending another.
   await page.getByRole("button", { name: "Resend OTP" }).click();
   await page.waitForLoadState("networkidle");
   assert.equal(mail.length, sentBefore + 1);
 
-  // The code is six boxes over one input: typing drops anything but digits and stops at six, and Sign In waits for all six.
   const field = page.locator("input[name=code]");
   assert.equal(await page.locator(".code-boxes__cell").count(), 6);
   await field.pressSequentially("12a3-4");
@@ -531,10 +483,8 @@ test("staff sign in with a code emailed to them", async () => {
   await page.fill("input[name=code]", wrong);
   await page.getByRole("button", { name: "Sign In" }).click();
   assert.match(await text(page.locator("p[role=alert]")), /wrong or has expired/);
-  // A refused code empties the boxes for the next try.
   assert.equal(await field.inputValue(), "");
 
-  // Pasting a whole line from the email gives its six-digit code, however it is spaced.
   await field.evaluate((el, pasted) => {
     const data = new DataTransfer();
     data.setData("text", pasted);
@@ -546,7 +496,6 @@ test("staff sign in with a code emailed to them", async () => {
   assert.match(await text(page.locator("nav")), /Rahul/);
   await context.close();
 
-  // The code works once.
   const again = await browser.newContext();
   const second = await again.newPage();
   await second.goto(`${base}${APP_BASE}/signin`);
@@ -631,13 +580,11 @@ test("a colleague sees the same board", async () => {
   await page.goto(`${base}${APP_BASE}/home`);
   assert.match(await text(page.locator("main > section").first()), /Your cards 1 1 in progress/i);
 
-  // An employee, not an admin.
   assert.match(await text(page.locator("nav")), /Employee/i);
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/members"]`).count(), 0);
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/audit"]`).count(), 0);
   await page.goto(`${base}${APP_BASE}/audit`);
   assert.match(await text(page.locator("main")), /Your role does not include this screen/);
-  // Employees add and edit organisations; they never get a Delete button.
   await page.goto(`${base}${APP_BASE}/organisations`);
   assert.equal(await page.getByRole("button", { name: "Add Organisation" }).count(), 1);
   assert.equal(await page.getByRole("button", { name: "Delete" }).count(), 0);
@@ -663,14 +610,11 @@ test("a role switcher signs in unadded and changes role from the sidebar", async
   const roles = nav.getByRole("group", { name: "Switch role" });
   assert.equal(await roles.getByRole("button", { name: "Employee" }).getAttribute("aria-pressed"), "true", "starts as an employee");
   assert.equal(await nav.locator(`a[href="${APP_BASE}/members"]`).count(), 0);
-  // The switch stops short of super.
   assert.deepEqual(await roles.getByRole("button").allInnerTexts(), ["Guest", "Client", "Employee", "Admin"]);
 
   await roles.getByRole("button", { name: "Admin" }).click();
   await nav.locator(`a[href="${APP_BASE}/members"]`).waitFor();
-  // A doctored button cannot make the switcher super: the action refuses it and writes it down.
   await roles.getByRole("button", { name: "Admin" }).evaluate((button) => (button.value = "super"));
-  // The action is a fetch, not a navigation: wait for its answer rather than for the page to settle.
   await Promise.all([
     switcher.waitForResponse((response) => response.request().method() === "POST" && response.url().startsWith(base)),
     roles.getByRole("button", { name: "Admin" }).click(),
@@ -680,7 +624,6 @@ test("a role switcher signs in unadded and changes role from the sidebar", async
     ACCOUNTS.switcher.email,
   ]);
   assert.deepEqual(tried.map((row) => row.detail.asked), ["super"]);
-  // What was asked for comes from the request: a NUL cannot be stored, and a long value is cut. The attempt is still written down.
   await roles.getByRole("button", { name: "Admin" }).evaluate((button) => (button.value = `super\u0000${"x".repeat(5000)}`));
   await Promise.all([
     switcher.waitForResponse((response) => response.request().method() === "POST" && response.url().startsWith(base)),
@@ -689,7 +632,6 @@ test("a role switcher signs in unadded and changes role from the sidebar", async
   const { rows: oversized } = await db.query("select detail from audit_log where action = 'access.denied' and target = 'role switch' and actor_email = $1 order by id desc limit 1", [
     ACCOUNTS.switcher.email,
   ]);
-  // Cut to 40 characters, then the NUL among them dropped: "super" and 34 more.
   assert.equal(oversized[0].detail.asked, `super${"x".repeat(34)}`);
   await roles.getByRole("button", { name: "Admin" }).evaluate((button) => (button.value = "admin"));
   await roles.getByRole("button", { name: "Guest" }).click();
@@ -707,7 +649,6 @@ test("a role switcher signs in unadded and changes role from the sidebar", async
   );
   await switcher.context().close();
 
-  // Nobody else gets the switch.
   const colleague = await signIn(ACCOUNTS.colleague);
   assert.equal(await colleague.getByRole("group", { name: "Switch role" }).count(), 0);
   await colleague.context().close();
@@ -718,23 +659,18 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   assert.equal(new URL(page.url()).pathname, appPath("/home"));
   assert.doesNotMatch(await text(page.locator("main")), /Customer portal|You are signed in as a guest|Ask for any service and follow it here/);
   assert.match(await text(page.locator("nav")), /Guest/i);
-  // Home is a grid of cards: the free scans first, the readiness check, the way to full access and the services.
-  // A card with nothing to show (no requests yet) is left out.
   assert.equal(await page.locator("[aria-labelledby=services-preview] .chips li").count(), 6);
   assert.equal(await page.locator("[aria-labelledby=requests-preview]").count(), 0, "an empty requests card is shown");
   assert.match(await text(page.locator("[aria-labelledby=free-scans]")), /Free scans .*3 left/);
   assert.equal(await page.locator("main").getByRole("link", { name: "New Scan" }).count(), 1, "New Scan is on Home more than once");
   assert.match(await text(page.locator("[aria-labelledby=readiness-preview]")), /Readiness check .*Start the Check/);
   assert.match(await text(page.locator("[aria-labelledby=full-access]")), /Get full access .*Get Full Access/);
-  // Old Home links with ?connect= land on the hub with the service chosen.
   await page.goto(`${base}${APP_BASE}/home?connect=manual-processes`);
   assert.equal(new URL(page.url()).pathname, appPath("/services"));
-  // The hub is in the menu and shows all ten services with how each is solved.
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/services"][aria-current="page"]`).count(), 1);
   assert.equal(await page.locator("section[aria-label=Services] .svc-tile").count(), 10);
   await page.locator(".svc-tile", { hasText: "Manual Processes" }).locator("summary").click();
   assert.match(await text(page.locator(".svc-tile", { hasText: "Manual Processes" })), /secure local LLM processing pipelines/);
-  // Request opens the form with the service chosen; the request lands in Queries and the guest tracks it.
   assert.equal(await page.inputValue("#request-form select[name=service]"), "manual-processes");
   await page.getByRole("button", { name: "Send Request" }).click();
   assert.equal(await page.locator("#request-form textarea[name=message]").evaluate((element) => element.validity.valueMissing), true);
@@ -745,14 +681,12 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   await page.waitForURL(/sent=Q-0001/);
   assert.match(await text(page.locator("#requests p[role=status]")), /Sent\. Q-0001 is with the PineBrook team/);
   assert.match(await text(page.locator('[data-request="Q-0001"]')), /Q-0001 Manual Processes .*New/);
-  // Share a Requirement, for something that fits no service.
   await page.getByRole("link", { name: "Share a Requirement" }).click();
   await page.waitForURL(/request=something-else/);
   assert.equal(await page.inputValue("#request-form select[name=service]"), "something-else");
   await page.fill("#request-form textarea[name=message]", "A warehouse app for six sites.");
   await page.getByRole("button", { name: "Send Request" }).click();
   await page.waitForURL(/sent=Q-0002/);
-  // Home now previews both requests.
   await page.goto(`${base}${APP_BASE}/home`);
   assert.match(await text(page.locator("[aria-labelledby=requests-preview]")), /Q-0002 Something else .*Q-0001 Manual Processes/);
   const { rows: sent } = await db.query("select source, topic, email, organisation, phone, message, data, submitted_role from queries order by id");
@@ -770,7 +704,6 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   for (const path of [appPath("/workflow"), appPath("/workflow/archived"), appPath("/organisations"), appPath("/queries"), appPath("/members"), appPath("/audit"), appPath("/settings")]) {
     assert.equal(await page.locator(`nav a[href="${path}"]`).count(), 0, `guest sees ${path} in the menu`);
     const response = await page.goto(`${base}${path}`);
-    // Settings is the one screen that is not there at all for anyone but a super; the others say the role does not include them.
     if (path === appPath("/settings")) {
       assert.equal(response.status(), 404);
       assert.match(await text(page.locator("main")), /Page not found/);
@@ -784,7 +717,6 @@ test("a new address signs in as a guest and sees nothing but their account", asy
 });
 
 test("queries: the team works on requests, the website sends its forms, nothing leaves", async () => {
-  // Every website form posts to /api/inquire in-process; there is no secret to send. The JSON is what ContactSection and InquiryModal send.
   const intake = (body) => fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   const form = (extra) => ({ firstname: "Test", companyName: "Test Co", phoneExtension: "+91", phoneNumber: "90000 00000", consent: true, ...extra });
   assert.equal((await fetch(`${base}/api/inquire`)).status, 405);
@@ -792,13 +724,11 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.equal((await intake({ message: "No way to reach me", consent: true })).status, 400);
   assert.equal((await intake(form({ consent: false }))).status, 400, "an enquiry was taken without consent");
   assert.equal((await intake({ kind: "lead", email: "not-an-email", consent: true })).status, 400);
-  // A full enquiry needs a valid email too, with the same answer the lead form gets.
   for (const email of [undefined, "", "not-an-email"]) {
     const refused = await intake(form({ email }));
     assert.equal(refused.status, 400, `an enquiry was taken with email ${JSON.stringify(email)}`);
     assert.equal((await refused.json()).message, "A valid work email is required.");
   }
-  // An enquiry past the website's 90-day promise goes when the next one arrives.
   await db.query("insert into queries (id, source, topic, email, created_at) values (9999, 'website', 'Old enquiry', 'old@past.example', now() - interval '91 days')");
   const website = await intake(
     form({ form: "contact", firstname: "Meera", lastname: "Joshi", email: "Meera@Hillside.example", companyName: "Hillside Schools", location: "Mussoorie", topic: "DPDPA Compliance", phoneNumber: "98765 43210" }),
@@ -808,7 +738,6 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.equal(sentBody.success, true);
   assert.equal(sentBody.ref, "Q-0003");
   assert.match(sentBody.track, /^[\w-]{20,}$/);
-  // The visitor follows their enquiry with the token; nobody else can, and the team never sees it.
   const status = (ref, track) => fetch(`${base}/api/inquire-status`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ref, track }) });
   assert.equal((await status("Q-0003", "")).status, 400);
   assert.equal((await status("Q-0003", "not-the-token-not-the-token")).status, 404);
@@ -818,7 +747,6 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.deepEqual(Object.keys(initial).sort(), ["label", "receivedAt", "ref", "repliedAt", "reply", "status"]);
   assert.equal(initial.label, "New");
   assert.equal((await db.query("select count(*)::int as n from queries where id = 9999")).rows[0].n, 0, "an expired enquiry was kept");
-  // A readiness booking, with the readiness results nested as the page sends them.
   const booking = await intake(
     form({
       form: "readiness-booking",
@@ -845,9 +773,7 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   const meera = team.locator('[data-query="Q-0003"]');
   assert.match(await text(meera), /DPDPA Compliance .*New .*Meera Joshi · meera@hillside\.example · Hillside Schools .*Website form/);
   await meera.locator("summary").click();
-  // Every field the form sent, not just the ones with columns.
   for (const field of [/Location Mussoorie/, /Consent Given on the form/, /Form contact/]) assert.match(await text(meera), field);
-  // The team answers the first website enquiry; the visitor's token now shows the reply and status.
   await meera.locator("textarea[name=reply]").fill("Thanks Meera, we will call on Monday.");
   await meera.locator("select[name=status]").selectOption("progress");
   await meera.getByRole("button", { name: "Save" }).click();
@@ -858,11 +784,9 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.ok(answeredVisitor.repliedAt);
   assert.equal((await db.query("select track from queries where id = 3")).rows[0].track, sentBody.track);
   assert.doesNotMatch(await text(team.locator("main")), new RegExp(sentBody.track), "the token is on a team page");
-  // A readiness booking from the website is marked as a help request and linked to nothing inside Accounts.
   await team.goto(`${base}${APP_BASE}/queries`);
   assert.match(await text(team.locator('[data-query="Q-0004"]')), /Help requested/);
   assert.equal(typeof bookingBody.track, "string");
-  // The readiness results the website sent with a booking, nested as sent.
   const kavya = team.locator('[data-query="Q-0004"]');
   await kavya.locator("summary").click();
   assert.match(await text(kavya), /Readiness Overall score 48% .*Area scores Notice 50% \(Amber\) Consent 25% \(Red\)/);
@@ -878,7 +802,6 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   await first.getByRole("button", { name: "Save" }).click();
   assert.match(await text(team.locator("p[role=status]")), /Saved Q-0001/);
   assert.match(new URL(team.url()).search, /q=invoices/);
-  // Answered leaves Open; the employee archives one but cannot delete.
   await team.goto(`${base}${APP_BASE}/queries`);
   assert.equal(await team.locator('[data-query="Q-0001"]').count(), 0);
   await team.goto(`${base}${APP_BASE}/queries?view=answered`);
@@ -891,13 +814,11 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   assert.match(await text(team.locator("p[role=status]")), /Archived Q-0005/);
   await team.context().close();
 
-  // The requester sees the new status on Home.
   const guest = await signIn(ACCOUNTS.outsider);
   await guest.goto(`${base}${APP_BASE}/services`);
   assert.match(await text(guest.locator('[data-request="Q-0001"]')), /Q-0001 Manual Processes .*Answered .*PineBrook replied on .* Called them; proposal on Friday\./);
   await guest.context().close();
 
-  // Admins delete. Every step is in the audit log; no query went out by email.
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}${APP_BASE}/queries?view=archived`);
   const archived = admin.locator('[data-query="Q-0005"]');
@@ -935,7 +856,6 @@ test("an admin adds organisations, and people from their domains become clients"
   assert.match(await text(admin.locator("p[role=alert]")), /already belongs to Doon Valley Retail/);
   await admin.context().close();
 
-  // Linked while they were away: their next page shows the organisation.
   const outsider = await signIn(ACCOUNTS.outsider);
   assert.match(await text(outsider.locator("nav")), /Client Doon Valley Retail/i);
   const main = await text(outsider.locator("main"));
@@ -944,14 +864,12 @@ test("an admin adds organisations, and people from their domains become clients"
   assert.doesNotMatch(main, /Partner Co/);
   assert.equal(await outsider.locator("main").getByRole("link", { name: "New Scan" }).count(), 1, "New Scan is on Home more than once");
   assert.match(await text(outsider.locator("[data-usage]")), /This month · 0 scans · 0 checks/);
-  // Nothing to show, no card: this client has no scans or checks yet, and the requests they sent as a guest are still there.
   assert.match(await text(outsider.locator("[aria-labelledby=requests-preview]")), /Q-0002 Something else .*Q-0001 Manual Processes/);
   for (const id of ["dpdpa-preview", "readiness-preview"]) assert.equal(await outsider.locator(`[aria-labelledby=${id}]`).count(), 0, `an empty ${id} card is shown`);
   await outsider.goto(`${base}${APP_BASE}/organisations`);
   assert.match(await text(outsider.locator("main")), /Your role does not include this screen/);
   await outsider.context().close();
 
-  // Signing in for the first time from a known domain makes a client straight away.
   const partner = await signIn(ACCOUNTS.partner);
   assert.match(await text(partner.locator("nav")), /Client Partner Co/i);
   await partner.context().close();
@@ -960,7 +878,6 @@ test("an admin adds organisations, and people from their domains become clients"
 test("an admin changes roles and suspends people", async () => {
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}${APP_BASE}/members`);
-  // Fixed through ADMIN_EMAILS: no role form for that row.
   assert.match(await text(admin.locator(`tr[data-email="${ACCOUNTS.staff.email}"]`)), /Admin · ADMIN_EMAILS/);
 
   const partnerRow = admin.locator(`tr[data-email="${ACCOUNTS.partner.email}"]`);
@@ -970,7 +887,6 @@ test("an admin changes roles and suspends people", async () => {
   const { rows } = await db.query("select role, organisation_id from iam_users where email = $1", [ACCOUNTS.partner.email]);
   assert.deepEqual(rows[0], { role: "employee", organisation_id: null });
 
-  // The partner, already signed in elsewhere, gets the workflow on the next click.
   const partner = await signIn(ACCOUNTS.partner);
   assert.equal(await partner.locator(`nav a[href="${APP_BASE}/workflow"]`).count(), 1);
 
@@ -980,7 +896,6 @@ test("an admin changes roles and suspends people", async () => {
   assert.match(await text(partner.locator("main")), /can no longer use PineBrook Accounts/);
   assert.equal(await partner.locator("nav").count(), 0);
 
-  // A suspended address gets no new code.
   const sentBefore = mail.length;
   const fresh = await browser.newPage();
   await fresh.goto(`${base}${APP_BASE}/signin`);
@@ -996,7 +911,6 @@ test("an admin changes roles and suspends people", async () => {
   assert.equal(await partner.locator(`nav a[href="${APP_BASE}/workflow"]`).count(), 1);
   await partner.context().close();
 
-  // Someone added ahead of their first sign-in gets the role they were given.
   const add = admin.locator("section", { hasText: "Add someone before they sign in" });
   await add.locator("input[name=email]").fill("new.admin@elsewhere.example");
   await add.locator("select[name=role]").selectOption("admin");
@@ -1008,7 +922,6 @@ test("an admin changes roles and suspends people", async () => {
 test("the team adds, edits and archives; only admins delete", async () => {
   const team = await signIn(ACCOUNTS.colleague);
 
-  // Workflow: edit, then archive. No delete for employees.
   await team.goto(`${base}${APP_BASE}/workflow`);
   await team.locator(".wf-card", { hasText: "Export ledger" }).click();
   const panel = team.locator(".wf-panel");
@@ -1030,7 +943,6 @@ test("the team adds, edits and archives; only admins delete", async () => {
   await team.goto(`${base}${APP_BASE}/workflow`);
   assert.equal(await team.locator(".wf-card", { hasText: "Export ledger to Tally" }).count(), 1);
 
-  // Organisations: the team adds and archives, but cannot delete.
   await team.goto(`${base}${APP_BASE}/organisations`);
   const add = team.locator("section", { hasText: "Add an organisation" });
   await add.locator("input[name=name]").fill("Short Lived Ltd");
@@ -1046,7 +958,6 @@ test("the team adds, edits and archives; only admins delete", async () => {
   assert.equal(await archivedOrgs.getByRole("button", { name: "Delete" }).count(), 0);
   await team.context().close();
 
-  // An admin deletes both for good.
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}${APP_BASE}/workflow`);
   await admin.locator(".wf-card", { hasText: "Export ledger to Tally" }).click();
@@ -1074,25 +985,21 @@ test("the team adds, edits and archives; only admins delete", async () => {
   assert.ok(!seen.some((entry) => entry.endsWith("deleted:employee")), "an employee deleted something");
 });
 
-/** The stand-in scanner finishes a job with one of its reports. */
 function finishJob(id, scanId) {
   Object.assign(jobs.get(id), { status: "complete", scan_id: scanId, finished_at: new Date().toISOString() });
 }
 
 test("DPDPA: readiness and the scanner are two services. Guests take the first and a taste of the second, clients and the team run it in full", async () => {
-  // A guest has the readiness check and the free scans.
   const guest = await signIn(ACCOUNTS.visitor);
   assert.equal(await guest.locator(`nav a[href="${APP_BASE}/readiness"]`).count(), 1);
   assert.equal(await guest.locator(`nav a[href="${APP_BASE}/dpdpa"]`).count(), 1, "a guest has no free scans");
   await guest.goto(`${base}${APP_BASE}/readiness`);
   assert.match(await text(guest.locator("main")), /Tell us about your organisation/);
   assert.doesNotMatch(await text(guest.locator("main")), /What a guest gets|full report is for clients|authorised to assess/);
-  // The Children's data area leaves the form once the guest says they do not serve children.
   await guest.getByLabel("Do you serve children (under 18)?").selectOption("Yes");
   assert.match(await text(guest.getByRole("list", { name: "Steps" })), /Children's data/);
   await guest.getByLabel("Do you serve children (under 18)?").selectOption("No");
   assert.doesNotMatch(await text(guest.getByRole("list", { name: "Steps" })), /Children's data/);
-  // The assessment: nine areas apply, 19 questions. Yes throughout, except Purpose partly and Governance no.
   const questions = await takeReadiness(guest, {
     website: "other.example",
     organisation: "Elsewhere Ltd",
@@ -1105,7 +1012,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   await guest.waitForURL(/\/readiness\?check=answers-/);
   const checkId = new URL(guest.url()).searchParams.get("check");
   const preview = await text(guest.locator("main"));
-  // The preview rests on the answers alone: no scan, so no website is opened. Governance answered no.
   assert.match(preview, /Preview: 1 of 9 areas need work/);
   assert.match(await text(guest.locator('[data-area="governance"]')), /Needs work/);
   assert.match(await text(guest.locator('[data-area="purpose"]')), /Mostly in place/);
@@ -1113,27 +1019,21 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(await text(guest.locator('[data-area="notice"]')), /In place/);
   assert.equal(await guest.locator('[data-area="children"]').count(), 0);
   assert.doesNotMatch(preview, /scan|Checking|full report|Google Analytics/i);
-  // A guest's result is partial: the state of each area and the way to full access, no score, no advice, no Connect.
   assert.equal(await guest.locator("[data-score], [data-fix], [data-audit]").count(), 0, "a guest sees more than the areas");
   assert.equal(await guest.locator("[aria-labelledby=full-access] [data-locked]").count(), 1);
   assert.equal(await guest.getByRole("button", { name: "Connect" }).count(), 0, "a guest has Connect and Get Full Access both");
   assert.equal(await guest.getByRole("button", { name: "Get Full Access" }).count(), 1);
-  // Home previews the check and the request the form made.
   await guest.goto(`${base}${APP_BASE}/home`);
   assert.match(await text(guest.locator("[aria-labelledby=readiness-preview]")), /other\.example .*Preview/);
   assert.match(await text(guest.locator("[aria-labelledby=requests-preview]")), /DPDPA readiness: other\.example/);
-  // The scanner is not theirs: the old address and the scanner's pages lead back to readiness or are refused.
-  // The readiness check is not one of the free scans; the scanner page lists scans only.
   await guest.goto(`${base}${APP_BASE}/dpdpa`);
   assert.match(await text(guest.locator("main")), /Free scans\. .*3 of 3 left/);
   assert.equal(await guest.locator("[data-run]").count(), 0, "a readiness check is listed among the free scans");
-  // Another person's report is not theirs to open, and the downloads are for clients and the team.
   await guest.goto(`${base}${APP_BASE}/dpdpa/scans/scan-other`);
   assert.match(await text(guest.locator("main")), /There is no report with that id/);
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/report`)).status(), 403);
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/pdf`)).status(), 403);
 
-  // Made a client, the same check shows its score and what to fix, and Connect asks PineBrook for help.
   await db.query("update iam_users set role = 'client' where email = $1", [ACCOUNTS.visitor.email]);
   await guest.goto(`${base}${APP_BASE}/readiness?${new URLSearchParams({ check: checkId })}`);
   assert.match(await text(guest.locator("[data-score]")), /^85 \/ 100$/);
@@ -1141,7 +1041,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(await text(guest.locator('[data-area="governance"] [data-fix]')), /Name an owner, publish the grievance contact, start staff training/);
   assert.equal(await guest.locator("[data-audit]").count(), 0, "a client sees the team's audit");
   assert.equal(await guest.locator("[aria-labelledby=full-access]").count(), 0);
-  // Connect sends the result to Queries, and the client tracks it on the same screen.
   assert.equal(await guest.locator("[aria-labelledby=connect] [data-help]").count(), 0);
   await guest.getByRole("button", { name: "Connect" }).click();
   await guest.waitForURL(/saved=/);
@@ -1149,7 +1048,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.equal(await guest.getByRole("button", { name: "Connect" }).count(), 0, "the button stayed after the request");
   await guest.context().close();
 
-  // The whole readiness form reaches Queries, each answer with its question, and Connect marked it as a help request.
   const { rows: forms } = await db.query("select topic, email, organisation, data, link, requested_at from queries where source = 'readiness' and link like 'check:%'");
   assert.equal(forms.length, 1);
   assert.equal(forms[0].topic, "DPDPA readiness: other.example");
@@ -1164,7 +1062,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.equal(Object.keys(forms[0].data.answers).length, 19);
   assert.equal(forms[0].data.answers["Governance: Management gets regular privacy reports and staff are trained"], "No");
 
-  // The team scans any site for any organisation. A scan for no organisation is nobody's but the team's.
   const team = await signIn(ACCOUNTS.colleague);
   await team.goto(`${base}${APP_BASE}/dpdpa`);
   assert.equal(await team.locator("tr[data-run]").count(), 0, "a readiness check is listed among the scans");
@@ -1191,7 +1088,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   await team.reload();
   await team.waitForURL(/\/dpdpa\/scans\/scan-doon/);
 
-  // The results page is laid out like the scanner's own: a score ring, four numbers, the scorecard by domain, what the visits showed, the plan.
   const full = await text(team.locator("main"));
   assert.match(full, /Partially Compliant 55\/100/);
   assert.match(await text(team.locator('[data-tile="Action required"]')), /^1 Action required/);
@@ -1209,7 +1105,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(await text(team.locator('[data-found="notice"]')), /Privacy notice Found/);
   assert.match(await text(team.locator('[data-found="s1"]')), /Trackers before any choice 1 vendor/);
   assert.match(await text(team.locator('[data-found="s2"]')), /There was no banner to accept, so this is a second visit\./);
-  // The action plan: gaps first, then what needs confirming, then what is met, each with what to do and the law.
   assert.match(await text(team.locator("#plan-gaps")), /Action required \(1\)/);
   assert.match(await text(team.locator('article[data-control="C-01"]')), /C-01 High priority Consent & Cookies What we found Google Analytics fired .* What to do Load analytics only after the visitor accepts\. Why it matters Consent must come first\. The law s\.6\(1\)/);
   assert.match(await text(team.locator('article[data-control="C-02"]')), /Why we couldn't tell .* If it's missing/);
@@ -1224,7 +1119,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(json.headers()["content-disposition"], /attachment; filename="dpdpa-www\.doonretail\.example-2026-11-10\.json"/);
   assert.equal((await json.json()).report.overall_score, 55);
 
-  // Printed, the page drops the menu and the buttons and keeps the report.
   await team.emulateMedia({ media: "print" });
   assert.equal(await team.getByRole("button", { name: "Print Results" }).isVisible(), false);
   assert.equal(await team.locator(".rp-summary").isVisible(), true);
@@ -1233,7 +1127,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.equal(await team.locator(".rp-more").first().isVisible(), false, "evidence was printed");
   await team.emulateMedia({ media: "screen" });
 
-  // The scan against the previous one of the same site, the law behind each control, the evidence and the PDF.
   assert.match(await text(team.locator(".rp-deltas")), /Score 40 → 55 — \+15 Action required 2 → 1 — −1 Met 0 → 1 — \+1/);
   assert.match(await text(team.locator('[data-changed="N-01"]')), /Privacy notice is published/);
   assert.match(await text(team.locator("[data-compare-score]")), /Compared with the scan from 1 Oct 2026/);
@@ -1254,7 +1147,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   await team.locator('[data-control="C-01"] .dp-law summary').first().click();
   assert.match(await text(team.locator('[data-control="C-01"]')), /Text of DPDP Act s\.6\(1\)/);
 
-  // The guest's Connect is in Queries, tagged; the reply goes back to the guest.
   await team.goto(`${base}${APP_BASE}/queries?q=other.example`);
   const asked = team.locator("[data-query]", { hasText: "DPDPA readiness: other.example" });
   assert.match(await text(asked), /Help requested .*New/);
@@ -1278,7 +1170,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   await answered.context().close();
   await db.query("update iam_users set role = 'guest' where email = $1", [ACCOUNTS.visitor.email]);
 
-  // A client scans from their own organisation, and sees its history only: the team's scan for it and their own.
   const client = await signIn(ACCOUNTS.outsider);
   assert.equal(await client.locator(`nav a[href="${APP_BASE}/readiness"]`).count(), 1);
   assert.equal(await client.locator(`nav a[href="${APP_BASE}/dpdpa"]`).count(), 1);
@@ -1296,12 +1187,10 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   await client.waitForURL(/\/dpdpa\/jobs\/job-3/);
   await client.goto(`${base}${APP_BASE}/dpdpa`);
   assert.match(await text(client.locator('[data-run="job-3"]')), /shop\.doonretail\.example .*ananya@doonretail\.example .*Running/);
-  // The full report of their organisation's scan, with its details and downloads.
   await client.goto(`${base}${APP_BASE}/dpdpa/scans/scan-doon`);
   assert.match(await text(client.locator('article[data-control="C-01"]')), /What to do Load analytics only after the visitor accepts\./);
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/report`)).status(), 200);
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf`)).status(), 200);
-  // The client's own organisation has no earlier scan on file, so no comparison; a one-click request is tracked on the report.
   assert.equal(await client.locator("[data-compare-score]").count(), 0);
   await client.getByRole("button", { name: "Ask PineBrook to Help" }).click();
   await client.waitForURL(/saved=/);
@@ -1312,7 +1201,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   const shot = await client.request.get(`${base}/api/dpdpa/scans/scan-doon/evidence?path=S1/screenshot.png`);
   assert.equal(shot.status(), 200);
   assert.equal(shot.headers()["content-type"], "image/png");
-  // Nobody else's: not the team's scan for another site, nor its job.
   await client.goto(`${base}${APP_BASE}/dpdpa/scans/scan-other`);
   assert.match(await text(client.locator("main")), /There is no report with that id/);
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-other/report`)).status(), 403);
@@ -1322,7 +1210,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(await text(client.locator("main")), /That scan is not known/);
   await client.context().close();
 
-  // The team sees who asked for help on the report, and the request in Queries has the gaps attached.
   const reviewer = await signIn(ACCOUNTS.colleague);
   await reviewer.goto(`${base}${APP_BASE}/dpdpa/scans/scan-doon`);
   assert.match(await text(reviewer.locator("[aria-labelledby=help-scan]")), /Help requested by Ananya .*Answer it in Queries/);
@@ -1334,7 +1221,6 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.deepEqual(reportHelp[0].data.actionRequired, ["No non-essential trackers before consent (C-01)"]);
   assert.equal(reportHelp[0].data.score, 55);
 
-  // Every scanner call carried a valid token naming the person, and the readiness check made none.
   for (const account of [ACCOUNTS.colleague, ACCOUNTS.outsider]) {
     assert.ok(dpdpCalls.some((call) => call.sub === account.email), `no scanner call for ${account.email}`);
   }
@@ -1377,9 +1263,7 @@ test("a guest runs three free scans with a partial report, asks for full access 
   assert.match(await text(guest.locator("main")), /3 of 3 free scans left/);
   assert.equal(await guest.locator("input[name=organisation], select[name=organisation]").count(), 0, "a guest can pick an organisation");
 
-  // The first scan finishes: the guest gets the score and the state of each area, and nothing finer.
   const first = await scan("visitor-shop.example");
-  // While it runs the job page fills a progress bar: the visit in progress is half of its 20 percent, and the bar creeps on, never past the end of that stage.
   const bar = guest.locator("[role=progressbar]");
   await bar.waitFor();
   await guest.waitForFunction(() => Number(document.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow")) >= 10);
@@ -1404,7 +1288,6 @@ test("a guest runs three free scans with a partial report, asks for full access 
   await guest.goto(`${base}${APP_BASE}/home`);
   assert.match(await text(guest.locator("[aria-labelledby=free-scans]")), /Free scans 2 left visitor-shop\.example .*62 \/ 100/);
 
-  // Three in all, for good: a running scan counts, and the fourth is refused with the way to full access.
   await scan("second.example");
   await scan("third.example");
   await guest.goto(`${base}${APP_BASE}/dpdpa/new`);
@@ -1415,7 +1298,6 @@ test("a guest runs three free scans with a partial report, asks for full access 
   const { rows: used } = await db.query("select count(*)::int as n from dpdpa_runs where kind = 'scan' and started_by = $1", [ACCOUNTS.visitor.email]);
   assert.equal(used[0].n, 3);
 
-  // Full access is a request the team answers; nobody upgrades themselves.
   await guest.goto(`${base}${APP_BASE}/dpdpa`);
   await guest.getByRole("button", { name: "Get Full Access" }).click();
   await guest.waitForURL(/saved=/);
@@ -1428,7 +1310,6 @@ test("a guest runs three free scans with a partial report, asks for full access 
   assert.equal(asks[0].data.scansUsed, 3);
   assert.equal((await db.query("select role from iam_users where email = $1", [ACCOUNTS.visitor.email])).rows[0].role, "guest");
 
-  // The admin makes them a client in People and access: full reports open on their next click.
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}${APP_BASE}/members`);
   const row = admin.locator(`tr[data-email="${ACCOUNTS.visitor.email}"]`);
@@ -1441,7 +1322,6 @@ test("a guest runs three free scans with a partial report, asks for full access 
   assert.equal(await guest.locator('article[data-control="C-01"]').count(), 1, "a client does not see the findings");
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-guest/pdf`)).status(), 200);
 
-  // A client has no cap: eleven scans in all, past the old ten a day, and the page counts nothing down.
   for (let n = 0; n < 8; n++) await scan(`more-${n}.example`);
   await guest.goto(`${base}${APP_BASE}/dpdpa/new`);
   assert.doesNotMatch(await text(guest.locator("main")), /scans left|daily limit|free scans/);
@@ -1458,7 +1338,6 @@ test("readiness has no limit, and the team sees the full audit", async () => {
     await takeReadiness(team, { website: site, sector: "BFSI", size: "L", kids: "no", answer: (key) => (key === "security.0" ? "partly" : "yes") });
     await team.waitForURL(/\/readiness\?check=answers-/);
   };
-  // The form counts the areas done, and moves on only when every question in an area is answered.
   await team.goto(`${base}${APP_BASE}/readiness?new=1`);
   await team.getByLabel("Website address").fill("progress.example");
   await team.getByRole("button", { name: "Start the Assessment" }).click();
@@ -1467,11 +1346,9 @@ test("readiness has no limit, and the team sees the full audit", async () => {
   for (const q of [0, 1]) await team.locator("fieldset").nth(q).getByRole("button", { name: "Yes", exact: true }).click();
   await team.getByRole("button", { name: "Next" }).click();
   await team.waitForFunction(() => document.querySelector("[role=progressbar]")?.getAttribute("aria-valuenow") === "1");
-  // Five checks in a row: there is no daily limit for anyone.
   for (const site of ["one.example", "two.example", "three.example", "four.example", "five.example"]) await check(site);
   assert.equal(await team.getByRole("button", { name: "See My Result" }).count(), 0);
   assert.equal(await team.locator(`a[href^="${APP_BASE}/readiness?check="]`).count(), 5, "not every check is listed");
-  // The audit: the score, advice, and every answer with its points; no Connect and no Get Full Access.
   assert.equal(await team.locator("[data-preview]").getAttribute("data-level"), "audit");
   assert.match(await text(team.locator("[data-score]")), /^\d+ \/ 100$/);
   const detail = team.locator('[data-audit="security"]');
@@ -1483,12 +1360,10 @@ test("readiness has no limit, and the team sees the full audit", async () => {
 });
 
 test("only a super sees Settings, and turns modules on and off there", async () => {
-  // An admin has no Settings: not in the menu, and nothing at the address, not even a screen that says so.
   const admin = await signIn(ACCOUNTS.staff);
   assert.equal(await admin.locator(`nav a[href="${APP_BASE}/settings"]`).count(), 0);
   const refused = await admin.goto(`${base}${APP_BASE}/settings`);
   assert.equal(refused.status(), 404);
-  // Indistinguishable from an address that does not exist: the same status, the same title and the same page.
   const asked = { title: await admin.title(), page: await text(admin.locator("body")) };
   const unknown = await admin.goto(`${base}${APP_BASE}/no-such-page`);
   assert.equal(unknown.status(), 404);
@@ -1499,7 +1374,6 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   const { rows: seen } = await db.query("select detail from audit_log where action = 'access.denied' and target = $2 and actor_email = $1", [ACCOUNTS.staff.email, appPath("/settings")]);
   assert.ok(seen.length >= 1, "the refusal was not logged");
 
-  // Nor does the role switcher, even as an admin.
   const switcher = await signIn(ACCOUNTS.switcher);
   await switcher.locator("nav").getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Admin" }).click();
   await switcher.locator(`nav a[href="${APP_BASE}/members"]`).waitFor();
@@ -1509,7 +1383,6 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   await switcher.locator(`nav a[href="${APP_BASE}/members"]`).waitFor({ state: "detached" });
   await switcher.context().close();
 
-  // A super pinned by SUPER_EMAILS signs in without being added: everything an admin has, plus Settings, and no role switch.
   const owner = await signIn(ACCOUNTS.owner);
   const nav = owner.locator("nav[aria-label=Workspace]");
   assert.match(await text(nav), /super PineBrook Technologies/i);
@@ -1518,13 +1391,11 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   await nav.locator(`a[href="${APP_BASE}/settings"]`).click();
   await owner.waitForURL(/\/settings/);
   await owner.locator('[data-module="organisations"] input[name="organisations.enabled"]').uncheck({ force: true });
-  // Readiness is always on for everyone: Settings shows it with no switch and no role ticks.
   assert.equal(await owner.locator('[data-module="readiness"] input').count(), 0);
   await owner.getByRole("button", { name: "Save Modules" }).click();
   assert.match(await text(owner.locator("p[role=status]")), /Saved\. Organisations changed/);
   await nav.locator(`a[href="${APP_BASE}/organisations"]`).waitFor({ state: "detached" });
 
-  // Off for everyone: the menu drops it, the page says so, and so do its actions.
   const colleague = await signIn(ACCOUNTS.colleague);
   assert.equal(await colleague.locator(`nav a[href="${APP_BASE}/organisations"]`).count(), 0);
   assert.equal(await colleague.locator(`nav a[href="${APP_BASE}/dpdpa"]`).count(), 1, "the team lost the scanner");
@@ -1532,7 +1403,6 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   assert.match(await text(colleague.locator("main")), /turned off for your role/);
   await colleague.context().close();
 
-  // Readiness stays visible to guests and clients, even with a stale narrowing saved in app_modules.
   await db.query("insert into app_modules (id, enabled, roles) values ('readiness', false, '{}') on conflict (id) do update set enabled = false, roles = '{}'");
   const guest = await signIn(ACCOUNTS.visitor);
   assert.equal(await guest.locator(`nav a[href="${APP_BASE}/readiness"]`).count(), 1);
@@ -1551,18 +1421,14 @@ test("only a super sees Settings, and turns modules on and off there", async () 
     ["Organisations: Employee, Admin to Off"],
   );
 
-  // Back on, as the other tests expect.
   await owner.goto(`${base}${APP_BASE}/settings`);
   await owner.locator('[data-module="organisations"] input[name="organisations.enabled"]').check({ force: true });
   await owner.getByRole("button", { name: "Save Modules" }).click();
   await owner.locator("p[role=status]", { hasText: "Saved." }).waitFor();
 
-  // A pinned super is stored as an admin: SUPER_EMAILS makes them super while it lists them, so taking the address out
-  // takes super away. People and access offers no way to change them in the meantime.
   const { rows: superRows } = await db.query("select role from iam_users where email = $1", [ACCOUNTS.owner.email]);
   assert.equal(superRows[0].role, "admin");
 
-  // The database began with the old role check and one person in it. The app widened the check and kept them.
   const { rows: checks } = await db.query("select pg_get_constraintdef(oid) as def from pg_constraint where conrelid = 'iam_users'::regclass and contype = 'c'");
   assert.equal(checks.length, 1);
   for (const role of ["guest", "client", "employee", "admin", "super"]) assert.match(checks[0].def, new RegExp(`'${role}'`));
@@ -1573,7 +1439,6 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   assert.match(await text(ownerRow), /Super · SUPER_EMAILS/);
   assert.equal(await ownerRow.locator("select, button").count(), 0);
 
-  // An admin cannot make a super: the role menus have no Super, and a doctored form is refused and logged.
   const add = staff.locator("section", { hasText: "Add someone before they sign in" }).locator("form");
   assert.deepEqual(await add.locator("select[name=role] option").allInnerTexts(), ["Guest", "Client", "Employee", "Admin"]);
   await add.locator("input[name=email]").fill(ACCOUNTS.deputy.email);
@@ -1586,7 +1451,6 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   assert.equal((await db.query("select 1 from iam_users where email = $1", [ACCOUNTS.deputy.email])).rowCount, 0);
   await staff.context().close();
 
-  // A super can: the owner adds the deputy as a super, who then has Settings like the owner.
   await owner.goto(`${base}${APP_BASE}/members`);
   const ownerAdd = owner.locator("section", { hasText: "Add someone before they sign in" }).locator("form");
   assert.deepEqual(await ownerAdd.locator("select[name=role] option").allInnerTexts(), ["Guest", "Client", "Employee", "Admin", "Super"]);
@@ -1599,7 +1463,6 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   assert.equal((await deputy.goto(`${base}${APP_BASE}/settings`)).status(), 200);
   await deputy.context().close();
 
-  // An admin cannot change, suspend or remove a super: the row is locked, and a doctored form is refused.
   const admins = await signIn(ACCOUNTS.staff);
   await admins.goto(`${base}${APP_BASE}/members`);
   const deputyRow = admins.locator(`tr[data-email="${ACCOUNTS.deputy.email}"]`);
@@ -1611,11 +1474,9 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   await form.getByRole("button", { name: "Save" }).click();
   await admins.locator("p[role=alert]", { hasText: "Only a super can change a super" }).waitFor();
   assert.equal((await db.query("select role from iam_users where email = $1", [ACCOUNTS.deputy.email])).rows[0].role, "super");
-  // Both attempts on the deputy are in the audit log, as README says: asking for the super role earlier, and this one. So is the same attempt on the pinned super.
   const { rows: attempts } = await db.query("select detail from audit_log where action = 'access.denied' and target = $1 and actor_email = $2 order by id", [ACCOUNTS.deputy.email, ACCOUNTS.staff.email]);
   assert.deepEqual(attempts.map((row) => row.detail.permission), ["super role", "change a super"]);
   await form.locator("input[name=email]").evaluate((input, email) => (input.value = email), ACCOUNTS.owner.email);
-  // The first refusal's banner is still on the page, so wait for the action's own answer, not for a banner.
   await Promise.all([
     admins.waitForResponse((response) => response.request().method() === "POST" && response.url().startsWith(base)),
     form.getByRole("button", { name: "Save" }).click(),
@@ -1623,7 +1484,6 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   assert.equal((await db.query("select count(*)::int as n from audit_log where action = 'access.denied' and target = $1 and actor_email = $2", [ACCOUNTS.owner.email, ACCOUNTS.staff.email])).rows[0].n, 1);
   await admins.context().close();
 
-  // A super can take it away again, and the deputy loses Settings on their next click.
   await owner.goto(`${base}${APP_BASE}/members`);
   const ownersView = owner.locator(`tr[data-email="${ACCOUNTS.deputy.email}"]`);
   await ownersView.locator("select[name=role]").selectOption("admin");
@@ -1640,7 +1500,6 @@ test("only a super sees Settings, and turns modules on and off there", async () 
 
 test("the audit log records who did what, for admins only", async () => {
   const admin = await signIn(ACCOUNTS.staff);
-  // A page holds the newest 50 entries, so each kind is looked for under its own filter.
   const logs = new Map();
   for (const action of [
     "auth.signin",
@@ -1666,7 +1525,6 @@ test("the audit log records who did what, for admins only", async () => {
   await admin.getByRole("button", { name: "Filter" }).click();
   await admin.waitForURL(/group=iam/);
   const actions = await admin.locator("tbody tr td:nth-child(3) div:last-child").allInnerTexts();
-  // No IP addresses: not on the page, not in the table.
   assert.deepEqual(await admin.locator("thead th").allInnerTexts().then((heads) => heads.map((head) => head.trim().toLowerCase())), ["when", "who", "what", "on"]);
   const { rows: columns } = await db.query("select column_name from information_schema.columns where table_name = 'audit_log' and column_name = 'ip'");
   assert.equal(columns.length, 0, "audit_log still has an ip column");
@@ -1688,7 +1546,6 @@ test("the audit log records who did what, for admins only", async () => {
 
 test("an open tab on an older build is told to refresh", async () => {
   const page = await signIn(ACCOUNTS.staff);
-  // The app reports the build it is serving, without a session, and the tab that loaded it is current.
   const version = await fetch(`${base}/api/version`);
   assert.equal(version.status, 200);
   assert.equal(version.headers.get("cache-control"), "no-store");
@@ -1696,7 +1553,6 @@ test("an open tab on an older build is told to refresh", async () => {
   await page.goto(`${base}${APP_BASE}/home`);
   await page.waitForLoadState("networkidle");
   assert.equal(await page.locator(".ui-toast").count(), 0, "a current tab was told to refresh");
-  // A deploy changes the build; the tab notices when it comes back into view, and Refresh reloads it.
   await page.route("**/api/version", (route) => route.fulfill({ json: { build: "a-newer-build" } }));
   await page.evaluate(() => window.dispatchEvent(new Event("focus")));
   const toast = page.locator(".ui-toast");
@@ -1725,7 +1581,6 @@ test("pages fit a phone screen", async () => {
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, `${path} scrolls sideways`);
   }
   await page.context().close();
-  // Settings is a super's alone, so a super is who looks at it on a phone.
   const owner = await signIn(ACCOUNTS.owner);
   await owner.setViewportSize({ width: 390, height: 844 });
   await owner.goto(`${base}${APP_BASE}/settings`);
@@ -1735,7 +1590,6 @@ test("pages fit a phone screen", async () => {
 });
 
 test("the sign-in page limits how many codes one visitor can ask for", async () => {
-  // This context has its own address (the platform header); every address in the suite is separate, so the others are unaffected.
   const context = await browser.newContext();
   const page = await context.newPage();
   await page.goto(`${base}${appPath("/signin")}`);
@@ -1747,7 +1601,6 @@ test("the sign-in page limits how many codes one visitor can ask for", async () 
   for (let i = 0; i < 25 && !refused; i++) {
     await page.getByRole("button", { name: "Resend OTP" }).click();
     await page.waitForLoadState("networkidle");
-    // The answer has arrived when the Resend button is enabled again, or gone because the form went back to asking for an email.
     await page.waitForFunction(() => {
       const button = [...document.querySelectorAll("button")].find((entry) => entry.textContent?.trim() === "Resend OTP");
       return !button || !button.disabled;
@@ -1760,7 +1613,6 @@ test("the sign-in page limits how many codes one visitor can ask for", async () 
 
 test("signing out ends the session", async () => {
   const page = await signIn(ACCOUNTS.staff);
-  // The sidebar has it on every screen.
   await page.locator("nav[aria-label=Workspace]").getByRole("button", { name: "Sign Out" }).click();
   await page.waitForURL(`${base}${APP_BASE}/signin`);
   const cookies = (await page.context().cookies()).map((cookie) => cookie.name);
@@ -1772,7 +1624,6 @@ test("signing out ends the session", async () => {
   assert.ok(rows[0].n >= 1, "sign-out was not logged");
 });
 
-// Last, because it empties the audit log the tests above read.
 test("a signed-out visit to a workspace page goes to sign-in and, after sign-in, lands on that page", async () => {
   const response = await fetch(`${base}${APP_BASE}/workflow`, { redirect: "manual" });
   assert.equal(response.status, 307);
@@ -1780,7 +1631,6 @@ test("a signed-out visit to a workspace page goes to sign-in and, after sign-in,
   const page = await signIn(ACCOUNTS.staff, appPath("/workflow"));
   assert.equal(new URL(page.url()).pathname, appPath("/workflow"));
   await page.context().close();
-  // Only a path under the workspace on this origin is followed; anything else lands on Home.
   const elsewhere = await signIn(ACCOUNTS.staff, `${appPath("/signin")}?callbackUrl=${encodeURIComponent(`https://evil.example${appPath("/workflow")}`)}`);
   assert.equal(new URL(elsewhere.url()).origin, new URL(base).origin);
   assert.equal(new URL(elsewhere.url()).pathname, appPath("/home"));
@@ -1803,7 +1653,6 @@ test("the footer's Solutions links land on their cards on Home, and the cards an
   assert.equal(links.length, 9, "the footer lists the nine problems");
   const cards = await page.locator("#solutions ul > li[id]").evaluateAll((items) => items.map((li) => li.id));
   assert.deepEqual(cards, links.map(([, href]) => href.slice(2)), "a footer link has no card, or a card no link");
-  // Following one takes the card into view, under the header.
   await page.goto(`${base}/#talent-constraints`);
   await page.waitForFunction(() => {
     const box = document.getElementById("talent-constraints")?.getBoundingClientRect();
@@ -1813,7 +1662,7 @@ test("the footer's Solutions links land on their cards on Home, and the cards an
   await page.close();
 });
 
-test("an anonymous readiness check can be saved: sign in, and it is the visitor's check in the workspace", async () => {
+test("a finished anonymous readiness check goes to sign-in, and is the visitor's check in the workspace", async () => {
   const person = ACCOUNTS.saver;
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
@@ -1822,36 +1671,21 @@ test("an anonymous readiness check can be saved: sign in, and it is the visitor'
     if (request.method() === "POST") posts.push(request.url());
   });
   await page.goto(`${base}/dpdpa/readiness`);
-  // Notice and Purpose in part, Governance not at all, the rest in place; nine areas, 19 questions.
   const answer = (key) => (key.startsWith("notice.") ? "partly" : key.startsWith("governance.") ? "no" : "yes");
   assert.equal(await takeReadiness(page, { organisation: "Saver Clinic", sector: "Healthcare", size: "M", kids: "no", answer }), 19);
-  // The results are the browser's own, scored by the shared engine. The scan card carries the free-scan offer.
-  await page.locator("[data-score]").waitFor();
-  const shown = await page.locator("[data-area]").evaluateAll((rows) => Object.fromEntries(rows.map((row) => [row.getAttribute("data-area"), row.getAttribute("data-band")])));
-  assert.equal(shown.governance, "work");
-  assert.equal(shown.notice, "mostly");
-  assert.equal(shown.consent, "ok");
-  assert.equal("children" in shown, false);
-  const card = page.locator('[data-scan="card"]');
-  assert.match(await text(card), /Your first 3 scans are free/);
-  assert.equal(await card.locator("a").getAttribute("href"), appPath("/dpdpa/new"));
-  // Nothing has been stored or sent: no run, no request, no POST of any kind.
-  assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where started_by = $1", [person.email])).rows[0].n, 0);
-  assert.deepEqual(posts, [], "the browser posted something before Save was clicked");
-
-  // Save and Track goes to sign-in with a callback to the workspace readiness page.
-  await page.getByRole("button", { name: "Save and Track This Check" }).click();
   await page.waitForURL((url) => url.pathname === appPath("/signin"));
   assert.equal(new URL(page.url()).searchParams.get("callbackUrl"), appPath("/readiness?save=1"));
+  assert.deepEqual(posts, [], "the browser posted something before sign-in");
   assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where started_by = $1", [person.email])).rows[0].n, 0, "stored before sign-in");
   await codeLogin(page, person);
   await page.waitForURL(/\/readiness\?check=answers-/);
   const jobId = new URL(page.url()).searchParams.get("check");
 
-  // The check is the visitor's own, with the states the public page showed, and it went to nobody else.
   assert.equal(await page.locator(`[data-preview="${jobId}"]`).count(), 1);
-  const BAND = { work: /Needs work/, mostly: /Mostly in place/, ok: /In place/ };
-  for (const [key, band] of Object.entries(shown)) assert.match(await text(page.locator(`[data-area="${key}"]`)), BAND[band], `${key}: the workspace and the public page disagree`);
+  assert.match(await text(page.locator('[data-area="notice"]')), /Mostly in place/);
+  assert.match(await text(page.locator('[data-area="consent"]')), /In place/);
+  assert.match(await text(page.locator('[data-area="governance"]')), /Needs work/);
+  assert.equal(await page.locator('[data-area="children"]').count(), 0);
   assert.match(await text(page.locator("main")), /Preview: 2 of 9 areas need work|Preview: 1 of 9 areas need work/);
   const { rows } = await db.query("select job_id, kind, status, organisation_name, children_data, answers from dpdpa_runs where started_by = $1", [person.email]);
   assert.equal(rows.length, 1);
@@ -1862,12 +1696,15 @@ test("an anonymous readiness check can be saved: sign in, and it is the visitor'
   assert.equal(rows[0].answers["notice.1"], "partly");
   assert.equal((await db.query("select count(*)::int as n from queries where submitted_by = $1", [person.email])).rows[0].n, 0, "saving a check sent it to the team");
   assert.equal((await db.query("select count(*)::int as n from audit_log where action = 'readiness.check_saved' and actor_email = $1", [person.email])).rows[0].n, 1);
-  // It is listed in the workspace, and a reload does not store it twice.
   await page.goto(`${base}${APP_BASE}/readiness?save=1`);
   await page.waitForLoadState("networkidle");
   assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where started_by = $1", [person.email])).rows[0].n, 1, "the check was stored twice");
   await page.goto(`${base}${APP_BASE}/home`);
   assert.match(await text(page.locator("[aria-labelledby=readiness-preview]")), /saver clinic .*Preview/i);
+  await page.goto(`${base}/dpdpa/readiness`);
+  assert.equal(await takeReadiness(page, { organisation: "Saver Clinic", sector: "Healthcare", size: "M", kids: "no", answer }), 19);
+  await page.waitForURL((url) => url.pathname === appPath("/readiness") && url.searchParams.has("check") && url.searchParams.get("check") !== jobId);
+  assert.equal((await db.query("select count(*)::int as n from dpdpa_runs where started_by = $1", [person.email])).rows[0].n, 2, "the signed-in check was not stored once");
   await context.close();
 });
 
@@ -1882,6 +1719,7 @@ test("a /contact inquiry appears in Queries for the team", async () => {
   await visitor.locator("input[name=consent]").check({ force: true });
   await visitor.getByRole("button", { name: "Send Inquiry" }).click();
   assert.match(await text(visitor.locator(".site-form__done")), /Inquiry Received/);
+  assert.equal(await visitor.locator(`.site-form__done a[href$="${APP_BASE}/home"]`, { hasText: "Open Your Free Workspace" }).count(), 1);
   await visitor.close();
 
   const team = await signIn(ACCOUNTS.colleague);
@@ -1895,45 +1733,36 @@ test("a /contact inquiry appears in Queries for the team", async () => {
   await team.context().close();
 });
 
-test("Request This Service: a signed-in visitor's request lands in Queries as the workspace's does; a signed-out visitor gets the inquiry dialog", async () => {
+test("Request This Service: a home card leads a signed-out visitor through sign-in to the workspace form, and the request lands in Queries", async () => {
   const before = (await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n;
 
-  // Signed out: the card's button opens the one inquiry dialog with the service as its topic, and posts nothing.
   const anonymous = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   await anonymous.goto(`${base}/`);
-  await anonymous.locator("#manual-processes button").click();
-  await anonymous.getByRole("button", { name: "Request This Service" }).click();
-  const dialog = anonymous.locator("dialog.site-dialog");
-  await dialog.waitFor({ state: "visible" });
-  assert.match(await text(dialog.locator(".site-form__topic")), /About Manual Processes/);
+  assert.equal(await anonymous.locator("#manual-processes a").getAttribute("href"), appPath("/services?request=manual-processes#request"));
+  await anonymous.locator("#manual-processes a").click();
+  await anonymous.waitForURL((url) => url.pathname === appPath("/signin"));
+  assert.equal(new URL(new URL(anonymous.url()).searchParams.get("callbackUrl"), base).pathname, appPath("/services"));
   assert.equal((await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n, before);
   await anonymous.close();
 
-  // Signed in (the browser asks /api/session/hint; the page itself is static): the request goes to the same place /id/services sends to.
   const person = ACCOUNTS.requester;
   const visitor = await signIn(person);
-  const hint = visitor.waitForResponse((response) => response.url().endsWith("/api/session/hint"));
   await visitor.goto(`${base}/`);
-  assert.equal((await (await hint).json()).signedIn, true);
-  await visitor.waitForFunction(() => !document.querySelector("a[href*=signin]"));
-  await visitor.locator("#talent-constraints button").click();
-  await visitor.getByLabel("What do you need?").fill("Two backend developers from the Doon pipeline by March.");
-  await visitor.getByRole("button", { name: "Request This Service" }).click();
-  const sent = visitor.locator("[data-request-sent]");
-  await sent.waitFor();
-  const ref = await sent.getAttribute("data-request-sent");
+  await visitor.locator("#talent-constraints a").click();
+  await visitor.waitForURL((url) => url.pathname === appPath("/services"));
+  assert.equal(await visitor.inputValue("#request-form select[name=service]"), "talent-constraints");
+  await visitor.fill("#request-form textarea[name=message]", "Two backend developers from the Doon pipeline by March.");
+  await visitor.getByRole("button", { name: "Send Request" }).click();
+  await visitor.waitForFunction(() => new URL(location.href).searchParams.has("sent"));
+  const ref = new URL(visitor.url()).searchParams.get("sent");
   assert.match(ref, /^Q-\d+$/);
-  const row = (await db.query("select source, topic, email, message, submitted_by, submitted_role, data from queries where id = $1", [Number(ref.slice(2))])).rows[0];
+  const row = (await db.query("select source, topic, submitted_by, submitted_role, message from queries where id = $1", [Number(ref.slice(2))])).rows[0];
   assert.equal(row.source, "services");
   assert.equal(row.topic, "Talent Constraints");
   assert.equal(row.submitted_by, person.email);
-  assert.equal(row.submitted_role, "guest");
   assert.equal(row.message, "Two backend developers from the Doon pipeline by March.");
-  assert.equal(row.data.service, "Talent Constraints");
   assert.equal((await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n, before + 1);
-  assert.equal((await db.query("select count(*)::int as n from audit_log where action = 'queries.sent' and actor_email = $1", [person.email])).rows[0].n, 1);
 
-  // The visitor sees it under Services in the workspace, and the team sees it in Queries.
   await visitor.goto(`${base}${APP_BASE}/services`);
   assert.match(await text(visitor.locator(`[data-request="${ref}"]`)), /Talent Constraints/);
   await visitor.context().close();
@@ -1995,8 +1824,6 @@ test("flush-logs empties the logs, and only when told which database", async () 
   const database = decodeURIComponent(new URL(DATABASE_URL).pathname.slice(1));
   const target = `${database}@${new URL(DATABASE_URL).hostname}`;
 
-  // Looking, and naming the wrong database, change nothing. The name alone is not enough: Neon calls the database
-  // the same on every branch, so the host has to be named too, and the look prints the whole thing to copy.
   const look = await flush();
   assert.equal(look.code, 0);
   assert.match(look.stdout, /audit_log\s+[\d,]+ rows/);
@@ -2010,7 +1837,6 @@ test("flush-logs empties the logs, and only when told which database", async () 
   assert.equal((await flush("--yes")).code, 1, "an unknown option was accepted");
   assert.deepEqual(await counts(), before);
 
-  // Naming the right one flushes the logs and nothing else, and leaves one entry saying so.
   const done = await flush(`--confirm=${target}`);
   assert.equal(done.code, 0, done.stderr);
   const after = await counts();
@@ -2020,13 +1846,11 @@ test("flush-logs empties the logs, and only when told which database", async () 
   assert.equal(trace[0].action, "system.logs_flushed");
   assert.equal(trace[0].detail.removed.audit_log, before.audit);
 
-  // Run again, it finds nothing to flush and keeps the record of the first.
   const again = await flush(`--confirm=${target}`);
   assert.equal(again.code, 0);
   assert.match(again.stdout, /already empty/);
   assert.equal((await db.query("select detail from audit_log")).rows[0].detail.removed.audit_log, before.audit);
 
-  // The app carries on, and an admin reads the entry in the audit log.
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}${APP_BASE}/audit?group=system`);
   assert.match(await text(admin.locator("table")), /Flushed the logs system\.logs_flushed/);
@@ -2034,7 +1858,6 @@ test("flush-logs empties the logs, and only when told which database", async () 
 });
 
 test("the public form limits how fast one visitor can post", async () => {
-  // Invalid posts count too and write nothing: after a burst the answer is 429 with a Retry-After, never a server error.
   const answers = [];
   for (let i = 0; i < 25; i++) {
     const response = await fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" });

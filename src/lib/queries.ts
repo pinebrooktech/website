@@ -2,9 +2,6 @@ import "server-only";
 import { randomBytes, timingSafeEqual } from "node:crypto";
 import { addColumn, addIndex, database } from "@/lib/db";
 
-// Every form that reaches PineBrook lands here: requests from the Services hub, DPDPA readiness forms
-// and one-click help requests from checks and reports, and the website's forms through /api/inquire. The whole submission
-// is kept in `data`. Nothing here is sent anywhere else: no email, webhook or third-party service.
 const db = database(`
   create table if not exists queries (
     id bigserial primary key,
@@ -48,7 +45,7 @@ export const QUERY_SOURCES = {
   access: "Full access",
   website: "Website form",
 } as const;
-export type QuerySource = keyof typeof QUERY_SOURCES;
+type QuerySource = keyof typeof QUERY_SOURCES;
 export const isSource = (value: unknown): value is QuerySource => typeof value === "string" && value in QUERY_SOURCES;
 
 export const QUERY_STATUSES = [
@@ -57,7 +54,7 @@ export const QUERY_STATUSES = [
   { value: "answered", label: "Answered" },
   { value: "closed", label: "Closed" },
 ] as const;
-export type QueryStatus = (typeof QUERY_STATUSES)[number]["value"];
+type QueryStatus = (typeof QUERY_STATUSES)[number]["value"];
 export const isStatus = (value: unknown): value is QueryStatus => QUERY_STATUSES.some((status) => status.value === value);
 export const statusLabel = (value: string) => QUERY_STATUSES.find((status) => status.value === value)?.label ?? value;
 
@@ -81,13 +78,9 @@ export type Query = {
   updatedAt: Date;
   updatedBy: string | null;
   archivedAt: Date | null;
-  /** The check or report inside Accounts this is about. */
   link: string | null;
-  /** The token a website visitor follows their enquiry with. Never shown to the team. */
   track: string | null;
-  /** When the person asked for help in one click. */
   requestedAt: Date | null;
-  /** The team's answer, which the person sees with the status. */
   reply: string;
   repliedAt: Date | null;
   repliedBy: string | null;
@@ -121,8 +114,7 @@ type Row = {
 };
 
 export const refOf = (id: number) => `Q-${String(id).padStart(4, "0")}`;
-/** "Q-0012", "q12" or "12" to 12. */
-export const idOf = (ref: string) => {
+const idOf = (ref: string) => {
   const match = /^(?:q-?)?(\d{1,12})$/i.exec(ref.trim());
   return match ? Number(match[1]) : null;
 };
@@ -155,7 +147,7 @@ const fromRow = (row: Row): Query => ({
   repliedBy: row.replied_by,
 });
 
-export type NewQuery = {
+type NewQuery = {
   source: QuerySource;
   topic: string;
   name?: string;
@@ -168,7 +160,6 @@ export type NewQuery = {
   submittedRole?: string | null;
   link?: string | null;
   requested?: boolean;
-  /** Give the enquiry a tracking token, for people who are not signed in. */
   tracked?: boolean;
 };
 
@@ -198,7 +189,6 @@ export async function addQuery(input: NewQuery) {
 
 export type QueryFilter = { view?: "open" | "all" | "archived" | QueryStatus; source?: QuerySource; search?: string };
 
-/** Newest first, up to 200. Open means New and In progress. */
 export async function listQueries(filter: QueryFilter = {}) {
   const where: string[] = [];
   const params: unknown[] = [];
@@ -233,7 +223,6 @@ export async function getQuery(id: number) {
   return row ? fromRow(row) : null;
 }
 
-/** Counts for the filter tabs and the team's Home. */
 export async function countQueries() {
   const [row] = await db.query<{ fresh: number; open: number; archived: number; total: number }>(
     `select count(*) filter (where archived_at is null and status = 'new')::int as fresh,
@@ -245,7 +234,6 @@ export async function countQueries() {
   return row;
 }
 
-/** What someone signed in has sent, for their own Home. Only the parts they wrote and the status. */
 export async function listMine(email: string, limit = 5) {
   const rows = await db.query<Row>("select * from queries where submitted_by = $1 order by id desc limit $2", [email, limit]);
   return rows.map(fromRow);
@@ -277,7 +265,6 @@ export async function deleteQuery(id: number) {
   return rows.length > 0;
 }
 
-/** Requests a person sent from the Services hub in the last day, for the daily limit. */
 export async function sentToday(email: string) {
   const [row] = await db.query<{ n: number }>(
     "select count(*)::int as n from queries where submitted_by = $1 and source = 'services' and created_at > now() - interval '1 day'",
@@ -286,11 +273,9 @@ export async function sentToday(email: string) {
   return row.n;
 }
 
-/** The website's privacy notice promises enquiries are deleted 90 days after they arrive. */
 export const WEBSITE_RETENTION_DAYS = 90;
 
-/** Deletes website enquiries past their retention period. Returns how many went. */
-export async function purgeExpired() {
+async function purgeExpired() {
   const rows = await db.query<{ id: string }>(
     "delete from queries where source = 'website' and created_at < now() - make_interval(days => $1) returning id",
     [WEBSITE_RETENTION_DAYS],
@@ -300,34 +285,26 @@ export async function purgeExpired() {
 
 let lastPurge = 0;
 
-/** At most once an hour per server instance: the pages and the intake call it, and the daily cron. */
 export async function purgeIfDue(force = false) {
   if (!force && Date.now() - lastPurge < 60 * 60 * 1000) return 0;
   lastPurge = Date.now();
   return purgeExpired();
 }
 
-/** The person's own request about one check or report, if they sent one. */
 export async function queryFor(link: string, email: string) {
   const [row] = await db.query<Row>("select * from queries where link = $1 and submitted_by = $2 order by id desc limit 1", [link, email]);
   return row ? fromRow(row) : null;
 }
 
-/** Requests linked to these checks or reports, newest first per link, for the team's lists. */
 export async function queriesForLinks(links: string[]) {
   if (!links.length) return new Map<string, Query>();
   const rows = await db.query<Row>("select distinct on (link) * from queries where link = any($1) order by link, id desc", [links]);
   return new Map(rows.map((row) => [row.link!, fromRow(row)]));
 }
 
-/**
- * One click from a check or a report. The request already on file for it (a readiness form records
- * one) becomes a help request and goes back to New; otherwise a new one is made.
- */
 export async function requestHelp(input: NewQuery & { link: string; submittedBy: string }) {
   const [existing] = await db.query<Row>("select * from queries where link = $1 and submitted_by = $2 order by id desc limit 1", [input.link, input.submittedBy]);
   if (!existing) return { query: await addQuery({ ...input, requested: true }), created: true };
-  // The form's own answers stay; the results being asked about are added to them, in the order sent.
   const data = { ...(existing.data ?? {}), ...(input.data ?? {}) };
   const [row] = await db.query<Row>(
     `update queries set requested_at = now(), status = 'new', topic = $2, message = $3, data = $4, archived_at = null, updated_at = now(), updated_by = $5
@@ -337,7 +314,6 @@ export async function requestHelp(input: NewQuery & { link: string; submittedBy:
   return { query: fromRow(row), created: false };
 }
 
-/** A website visitor's own enquiry, found by its reference and the token they were given. */
 export async function trackedQuery(ref: string, track: string) {
   const id = idOf(ref);
   if (!id || !track) return null;

@@ -4,11 +4,8 @@ import { useState } from "react";
 import { ArrowRight, Loader2 } from "lucide-react";
 import { ConsentNotice } from "../ConsentNotice";
 import { Button, Input } from "../ui";
+import { ONBOARD } from "@/lib/onboard";
 
-/**
- * Checklist or guide request. Collects the minimum: work email, plus name, organisation
- * and sector when `full` is set. Nothing is sent until the consent box is ticked.
- */
 export function LeadForm({
   id,
   topic,
@@ -16,6 +13,7 @@ export function LeadForm({
   purpose,
   full = false,
   sector = "",
+  after = "workspace",
 }: {
   id: string;
   topic: string;
@@ -23,6 +21,7 @@ export function LeadForm({
   purpose: string;
   full?: boolean;
   sector?: string;
+  after?: "workspace" | "readiness";
 }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -76,10 +75,28 @@ export function LeadForm({
   };
 
   if (status === "success") {
+    const next =
+      after === "readiness"
+        ? {
+            href: ONBOARD.readiness,
+            label: "Start the Readiness Check",
+            line: "In your free workspace you can run the readiness check, save the results, track replies and request DPDPA support.",
+          }
+        : {
+            href: ONBOARD.start,
+            label: "Open Your Free Workspace",
+            line: "In your free workspace you can track our replies, run the readiness check and request DPDPA support.",
+          };
     return (
-      <p role="status" className="m-0 text-xl text-ink">
-        Thank you. We will email you at {email.trim()}.
-      </p>
+      <div role="status" className="flex flex-col gap-5">
+        <p className="m-0 text-xl text-ink">Thanks. We will email you at {email.trim()}.</p>
+        <p className="m-0 text-base text-text-muted">{next.line}</p>
+        <div>
+          <Button href={next.href} size="lg">
+            {next.label} <ArrowRight className="w-5 h-5" aria-hidden="true" />
+          </Button>
+        </div>
+      </div>
     );
   }
 
@@ -117,6 +134,13 @@ export function LeadForm({
         <Button type="submit" size="lg" disabled={status === "submitting"}>
           {status === "submitting" ? <Loader2 className="w-5 h-5 animate-spin" aria-hidden="true" /> : null}
           {button} <ArrowRight className="w-5 h-5" aria-hidden="true" />
+        </Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-2 text-sm text-text-muted">
+        <span>Prefer to skip the email?</span>
+        <Button href={ONBOARD.readiness} variant="ghost" size="md">
+          Start the Readiness Check
         </Button>
       </div>
     </form>

@@ -20,7 +20,6 @@ function Icon({ d, size = 22 }: { d: string; size?: number }) {
   );
 }
 
-/** The ten services. Full shows how each is solved and links to the website; compact is Home's preview. */
 export function ServiceTiles({ chosen, compact = false, limit }: { chosen?: string; compact?: boolean; limit?: number }) {
   const items = limit ? SOLUTIONS.slice(0, limit) : SOLUTIONS;
   return (
@@ -77,7 +76,6 @@ export function RequestForm({ chosen, organisation }: { chosen?: string; organis
   );
 }
 
-/** A person's own requests: status, the team's reply, and a link to the check or report it is about. */
 export function RequestList({ queries, hrefs, compact = false }: { queries: Query[]; hrefs?: (string | null)[]; compact?: boolean }) {
   return (
     <div style={{ display: "flex", flexDirection: "column" }} aria-label="Your requests">

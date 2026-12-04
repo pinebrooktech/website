@@ -61,7 +61,6 @@ export default function PrivacyPage() {
       <Band tone="alt" className="py-12 md:py-16">
         <div className="mx-auto max-w-[1000px] space-y-12 text-base text-text md:text-lg">
 
-            {/* Prominent consent notice box (moved from the forms) */}
             <GlassPanel className="md:p-8">
               <div className="mb-3 flex items-center gap-3">
                 <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true"></span>
@@ -85,7 +84,6 @@ export default function PrivacyPage() {
               </div>
             </GlassPanel>
 
-            {/* Section: Overview */}
             <section className="space-y-4">
               <h2 className={h2}>
                 Overview and Data Fiduciary
@@ -104,7 +102,6 @@ export default function PrivacyPage() {
               </p>
             </section>
 
-            {/* Section: Data Collected */}
             <section className="space-y-4">
               <h2 className={h2}>
                 Data we collect
@@ -121,7 +118,6 @@ export default function PrivacyPage() {
               </ul>
             </section>
 
-            {/* Section: Purpose of Processing */}
             <section className="space-y-4">
               <h2 className={h2}>
                 Purpose of processing
@@ -139,7 +135,6 @@ export default function PrivacyPage() {
               </p>
             </section>
 
-            {/* Section: Lawful Basis & Consent */}
             <section className="space-y-4">
               <h2 className={h2}>
                 Lawful basis and consent
@@ -155,7 +150,6 @@ export default function PrivacyPage() {
               </p>
             </section>
 
-            {/* Section: Data Retention */}
             <section className="space-y-4">
               <h2 className={h2}>
                 Data retention
@@ -165,7 +159,6 @@ export default function PrivacyPage() {
               </p>
             </section>
 
-            {/* Section: Security Safeguards */}
             <section className="space-y-4">
               <h2 className={h2}>
                 Security safeguards
@@ -175,7 +168,6 @@ export default function PrivacyPage() {
               </p>
             </section>
 
-            {/* Section: Data Principal Rights */}
             <section className="space-y-4">
               <h2 className={h2}>
                 Your rights under the DPDPA
@@ -211,7 +203,6 @@ export default function PrivacyPage() {
               </ul>
             </section>
 
-            {/* Section: Grievance Officer & Contact */}
             <section className="space-y-4 border-t border-rule pt-4">
               <h2 className={h2}>
                 Contact and grievance redressal

@@ -12,14 +12,12 @@ import type { DpdpaSearch } from "./page";
 import { kicker, muted, strong } from "./parts";
 import { appPath } from "@/lib/paths";
 
-export const ranBy = (run: Run) => (isTeam(run.startedRole) ? "PineBrook team" : run.startedBy);
+const ranBy = (run: Run) => (isTeam(run.startedRole) ? "PineBrook team" : run.startedBy);
 
-/** What stands in for a list of scans while the scanner is asked for their state. */
 export function ScansFallback() {
   return <span className="skeleton__card" role="status" aria-busy="true" aria-label="Loading scans" />;
 }
 
-/** The scans themselves. Kept apart so the page header shows at once while the scanner is asked about unfinished ones. */
 async function ClientRuns({ viewer }: { viewer: DpdpaViewer }) {
   const runs = await syncRuns(viewer.caller, await listRuns({ kind: "scan", email: viewer.email, organisationId: viewer.organisationId, limit: 50 }));
   return (
@@ -59,7 +57,6 @@ async function ClientRuns({ viewer }: { viewer: DpdpaViewer }) {
   );
 }
 
-/** A client's own history: every scan their organisation ran, and every scan the team ran for it. Nobody else's. */
 export function ClientScans({ viewer, search }: { viewer: DpdpaViewer; search: DpdpaSearch }) {
   return (
     <Page

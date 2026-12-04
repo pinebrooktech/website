@@ -9,19 +9,14 @@ import "./ui.css";
 export type ToastProps = {
   open: boolean;
   onClose: () => void;
-  /** Adds a status light; "bad" announces assertively. */
   tone?: StatusDotProps["tone"];
-  /** Milliseconds before it closes itself. 0 keeps it until dismissed. The timer waits while the pointer or focus is on the toast. */
   duration?: number;
-  /** One optional action, for example "Refresh". */
   action?: { label: string; onClick?: () => void; href?: string };
-  /** Accessible name of the dismiss button. */
   dismissLabel?: string;
   className?: string;
   children: ReactNode;
 };
 
-/** A transient message in light glass, bottom centre. One look for the website's notices and the workspace's "new version" toast. */
 export function Toast({ open, onClose, tone, duration = 6000, action, dismissLabel = "Dismiss", className, children }: ToastProps) {
   const [held, setHeld] = useState(false);
   const onCloseRef = useRef(onClose);

@@ -3,7 +3,6 @@ import { Industries } from "@/components/Industries";
 import { Faq } from "@/components/dpdpa/ui";
 import { faqLd, type FaqItem } from "@/lib/seo/dpdpa";
 
-// Answers use only facts already published on this page.
 const faqs: FaqItem[] = [
   {
     q: "Which industries does PineBrook serve?",
@@ -23,7 +22,7 @@ const faqs: FaqItem[] = [
   },
   {
     q: "What if I am not sure which model fits my sector?",
-    a: "PineBrook starts with a diagnostic. You can request one through the Get in Touch button on the Industries page or the contact page.",
+    a: "PineBrook starts with a diagnostic. Request one from your free PineBrook workspace: use Get Started on the Industries page and choose the problem you want looked at.",
   },
 ];
 

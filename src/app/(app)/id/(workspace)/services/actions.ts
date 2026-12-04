@@ -7,7 +7,6 @@ import { appPath } from "@/lib/paths";
 
 const back = (query: Record<string, string>, hash = "request"): never => redirect(appPath(`/services?${new URLSearchParams(query)}#${hash}`));
 
-/** A request from the Services hub. It lands in Queries and nowhere else. The website's "Request This Service" posts the same request. */
 export async function sendRequest(form: FormData) {
   let user;
   try {

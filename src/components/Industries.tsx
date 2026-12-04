@@ -4,7 +4,7 @@ import { Building2, HeartPulse, Landmark, Truck } from "lucide-react";
 import { Band, Button, Card, SectionHeading } from "./ui";
 import { CrossNav } from "./CrossNav";
 import { Reveal } from "./Reveal";
-import { useInquiryModal } from "../contexts/InquiryModalContext";
+import { ONBOARD } from "@/lib/onboard";
 
 const verticals = [
   {
@@ -38,7 +38,6 @@ const verticals = [
 ];
 
 export function Industries() {
-  const { openModal } = useInquiryModal();
 
   return (
     <>
@@ -83,7 +82,7 @@ export function Industries() {
 
         <div className="mt-20 flex flex-col items-center gap-6 text-center">
           <p className="m-0 max-w-xl text-base text-text">Not sure which model fits your sector? We start with a diagnostic.</p>
-          <Button variant="secondary" size="lg" onClick={() => openModal("Discovery call")}>Get in Touch</Button>
+          <Button variant="secondary" size="lg" href={ONBOARD.request()}>Get Started</Button>
         </div>
       </Band>
 
@@ -94,7 +93,7 @@ export function Industries() {
           { href: "/capabilities", title: "Capabilities", body: "Digital Advisory, Global Capability Centre (GCC), and Business Productivity Engineering.", cta: "Explore Capabilities" },
           { href: "/mission", title: "Our Mission", body: "High altitude talent. Global scale delivery. Learn how we assemble teams with zero friction.", cta: "Explore Our Mission" },
         ]}
-        closing={{ title: "Contact", accent: "PineBrook.", body: "Speak directly with our leadership team to evaluate your company's operational needs.", topic: "Discovery call" }}
+        closing={{ title: "Contact", accent: "PineBrook.", body: "Speak directly with our leadership team to evaluate your company's operational needs." }}
       />
     </>
   );

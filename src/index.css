@@ -1,20 +1,13 @@
 @import "tailwindcss";
 
-/*
- * Theme bridge. The design tokens live in src/styles/tokens.css; this file only lets Tailwind utilities read them.
- * The font variables come from the next/font classes on <html>, and the --font-* names below are the same ones tokens.css defines.
- */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
-  --font-size-m: 0.9375rem;
 }
 
-/* New names: colours and radii, read from the tokens at the place of use, so a data-theme scope changes them. */
 @theme inline {
   --color-primary: var(--primary);
-  --color-primary-hover: var(--primary-hover);
   --color-on-primary: var(--on-primary);
   --color-ink: var(--ink);
   --color-text: var(--text);
@@ -25,28 +18,20 @@
   --color-accent-text: var(--accent-text);
   --color-field: var(--field);
   --color-surface-alt: var(--surface-alt);
-  --color-danger: var(--danger);
   --color-ok: var(--tone-ok);
   --color-warn: var(--tone-warn);
   --color-bad: var(--tone-bad);
   --color-slate-50: var(--slate-50);
-  --color-slate-100: var(--slate-100);
   --color-slate-200: var(--slate-200);
   --color-slate-300: var(--slate-300);
   --color-slate-400: var(--slate-400);
   --color-slate-500: var(--slate-500);
-  --color-slate-600: var(--slate-600);
-  --color-slate-700: var(--slate-700);
-  --color-slate-800: var(--slate-800);
-  --color-slate-900: var(--slate-900);
-  --color-slate-950: var(--slate-950);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
   --radius-2xl: var(--radius-2xl);
   --radius-3xl: var(--radius-3xl);
 }
 
-/* The accent phrase of a heading is Newsreader italic 500 on the website only (D5). The workspace keeps the plain default from tokens.css. */
 :root {
   --accent-phrase-font: var(--font-accent);
   --accent-phrase-style: italic;
@@ -64,8 +49,6 @@
   }
 }
 
-/* Reduced motion: pause looping animations (orbits, scan lines, card pulses).
-   Paused rather than removed, so orbit chips keep their resting positions. */
 @media (prefers-reduced-motion: reduce) {
   [class*="animate-"],
   [style*="animation"] {
@@ -102,4 +85,23 @@ p {
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+@layer components {
+  .hero { background: var(--dark-navy-deep); color: var(--white); }
+  .hero__vignette { background: var(--hero-vignette); }
+  .hero__fade { background: linear-gradient(to top, var(--dark-navy-deep), transparent); }
+  .hero__title { color: var(--white); }
+  .hero__lead { color: var(--white); text-shadow: 0 1px 2px rgb(0 0 0 / 0.8); }
+  .hero__cta { box-shadow: var(--shadow-cta); }
+  .hero__cta:hover { box-shadow: var(--shadow-cta-hover); transform: translateY(-2px); }
+  .hero__voices .testimonials { margin-top: 0; max-width: none; padding: var(--space-3); border: 1px solid var(--liquid-edge); border-radius: var(--radius-3xl); background: var(--liquid-fill); box-shadow: var(--liquid-shadow); -webkit-backdrop-filter: var(--liquid-filter); backdrop-filter: var(--liquid-filter); }
+  .hero__voices .testimonials__viewport { background: none; box-shadow: none; }
+  .hero__voices .testimonials__controls { margin-top: 0; padding: 0 var(--space-2); }
+}
+
+@layer components {
+  .lead-offer { border: 1px solid var(--edge); border-radius: var(--radius-3xl); background: var(--white); transition: border-color var(--duration-slow) ease; }
+  .lead-offer:hover { border-color: var(--primary); }
+  .lead-offer__side { background: var(--slate-50); }
 }

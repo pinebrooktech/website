@@ -9,7 +9,6 @@ const description =
 
 export const metadata = dpdpaMetadata({ title, description, path });
 
-// Copy below the hero follows the approved design. FAQ answers are drafts pending review (#25).
 const faqs: FaqItem[] = [
   { q: "Do we need a Data Protection Officer?", a: "The Act requires one for organisations designated as Significant Data Fiduciaries. Other organisations can still name a privacy lead, and we can support either." },
   { q: "How does breach reporting work?", a: "The Act asks you to tell the Data Protection Board and the people affected. The form and timing come from the Rules, and CERT-In has its own rules for cyber incidents. We set out who does what in your runbook and confirm the detail with your legal team." },
@@ -63,7 +62,7 @@ export default function Governance() {
         </Band>
 
         <Faq items={faqs} />
-        <CtaBand lead="Keep your controls" em="working" label="Get in Touch" topic="dpdpa-governance" />
+        <CtaBand lead="Keep your controls" em="working" label="Request DPDPA Support" />
       </Page>
     </>
   );

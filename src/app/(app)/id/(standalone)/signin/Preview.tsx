@@ -2,12 +2,6 @@
 
 import { useEffect, useState } from "react";
 
-/**
- * A looping picture of what is inside, so the page explains itself without words: a website address
- * is typed, scanned, scored, and each area of the Act lands as in place, partly or needs work.
- * Decorative only (aria-hidden); reduced motion gets the finished frame and no loop.
- */
-
 const SITE = "yourwebsite.in";
 const SCORE = 82;
 const AREAS = [
@@ -18,7 +12,6 @@ const AREAS = [
   { name: "Children", tone: "bad" },
 ] as const;
 
-// One tick is 120 ms; a loop is 100 ticks.
 const TICK = 120;
 const LOOP = 100;
 const TYPE_AT = 2;

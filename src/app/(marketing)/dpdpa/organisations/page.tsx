@@ -8,7 +8,6 @@ const title = "What DPDPA asks of an organisation your size";
 const description =
   "Every organisation that handles digital personal data has the same core duties. Size changes how much work it takes, and the largest data holders carry extra duties.";
 
-// noindex until the startup and enterprise content and the exemption wording are reviewed (#25).
 export const metadata = dpdpaMetadata({ title, description, path, index: false });
 
 const faqs: FaqItem[] = [
@@ -65,7 +64,7 @@ export default function Organisations() {
         </Band>
 
         <Faq items={faqs} />
-        <CtaBand lead="Scoped to" em="your size" label="Get in Touch" topic="dpdpa-organisations" />
+        <CtaBand lead="Scoped to" em="your size" label="Request DPDPA Support" />
       </Page>
     </>
   );

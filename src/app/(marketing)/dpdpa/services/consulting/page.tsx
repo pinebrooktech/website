@@ -9,7 +9,6 @@ const description =
 
 export const metadata = dpdpaMetadata({ title, description, path });
 
-// Copy below the hero follows the approved design. FAQ answers are drafts pending review (#25).
 const faqs: FaqItem[] = [
   { q: "How long does a gap assessment take?", a: "It depends on how many systems and teams are in scope. We agree the scope first and give you a timeline in writing before work starts." },
   { q: "Who on our side needs to be involved?", a: "A sponsor, plus an owner for each main system: product or engineering, IT or security, legal or compliance, and whoever runs customer support." },
@@ -91,7 +90,7 @@ export default function Consulting() {
         </Band>
 
         <Faq items={faqs} />
-        <CtaBand lead="Find out where" em="you stand" label="Get in Touch" topic="dpdpa-consulting" />
+        <CtaBand lead="Find out where" em="you stand" label="Request DPDPA Support" />
       </Page>
     </>
   );

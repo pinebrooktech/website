@@ -7,14 +7,10 @@ import { actorOf } from "@/lib/session";
 import { GENERAL, SOLUTIONS, slugOf } from "./catalogue";
 import { appPath } from "@/lib/paths";
 
-export const DAILY_LIMIT = 10;
+const DAILY_LIMIT = 10;
 
-export type RequestResult = { ok: true; ref: string; topic: string } | { ok: false; request: string; error: string };
+type RequestResult = { ok: true; ref: string; topic: string } | { ok: false; request: string; error: string };
 
-/**
- * A signed-in person's service request: one function for the workspace's Services form and for "Request This Service" on the
- * website's solution cards, so both land in Queries the same way (same topic, same fields, same audit entry, same daily limit).
- */
 export async function submitServiceRequest(
   user: Viewer,
   input: { service: string; message: string; organisation?: string; phone?: string },

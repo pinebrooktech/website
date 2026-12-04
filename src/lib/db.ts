@@ -1,24 +1,19 @@
 import { attachDatabasePool } from "@vercel/functions";
 import { Pool, type PoolClient } from "pg";
 
-// Neon's Vercel integration sets DATABASE_URL to the pooled connection string.
 const connectionString = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
 
 export const configured = Boolean(connectionString);
 
-/** The database name in DATABASE_URL, which Neon Realtime needs to seal queries. */
 export const databaseName = connectionString ? decodeURIComponent(new URL(connectionString).pathname.slice(1)) : "";
 
 function createPool() {
-  // Neon URLs say sslmode=require. verify-full keeps the same checks and avoids node-postgres's deprecation warning.
   const pool = new Pool({
     connectionString: connectionString!.replace("sslmode=require", "sslmode=verify-full"),
     max: 4,
     idleTimeoutMillis: 10_000,
   });
-  // On Vercel Fluid compute, closes idle clients before an instance is suspended.
   attachDatabasePool(pool);
-  // An idle client dropped by Neon scaling to zero must not crash the process.
   pool.on("error", (error) => console.error("Postgres pool error", error));
   return pool;
 }
@@ -26,11 +21,6 @@ function createPool() {
 type Cache = { pool?: Pool; ready: Map<string, Promise<unknown>> };
 const cache: Cache = ((globalThis as { __pinebrookDb?: Cache }).__pinebrookDb ??= { ready: new Map() });
 
-/**
- * Query helpers for one feature. Its schema runs on first use, once per server instance. Give a list to run it
- * in steps, in order, each as its own transaction: a step that must take a heavy lock lets go of it before the
- * next step takes others, so instances starting together cannot each hold what the other waits for.
- */
 export function database(schema: string | readonly string[]) {
   const steps = typeof schema === "string" ? [schema] : schema;
   const key = steps.join("\n;;\n");
@@ -74,12 +64,6 @@ export function database(schema: string | readonly string[]) {
   return { query, transaction };
 }
 
-// `alter table ... add column if not exists` and `create index if not exists` take their table lock (ACCESS EXCLUSIVE, and SHARE
-// for the index) before they notice the object is already there, so every instance's first query would queue behind, and block,
-// live traffic on a shared table. These look in the catalog first and only run the statement when the object is really missing.
-// `table`, `column` and `name` are fixed strings in this codebase, never user input.
-
-/** SQL that adds a column only when the table lacks it. `definition` is the type and constraints, e.g. `text not null default ''`. */
 export function addColumn(table: string, column: string, definition: string) {
   return `
   do $$
@@ -93,7 +77,6 @@ export function addColumn(table: string, column: string, definition: string) {
   end $$;`;
 }
 
-/** SQL that creates an index only when no relation of that name exists. `on` is the table and column list, e.g. `queries (created_at desc)`. */
 export function addIndex(name: string, on: string) {
   return `
   do $$
