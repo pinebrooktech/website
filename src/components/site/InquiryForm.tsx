@@ -44,7 +44,7 @@ function validate(field: keyof Errors, value: string, country: Country): string 
  * form "contact". After a successful send it confirms receipt and offers the workspace, where the reply can be tracked.
  */
 export function InquiryForm() {
-  const { showToast, setSubmitted } = useSiteNotice();
+  const { showToast } = useSiteNotice();
   const [values, setValues] = useState<Values>(EMPTY);
   const [errors, setErrors] = useState<Errors>({});
   const [consent, setConsent] = useState(false);
@@ -105,7 +105,6 @@ export function InquiryForm() {
         } catch {}
         throw new Error(message);
       }
-      setSubmitted();
       showToast("PineBrook team will reach out to you shortly.");
       setStatus("success");
     } catch (error) {
