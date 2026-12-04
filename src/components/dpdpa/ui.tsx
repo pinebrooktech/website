@@ -131,7 +131,7 @@ export function Faq({ title = "Questions", items, id }: { title?: string; items:
   );
 }
 
-/** The closing band: smoked dark glass with the heading and one call to action. Pass `primary` for the readiness CTA, leave it for Get in Touch. */
+/** The closing band: solid navy with the heading and one primary call to action (`primary` is kept for existing callers). */
 export function CtaBand({
   lead,
   em,
@@ -153,7 +153,7 @@ export function CtaBand({
     <UiBand tone="dark">
       <div className="flex flex-wrap items-center justify-between gap-8">
         <SectionHeading as="h2" title={lead} accent={`${em}${tail || "."}`} className="flex-[1_1_480px]" />
-        <CtaButton label={label} topic={topic} href={href} variant={primary ? "primary" : "secondary"} />
+        <CtaButton label={label} topic={topic} href={href} variant="primary" />
       </div>
     </UiBand>
   );

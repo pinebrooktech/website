@@ -8,7 +8,6 @@ const Comparison = dynamic(() => import("@/components/Comparison").then((mod) =>
 const AIProductivity = dynamic(() => import("@/components/AIProductivity").then((mod) => mod.AIProductivity));
 const LeadOffer = dynamic(() => import("@/components/LeadOffer").then((mod) => mod.LeadOffer));
 const DpdpaBand = dynamic(() => import("@/components/DpdpaBand").then((mod) => mod.DpdpaBand));
-const TestimonialsBand = dynamic(() => import("@/components/site/TestimonialsBand").then((mod) => mod.TestimonialsBand));
 const TrustBand = dynamic(() => import("@/components/site/TrustBand").then((mod) => mod.TrustBand));
 const CaseStudies = dynamic(() => import("@/components/CaseStudies").then((mod) => mod.CaseStudies));
 
@@ -57,7 +56,6 @@ export default function Page() {
       <ExecutionGap />
       <Comparison />
       <AIProductivity />
-      <TestimonialsBand />
       <TrustBand />
       <LeadOffer />
       {/* <CaseStudies /> */}
