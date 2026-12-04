@@ -39,7 +39,6 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
               <h2 id="signin-title" className="signin__title">
                 Sign in
               </h2>
-              <p className="signin__lead">New or returning, use your work email. We send a one-time code; no password to remember.</p>
               {problem ? (
                 <p role="alert" className="notice notice--bad">
                   {problem}
