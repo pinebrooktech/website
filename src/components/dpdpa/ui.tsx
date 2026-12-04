@@ -170,6 +170,7 @@ export function FormBand({
   purpose,
   full,
   sector,
+  after,
 }: {
   lead: string;
   em: string;
@@ -180,6 +181,7 @@ export function FormBand({
   purpose: string;
   full?: boolean;
   sector?: string;
+  after?: "workspace" | "readiness";
 }) {
   return (
     <UiBand tone="dark">
@@ -188,7 +190,7 @@ export function FormBand({
           <SectionHeading as="h2" title={lead} accent={stop(em)} lead={note} />
         </div>
         <div className="flex-[1_1_460px] min-w-0">
-          <LeadForm id={id} topic={topic} button={button} purpose={purpose} full={full} sector={sector} />
+          <LeadForm id={id} topic={topic} button={button} purpose={purpose} full={full} sector={sector} after={after} />
         </div>
       </div>
     </UiBand>
