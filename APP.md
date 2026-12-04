@@ -1,7 +1,7 @@
 # PineBrook workspace (APP.md)
 
 How the signed-in workspace works. It lives at `pinebrooktechnologies.com/id/*` (code in `src/app/(app)/id/`), beside the public website in the
-same Next.js app. For running, environment variables and deploy, see [README.md](README.md). The workspace used to be a separate app at
+same Next.js app. For running, environment variables and deploy, see [Running and deploying](#running-and-deploying). The workspace used to be a separate app at
 `accounts.pinebrooktechnologies.com`: those hosts and `id.pinebrooktechnologies.com` redirect (308) to `https://pinebrooktechnologies.com/id/…`.
 Session cookies are host-only (never `Domain=.pinebrooktechnologies.com`).
 
@@ -338,3 +338,65 @@ build and this suite on every push (`.github/workflows/ci.yml`).
 Every screen reads and writes the Postgres database in `DATABASE_URL`; there is no sample
 data. Tables are created on first use, so pointing `DATABASE_URL` at the live Neon
 database is all it takes.
+
+## Running and deploying
+
+### Run
+
+```bash
+cp .env.example .env.local     # fill in at least DATABASE_URL, AUTH_SECRET, ADMIN_EMAILS, SUPER_EMAILS
+npm ci
+npm run dev                    # http://localhost:3000
+```
+
+| Script | What it does |
+| --- | --- |
+| `npm run dev` | Dev server |
+| `npm run build` / `npm start` | Production build and server (`next start`) |
+| `npm run typecheck` | `tsc --noEmit` (there is no `next lint` in Next 16) |
+| `npm run e2e` | End-to-end suite against the built app and a local Postgres (see below) |
+| `npm run check:brotli -- <url>` | Shows what a deployment sends (Brotli or gzip) |
+
+Without `DATABASE_URL` the website still renders; forms and the workspace need it. Without `RESEND_API_KEY`, development prints sign-in codes to
+the server log.
+
+### Environment
+
+Names only here; `.env.example` has a comment for each. On Vercel every variable is set once, with the same value in Production and Preview.
+
+| Variable | Needed | Purpose |
+| --- | --- | --- |
+| `AUTH_SECRET` | required | Session signing key. Changing it signs everyone out |
+| `DATABASE_URL` | required | Neon Postgres, pooled connection string. Tables are created on first use. The website forms save here |
+| `RESEND_API_KEY`, `MAIL_FROM` | required | Sends sign-in codes |
+| `SUPER_EMAILS`, `ADMIN_EMAILS` | required | Always super / always admin |
+| `DPDP_API_URL`, `DPDP_API_AUTH_SECRET` | for scans | The DPDPA scanner API |
+| `NEON_REALTIME_URL`, `NEON_REALTIME_SECRET` | optional | Live workflow board (it polls without them) |
+| `ROLE_SWITCH_EMAILS`, `STAFF_EMAIL_DOMAIN`, `ACCESS_BLOCKED_EMAILS` | optional | Access rules |
+| `DPDP_STAFF_EMAIL_DOMAIN`, `DPDP_REPORT_ORIGIN`, `DPDPA_GUEST_FREE_SCANS`, `DPDPA_CLIENT_DAILY_LIMIT` | optional | Scanner settings |
+| `APP_TIMEZONE` | optional | Time zone for dates and times in the workspace (default `Asia/Kolkata`) |
+
+Not set by hand: `VERCEL_*`, `NODE_ENV`, `NEXT_PUBLIC_BUILD_ID` (derived at build), `E2E_*` and `RESEND_API_URL` (tests only).
+The old `QUERIES_INTAKE_SECRET`, `ACCOUNTS_QUERIES_URL` and `GOOGLE_SHEETS_*` are no longer read by the code.
+
+### Tests and CI
+
+```bash
+npm run build
+E2E_DATABASE_URL=postgres://postgres:postgres@localhost:5432/accounts_e2e npm run e2e
+```
+
+The e2e run drops the app's tables in that database, so it refuses any host but localhost unless `E2E_ALLOW_REMOTE_DB=1`. It needs Playwright's
+Chromium (`npx playwright install chromium`).
+
+`.github/workflows/ci.yml` (workflow `CI`, job `ci`, which `auto-merge.yml` waits for) runs on pull requests and on pushes to `master` and the
+migration branch: Postgres 17, `npm ci`, `tsc`, build, a check that every marketing route is static (`scripts/check-static.mjs`), then e2e.
+
+### Deploy
+
+`.github/workflows/vercel-deploy.yml` deploys with the Vercel CLI using `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID`. It runs only after
+CI succeeds on a push: `master` goes to production, the migration branch to a preview. A manual `workflow_dispatch` (also used by
+`auto-merge.yml` after it merges) picks the target; production only from `master`. Vercel's own git deploys are off (`vercel.json`). Functions run
+in `sin1`, next to the Neon database (`aws-ap-southeast-1`). `token-health.yml` checks the tokens daily.
+
+Neon: `src/neon.ts` declares the realtime origins. There are no Neon functions or schedule triggers.

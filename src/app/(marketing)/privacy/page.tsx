@@ -54,7 +54,7 @@ export default function PrivacyPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Band className="pb-8 pt-36 md:pb-12 md:pt-44">
         <div className="mx-auto max-w-[1000px]">
-          <SectionHeading as="h1" title="Privacy" accent="Policy" lead="Updated November 2026" />
+          <SectionHeading as="h1" title="Privacy" accent="Policy" lead="Updated December 2026" />
         </div>
       </Band>
 
@@ -114,7 +114,8 @@ export default function PrivacyPage() {
                 <li>Professional details: company name, role and city or location.</li>
                 <li>Enquiry content: project requirements, operational problems, team size needs and anything you write in a message field.</li>
                 <li>DPDPA readiness answers and scores, only if you send them with a call request from the readiness check. Otherwise they stay in your browser.</li>
-                <li>Technical data: browser details and IP address in our hosting provider&apos;s server logs, used only for security monitoring and site stability. This website uses no analytics, advertising or tracking tools, and loads no third-party maps or calendars.</li>
+                <li>Technical data: browser details and IP address in our hosting provider&apos;s server logs, used only for security monitoring and site stability. This website uses no analytics, advertising or tracking tools.</li>
+                <li>Map: the footer of every page shows our office on an embedded Google Maps map. When it comes into view, your browser loads it from Google, which receives your IP address and browser details and may set its own cookies, under Google&apos;s privacy policy. We receive nothing from it. The &quot;Get directions&quot; link also opens Google Maps.</li>
               </ul>
             </section>
 
