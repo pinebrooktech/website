@@ -173,7 +173,7 @@ export function DpdpaHub() {
       <TrustBand />
 
       {/* CTA BAND */}
-      <CtaBand lead="See where you stand in" em="a minute" label="Start the Readiness Check" href="/dpdpa/readiness" primary />
+      <CtaBand lead="See where you stand in" em="a minute" label="Start the Readiness Check" href="/dpdpa/readiness" />
     </Page>
   );
 }
