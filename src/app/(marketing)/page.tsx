@@ -9,7 +9,6 @@ const AIProductivity = dynamic(() => import("@/components/AIProductivity").then(
 const LeadOffer = dynamic(() => import("@/components/LeadOffer").then((mod) => mod.LeadOffer));
 const DpdpaBand = dynamic(() => import("@/components/DpdpaBand").then((mod) => mod.DpdpaBand));
 const TrustBand = dynamic(() => import("@/components/site/TrustBand").then((mod) => mod.TrustBand));
-const CaseStudies = dynamic(() => import("@/components/CaseStudies").then((mod) => mod.CaseStudies));
 
 const home = {
   title: "PineBrook Technologies | AI Engineering, GCC & Advisory",
@@ -58,7 +57,6 @@ export default function Page() {
       <AIProductivity />
       <TrustBand />
       <LeadOffer />
-      {/* <CaseStudies /> */}
     </>
   );
 }

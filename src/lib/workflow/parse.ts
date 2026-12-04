@@ -51,7 +51,7 @@ function cells(line: string) {
   return out;
 }
 
-export type ImportRow = { title: string; description: string; assignees: string; url: string };
+type ImportRow = { title: string; description: string; assignees: string; url: string };
 
 /**
  * Columns are Title, Description, Assignees, Link. The first cell that is a link becomes the

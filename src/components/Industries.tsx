@@ -93,7 +93,7 @@ export function Industries() {
           { href: "/capabilities", title: "Capabilities", body: "Digital Advisory, Global Capability Centre (GCC), and Business Productivity Engineering.", cta: "Explore Capabilities" },
           { href: "/mission", title: "Our Mission", body: "High altitude talent. Global scale delivery. Learn how we assemble teams with zero friction.", cta: "Explore Our Mission" },
         ]}
-        closing={{ title: "Contact", accent: "PineBrook.", body: "Speak directly with our leadership team to evaluate your company's operational needs.", topic: "Discovery call" }}
+        closing={{ title: "Contact", accent: "PineBrook.", body: "Speak directly with our leadership team to evaluate your company's operational needs." }}
       />
     </>
   );

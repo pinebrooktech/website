@@ -5,19 +5,17 @@ import { Band, Button, Card, SectionHeading } from "./ui";
 import { Reveal } from "./Reveal";
 import { ONBOARD } from "@/lib/onboard";
 
-export type CrossNavItem = {
+type CrossNavItem = {
   href: string;
   title: string;
   body: string;
   cta: string;
 };
 
-export type CrossNavClosing = {
+type CrossNavClosing = {
   title: string;
   accent: string;
   body: string;
-  /** Unused: kept so existing callers still type-check. The button opens a request in the workspace. */
-  topic?: string;
 };
 
 /**
