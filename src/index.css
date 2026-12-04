@@ -127,7 +127,7 @@ p {
   .stream__bed { stroke: var(--stream-bed); stroke-width: 22; }
   .stream__current { stroke: var(--brand-secondary); stroke-width: 3; transition-property: stroke-dashoffset; transition-timing-function: linear; }
   .stream__stones { position: absolute; inset: 0; }
-  .stream__stone { position: absolute; aspect-ratio: 1; translate: -50% -50%; display: grid; place-items: center; padding: 0; border: 1px solid rgb(196 212 255 / 0.18); border-radius: 50%; background: var(--dark-raised); color: var(--slate-500); cursor: pointer; transition: background-color 600ms ease, border-color 600ms ease, color 600ms ease, transform var(--duration-base) ease; }
+  .stream__stone { position: absolute; aspect-ratio: 1; translate: -50% -50%; display: grid; place-items: center; padding: 0; text-decoration: none; border: 1px solid rgb(196 212 255 / 0.18); border-radius: 50%; background: var(--dark-raised); color: var(--slate-500); cursor: pointer; transition: background-color 600ms ease, border-color 600ms ease, color 600ms ease, transform var(--duration-base) ease; }
   .stream__stone svg { width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
   .stream__stone::after { content: ""; position: absolute; inset: -1px; border-radius: 50%; border: 2px solid var(--brand-secondary); opacity: 0; pointer-events: none; }
   .stream__stone[data-fixed="true"] { border-color: var(--brand-secondary); color: var(--white); }
