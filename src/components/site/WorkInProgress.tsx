@@ -1,7 +1,8 @@
-import { Hammer, Wrench } from "lucide-react";
+import { Cog } from "lucide-react";
 import { Button, SectionHeading } from "@/components/ui";
 import { Logo } from "./Logo";
 import { SlimFooter } from "./Footer";
+import { TrustLogos } from "./Trust";
 import "./site.css";
 
 export function WorkInProgress() {
@@ -12,16 +13,17 @@ export function WorkInProgress() {
       </header>
       <main className="site-wip__main">
         <div className="site-wip__panel">
-          <span className="site-wip__tools" aria-hidden="true">
-            <Hammer size={64} strokeWidth={1.5} />
-            <Wrench size={64} strokeWidth={1.5} className="site-wip__wrench" />
+          <div className="site-wip__trust">
+            <TrustLogos />
+          </div>
+          <span className="site-wip__gears" aria-hidden="true">
+            <Cog className="site-wip__gear site-wip__gear--large" size={92} strokeWidth={1.5} />
+            <Cog className="site-wip__gear site-wip__gear--small" size={56} strokeWidth={1.5} />
           </span>
           <SectionHeading
             as="h1"
             align="center"
-            eyebrow="Work in progress"
-            title="This page is"
-            accent="under construction."
+            title="Work in progress"
             lead="We are still building this part of PineBrook. Check back soon, or head to the main site in the meantime."
           />
           <div className="site-wip__actions">
