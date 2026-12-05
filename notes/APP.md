@@ -246,8 +246,9 @@ each answer next to its question), and the website's forms. The whole submission
 
 ## Updates
 
-Every deployment has its own build id (`NEXT_PUBLIC_BUILD_ID`, from `VERCEL_DEPLOYMENT_ID`, set in
-`next.config.ts`; `local` off Vercel). `/api/version` reports the build being served, without a session.
+Every deployment has its own build id (`NEXT_PUBLIC_BUILD_ID`, set in `next.config.ts` from the first non-empty of
+`VERCEL_DEPLOYMENT_ID`, `VERCEL_GIT_COMMIT_SHA` and `GITHUB_SHA`; `local` elsewhere). The deploy workflow builds with the Vercel CLI,
+where the Vercel ones can be empty, so a deployment from it carries the commit it was built from. `/api/version` reports the build being served, without a session.
 A tab left open on an older build asks it when the tab comes back into view and every five minutes, and
 shows a toast at the top of the screen, "Refresh for latest update", with a Refresh button and a
 dismiss. A failed check says nothing.
