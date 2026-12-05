@@ -36,6 +36,7 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
   async redirects() {
+    const id = "https://id.pinebrooktechnologies.com";
     return [
       ...["id.pinebrooktechnologies.com", "accounts.pinebrooktechnologies.com"].map((host) => ({
         source: "/:path*",
@@ -43,6 +44,9 @@ const nextConfig: NextConfig = {
         destination: `${APEX}${APP_BASE}/:path*`,
         permanent: true,
       })),
+      { source: "/signin", destination: `${id}/signin`, permanent: false }, // app-path-ok
+      { source: "/id", destination: `${id}/`, permanent: false }, // app-path-ok
+      { source: "/id/:path*", destination: `${id}/:path*`, permanent: false }, // app-path-ok
       { source: "/signin", destination: appPath("/signin"), permanent: true }, // app-path-ok
       { source: appPath("/home"), has: [{ type: "query", key: "connect", value: "(?<service>[A-Za-z0-9-]+)" }], destination: appPath("/services?request=:service#request"), permanent: false },
     ];
