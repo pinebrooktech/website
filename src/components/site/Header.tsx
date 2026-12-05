@@ -247,7 +247,7 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
   );
 }
 
-const DARK_TOP = new Set(["/"]);
+const DARK_TOP = new Set<string>();
 
 export function Header() {
   const pathname = usePathname();
