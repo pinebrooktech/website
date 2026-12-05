@@ -56,13 +56,11 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     authorized({ auth: session, request }) {
       const { pathname } = request.nextUrl;
       const isApi = pathname.startsWith("/api/");
+      // The portal is closed: every address under /id except the work-in-progress page, sign-in included, goes there.
+      if (inApp(pathname) && pathname !== appPath("/")) return Response.redirect(new URL(appPath("/"), request.nextUrl));
       if (!inApp(pathname) && !isApi) return true;
       if (pathname === appPath("/")) return true; // the work-in-progress page: public, no data
-      if (!session?.user?.email) {
-        if (isApi) return Response.json({ message: "Sign in to use this." }, { status: 401, headers: { "Cache-Control": "no-store" } });
-        return pathname === appPath("/signin");
-      }
-      if (pathname === appPath("/signin")) return Response.redirect(new URL(appPath("/home"), request.nextUrl));
+      if (!session?.user?.email) return Response.json({ message: "Sign in to use this." }, { status: 401, headers: { "Cache-Control": "no-store" } });
       return true;
     },
   },
