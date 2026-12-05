@@ -1,5 +1,6 @@
 import { Button } from "./ui";
 import { PathsTrack } from "./PathsTrack";
+import { DaysLeft } from "./DaysLeft";
 import { ONBOARD } from "@/lib/onboard";
 import { TESTIMONIALS } from "@/lib/testimonials";
 
@@ -14,6 +15,8 @@ type Path = {
   action: { label: string; href: string };
   more: { label: string; href: string };
   dark?: true;
+  /** Shows the days left until the Act's core duties apply. */
+  countdown?: true;
 };
 
 const hospital = TESTIMONIALS[0];
@@ -31,6 +34,7 @@ const PATHS: Path[] = [
     proof: { text: `“${hospital.quote}”`, by: `${hospital.name}, ${hospital.place}` },
     action: { label: "Start the Readiness Check", href: ONBOARD.readiness },
     more: { label: "DPDPA services", href: "/dpdpa" },
+    countdown: true,
   },
   {
     key: "automation",
@@ -92,7 +96,10 @@ export function StartingPoints() {
       {PATHS.map((path) => (
         <li key={path.key} className="paths__card">
           <article className="paths__sheet" data-theme={path.dark ? "dark" : "light"} aria-labelledby={`path-${path.key}`}>
-            <h3 id={`path-${path.key}`} className="paths__tag">{path.tag}</h3>
+            <div className="paths__top">
+              <h3 id={`path-${path.key}`} className="paths__tag">{path.tag}</h3>
+              {path.countdown ? <DaysLeft /> : null}
+            </div>
             <p className="paths__voice">{path.voice}</p>
             <div className="paths__body">
               <ul className="paths__steps">

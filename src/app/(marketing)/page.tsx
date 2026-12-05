@@ -9,7 +9,6 @@ const ExecutionGap = dynamic(() => import("@/components/ExecutionGap").then((mod
 const Comparison = dynamic(() => import("@/components/Comparison").then((mod) => mod.Comparison));
 const AIProductivity = dynamic(() => import("@/components/AIProductivity").then((mod) => mod.AIProductivity));
 const LeadOffer = dynamic(() => import("@/components/LeadOffer").then((mod) => mod.LeadOffer));
-const DpdpaBand = dynamic(() => import("@/components/DpdpaBand").then((mod) => mod.DpdpaBand));
 
 const home = {
   title: "PineBrook Technologies | AI Engineering, GCC & Advisory",
@@ -55,7 +54,6 @@ export default function Page() {
       <Hero />
       <StartingPoints />
       <Statistics />
-      <DpdpaBand />
       <ExecutionGap />
       <Comparison />
       <AIProductivity />
