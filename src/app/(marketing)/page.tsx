@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import { Hero } from "@/components/Hero";
+import { StartingPoints } from "@/components/StartingPoints";
 
 const Statistics = dynamic(() => import("@/components/Statistics").then((mod) => mod.Statistics));
 const ExecutionGap = dynamic(() => import("@/components/ExecutionGap").then((mod) => mod.ExecutionGap));
@@ -51,6 +52,7 @@ export default function Page() {
     <>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeLd) }} />
       <Hero />
+      <StartingPoints />
       <Statistics />
       <DpdpaBand />
       <ExecutionGap />
