@@ -38,7 +38,7 @@ function Column({ title, links }: { title: string; links: { label: string; href:
 
 export function Footer() {
   const { signedIn } = useSessionHint();
-  const account = signedIn ? { label: "Workspace", href: appPath("/home") } : { label: "Explore", href: appPath("/signin") };
+  const account = signedIn ? { label: "Workspace", href: appPath("/home") } : { label: "Open Workspace", href: appPath("/signin") };
   return (
     <footer className="site-footer" data-theme="light">
       <div className="site-footer__wrap">

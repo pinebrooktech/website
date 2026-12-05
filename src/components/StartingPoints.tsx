@@ -1,6 +1,5 @@
-import type { CSSProperties } from "react";
 import { Button } from "./ui";
-import { StackDeck } from "./StackDeck";
+import { PathsTrack } from "./PathsTrack";
 import { ONBOARD } from "@/lib/onboard";
 import { TESTIMONIALS } from "@/lib/testimonials";
 
@@ -75,49 +74,48 @@ const PATHS: Path[] = [
   },
 ];
 
-// Four starting points, one card each. On screens tall enough, the cards stack as the page scrolls:
-// each new card slides over the last and leaves its tab showing, so the whole deck stays readable
-// (CSS sticky, or StackDeck's pins where the page scrolls through ScrollSmoother).
+// Four starting points, one card each, in the visitor's own words. On wide screens the section pins and the page's
+// scroll moves the cards sideways (PathsTrack); elsewhere they are a plain vertical list.
 export function StartingPoints() {
   return (
-    <section className="paths" aria-labelledby="paths-title">
-      <div className="paths__wrap">
+    <PathsTrack
+      id="starting-points"
+      labelledBy="paths-title"
+      labels={PATHS.map((path) => path.tag)}
+      head={
         <div className="paths__head">
           <h2 id="paths-title" className="paths__title">Where are you starting from?</h2>
           <p className="paths__lead">Pick the one that sounds like you. Each has one clear next step.</p>
         </div>
-        <StackDeck className="paths__deck" count={PATHS.length}>
-          {PATHS.map((path, i) => (
-            <li key={path.key} className="paths__card" style={{ "--i": i } as CSSProperties}>
-              <div className="paths__pin">
-                <article className="paths__sheet" data-theme={path.dark ? "dark" : "light"} aria-labelledby={`path-${path.key}`}>
-                  <h3 id={`path-${path.key}`} className="paths__tag">{path.tag}</h3>
-                  <p className="paths__voice">{path.voice}</p>
-                  <div className="paths__body">
-                    <ul className="paths__steps">
-                      {path.steps.map((step) => (
-                        <li key={step}>{step}</li>
-                      ))}
-                    </ul>
-                    <p className="paths__proof">
-                      {path.proof.text}
-                      {path.proof.by ? <span>{path.proof.by}</span> : null}
-                    </p>
-                    <div className="paths__actions">
-                      <Button href={path.action.href} size="lg" variant="primary">
-                        {path.action.label}
-                      </Button>
-                      <a className="paths__more" href={path.more.href}>
-                        {path.more.label}
-                      </a>
-                    </div>
-                  </div>
-                </article>
+      }
+    >
+      {PATHS.map((path) => (
+        <li key={path.key} className="paths__card">
+          <article className="paths__sheet" data-theme={path.dark ? "dark" : "light"} aria-labelledby={`path-${path.key}`}>
+            <h3 id={`path-${path.key}`} className="paths__tag">{path.tag}</h3>
+            <p className="paths__voice">{path.voice}</p>
+            <div className="paths__body">
+              <ul className="paths__steps">
+                {path.steps.map((step) => (
+                  <li key={step}>{step}</li>
+                ))}
+              </ul>
+              <p className="paths__proof">
+                {path.proof.text}
+                {path.proof.by ? <span>{path.proof.by}</span> : null}
+              </p>
+              <div className="paths__actions">
+                <Button href={path.action.href} size="lg" variant="primary">
+                  {path.action.label}
+                </Button>
+                <a className="paths__more" href={path.more.href}>
+                  {path.more.label}
+                </a>
               </div>
-            </li>
-          ))}
-        </StackDeck>
-      </div>
-    </section>
+            </div>
+          </article>
+        </li>
+      ))}
+    </PathsTrack>
   );
 }
