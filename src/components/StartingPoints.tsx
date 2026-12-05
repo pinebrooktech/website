@@ -11,7 +11,7 @@ type Path = {
   /** The situation, in the visitor's own words. */
   voice: string;
   steps: string[];
-  proof: { text: string; by?: string };
+  proof?: { text: string; by?: string };
   action: { label: string; href: string };
   more: { label: string; href: string };
   dark?: true;
@@ -45,7 +45,6 @@ const PATHS: Path[] = [
       "Build the fix: process automation, AI agents and predictive alerts.",
       "Keep it running with monitoring and systems that heal themselves.",
     ],
-    proof: { text: "Our automation work targets 20–30% higher efficiency and 30–40% lower running costs." },
     action: { label: "Book Your Assessment", href: ONBOARD.request() },
     more: { label: "How we automate", href: "#automation" },
   },
@@ -107,10 +106,12 @@ export function StartingPoints() {
                   <li key={step}>{step}</li>
                 ))}
               </ul>
-              <p className="paths__proof">
-                {path.proof.text}
-                {path.proof.by ? <span>{path.proof.by}</span> : null}
-              </p>
+              {path.proof ? (
+                <p className="paths__proof">
+                  {path.proof.text}
+                  {path.proof.by ? <span>{path.proof.by}</span> : null}
+                </p>
+              ) : null}
               <div className="paths__actions">
                 <Button href={path.action.href} size="lg" variant="primary">
                   {path.action.label}
