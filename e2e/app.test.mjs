@@ -1660,6 +1660,29 @@ test("the footer's Solutions links land on their cards on Home, and the cards an
     return box && box.top >= 0 && box.top < 400;
   });
   assert.equal(await page.locator("#solutions").count(), 1);
+  await page.waitForSelector('#talent-constraints-tab[aria-selected="true"]');
+  await page.close();
+});
+
+test("the problem picker shows one fix at a time, and the arrow keys move between problems", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${base}/`, { waitUntil: "networkidle" });
+  const shown = () => page.locator("#solutions li[data-active=true]").evaluateAll((items) => items.map((li) => li.id));
+  assert.deepEqual(await shown(), ["high-it-costs"]);
+  await page.getByRole("tab", { name: "Technology Debt" }).click();
+  assert.deepEqual(await shown(), ["technology-debt"]);
+  await page.locator("#high-it-costs a").waitFor({ state: "hidden" });
+  const visible = page.locator("#solutions a:visible");
+  assert.equal(await visible.count(), 1, "only the picked problem offers its request link");
+  assert.equal(await visible.getAttribute("href"), appPath("/services?request=technology-debt#request"));
+  await page.getByRole("tab", { name: "Technology Debt" }).focus();
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await page.evaluate(() => document.activeElement.id), "lack-of-automation-tab");
+  assert.deepEqual(await shown(), ["lack-of-automation"]);
+  await page.keyboard.press("End");
+  assert.deepEqual(await shown(), ["execution-bottlenecks"]);
+  await page.keyboard.press("ArrowDown");
+  assert.deepEqual(await shown(), ["high-it-costs"], "the picker wraps round");
   await page.close();
 });
 
@@ -1738,8 +1761,9 @@ test("Request This Service: a home card leads a signed-out visitor through sign-
   const before = (await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n;
 
   const anonymous = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await anonymous.goto(`${base}/`);
+  await anonymous.goto(`${base}/`, { waitUntil: "networkidle" });
   assert.equal(await anonymous.locator("#manual-processes a").getAttribute("href"), appPath("/services?request=manual-processes#request"));
+  await anonymous.getByRole("tab", { name: "Manual Processes" }).click();
   await anonymous.locator("#manual-processes a").click();
   await anonymous.waitForURL((url) => url.pathname === appPath("/signin"));
   assert.equal(new URL(new URL(anonymous.url()).searchParams.get("callbackUrl"), base).pathname, appPath("/services"));
@@ -1748,7 +1772,8 @@ test("Request This Service: a home card leads a signed-out visitor through sign-
 
   const person = ACCOUNTS.requester;
   const visitor = await signIn(person);
-  await visitor.goto(`${base}/`);
+  await visitor.goto(`${base}/`, { waitUntil: "networkidle" });
+  await visitor.getByRole("tab", { name: "Talent Constraints" }).click();
   await visitor.locator("#talent-constraints a").click();
   await visitor.waitForURL((url) => url.pathname === appPath("/services"));
   assert.equal(await visitor.inputValue("#request-form select[name=service]"), "talent-constraints");
