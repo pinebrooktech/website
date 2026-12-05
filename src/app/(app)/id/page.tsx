@@ -1,6 +1,7 @@
-import { redirect } from "next/navigation";
-import { appPath } from "@/lib/paths";
+import { WorkInProgress } from "@/components/site/WorkInProgress";
 
-export default function Index() {
-  redirect(appPath("/home"));
+export const metadata = { title: "Work in progress" };
+
+export default function WorkInProgressPage() {
+  return <WorkInProgress />;
 }
