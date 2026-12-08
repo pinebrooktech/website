@@ -33,7 +33,7 @@ function MenuLinks({ entry, pathname, onNavigate }: { entry: NavEntry; pathname:
                     <span className="site-panel__icon" aria-hidden="true"><Icon size={20} /></span>
                     <span className="site-panel__text">
                       <span className="site-panel__label">{link.label}</span>
-                      <span className="site-panel__note">{link.note}</span>
+                      {link.note ? <span className="site-panel__note">{link.note}</span> : null}
                     </span>
                   </Link>
                 </li>
