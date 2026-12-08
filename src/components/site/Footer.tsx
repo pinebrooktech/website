@@ -6,6 +6,7 @@ import { useSessionHint } from "@/contexts/SessionHintContext";
 import { appPath } from "@/lib/paths";
 import { Logo } from "./Logo";
 import { FOOTER_SOLUTIONS, NAV } from "./nav";
+import { TrustLogos } from "./Trust";
 import "./site.css";
 
 const COMPANY = [
@@ -84,6 +85,7 @@ export function Footer() {
 export function SlimFooter() {
   return (
     <footer className="site-slimfoot" data-theme="light">
+      <TrustLogos />
       <p>© 2026 PINEBROOK TECHNOLOGIES PVT LTD.</p>
       <nav aria-label="Footer">
         <Link href="/privacy" className="site-footer__link">Privacy Policy</Link>

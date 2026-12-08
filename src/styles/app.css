@@ -566,7 +566,6 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .signin__lead { margin: 0; font: 400 15px/22px var(--font-sans); color: var(--text); }
 
 
-.signin__trust { display: flex; justify-content: center; box-sizing: border-box; width: 100%; padding: 8px clamp(16px, 5vw, 64px) 0; }
 .trust-logos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px clamp(20px, 3vw, 36px); margin: 0; padding: 4px 0 0; list-style: none; color: var(--slate-700); }
 .trust-logos a, .trust-logos span { display: inline-flex; align-items: center; min-height: 44px; color: inherit; opacity: 0.85; transition: opacity var(--duration-base) ease, color var(--duration-base) ease; }
 .trust-logos a:hover, .trust-logos span:hover { opacity: 1; color: var(--lt-ink); }
