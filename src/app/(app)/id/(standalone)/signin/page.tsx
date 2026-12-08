@@ -3,7 +3,6 @@ import { EmailCodeForm } from "./EmailCodeForm";
 import { Preview } from "./Preview";
 import { SlimFooter } from "@/components/site/Footer";
 import { SlimHeader } from "@/components/site/SlimHeader";
-import { TrustLogos } from "@/components/site/Trust";
 
 export const metadata = { title: "Sign in" };
 
@@ -18,9 +17,6 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   return (
     <div data-theme="light" className="auth signin">
       <SlimHeader />
-      <div className="signin__trust">
-        <TrustLogos />
-      </div>
       <main className="signin__main">
         <div className="signin__intro">
           <h1 className="signin__headline">
