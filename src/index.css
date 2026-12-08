@@ -214,9 +214,20 @@ p {
 
   @keyframes stream-ripple { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.7); } }
   @keyframes stream-wake { 0% { opacity: 0.8; inset: -1px; } 100% { opacity: 0; inset: -18px; } }
+  @keyframes hero-move { from { transform: translateY(24px); } }
+  @keyframes hero-rise { from { opacity: 0; transform: translateY(24px); } }
+  .hero__title { animation: hero-move 500ms ease-out both; }
+  .hero__lead, .stream__board, .stream__aside, .stream__caption, .stream__mouth, .stream__note { animation: hero-rise 500ms ease-out both; }
+  .hero__lead { animation-delay: 120ms; }
+  .stream__board, .stream__aside { animation-delay: 240ms; }
+  .stream__caption { animation-delay: 360ms; }
+  .stream__mouth { animation-delay: 420ms; }
+  .stream__note { animation-delay: 480ms; }
+  @media (max-width: 767px) { .stream__aside { animation-delay: 540ms; } }
   @media (prefers-reduced-motion: reduce) {
     .stream__current { stroke-dashoffset: 0 !important; }
     .stream__stone::after, .stream .hero__cta.ui-btn::after, .hero__cue svg { animation: none !important; }
+    .hero__title, .hero__lead, .stream__board, .stream__aside, .stream__caption, .stream__mouth, .stream__note { animation: none !important; }
   }
 
   /* Starting points: one card per situation, in the visitor's words. On wide screens the section pins and the
