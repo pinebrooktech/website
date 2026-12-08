@@ -206,6 +206,7 @@ export function Sidebar({
                   <Link
                     key={item.href}
                     href={item.href}
+                    data-tour={item.href}
                     aria-current={isCurrent(item.href) ? "page" : undefined}
                     className="shell__link"
                     title={collapsed ? item.label : undefined}

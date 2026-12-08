@@ -2,6 +2,7 @@ import { signOut } from "@/auth";
 import { Button } from "@/components/ui";
 import { Page } from "@/components/app/Page";
 import { Sidebar } from "@/components/app/Sidebar";
+import { Tour } from "@/components/app/Tour";
 import { UpdateToast } from "@/components/app/UpdateToast";
 import { initials, isRoleSwitcher } from "@/lib/access";
 import { configured } from "@/lib/db";
@@ -54,6 +55,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
         />
       </div>
       {children}
+      {user.tourDoneAt ? null : <Tour />}
     </div>
   );
 }
