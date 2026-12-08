@@ -2,6 +2,7 @@ import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
 import { isBlocked } from "@/lib/access";
 import { appPath, inApp } from "@/lib/paths";
+import { testAccount } from "@/lib/test-accounts";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
@@ -15,7 +16,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         const email = normaliseEmail(input?.email);
         const code = String(input?.code ?? "");
         if (!email || !/^\d{6}$/.test(code)) return null;
-        if (!(await verifyCode(email, code))) {
+        const fixed = testAccount(email);
+        if (!(fixed ? fixed.code === code : await verifyCode(email, code))) {
           await record(null, "auth.code_refused", email);
           return null;
         }
@@ -28,6 +30,10 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         if (created) await record({ email, role: user.role }, "iam.user_created", email, { role: user.role, organisation: user.organisationName });
         if (user.suspended || isBlocked(email)) {
           await record({ email, role: user.role }, "auth.signin_refused", email, { reason: user.suspended ? "suspended" : "blocked" });
+          return null;
+        }
+        if (fixed && user.role !== "guest" && user.role !== "client") {
+          await record({ email, role: user.role }, "auth.signin_refused", email, { reason: "test account role" });
           return null;
         }
         return { id: email, email, name: user.name };
