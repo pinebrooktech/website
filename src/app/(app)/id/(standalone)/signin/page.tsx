@@ -36,10 +36,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
                 </p>
               ) : null}
               {codes ? (
-                <>
-                  <EmailCodeForm callbackUrl={callbackUrl} />
-                  <p className="signin__note">Your first 3 website scans are free.</p>
-                </>
+                <EmailCodeForm callbackUrl={callbackUrl} />
               ) : (
                 <p className="signin__note">Sign-in is not set up yet. Email it@pinebrooktechnologies.com for help.</p>
               )}

@@ -5,7 +5,7 @@ import {
 import { appPath } from "@/lib/paths";
 import { PROBLEMS, slugOf } from "@/lib/services/catalogue";
 
-type NavLink = { label: string; href: string; note: string; icon: LucideIcon };
+type NavLink = { label: string; href: string; note?: string; icon: LucideIcon };
 type NavGroup = { heading?: string; links: NavLink[] };
 export type NavEntry = { label: string; href: string; groups: NavGroup[] };
 
@@ -32,7 +32,7 @@ export const NAV: NavEntry[] = [
         heading: "Check",
         links: [
           { label: "Readiness check", href: "/dpdpa/readiness", note: "Score your gaps in minutes", icon: Gauge },
-          { label: "Scan your website", href: appPath("/dpdpa/new"), note: "First 3 scans are free", icon: ScanSearch },
+          { label: "Scan your website", href: appPath("/dpdpa/new"), icon: ScanSearch },
         ],
       },
       {
