@@ -240,14 +240,14 @@ function MobileMenu({ open, onClose, pathname }: { open: boolean; onClose: () =>
         {signedIn ? (
           <Button size="lg" href={ONBOARD.start} onClick={onClose}>Open Workspace</Button>
         ) : (
-          <Button size="lg" href={ONBOARD.signIn} onClick={onClose}>Explore</Button>
+          <Button size="lg" href={ONBOARD.signIn} onClick={onClose}>Open Workspace</Button>
         )}
       </div>
     </dialog>
   );
 }
 
-const DARK_TOP = new Set(["/"]);
+const DARK_TOP = new Set<string>();
 
 export function Header() {
   const pathname = usePathname();
@@ -320,7 +320,7 @@ export function Header() {
               <Button href={ONBOARD.start}>Open Workspace</Button>
             </>
           ) : (
-            <Link href={ONBOARD.signIn} className="site-header__signin">Explore</Link>
+            <Link href={ONBOARD.signIn} className="site-header__signin">Open Workspace</Link>
           )}
         </div>
 
