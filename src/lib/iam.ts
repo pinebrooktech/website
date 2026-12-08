@@ -1,6 +1,7 @@
 import "server-only";
 import { ROLES, domainOf, fixedRole, isAdmin, isRole, isRoleSwitcher, pinnedEmails, staffDomain, type Role } from "@/lib/access";
 import { addColumn, addIndex, database } from "@/lib/db";
+import { testAccount } from "@/lib/test-accounts";
 
 const ROLE_VALUES = ROLES.map((role) => `'${role}'`).join(", ");
 const NAMES_EVERY_ROLE = ROLES.map((role) => `pg_get_constraintdef(oid) like '%''${role}''%'`).join(" and ");
@@ -113,6 +114,8 @@ export async function isUnknownStaff(email: string) {
 async function startingPoint(email: string): Promise<{ role: Role; organisationId: string | null }> {
   const pinned = fixedRole(email);
   if (pinned) return { role: pinned === "super" ? "admin" : pinned, organisationId: null };
+  const test = testAccount(email);
+  if (test) return { role: test.role, organisationId: null };
   const domain = domainOf(email);
   if (domain === staffDomain()) return { role: "employee", organisationId: null };
   const [org] = await db.query<{ id: string }>("select id from organisations where domain = $1 and archived_at is null", [domain]);
