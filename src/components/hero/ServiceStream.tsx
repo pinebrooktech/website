@@ -53,10 +53,12 @@ type Props = {
   cta: ReactNode;
   /** Shown beside the board, above the action. */
   aside?: ReactNode;
+  /** Shown under the action: what it costs and where existing clients go. */
+  note?: ReactNode;
   className?: string;
 };
 
-export function ServiceStream({ cta, aside, className }: Props) {
+export function ServiceStream({ cta, aside, note, className }: Props) {
   const [fixed, setFixed] = useState(0);
   const [flowing, setFlowing] = useState(false);
   const [stage, setStage] = useState<Stage>("run");
@@ -155,7 +157,7 @@ export function ServiceStream({ cta, aside, className }: Props) {
           </>
         ) : (
           <>
-            <strong>Select one to know more</strong>
+            <strong>Pick what’s slowing you down</strong>
           </>
         )}
       </p>
@@ -166,6 +168,7 @@ export function ServiceStream({ cta, aside, className }: Props) {
           <div className="stream__cta">{cta}</div>
         </div>
       </div>
+      {note ? <div className="stream__note">{note}</div> : null}
     </div>
   );
 }
