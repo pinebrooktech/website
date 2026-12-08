@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useInView } from "motion/react";
 import { XCircle, CheckCircle2 } from "lucide-react";
 import { Band, Card, GlassPanel, SectionHeading } from "./ui";
 import { Reveal } from "./Reveal";
@@ -17,7 +19,20 @@ const strengths = [
   { title: "Outcome-based execution", desc: "We don't just deliver slide decks. We engineer and operate solutions for long-term success." },
 ];
 
+// The marks land one after another when a list scrolls into view: the failures first, then the answers.
+function useTicks() {
+  const ref = useRef<HTMLUListElement>(null);
+  const seen = useInView(ref, { once: true, amount: 0.5 });
+  const [armed, setArmed] = useState(false);
+  useEffect(() => setArmed(true), []);
+  return { ref, "data-ticks": seen ? "on" : armed ? "off" : undefined };
+}
+
+const step = (i: number, base = 0) => ({ "--i": i + base }) as CSSProperties;
+
 export function Comparison() {
+  const fails = useTicks();
+  const wins = useTicks();
   return (
     <Band>
       <div className="grid items-center gap-16 lg:grid-cols-2">
@@ -30,11 +45,11 @@ export function Comparison() {
             />
           </Reveal>
 
-          <ul className="m-0 flex list-none flex-col gap-4 p-0">
+          <ul {...fails} className="m-0 flex list-none flex-col gap-4 p-0">
             {alternatives.map((item, i) => (
               <Reveal as="li" key={item.title} delay={0.1 + i * 0.1}>
                 <Card className="flex gap-4">
-                  <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-bad" strokeWidth={1.75} aria-hidden="true" />
+                  <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-bad" strokeWidth={1.75} aria-hidden="true" style={step(i)} />
                   <div>
                     <h3 className="m-0 font-display text-[17px] font-semibold leading-snug text-ink">{item.title}</h3>
                     <p className="m-0 mt-1 text-[15px] leading-relaxed text-text-muted">{item.desc}</p>
@@ -49,10 +64,10 @@ export function Comparison() {
           <GlassPanel>
             <SectionHeading as="h3" title="Enterprise expertise." accent="Practical execution." className="mb-9" />
 
-            <ul className="m-0 flex list-none flex-col gap-7 p-0">
-              {strengths.map((item) => (
+            <ul {...wins} className="m-0 flex list-none flex-col gap-7 p-0">
+              {strengths.map((item, i) => (
                 <li key={item.title} className="flex gap-4">
-                  <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" />
+                  <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" style={step(i, 3)} />
                   <div>
                     <h4 className="m-0 font-display text-lg font-semibold leading-snug text-ink">{item.title}</h4>
                     <p className="m-0 mt-1 text-[15px] leading-relaxed text-text-muted">{item.desc}</p>
