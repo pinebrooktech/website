@@ -1,15 +1,17 @@
 name: CI
 
-# Runs the repository's checks on every pull request. Deploys are in vercel-deploy.yml.
+# Runs the repository's checks on every pull request and on every push to master. Deploys are in vercel-deploy.yml.
 on:
   pull_request:
+  push:
+    branches: [master]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   checks:
