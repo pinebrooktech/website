@@ -2,7 +2,7 @@ name: Deploy to Vercel
 
 on:
   push:
-    branches: [master, dev/charming-hypatia-3vtv85]
+    branches: [master]
   workflow_dispatch:
     inputs:
       target:
