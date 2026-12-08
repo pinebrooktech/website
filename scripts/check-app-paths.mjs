@@ -7,7 +7,7 @@ const SKIP = new Set(["src/lib/paths.ts"]);
 
 const SEGMENTS = "home|workflow|queries|organisations|members|audit|settings|data|readiness|services|account|signin|id|dpdpa/new|dpdpa/scans|dpdpa/jobs|dpdpa/law|dpdpa";
 const QUOTED = new RegExp(`(?:["'\`]|href\\^?=\\\\?["']|action=\\\\?["'])/(?:${SEGMENTS})(?![A-Za-z0-9_-])`, "g");
-const MARKETING = /^\/dpdpa\/(?:readiness|industries|organisations|professionals|resources|services)(?![A-Za-z0-9_-])/;
+const MARKETING = /^\/dpdpa\/(?:readiness|industries|organisations|professionals|resources|services)(?![A-Za-z0-9_-])|^\/dpdpa(?![A-Za-z0-9_/-])/;
 
 function* walk(path) {
   const full = join(ROOT, path);

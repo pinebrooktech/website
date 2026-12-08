@@ -2,7 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { appPath } from "@/lib/paths";
 import { Band, Button, Card, SectionHeading } from "../ui";
 
-const LEAD = "Run a DPDPA scan of your website and see what it collects. Your first 3 scans are free, and you sign in to start.";
+const LEAD = "Run a DPDPA scan of your website and see what it collects. You sign in to start.";
 
 export function ScanBand({ variant = "band" }: { variant?: "band" | "card" }) {
   const action = (
