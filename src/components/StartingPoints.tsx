@@ -88,7 +88,7 @@ export function StartingPoints() {
       head={
         <div className="paths__head">
           <h2 id="paths-title" className="paths__title">Where are you starting from?</h2>
-          <p className="paths__lead">Pick the one that sounds like you. Each has one clear next step.</p>
+          <p className="paths__lead">Pick the one that sounds like you.</p>
         </div>
       }
     >

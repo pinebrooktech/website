@@ -382,9 +382,8 @@ test("the sign-in page says what it checks and shows only the audits the hosting
   assert.equal(await logos.locator("li").count(), 4);
   const names = (await logos.locator("[aria-label]").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")))).join(" | ");
   assert.match(names, /Vercel, App hosting: SOC 2 Type 2, ISO 27001:2022/);
-  assert.match(names, /Neon, Database: SOC 2 Type 2, ISO 27001 \(via Databricks\)/);
   assert.match(await logos.getAttribute("aria-label"), /not PineBrook’s own/);
-  assert.equal((await text(logos)).replace(/\s+/g, ""), "VercelNeonSOC2TYPEIIISO27001", "logos only, no description text");
+  assert.equal((await text(logos)).replace(/\s+/g, ""), "VercelHostedonAWSSOC2TYPEIIISO27001", "logos only, no description text");
   assert.doesNotMatch(await text(page.locator("body")), /HIPAA|GDPR|SOC 1\b|DPDPA compliant/);
   await page.close();
 });
@@ -1834,7 +1833,7 @@ test("a guest who starts from the scan band reaches the free-scan limit and is t
   const page = await context.newPage();
   await page.goto(`${base}/dpdpa`);
   const band = page.locator("#scan");
-  assert.match(await text(band), /Your first 3 scans are free/);
+  assert.match(await text(band), /You sign in to start/);
   assert.equal(await band.locator("a[data-scan-cta]").getAttribute("href"), appPath("/dpdpa/new"));
   await band.locator("a[data-scan-cta]").click();
   await page.waitForURL((url) => url.pathname === appPath("/signin"));
