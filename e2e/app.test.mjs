@@ -1660,6 +1660,46 @@ test("the footer's Solutions links land on their cards on Home, and the cards an
     return box && box.top >= 0 && box.top < 400;
   });
   assert.equal(await page.locator("#solutions").count(), 1);
+  await page.waitForFunction(() => document.getElementById("talent-constraints")?.dataset.active === "true");
+  await page.close();
+});
+
+test("the problem menu opens on hover, picks one fix at a time, and works from the keyboard", async () => {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+  await page.goto(`${base}/`, { waitUntil: "networkidle" });
+  const shown = () => page.locator("#solutions li[data-active=true]").evaluateAll((items) => items.map((li) => li.id));
+  const trigger = page.locator(".picks__trigger");
+  const menu = page.locator("#problem-menu");
+  assert.deepEqual(await shown(), ["high-it-costs"]);
+  assert.equal(await menu.isVisible(), false, "the menu is closed until it is asked for");
+
+  await trigger.hover();
+  await menu.getByRole("button", { name: "Technology Debt" }).click();
+  assert.deepEqual(await shown(), ["technology-debt"]);
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+  assert.equal(await trigger.innerText(), "Technology Debt");
+  await page.locator("#high-it-costs a").waitFor({ state: "hidden" });
+  const visible = page.locator("#solutions a:visible");
+  assert.equal(await visible.count(), 1, "only the picked problem offers its request link");
+  assert.equal(await visible.getAttribute("href"), appPath("/services?request=technology-debt#request"));
+
+  await trigger.focus();
+  await page.keyboard.press("ArrowDown");
+  assert.equal(await trigger.getAttribute("aria-expanded"), "true");
+  assert.equal(await page.evaluate(() => document.activeElement.textContent.trim()), "Technology Debt");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  assert.deepEqual(await shown(), ["lack-of-automation"]);
+  assert.equal(await page.evaluate(() => document.activeElement.classList.contains("picks__trigger")), true, "focus returns to the menu");
+
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Escape");
+  assert.equal(await trigger.getAttribute("aria-expanded"), "false");
+  assert.deepEqual(await shown(), ["lack-of-automation"], "Escape closes without picking");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("End");
+  await page.keyboard.press("Enter");
+  assert.deepEqual(await shown(), ["execution-bottlenecks"]);
   await page.close();
 });
 
@@ -1738,8 +1778,12 @@ test("Request This Service: a home card leads a signed-out visitor through sign-
   const before = (await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n;
 
   const anonymous = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await anonymous.goto(`${base}/`);
+  await anonymous.goto(`${base}/`, { waitUntil: "networkidle" });
   assert.equal(await anonymous.locator("#manual-processes a").getAttribute("href"), appPath("/services?request=manual-processes#request"));
+  await anonymous.locator(".picks__trigger").hover();
+  await anonymous.locator("#problem-menu").getByRole("button", { name: "Manual Processes" }).click();
+  await anonymous.locator("#problem-menu").waitFor({ state: "hidden" });
+  await anonymous.locator("#manual-processes a").waitFor({ state: "visible" });
   await anonymous.locator("#manual-processes a").click();
   await anonymous.waitForURL((url) => url.pathname === appPath("/signin"));
   assert.equal(new URL(new URL(anonymous.url()).searchParams.get("callbackUrl"), base).pathname, appPath("/services"));
@@ -1748,7 +1792,11 @@ test("Request This Service: a home card leads a signed-out visitor through sign-
 
   const person = ACCOUNTS.requester;
   const visitor = await signIn(person);
-  await visitor.goto(`${base}/`);
+  await visitor.goto(`${base}/`, { waitUntil: "networkidle" });
+  await visitor.locator(".picks__trigger").hover();
+  await visitor.locator("#problem-menu").getByRole("button", { name: "Talent Constraints" }).click();
+  await visitor.locator("#problem-menu").waitFor({ state: "hidden" });
+  await visitor.locator("#talent-constraints a").waitFor({ state: "visible" });
   await visitor.locator("#talent-constraints a").click();
   await visitor.waitForURL((url) => url.pathname === appPath("/services"));
   assert.equal(await visitor.inputValue("#request-form select[name=service]"), "talent-constraints");
