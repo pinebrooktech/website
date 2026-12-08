@@ -17,7 +17,9 @@ export function Hero() {
             <span>Your Solutions Partner</span> <span>for Business Growth</span>
           </h1>
           <p className="hero__lead">
-            Compliance gaps, manual work, ageing systems, stretched teams. PineBrook finds the cause, builds the fix and keeps it running.
+            Compliance gaps, manual work, and ageing systems.
+            <br />
+            PineBrook finds the cause, builds the fix and keeps it running.
           </p>
         </div>
         <ServiceStream
