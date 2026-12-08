@@ -44,6 +44,7 @@ const db = database([
   );
   ${addIndex("iam_users_organisation", "iam_users (organisation_id)")}
   ${addColumn("organisations", "archived_at", "timestamptz")}
+  ${addColumn("iam_users", "tour_done_at", "timestamptz")}
 `,
 ]);
 
@@ -56,6 +57,7 @@ export type User = {
   suspended: boolean;
   createdAt: Date;
   lastSeenAt: Date | null;
+  tourDoneAt: Date | null;
   fixed: boolean;
 };
 
@@ -79,10 +81,11 @@ type UserRow = {
   suspended: boolean;
   created_at: Date;
   last_seen_at: Date | null;
+  tour_done_at: Date | null;
 };
 
 const USER_SELECT = `
-  select u.email, u.name, u.role, u.organisation_id, o.name as organisation_name, u.suspended, u.created_at, u.last_seen_at
+  select u.email, u.name, u.role, u.organisation_id, o.name as organisation_name, u.suspended, u.created_at, u.last_seen_at, u.tour_done_at
   from iam_users u left join organisations o on o.id = u.organisation_id`;
 
 function toUser(row: UserRow): User {
@@ -97,6 +100,7 @@ function toUser(row: UserRow): User {
     suspended: fixed ? false : row.suspended,
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,
+    tourDoneAt: row.tour_done_at,
     fixed,
   };
 }
@@ -129,6 +133,10 @@ export async function ensureUser(email: string, name: string): Promise<{ user: U
     [email, name, start.role, start.organisationId],
   );
   return { user: (await getUser(email))!, created: inserted.length === 1 };
+}
+
+export async function completeTour(email: string) {
+  await db.query("update iam_users set tour_done_at = now() where email = $1 and tour_done_at is null", [email]);
 }
 
 export async function touch(email: string) {
