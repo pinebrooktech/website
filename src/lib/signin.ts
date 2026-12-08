@@ -96,7 +96,7 @@ export async function sendCode(email: string, code: string) {
     method: "POST",
     headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({
-      from: process.env.MAIL_FROM ?? "PineBrook Accounts <accounts@pinebrooktechnologies.com>",
+      from: process.env.MAIL_FROM ?? "PineBrook SignIn <sso@pinebrooktechnologies.com>",
       to: [email],
       subject,
       text,

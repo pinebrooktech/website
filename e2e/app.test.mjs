@@ -322,7 +322,7 @@ before(async () => {
     ROLE_SWITCH_EMAILS: ACCOUNTS.switcher.email,
     RESEND_API_KEY: "e2e-resend-key",
     RESEND_API_URL: `${target.url}/mail`,
-    MAIL_FROM: "PineBrook Accounts <accounts@pinebrooktechnologies.com>",
+    MAIL_FROM: "PineBrook SignIn <sso@pinebrooktechnologies.com>",
   });
   base = app.url;
   browser = await chromium.launch();
