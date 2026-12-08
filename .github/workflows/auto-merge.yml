@@ -26,7 +26,6 @@ jobs:
           REPO: ${{ github.repository }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           SKIP_LABEL: keep-history
-          SKIP_BRANCH: dev/charming-hypatia-3vtv85
           MERGE_METHOD: squash
         run: |
           set -euo pipefail
@@ -43,9 +42,6 @@ jobs:
           fi
           if jq -e --arg l "$SKIP_LABEL" 'any(.labels[]; .name == $l)' /tmp/pr.json >/dev/null; then
             echo "PR #$PR_NUMBER is labelled $SKIP_LABEL; a person merges it with a merge commit."; exit 0
-          fi
-          if [ "$head_ref" = "$SKIP_BRANCH" ]; then
-            echo "PR #$PR_NUMBER comes from $SKIP_BRANCH; a person merges it with a merge commit."; exit 0
           fi
 
           for attempt in 1 2 3 4 5 6; do
