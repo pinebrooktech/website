@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import { Hero } from "@/components/Hero";
+import { StartingPoints } from "@/components/StartingPoints";
+import { homeFontVars } from "@/lib/home-fonts";
 
 const Statistics = dynamic(() => import("@/components/Statistics").then((mod) => mod.Statistics));
 const ExecutionGap = dynamic(() => import("@/components/ExecutionGap").then((mod) => mod.ExecutionGap));
 const Comparison = dynamic(() => import("@/components/Comparison").then((mod) => mod.Comparison));
 const AIProductivity = dynamic(() => import("@/components/AIProductivity").then((mod) => mod.AIProductivity));
 const LeadOffer = dynamic(() => import("@/components/LeadOffer").then((mod) => mod.LeadOffer));
-const DpdpaBand = dynamic(() => import("@/components/DpdpaBand").then((mod) => mod.DpdpaBand));
 
 const home = {
   title: "PineBrook Technologies | AI Engineering, GCC & Advisory",
@@ -48,15 +49,15 @@ const homeLd = {
 
 export default function Page() {
   return (
-    <>
+    <div className={`home ${homeFontVars}`}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeLd) }} />
       <Hero />
+      <StartingPoints />
       <Statistics />
-      <DpdpaBand />
       <ExecutionGap />
       <Comparison />
       <AIProductivity />
       <LeadOffer />
-    </>
+    </div>
   );
 }
