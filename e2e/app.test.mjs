@@ -1827,7 +1827,7 @@ test("a guest who starts from the scan band reaches the free-scan limit and is t
   const page = await context.newPage();
   await page.goto(`${base}/dpdpa`);
   const band = page.locator("#scan");
-  assert.match(await text(band), /Your first 3 scans are free/);
+  assert.match(await text(band), /You sign in to start/);
   assert.equal(await band.locator("a[data-scan-cta]").getAttribute("href"), appPath("/dpdpa/new"));
   await band.locator("a[data-scan-cta]").click();
   await page.waitForURL((url) => url.pathname === appPath("/signin"));
