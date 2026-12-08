@@ -322,7 +322,7 @@ before(async () => {
     ROLE_SWITCH_EMAILS: ACCOUNTS.switcher.email,
     RESEND_API_KEY: "e2e-resend-key",
     RESEND_API_URL: `${target.url}/mail`,
-    MAIL_FROM: "PineBrook Accounts <accounts@pinebrooktechnologies.com>",
+    MAIL_FROM: "PineBrook SignIn <sso@pinebrooktechnologies.com>",
   });
   base = app.url;
   browser = await chromium.launch();
@@ -376,9 +376,8 @@ test("the sign-in page says what it checks and shows only the audits the hosting
   assert.equal(await logos.locator("li").count(), 4);
   const names = (await logos.locator("[aria-label]").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")))).join(" | ");
   assert.match(names, /Vercel, App hosting: SOC 2 Type 2, ISO 27001:2022/);
-  assert.match(names, /Neon, Database: SOC 2 Type 2, ISO 27001 \(via Databricks\)/);
   assert.match(await logos.getAttribute("aria-label"), /not PineBrook’s own/);
-  assert.equal((await text(logos)).replace(/\s+/g, ""), "VercelNeonSOC2TYPEIIISO27001", "logos only, no description text");
+  assert.equal((await text(logos)).replace(/\s+/g, ""), "VercelHostedonAWSSOC2TYPEIIISO27001", "logos only, no description text");
   assert.doesNotMatch(await text(page.locator("body")), /HIPAA|GDPR|SOC 1\b|DPDPA compliant/);
   await page.close();
 });
