@@ -3,9 +3,19 @@ import { Pool, type PoolClient } from "pg";
 
 const connectionString = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
 
-export const configured = Boolean(connectionString);
+function databaseOf(value: string | undefined) {
+  try {
+    return value ? decodeURIComponent(new URL(value).pathname.slice(1)) : null;
+  } catch {
+    return null;
+  }
+}
 
-export const databaseName = connectionString ? decodeURIComponent(new URL(connectionString).pathname.slice(1)) : "";
+const parsedName = databaseOf(connectionString);
+
+export const configured = parsedName !== null;
+
+export const databaseName = parsedName ?? "";
 
 function createPool() {
   const pool = new Pool({
@@ -25,7 +35,7 @@ export function database(schema: string | readonly string[]) {
   const steps = typeof schema === "string" ? [schema] : schema;
   const key = steps.join("\n;;\n");
   async function pool() {
-    if (!connectionString) throw new Error("DATABASE_URL is not set");
+    if (!configured) throw new Error("DATABASE_URL is not set or is not a valid URL");
     cache.pool ??= createPool();
     const pg = cache.pool;
     let ready = cache.ready.get(key);
