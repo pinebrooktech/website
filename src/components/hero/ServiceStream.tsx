@@ -48,6 +48,9 @@ export function ServiceStream({ cta, aside }: Props) {
   return (
     <div className="stream">
       <div className="stream__board">
+        <svg className="stream__rails" viewBox="0 0 320 280" aria-hidden="true" focusable="false">
+          <path pathLength={1} d="M60 40H260M60 140H260M60 240H260M60 40V240M160 40V240M260 40V240" />
+        </svg>
         <div className="stream__stones" role="toolbar" aria-label="Problems we fix">
           {STONES.map((stone, i) => (
             <a
