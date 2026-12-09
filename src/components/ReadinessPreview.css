@@ -18,7 +18,8 @@
   .preview__input:focus-visible { outline: none; }
   .preview__body { display: flex; align-items: center; gap: clamp(16px, 4vw, 32px); padding: clamp(14px, 2.4vh, 22px) clamp(16px, 3vw, 26px); }
   .preview__score { position: relative; flex: none; width: 132px; height: 132px; }
-  .preview__track, .preview__arc { fill: none; stroke-width: 9; }
+  .preview__track, .preview__arc, .preview__gain-arc { fill: none; stroke-width: 9; }
+  .preview__gain-arc { stroke: var(--ws-15803d); stroke-linecap: round; }
   .preview__track { stroke: var(--ws-e6eefb); }
   .preview__arc { stroke: var(--brand-primary); stroke-linecap: round; }
   .preview__num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
@@ -45,6 +46,7 @@
 
   .preview[data-js]:not([data-run]) .preview__reel { transform: translateY(0); }
   .preview[data-js]:not([data-run]) .preview__arc { stroke-dashoffset: 263.9; }
+  .preview[data-js]:not([data-run]) .preview__gain-arc { visibility: hidden; }
   .preview[data-js]:not([data-run]) .preview__typed { clip-path: inset(0 100% 0 0); }
   .preview[data-js]:not([data-run]) .preview__bar-fill span { transform: scaleX(0); }
   .preview[data-js]:not([data-run]) .preview__dot { background: var(--slate-300); }
@@ -56,7 +58,8 @@
   .preview[data-run] .preview__go-busy { animation: preview-show 1ms linear 1800ms forwards, preview-hide 1ms linear 2600ms forwards; }
   .preview[data-run] .preview__bar::after { animation: preview-hair 800ms linear 1800ms both; }
   .preview[data-run] .preview__reel { animation: preview-count-a 3000ms steps(9, end) 2600ms both, preview-count-b 3000ms steps(24, end) 6600ms forwards; }
-  .preview[data-run] .preview__arc { animation: preview-ring-a 3000ms linear 2600ms both, preview-ring-b 3000ms linear 6600ms forwards; }
+  .preview[data-run] .preview__arc { animation: preview-ring-a 3000ms linear 2600ms both; }
+  .preview[data-run] .preview__gain-arc { animation: preview-gain 3000ms linear 6600ms both; }
   .preview[data-run] .preview__bar-fill span { animation: preview-fill 600ms cubic-bezier(0.22, 0.8, 0.3, 1) calc(2600ms + var(--i, 0) * 600ms) both, preview-finish 600ms cubic-bezier(0.22, 0.8, 0.3, 1) calc(6600ms + var(--i, 0) * 600ms) forwards; }
   .preview[data-run] .preview__dot { animation: preview-dot-in 600ms linear calc(2600ms + var(--i, 0) * 600ms) both, preview-dot-out 600ms linear calc(6600ms + var(--i, 0) * 600ms) forwards; }
   .preview[data-run] .preview__ask { animation: preview-rise 400ms ease 5600ms both; }
@@ -71,7 +74,7 @@
   @keyframes preview-count-a { from { transform: translateY(0); } to { transform: translateY(-9em); } }
   @keyframes preview-count-b { from { transform: translateY(-9em); } to { transform: translateY(-33em); } }
   @keyframes preview-ring-a { from { stroke-dashoffset: 263.9; } to { stroke-dashoffset: 84.4; } }
-  @keyframes preview-ring-b { from { stroke-dashoffset: 84.4; } to { stroke-dashoffset: 21.1; } }
+  @keyframes preview-gain { from { stroke-dasharray: 0 527.8; visibility: hidden; } to { stroke-dasharray: 63.3 527.8; visibility: visible; } }
   @keyframes preview-fill { from { transform: scaleX(0); background-color: var(--mix); } to { transform: scaleX(var(--r)); background-color: var(--mix); } }
   @keyframes preview-finish { from { transform: scaleX(var(--r)); background-color: var(--mix); } to { transform: scaleX(1); background-color: var(--ws-15803d); } }
   @keyframes preview-dot-in { from { background-color: var(--slate-300); } to { background-color: var(--mix); } }
