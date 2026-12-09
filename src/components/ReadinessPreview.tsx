@@ -86,7 +86,16 @@ export function Preview() {
               r={RADIUS}
               className="preview__arc"
               strokeDasharray={CIRCUMFERENCE}
-              strokeDashoffset={CIRCUMFERENCE * (1 - SCORE / 100)}
+              strokeDashoffset={CIRCUMFERENCE * (1 - INITIAL / 100)}
+              transform="rotate(-90 50 50)"
+            />
+            <circle
+              cx="50"
+              cy="50"
+              r={RADIUS}
+              className="preview__gain-arc"
+              strokeDasharray={`${(CIRCUMFERENCE * (SCORE - INITIAL)) / 100} ${CIRCUMFERENCE * 2}`}
+              strokeDashoffset={-CIRCUMFERENCE * (INITIAL / 100)}
               transform="rotate(-90 50 50)"
             />
           </svg>
