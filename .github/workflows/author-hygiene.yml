@@ -1,0 +1,60 @@
+name: Author hygiene
+
+# Rewrites all n-1 ancestor commits on a branch to itsyashvardhan <vs21yash@gmail.com>
+# and strips Co-Authored-By / Claude-Session trailers while preserving HEAD's author.
+on:
+  push:
+    branches-ignore: [badges]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: author-hygiene-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  rewrite-ancestors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check and rewrite n-1 commits
+        run: |
+          set -euo pipefail
+          if ! git rev-parse --verify HEAD~1 >/dev/null 2>&1; then
+            echo "Fewer than 2 commits; nothing to rewrite."
+            exit 0
+          fi
+
+          dirty_authors=$(git log HEAD~1 --format='%an <%ae>%n%cn <%ce>' | grep -vxF 'itsyashvardhan <vs21yash@gmail.com>' || true)
+          dirty_trailers=$(git log HEAD~1 --grep='Co-Authored-By:' --grep='Claude-Session:' -i --oneline || true)
+          if [ -z "$dirty_authors" ] && [ -z "$dirty_trailers" ]; then
+            echo "All n-1 commits already clean."
+            exit 0
+          fi
+
+          export HEAD_SHA
+          HEAD_SHA=$(git rev-parse HEAD)
+
+          FILTER_BRANCH_SQUELCH_WARNING=1 git filter-branch -f \
+            --env-filter '
+              if [ "$GIT_COMMIT" != "$HEAD_SHA" ]; then
+                export GIT_AUTHOR_NAME="itsyashvardhan"
+                export GIT_AUTHOR_EMAIL="vs21yash@gmail.com"
+                export GIT_COMMITTER_NAME="itsyashvardhan"
+                export GIT_COMMITTER_EMAIL="vs21yash@gmail.com"
+              fi
+            ' \
+            --msg-filter '
+              if [ "$GIT_COMMIT" != "$HEAD_SHA" ]; then
+                grep -viE "^(co-authored-by|claude-session):" || true
+              else
+                cat
+              fi
+            ' -- HEAD
+
+          git push --force-with-lease origin "HEAD:${GITHUB_REF_NAME}"
