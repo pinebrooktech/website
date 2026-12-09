@@ -196,7 +196,7 @@ p {
     .stream__board { justify-self: end; }
     .stream__mouth { width: 100%; margin: 0; align-self: center; justify-content: center; }
     .stream__mouth::before { display: none; }
-    .stream__mouth::after { content: ""; position: absolute; top: 50%; left: calc(50% + 126px); width: calc(50% - 126px + 28rem - var(--board) * 0.891); height: 2px; translate: 0 -50%; background: var(--hero-blue); transform-origin: left center; animation: stream-run 700ms ease-out 900ms both; }
+    .stream__mouth::after { content: ""; position: absolute; top: 50%; left: 50%; width: 360px; height: 180px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 102 214 / 0.2), rgb(0 102 214 / 0)); pointer-events: none; z-index: -1; animation: stream-orb 900ms ease-out 900ms both; }
   }
 
   @media (max-height: 680px) { .stream { --board-min: 262px; } }
@@ -204,7 +204,7 @@ p {
 
   @keyframes stream-link { from { transform: scaleY(0); } }
   @keyframes stream-rail { from { stroke-dashoffset: 1; } }
-  @keyframes stream-run { from { transform: scaleX(0); } }
+  @keyframes stream-orb { from { opacity: 0; } }
   @keyframes hero-move { from { transform: translateY(24px); } }
   @keyframes hero-rise { from { transform: translateY(24px); } }
   .hero__title { animation: hero-move 500ms ease-out both; }
