@@ -1,11 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type ReactNode, type UIEvent } from "react";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ScrollSmoother } from "gsap/ScrollSmoother";
-
-gsap.registerPlugin(ScrollTrigger, ScrollSmoother);
+import type { ScrollTrigger } from "gsap/ScrollTrigger";
+import { loadGsap, type Gsap } from "@/lib/gsap";
 
 // Wide, tall screens that allow motion. Everywhere else the cards are a plain vertical list.
 const PINNED = "(min-width: 900px) and (min-height: 560px) and (prefers-reduced-motion: no-preference)";
@@ -26,6 +23,7 @@ export function PathsTrack({ id, labelledBy, labels, head, children }: Props) {
   const stage = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLUListElement>(null);
   const trigger = useRef<ScrollTrigger | null>(null);
+  const lib = useRef<Gsap | null>(null);
   const [pinned, setPinned] = useState(false);
   const [active, setActive] = useState(0);
   const last = labels.length - 1;
@@ -35,7 +33,7 @@ export function PathsTrack({ id, labelledBy, labels, head, children }: Props) {
       const st = trigger.current;
       if (!st) return;
       const top = st.start + (index / last) * (st.end - st.start);
-      const smoother = ScrollSmoother.get();
+      const smoother = lib.current?.ScrollSmoother.get();
       if (smoother) smoother.scrollTo(top, true);
       else window.scrollTo({ top, behavior: "smooth" });
     },
@@ -46,10 +44,11 @@ export function PathsTrack({ id, labelledBy, labels, head, children }: Props) {
     const el = stage.current;
     const list = track.current;
     if (!el || !list) return;
-    let media: gsap.MatchMedia | null = null;
+    let media: ReturnType<Gsap["gsap"]["matchMedia"]> | null = null;
     let frame = 0;
+    let cancelled = false;
 
-    const build = () => {
+    const build = ({ gsap, ScrollTrigger }: Gsap) => {
       media = gsap.matchMedia();
       media.add(PINNED, () => {
         const distance = () => Math.max(0, list.scrollWidth - (list.parentElement?.clientWidth ?? window.innerWidth));
@@ -87,13 +86,18 @@ export function PathsTrack({ id, labelledBy, labels, head, children }: Props) {
     };
 
     // The layout creates the smoother after this effect runs, so wait for it, briefly. Without one the list stays vertical.
-    const wait = (tries: number) => {
-      if (ScrollSmoother.get()) build();
-      else if (tries < 90) frame = requestAnimationFrame(() => wait(tries + 1));
+    const wait = (g: Gsap, tries: number) => {
+      if (g.ScrollSmoother.get()) build(g);
+      else if (tries < 90) frame = requestAnimationFrame(() => wait(g, tries + 1));
     };
-    wait(0);
+    loadGsap().then((g) => {
+      if (cancelled) return;
+      lib.current = g;
+      wait(g, 0);
+    });
 
     return () => {
+      cancelled = true;
       cancelAnimationFrame(frame);
       media?.revert();
     };
