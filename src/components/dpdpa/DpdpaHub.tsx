@@ -1,7 +1,6 @@
 import { ArrowRight } from "lucide-react";
 import { Button, Card, Chip, GlassPanel, SectionHeading } from "../ui";
 import { ScanBand } from "../site/ScanBand";
-import { TrustBand } from "../site/TrustBand";
 import { Band, CtaBand, Page, body, lede, ruleTop, wrap } from "./ui";
 
 const lifecycle = [
@@ -158,8 +157,6 @@ export function DpdpaHub() {
       </Band>
 
       <ScanBand />
-
-      <TrustBand />
 
       <CtaBand lead="See where you stand in" em="a minute" label="Start the Readiness Check" href="/dpdpa/readiness" />
     </Page>

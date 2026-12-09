@@ -16,12 +16,11 @@ export const PARTNERS = [
   },
 ];
 
-export const TRUST_NOTE = "Our hosting partners’ audits, not PineBrook’s own.";
-
 export function TrustLogos() {
   const [vercel, neon] = PARTNERS;
   return (
     <div className="trust-group">
+      <span>Hosted by</span>
       <ul className="trust-logos" aria-label="Infrastructure and compliance">
         <li>
           <a href="https://aws.amazon.com/security/" target="_blank" rel="noopener noreferrer" title="AWS" aria-label="AWS">
