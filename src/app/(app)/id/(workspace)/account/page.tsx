@@ -14,7 +14,7 @@ const day = new Intl.DateTimeFormat("en-GB", { timeZone: ZONE, day: "numeric", m
 export default async function AccountPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const [me, { saved, error }] = await Promise.all([currentUser(), searchParams]);
   const user = me!;
-  const value = { margin: 0, font: "600 16px/24px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" } as const;
+  const value = { margin: 0, font: "700 16px/24px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" } as const;
 
   return (
     <Page

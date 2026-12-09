@@ -58,7 +58,7 @@ export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
       <div className="h-1.5 rounded-full bg-slate-200" role="progressbar" aria-valuemin={0} aria-valuemax={areas.length} aria-valuenow={step - 1} aria-label="Progress">
         <div className="h-1.5 rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none" style={{ width: `${((step - 1) / areas.length) * 100}%` }}></div>
       </div>
-      <h2 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-medium text-ink">{area.name}</h2>
+      <h2 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-normal text-ink">{area.name}</h2>
       {area.questions.map((q, j) => {
         const k = questionKey(area, j);
         return (
@@ -98,7 +98,7 @@ export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
               key={name}
               aria-current={isCur ? "step" : undefined}
               className={`flex gap-3 items-center px-4 py-2.5 min-h-11 rounded-xl text-base border ${
-                isCur ? "bg-surface-alt border-primary text-ink font-semibold" : `border-transparent ${isDone ? "text-link" : "text-text-muted"}`
+                isCur ? "bg-surface-alt border-primary text-ink font-bold" : `border-transparent ${isDone ? "text-link" : "text-text-muted"}`
               }`}
             >
               <span className="w-5 flex justify-center" aria-hidden="true">
@@ -137,7 +137,7 @@ export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
                 }}
               >
                 <div className="text-sm text-text-muted">Step 1 of {areas.length + 1}</div>
-                <h2 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-medium text-ink">Tell us about your organisation</h2>
+                <h2 className="m-0 font-display text-[28px] md:text-[38px] leading-[1.15] font-normal text-ink">Tell us about your organisation</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                   {workspace ? (
                     <Input label="Website address" required inputMode="url" value={org.website} placeholder="https://www.example.com" autoComplete="url" onChange={(e) => setOrg({ ...org, website: e.target.value })} />

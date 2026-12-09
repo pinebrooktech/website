@@ -48,8 +48,8 @@ export function Story() {
                 <Card className="flex w-full flex-col gap-4">
                   <Icon className="h-6 w-6 text-primary" aria-hidden="true" />
                   <div className="flex flex-col gap-3">
-                    <h3 className="m-0 font-display text-lg font-medium leading-tight text-ink">
-                      <span className="block font-mono text-xs font-medium uppercase tracking-wider text-text-muted">0{si + 1} · {s.tag}</span>
+                    <h3 className="m-0 font-display text-lg font-normal leading-tight text-ink">
+                      <span className="block font-mono text-xs font-normal uppercase tracking-wider text-text-muted">0{si + 1} · {s.tag}</span>
                       {s.title}
                     </h3>
                     <p className="m-0 text-sm leading-relaxed text-text-muted">{s.desc}</p>
@@ -60,7 +60,7 @@ export function Story() {
           })}
         </ol>
 
-        <p className="m-0 mx-auto mt-12 max-w-3xl text-center font-[family-name:var(--font-accent)] text-xl font-medium italic leading-relaxed text-accent-text md:text-2xl">
+        <p className="m-0 mx-auto mt-12 max-w-3xl text-center font-[family-name:var(--font-accent)] text-xl font-normal italic leading-relaxed text-accent-text md:text-2xl">
           We&apos;re more than an IT vendor. We find what&apos;s slowing your operations down, then build and run the solution with you.
         </p>
       </Band>
@@ -73,7 +73,7 @@ export function Story() {
             <li key={l.name} className="flex">
               <Card className="flex w-full flex-col">
                 <div className="mb-2 flex items-center justify-between">
-                  <h3 className="m-0 font-display text-lg font-medium leading-none text-ink">{l.name}</h3>
+                  <h3 className="m-0 font-display text-lg font-normal leading-none text-ink">{l.name}</h3>
                   <a
                     href={`mailto:${l.email}`}
                     className="ui-focusable inline-flex h-11 w-11 items-center justify-center rounded-lg text-primary transition-colors hover:text-link"
@@ -82,7 +82,7 @@ export function Story() {
                     <Mail className="h-4 w-4" aria-hidden="true" />
                   </a>
                 </div>
-                <span className="mb-4 block font-mono text-xs font-medium uppercase tracking-wider text-text-muted">{l.role}</span>
+                <span className="mb-4 block font-mono text-xs font-normal uppercase tracking-wider text-text-muted">{l.role}</span>
                 <p className="m-0 flex-grow text-sm leading-relaxed text-text-muted">{l.bio}</p>
               </Card>
             </li>

@@ -54,7 +54,7 @@ export default async function ArchivedCardsPage({ searchParams }: { searchParams
                   <tr key={entry.id} data-card={entry.id}>
                     <td data-label="Card">
                       <div style={{ font: "400 12px/16px var(--font-mono)", color: "var(--text-muted)" }}>{entry.id}</div>
-                      <div style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{entry.title}</div>
+                      <div style={{ font: "700 14px/20px var(--font-sans)", color: "var(--ink)" }}>{entry.title}</div>
                     </td>
                     <td data-label="Was in">{COLUMN_NAME[entry.col]}</td>
                     <td data-label="Archived">

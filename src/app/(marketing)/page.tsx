@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import dynamic from "next/dynamic";
 import { Hero } from "@/components/Hero";
 import { StartingPoints } from "@/components/StartingPoints";
-import { homeFontVars } from "@/lib/home-fonts";
 
 const Statistics = dynamic(() => import("@/components/Statistics").then((mod) => mod.Statistics));
 const ExecutionGap = dynamic(() => import("@/components/ExecutionGap").then((mod) => mod.ExecutionGap));
@@ -49,7 +48,7 @@ const homeLd = {
 
 export default function Page() {
   return (
-    <div className={`home ${homeFontVars}`}>
+    <div className="home">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeLd) }} />
       <Hero />
       <StartingPoints />

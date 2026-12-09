@@ -39,7 +39,7 @@ const pillars = [
   },
 ];
 
-const h3 = "m-0 font-display text-[15px] font-semibold text-ink";
+const h3 = "m-0 font-display text-[15px] font-bold text-ink";
 const box = "rounded-2xl border border-rule bg-surface-alt/60 p-5";
 const dot = "h-1.5 w-1.5 shrink-0 rounded-full bg-primary";
 
@@ -66,8 +66,8 @@ export function CorePillars() {
                       <div className="mb-6 flex h-14 w-14 items-center justify-center rounded-2xl border border-rule bg-field">
                         <Icon className="h-7 w-7 text-primary" aria-hidden="true" />
                       </div>
-                      <h2 className="m-0 font-display text-2xl font-medium leading-tight text-ink md:text-3xl">{p.title}</h2>
-                      <p className="m-0 mt-2 font-[family-name:var(--font-accent)] text-lg font-medium italic text-accent-text">{p.subtitle}</p>
+                      <h2 className="m-0 font-display text-2xl font-normal leading-tight text-ink md:text-3xl">{p.title}</h2>
+                      <p className="m-0 mt-2 font-[family-name:var(--font-accent)] text-lg font-normal italic text-accent-text">{p.subtitle}</p>
                     </header>
 
                     <div className="lg:col-span-8">
@@ -87,7 +87,7 @@ export function CorePillars() {
                           <h3 className={h3}>Key outcomes</h3>
                           <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
                             {p.outcomes.map((o) => (
-                              <li key={o} className="flex items-center gap-2 text-sm font-medium text-ink">
+                              <li key={o} className="flex items-center gap-2 text-sm font-normal text-ink">
                                 <span className={dot} aria-hidden="true" />
                                 {o}
                               </li>
@@ -99,7 +99,7 @@ export function CorePillars() {
                           <h3 className={h3}>Core capabilities</h3>
                           <ul className="m-0 mt-4 flex list-none flex-col gap-2.5 p-0">
                             {p.capabilities.map((c) => (
-                              <li key={c} className="flex items-center gap-2 text-sm font-medium text-ink">
+                              <li key={c} className="flex items-center gap-2 text-sm font-normal text-ink">
                                 <span className={dot} aria-hidden="true" />
                                 {c}
                               </li>
@@ -113,7 +113,7 @@ export function CorePillars() {
                             {p.process.map((s, i) => (
                               <li key={s} className="flex items-center gap-3 rounded-lg border border-rule bg-field px-3 py-2">
                                 <span className="font-mono text-[10px] text-text-muted">0{i + 1}</span>
-                                <span className="text-sm font-semibold text-ink">{s}</span>
+                                <span className="text-sm font-bold text-ink">{s}</span>
                               </li>
                             ))}
                           </ol>

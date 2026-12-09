@@ -45,7 +45,7 @@ function Person({ user, me, organisations }: { user: User; me: User; organisatio
   return (
     <tr data-email={user.email}>
       <td data-label="Person">
-        <div style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>
+        <div style={{ font: "700 14px/20px var(--font-sans)", color: "var(--ink)" }}>
           {user.name} {user.email === me.email ? <Badge>You</Badge> : null}
         </div>
         <div style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{user.email}</div>
@@ -167,7 +167,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
           <dl style={{ margin: 0, display: "flex", flexDirection: "column", gap: 12 }}>
             {ROLES.map((role) => (
               <div key={role}>
-                <dt style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{ROLE_NAME[role]}</dt>
+                <dt style={{ font: "700 14px/20px var(--font-sans)", color: "var(--ink)" }}>{ROLE_NAME[role]}</dt>
                 <dd style={{ margin: 0, ...muted }}>{ROLE_NOTE[role]}</dd>
               </div>
             ))}

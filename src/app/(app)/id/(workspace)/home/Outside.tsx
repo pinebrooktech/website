@@ -194,7 +194,7 @@ export async function ClientHome({ user, scanner, readiness, services }: { user:
               {organisation.domain ? (
                 <div>
                   <dt style={label}>Email domain</dt>
-                  <dd style={{ margin: 0, font: "500 14px/20px var(--font-mono)", color: "var(--ink)" }}>{organisation.domain}</dd>
+                  <dd style={{ margin: 0, font: "400 14px/20px var(--font-mono)", color: "var(--ink)" }}>{organisation.domain}</dd>
                 </div>
               ) : null}
               <div>

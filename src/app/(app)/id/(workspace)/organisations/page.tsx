@@ -69,7 +69,7 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
         {organisations.map((organisation) => (
           <article key={organisation.id} style={{ ...row, display: "flex", flexDirection: "column", gap: 8 }} aria-label={organisation.name}>
             <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 16px" }}>
-              <span style={{ font: "600 16px/24px var(--font-sans)", color: "var(--ink)" }}>{organisation.name}</span>
+              <span style={{ font: "700 16px/24px var(--font-sans)", color: "var(--ink)" }}>{organisation.name}</span>
               <span style={muted}>
                 {organisation.members} {organisation.members === 1 ? "person" : "people"}
               </span>
@@ -125,7 +125,7 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
               style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", ...row }}
             >
               <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{organisation.name}</span>
+                <span style={{ font: "700 14px/20px var(--font-sans)", color: "var(--ink)" }}>{organisation.name}</span>
                 <span style={muted}>
                   {organisation.domain ?? "No domain"} · {organisation.members} {organisation.members === 1 ? "person" : "people"}
                 </span>

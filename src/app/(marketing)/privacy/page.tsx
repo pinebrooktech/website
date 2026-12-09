@@ -27,8 +27,8 @@ export const metadata: Metadata = {
   },
 };
 
-const h2 = "m-0 font-display text-2xl font-medium tracking-tight text-ink md:text-3xl";
-const mail = "font-medium text-link underline underline-offset-2 hover:text-ink";
+const h2 = "m-0 font-display text-2xl font-normal tracking-tight text-ink md:text-3xl";
+const mail = "font-normal text-link underline underline-offset-2 hover:text-ink";
 
 export default function PrivacyPage() {
   const jsonLd = [
@@ -64,15 +64,15 @@ export default function PrivacyPage() {
             <GlassPanel className="md:p-8">
               <div className="mb-3 flex items-center gap-3">
                 <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true"></span>
-                <h2 className="m-0 font-display text-xl font-semibold text-ink md:text-2xl">
+                <h2 className="m-0 font-display text-xl font-bold text-ink md:text-2xl">
                   Notice of personal data collection on enquiry forms
                 </h2>
               </div>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-wider text-text-muted">
+              <p className="mb-4 text-xs font-bold uppercase tracking-wider text-text-muted">
                 As required under Section 5 of the Digital Personal Data Protection Act, 2023
               </p>
               <div className="space-y-3 rounded-xl border border-rule bg-field p-5 text-sm leading-relaxed text-ink md:text-base">
-                <p className="m-0 font-medium text-ink">
+                <p className="m-0 font-normal text-ink">
                   When you submit your information through any enquiry form on this website:
                 </p>
                 <p className="m-0 text-text-muted">
@@ -93,7 +93,7 @@ export default function PrivacyPage() {
               </p>
               <p className="text-text-muted leading-relaxed">
                 Our registered address: <br />
-                <strong className="font-semibold text-ink">PineBrook Technologies Pvt. Ltd.</strong><br />
+                <strong className="font-bold text-ink">PineBrook Technologies Pvt. Ltd.</strong><br />
                 518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, Uttarakhand, India, 248001<br />
                 Email:{" "}
                 <a href={`mailto:${DATA_CONTACT}`} className={mail}>
@@ -178,25 +178,25 @@ export default function PrivacyPage() {
               </p>
               <ul className="m-0 grid list-none grid-cols-1 gap-4 p-0 pt-2 md:grid-cols-2">
                 <Card as="li">
-                  <h3 className="m-0 mb-1 font-semibold text-ink">Right to access information</h3>
+                  <h3 className="m-0 mb-1 font-bold text-ink">Right to access information</h3>
                   <p className="m-0 text-sm text-text-muted">
                     Ask for a summary of the personal data we hold about you and how we process it.
                   </p>
                 </Card>
                 <Card as="li">
-                  <h3 className="m-0 mb-1 font-semibold text-ink">Right to correction and erasure</h3>
+                  <h3 className="m-0 mb-1 font-bold text-ink">Right to correction and erasure</h3>
                   <p className="m-0 text-sm text-text-muted">
                     Ask us to correct inaccurate or outdated data, complete incomplete data, or delete data we no longer need.
                   </p>
                 </Card>
                 <Card as="li">
-                  <h3 className="m-0 mb-1 font-semibold text-ink">Right to grievance redressal</h3>
+                  <h3 className="m-0 mb-1 font-bold text-ink">Right to grievance redressal</h3>
                   <p className="m-0 text-sm text-text-muted">
                     Raise a question or complaint about how we handle your data with our Data Protection and Grievance Officer.
                   </p>
                 </Card>
                 <Card as="li">
-                  <h3 className="m-0 mb-1 font-semibold text-ink">Right to Nominate</h3>
+                  <h3 className="m-0 mb-1 font-bold text-ink">Right to Nominate</h3>
                   <p className="m-0 text-sm text-text-muted">
                     Nominate a person to exercise your rights if you are incapacitated.
                   </p>
@@ -213,7 +213,7 @@ export default function PrivacyPage() {
               </p>
               <Card>
                 <p className="m-0 text-sm md:text-base text-ink leading-relaxed">
-                  <strong className="font-semibold">Data Protection and Grievance Officer</strong><br />
+                  <strong className="font-bold">Data Protection and Grievance Officer</strong><br />
                   PineBrook Technologies Pvt. Ltd.<br />
                   518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, India, 248001<br />
                   Email:{" "}

@@ -51,8 +51,8 @@ export default async function LawPage() {
             .map((control) => (
               <article key={control.id} data-control={control.id} style={{ display: "flex", flexDirection: "column", gap: 4, ...row }}>
                 <span style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", gap: "4px 12px" }}>
-                  <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{control.id}</span>
-                  <span style={{ font: "600 15px/22px var(--font-sans)", color: "var(--ink)" }}>{control.title}</span>
+                  <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{control.id}</span>
+                  <span style={{ font: "700 15px/22px var(--font-sans)", color: "var(--ink)" }}>{control.title}</span>
                   <span style={muted}>{SEVERITY[control.severity]}</span>
                 </span>
                 <span style={muted}>{control.why}</span>

@@ -42,7 +42,7 @@ export default function Consulting() {
                 <span className="w-4 h-0.5 bg-primary"></span>
                 <span className="w-9 h-9 rounded-md bg-primary"></span>
               </div>
-              <h3 className="m-0 font-display text-[28px] md:text-[34px] font-medium leading-[1.1] text-ink">Data mapping</h3>
+              <h3 className="m-0 font-display text-[28px] md:text-[34px] font-normal leading-[1.1] text-ink">Data mapping</h3>
               <p className={body}>Every system, form and vendor that touches personal data, traced from collection to deletion.</p>
             </Card>
             <Card padding="lg" className="flex flex-col gap-4">
@@ -51,7 +51,7 @@ export default function Consulting() {
                 <span className="h-1.5 w-24 rounded-full bg-slate-300"></span>
                 <span className="h-1.5 w-32 rounded-full bg-slate-300"></span>
               </div>
-              <h3 className="m-0 font-display text-[28px] md:text-[34px] font-medium leading-[1.1] text-ink">Notice and consent audit</h3>
+              <h3 className="m-0 font-display text-[28px] md:text-[34px] font-normal leading-[1.1] text-ink">Notice and consent audit</h3>
               <p className={body}>We read your notices and consent flows the way the Act does, and mark what needs to change.</p>
             </Card>
             <Card padding="lg" className="flex flex-col gap-4">
@@ -60,7 +60,7 @@ export default function Consulting() {
                 <span className="w-10 h-10 rounded-full bg-slate-400"></span>
                 <span className="w-10 h-10 rounded-full bg-slate-300"></span>
               </div>
-              <h3 className="m-0 font-display text-[28px] md:text-[34px] font-medium leading-[1.1] text-ink">Vendor risk baseline</h3>
+              <h3 className="m-0 font-display text-[28px] md:text-[34px] font-normal leading-[1.1] text-ink">Vendor risk baseline</h3>
               <p className={body}>Which processors hold your data, under what contract, and where the gaps are.</p>
             </Card>
             <Card padding="lg" className="flex flex-col gap-4">
@@ -69,7 +69,7 @@ export default function Consulting() {
                 <span className="w-5 h-6 rounded-sm bg-slate-400"></span>
                 <span className="w-5 h-10 rounded-sm bg-primary"></span>
               </div>
-              <h3 className="m-0 font-display text-[28px] md:text-[34px] font-medium leading-[1.1] text-ink">Gap assessment</h3>
+              <h3 className="m-0 font-display text-[28px] md:text-[34px] font-normal leading-[1.1] text-ink">Gap assessment</h3>
               <p className={body}>Each duty under the Act scored against what you do today, ranked by risk and effort.</p>
             </Card>
           </div>

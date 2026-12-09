@@ -48,7 +48,7 @@ export function signinEmail(code: string, minutes: number): { subject: string; t
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f1f5f9">
 <tr><td align="center" style="padding:24px 12px">
 <table role="presentation" width="480" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:480px;background:#ffffff;border:1px solid #e2e8f0;border-top:4px solid #0066d6;border-radius:12px">
-<tr><td style="padding:32px 16px 8px;font:600 18px/28px ${SANS};color:#0f172a;text-align:center">Your ${BRAND} sign-in code is</td></tr>
+<tr><td style="padding:32px 16px 8px;font:700 18px/28px ${SANS};color:#0f172a;text-align:center">Your ${BRAND} sign-in code is</td></tr>
 <tr><td align="center" style="padding:8px 8px 16px"><div role="img" aria-label="Sign-in code: ${[...code].join(" ")}" style="text-align:center;white-space:nowrap">${boxes}</div></td></tr>
 <tr><td style="padding:0 16px 24px;font:400 15px/24px ${SANS};color:#475569;text-align:center">${works}</td></tr>
 <tr><td style="padding:16px;border-top:1px solid #e2e8f0;font:400 13px/20px ${SANS};color:#64748b;text-align:center">${ignore}</td></tr>

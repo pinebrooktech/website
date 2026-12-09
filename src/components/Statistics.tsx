@@ -25,7 +25,7 @@ export function Statistics() {
             className="flex flex-col-reverse items-center justify-center gap-2"
           >
             <dt className="text-sm leading-5 text-text-muted">{stat.label}</dt>
-            <dd className="m-0 font-display text-4xl font-medium leading-none tracking-[-0.025em] text-ink tabular-nums md:text-5xl">
+            <dd className="m-0 font-display text-4xl font-normal leading-none tracking-[-0.025em] text-ink tabular-nums md:text-5xl">
               <CountUp value={stat.value} />
             </dd>
           </motion.div>

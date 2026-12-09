@@ -12,7 +12,7 @@ export const wrap = "max-w-(--wrap) mx-auto";
 export const lede = "m-0 text-lg md:text-xl leading-relaxed text-text-muted";
 export const body = "m-0 text-base text-text-muted";
 export const ruleTop = "border-t-2 border-ink";
-export const th = "py-4 text-sm font-medium text-text-muted";
+export const th = "py-4 text-sm font-normal text-text-muted";
 
 export const stop = (s: string) => (/[.?!:]$/.test(s) ? s : `${s}.`);
 
@@ -69,7 +69,7 @@ export function Steps({ items }: { items: { t: string; d: string }[] }) {
             <span className="font-mono text-sm text-accent-text tabular-nums">{String(i + 1).padStart(2, "0")}</span>
             <span className="flex-auto h-0.5 bg-primary" aria-hidden="true"></span>
           </div>
-          <h3 className="m-0 font-display text-[28px] font-medium leading-[1.1] text-ink">{s.t}</h3>
+          <h3 className="m-0 font-display text-[28px] font-normal leading-[1.1] text-ink">{s.t}</h3>
           <p className={body}>{s.d}</p>
         </li>
       ))}
@@ -83,7 +83,7 @@ export function NumberedRows({ items }: { items: { t: string; d: string }[] }) {
       {items.map((it, i) => (
         <li key={it.t} className="flex flex-wrap items-baseline gap-x-8 gap-y-2 py-7 border-b border-rule">
           <span className="font-mono text-sm text-accent-text w-8 shrink-0 tabular-nums">{String(i + 1).padStart(2, "0")}</span>
-          <h3 className="m-0 flex-[1_1_240px] min-w-0 font-display text-[28px] md:text-[32px] font-medium leading-[1.1] text-ink">{it.t}</h3>
+          <h3 className="m-0 flex-[1_1_240px] min-w-0 font-display text-[28px] md:text-[32px] font-normal leading-[1.1] text-ink">{it.t}</h3>
           <p className={`${body} flex-[1_1_320px] min-w-0`}>{it.d}</p>
         </li>
       ))}

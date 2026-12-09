@@ -85,7 +85,7 @@ async function LatestRuns({ all, synced, result }: { all: Run[]; synced: Promise
                   const outcome = runResult(run);
                   return (
                     <tr key={run.jobId} data-run={run.jobId}>
-                      <td data-label="Website" style={{ font: "500 13px/20px var(--font-mono)", color: "var(--ink)" }}>
+                      <td data-label="Website" style={{ font: "400 13px/20px var(--font-mono)", color: "var(--ink)" }}>
                         {run.site}
                       </td>
                       <td data-label="Organisation">{run.organisationName ?? "No organisation"}</td>

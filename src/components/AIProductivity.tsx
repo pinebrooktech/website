@@ -32,13 +32,13 @@ export function AIProductivity() {
           <GlassPanel padding="none" className="orbit-hold relative flex w-full items-center justify-center overflow-hidden p-6 sm:h-[600px] sm:p-8">
             <div className="relative z-10 hidden h-[500px] w-[500px] scale-[0.75] items-center justify-center overflow-visible sm:flex md:scale-[0.85]">
               <div className="absolute z-20 flex h-32 w-32 flex-col items-center justify-center rounded-full bg-primary p-3 text-center">
-                <span className="font-display text-base font-semibold leading-tight text-on-primary">AI automation</span>
+                <span className="font-display text-base font-bold leading-tight text-on-primary">AI automation</span>
               </div>
 
               <OrbitingCircles radius={135} duration={30} path pathClassName="stroke-slate-400">
                 {chips.slice(0, 3).map(({ label }) => (
                   <Card key={label} padding="none" className={`${chipClass} p-2`}>
-                    <span className="text-sm font-semibold leading-tight text-ink">{label}</span>
+                    <span className="text-sm font-bold leading-tight text-ink">{label}</span>
                   </Card>
                 ))}
               </OrbitingCircles>
@@ -46,7 +46,7 @@ export function AIProductivity() {
               <OrbitingCircles radius={250} duration={40} reverse path pathClassName="stroke-slate-400">
                 {chips.slice(3).map(({ label }) => (
                   <Card key={label} padding="none" className={`${chipClass} p-2`}>
-                    <span className="text-sm font-semibold leading-tight text-ink">{label}</span>
+                    <span className="text-sm font-bold leading-tight text-ink">{label}</span>
                   </Card>
                 ))}
               </OrbitingCircles>
@@ -55,7 +55,7 @@ export function AIProductivity() {
             <div className="z-10 flex w-full flex-col items-stretch py-4 sm:hidden">
               <div className="mb-8 flex items-center gap-4">
                 <div className="flex h-12 w-28 flex-shrink-0 items-center justify-center rounded-full bg-primary text-center">
-                  <span className="font-display text-xs font-semibold leading-tight text-on-primary">AI automation</span>
+                  <span className="font-display text-xs font-bold leading-tight text-on-primary">AI automation</span>
                 </div>
                 <div className="h-px flex-1 bg-edge" aria-hidden="true" />
               </div>
@@ -67,7 +67,7 @@ export function AIProductivity() {
                     <span className="absolute left-[-26px] h-1 w-1 rounded-full bg-primary" aria-hidden="true" />
                     <Card padding="none" className="flex w-full items-center gap-3 p-3.5">
                       <Icon className="h-4 w-4 text-primary" aria-hidden="true" />
-                      <span className="text-sm font-semibold text-ink">{label}</span>
+                      <span className="text-sm font-bold text-ink">{label}</span>
                     </Card>
                   </li>
                 ))}
@@ -89,7 +89,7 @@ export function AIProductivity() {
             {stats.map((stat) => (
               <div key={stat.label} className="flex flex-col-reverse gap-1">
                 <dt className="text-sm leading-5 text-text-muted">{stat.label}</dt>
-                <dd className="m-0 font-display text-[30px] font-medium leading-none tracking-[-0.02em] text-ink tabular-nums"><CountUp value={stat.value} /></dd>
+                <dd className="m-0 font-display text-[30px] font-normal leading-none tracking-[-0.02em] text-ink tabular-nums"><CountUp value={stat.value} /></dd>
               </div>
             ))}
           </dl>

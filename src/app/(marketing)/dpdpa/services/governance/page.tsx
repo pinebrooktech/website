@@ -46,7 +46,7 @@ export default function Governance() {
             <ul className="list-none m-0 p-0 flex-[1_1_480px] min-w-0 grid grid-cols-1 sm:grid-cols-2 gap-5">
               {quarters.map((x) => (
                 <Card as="li" key={x.q} className="flex flex-col gap-1.5">
-                  <div className="font-display text-[28px] font-medium leading-tight text-ink">
+                  <div className="font-display text-[28px] font-normal leading-tight text-ink">
                     <span className="text-accent-text">{x.q}</span> {x.t}
                   </div>
                   <p className={body}>{x.d}</p>

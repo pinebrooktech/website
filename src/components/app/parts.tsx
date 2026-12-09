@@ -16,10 +16,10 @@ export const label: CSSProperties = {
   textTransform: "uppercase",
   color: "var(--text-muted)",
 };
-export const mono: CSSProperties = { font: "500 13px/20px var(--font-mono)", color: "var(--ink)" };
+export const mono: CSSProperties = { font: "400 13px/20px var(--font-mono)", color: "var(--ink)" };
 export const muted: CSSProperties = { font: "var(--text-body-sm)", color: "var(--text-muted)" };
-export const kicker: CSSProperties = { font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" };
-export const strong: CSSProperties = { font: "600 14px/20px var(--font-sans)", color: "var(--ink)" };
+export const kicker: CSSProperties = { font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" };
+export const strong: CSSProperties = { font: "700 14px/20px var(--font-sans)", color: "var(--ink)" };
 export const row: CSSProperties = { paddingTop: 12, borderTop: "1px solid var(--rule)" };
 
 export const COLUMN_DOT: Record<Column, string> = {
