@@ -73,12 +73,12 @@ export function Footer() {
             <Column title="Company" links={COMPANY} />
           </nav>
         </div>
-        <div className="site-footer__trust">
-          <TrustLogos />
-        </div>
         <div className="site-footer__legal">
           <p>© 2026 PINEBROOK TECHNOLOGIES PVT LTD.</p>
-          <Link href="/privacy" className="site-footer__link">Privacy Policy</Link>
+          <div className="site-footer__legal-end">
+            <TrustLogos />
+            <Link href="/privacy" className="site-footer__link">Privacy Policy</Link>
+          </div>
         </div>
       </div>
     </footer>

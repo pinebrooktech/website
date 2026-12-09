@@ -1,9 +1,8 @@
 import { Button } from "./ui";
 import { ServiceStream } from "./hero/ServiceStream";
-import { VoiceCarousel } from "./hero/VoiceCarousel";
+import { Preview } from "./ReadinessPreview";
 import { ScrollCue } from "./hero/ScrollCue";
 import { ONBOARD } from "@/lib/onboard";
-import { TESTIMONIALS } from "@/lib/testimonials";
 
 // Hero: 60% mist field, 30% navy type, stones and lines, 10% brand blue for the stream and the action.
 // The h1 below is fixed copy and markup. Do not change it.
@@ -23,7 +22,7 @@ export function Hero() {
           </p>
         </div>
         <ServiceStream
-          aside={<VoiceCarousel voices={TESTIMONIALS} delay={12000} />}
+          aside={<Preview />}
           cta={
             <Button id="hero-readiness-btn" href={ONBOARD.readiness} size="lg" variant="primary" className="hero__cta">
               Start the Readiness Check
