@@ -178,14 +178,17 @@ p {
   .stream__cta .ui-btn { flex: none; }
 
   @media (min-width: 768px) {
-    .stream { --board: max(var(--board-min), min(clamp(300px, 34vw, 460px), calc(var(--fit-h) * 320 / 280))); --cta-gap: clamp(18px, 2.6svh, 30px); grid-template-columns: minmax(0, 1fr) var(--board); grid-template-areas: "aside board" "aside caption" "aside cta"; column-gap: clamp(24px, 4vw, 64px); }
+    .stream { --board: max(var(--board-min), min(clamp(300px, 34vw, 460px), calc(var(--fit-h) * 320 / 280))); --cta-gap: clamp(18px, 2.6svh, 30px); grid-template-columns: minmax(0, 1fr) var(--board); grid-template-areas: "aside caption" "aside board" "aside cta"; column-gap: clamp(24px, 4vw, 64px); }
+    .stream__caption { margin: 0 0 12px; }
     .stream__aside { width: min(32rem, 100%); margin: 0; justify-self: start; align-self: center; }
-    .stream__mouth { position: relative; z-index: 1; width: auto; margin: var(--cta-gap) auto 0; justify-self: center; }
+    .stream__mouth { position: relative; z-index: 1; width: var(--board); margin: var(--cta-gap) 0 0; justify-self: end; justify-content: flex-end; }
+    .stream__mouth::before { content: ""; position: absolute; bottom: 100%; left: 81.25%; width: 2px; height: calc(var(--cta-gap) + var(--board) * 3 / 64); translate: -50% 0; background: var(--hero-blue); transform-origin: top center; animation: stream-link 700ms ease-out 900ms both; }
   }
 
   @media (max-height: 680px) { .stream { --board-min: 262px; } }
   @media (min-width: 768px) and (min-height: 681px) and (max-height: 800px) { .hero { --stack-gap: clamp(16px, 2.4svh, 24px); } .stream { --board-min: 256px; } }
 
+  @keyframes stream-link { from { transform: scaleY(0); } }
   @keyframes hero-move { from { transform: translateY(24px); } }
   @keyframes hero-rise { from { transform: translateY(24px); } }
   .hero__title { animation: hero-move 500ms ease-out both; }
@@ -197,7 +200,7 @@ p {
   @media (max-width: 767px) { .stream__aside { animation-delay: 540ms; } }
   @media (prefers-reduced-motion: reduce) {
     .hero__cue svg { animation: none !important; }
-    .hero__title, .hero__lead, .stream__board, .stream__aside, .stream__caption, .stream__mouth { animation: none !important; }
+    .hero__title, .hero__lead, .stream__board, .stream__aside, .stream__caption, .stream__mouth, .stream__mouth::before { animation: none !important; }
   }
 
   /* Starting points: one card per situation, in the visitor's words. On wide screens the section pins and the
