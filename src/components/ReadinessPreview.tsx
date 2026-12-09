@@ -6,6 +6,7 @@ import "./ReadinessPreview.css";
 
 const SITE = "yourwebsite.in";
 const SCORE = 92;
+const INITIAL = 68;
 const START = 60;
 const TICKS: (string | number)[] = ["–", ...Array.from({ length: SCORE - START + 1 }, (_, i) => START + i)];
 const AREAS = [
@@ -99,6 +100,11 @@ export function Preview() {
             </strong>
             <small>/ 100</small>
           </span>
+          <span className="preview__done" aria-hidden="true">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round">
+              <path d="m5 12 5 5L20 7" />
+            </svg>
+          </span>
         </div>
         <ul className="preview__rows">
           {AREAS.map((area, index) => (
@@ -117,6 +123,7 @@ export function Preview() {
         <span className="preview__yes">Yes</span>
       </div>
       <div className="preview__foot" aria-hidden="true">
+        <span className="preview__gain">+{SCORE - INITIAL} pts</span>
         <span className="preview__chip">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             <path d="m5 12 5 5L20 7" />

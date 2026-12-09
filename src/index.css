@@ -162,8 +162,10 @@ p {
      Phones stack it: board, caption, action, preview. The board is as large as the screen's height leaves room for, never smaller than a finger can use. */
   .stream { --board-min: 281px; --board: max(var(--board-min), min(100%, 460px, calc(var(--fit-h) * 320 / 280))); --cta-h: clamp(48px, 7svh, 56px); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "caption" "cta" "aside"; }
   .stream__board { grid-area: board; position: relative; width: var(--board); aspect-ratio: 320 / 280; }
+  .stream__rails { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .stream__rails path { fill: none; stroke: var(--hero-blue); stroke-opacity: 0.22; stroke-width: 1.5; stroke-dasharray: 1 1; animation: stream-rail 800ms ease-out 700ms both; }
   .stream__stones { position: absolute; inset: 0; }
-  .stream__stone { position: absolute; aspect-ratio: 1; translate: -50% -50%; display: grid; place-items: center; padding: 0; text-decoration: none; border: 1px solid var(--hero-line); border-radius: 50%; background: var(--white); color: var(--slate-400); box-shadow: 0 1px 2px rgb(15 23 42 / 0.06); cursor: pointer; transition: background-color 600ms ease, border-color 600ms ease, color 600ms ease, transform var(--duration-base) ease; }
+  .stream__stone { position: absolute; aspect-ratio: 1; translate: -50% -50%; display: grid; place-items: center; padding: 0; text-decoration: none; border: 1px solid rgb(0 102 214 / 0.14); border-radius: 50%; background: var(--white); color: var(--slate-400); box-shadow: 0 10px 22px -14px rgb(0 70 160 / 0.45); cursor: pointer; transition: background-color 600ms ease, border-color 600ms ease, color 600ms ease, transform var(--duration-base) ease; }
   .stream__stone svg { width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
   .stream__stone[data-picked="true"] { background: var(--hero-blue); border-color: var(--hero-blue); color: var(--white); }
   .stream__stone:hover, .stream__stone[data-picked="true"] { transform: scale(1.08); }
@@ -178,7 +180,7 @@ p {
   .stream__cta .ui-btn { flex: none; }
 
   @media (min-width: 768px) {
-    .stream { --board: max(var(--board-min), min(clamp(300px, 34vw, 460px), calc(var(--fit-h) * 320 / 280))); --cta-gap: clamp(18px, 2.6svh, 30px); grid-template-columns: minmax(0, min(32rem, 100%)) var(--board); justify-content: center; grid-template-areas: "aside caption" "aside board" "aside cta"; column-gap: clamp(40px, 5vw, 72px); }
+    .stream { --board: max(var(--board-min), min(clamp(300px, 34vw, 460px), calc(var(--fit-h) * 320 / 280))); --cta-gap: clamp(18px, 2.6svh, 30px); grid-template-columns: minmax(0, min(28rem, 100%)) var(--board); justify-content: center; grid-template-areas: "aside caption" "aside board" "aside cta"; column-gap: clamp(56px, 6.5vw, 120px); }
     .stream__caption { margin: 0 0 8px; min-height: 0; justify-self: start; }
     .stream__aside { width: 100%; margin: 0; justify-self: start; align-self: stretch; }
     .stream__aside .preview { height: 100%; display: flex; flex-direction: column; }
@@ -191,6 +193,7 @@ p {
   @media (min-width: 768px) and (min-height: 681px) and (max-height: 800px) { .hero { --stack-gap: clamp(16px, 2.4svh, 24px); } .stream { --board-min: 256px; } }
 
   @keyframes stream-link { from { transform: scaleY(0); } }
+  @keyframes stream-rail { from { stroke-dashoffset: 1; } }
   @keyframes hero-move { from { transform: translateY(24px); } }
   @keyframes hero-rise { from { transform: translateY(24px); } }
   .hero__title { animation: hero-move 500ms ease-out both; }
@@ -203,6 +206,7 @@ p {
   @media (prefers-reduced-motion: reduce) {
     .hero__cue svg { animation: none !important; }
     .hero__title, .hero__lead, .stream__board, .stream__aside, .stream__caption, .stream__mouth, .stream__mouth::before { animation: none !important; }
+    .stream__rails path { animation: none !important; stroke-dasharray: none; }
   }
 
   /* Starting points: one card per situation, in the visitor's words. On wide screens the section pins and the
