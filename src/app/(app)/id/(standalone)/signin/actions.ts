@@ -8,9 +8,12 @@ import { CODE_MINUTES, discardCode, issueCode, normaliseEmail, sendCode } from "
 import { headers } from "next/headers";
 import { appPath, safeAppPath } from "@/lib/paths";
 import { limited } from "@/lib/ratelimit";
+import { isTestEmail, testAccount } from "@/lib/test-accounts";
 
 const SENDS_PER_VISITOR = 20;
 const SENDS_WINDOW_MS = 10 * 60_000;
+const TEST_TRIES_PER_VISITOR = 10;
+const TEST_TRIES_WINDOW_MS = 10 * 60_000;
 
 export type CodeState = { step: "email" | "code"; email?: string; message?: string; error?: string };
 
@@ -21,7 +24,7 @@ async function send(email: string): Promise<CodeState> {
     message: `If ${email} can sign in here, an OTP is on its way. It works for ${CODE_MINUTES} minutes.`,
   };
   try {
-    if (isBlocked(email) || (await getUser(email))?.suspended) return sent;
+    if (isBlocked(email) || isTestEmail(email) || (await getUser(email))?.suspended) return sent;
     if (await isUnknownStaff(email)) {
       return { step: "email", error: `There is no PineBrook account for ${email}. Check the spelling, or ask an admin to add you.` };
     }
@@ -55,6 +58,9 @@ export async function codeStep(_: CodeState, form: FormData): Promise<CodeState>
 
   const code = String(form.get("code") ?? "").replace(/\s/g, "");
   if (!/^\d{6}$/.test(code)) return { step: "code", email, error: "Enter the six-digit OTP from the email." };
+  if (isTestEmail(email) && limited(new Request("http://localhost", { headers: new Headers(await headers()) }), "signin-test", TEST_TRIES_PER_VISITOR, TEST_TRIES_WINDOW_MS)) {
+    return { step: "code", email, error: "Too many attempts. Please wait a few minutes and try again." };
+  }
   try {
     const host = (await headers()).get("host");
     const proto = host?.startsWith("localhost") || host?.startsWith("127.") ? "http" : ((await headers()).get("x-forwarded-proto") ?? "https");
