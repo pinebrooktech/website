@@ -82,8 +82,8 @@ export function RequestList({ queries, hrefs, compact = false }: { queries: Quer
       {queries.map((query, index) => (
         <article key={query.id} data-request={query.ref} style={{ display: "flex", flexDirection: "column", gap: 4, ...row, paddingBottom: 8 }}>
           <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 16px" }}>
-            <span style={{ width: 64, font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{query.ref}</span>
-            <span style={{ flex: "1 1 200px", minWidth: 0, font: "600 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
+            <span style={{ width: 64, font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{query.ref}</span>
+            <span style={{ flex: "1 1 200px", minWidth: 0, font: "700 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
               {query.topic}
             </span>
             <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{day(query.createdAt)}</span>
@@ -94,7 +94,7 @@ export function RequestList({ queries, hrefs, compact = false }: { queries: Quer
               {query.requestedAt ? <span style={muted}>Help requested {day(query.requestedAt)}.</span> : null}
               {query.reply ? (
                 <p className="svc-reply">
-                  <span style={{ font: "600 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>
+                  <span style={{ font: "700 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>
                     PineBrook replied{query.repliedAt ? ` on ${day(query.repliedAt)}` : ""}
                   </span>
                   {query.reply}

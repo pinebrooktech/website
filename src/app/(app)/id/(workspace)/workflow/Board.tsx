@@ -214,7 +214,7 @@ export function Board({
     <main className="wf" data-theme="light">
       <header className="wf-head">
         <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-          <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>Workspace</span>
+          <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>Workspace</span>
           <h1 style={{ margin: 0, font: "var(--text-h3)", color: "var(--ink)" }}>
             Delivery <span style={{ color: "var(--accent-text)" }}>workflow.</span>
           </h1>
@@ -330,7 +330,7 @@ export function Board({
           <p className="wf-body">{selected.description || "No description."}</p>
           {selected.sourceUrl ? (
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <a href={selected.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 600 }}>
+              <a href={selected.sourceUrl} target="_blank" rel="noopener noreferrer" style={{ fontWeight: 700 }}>
                 Open source link
               </a>
               <span className="wf-url">{selected.sourceUrl}</span>

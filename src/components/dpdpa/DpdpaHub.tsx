@@ -53,7 +53,7 @@ export function DpdpaHub() {
                   </div>
                   {i < lifecycle.length - 1 && <div className="flex-auto h-0.5 bg-rule" aria-hidden="true"></div>}
                 </div>
-                <div className="font-display text-[32px] font-medium text-ink leading-[1.1]">{s.t}</div>
+                <div className="font-display text-[32px] font-normal text-ink leading-[1.1]">{s.t}</div>
                 <div className={body}>{s.d}</div>
               </li>
             ))}
@@ -74,7 +74,7 @@ export function DpdpaHub() {
               <li key={a.t} className="flex items-baseline gap-6 py-7 border-b border-rule">
                 <div className="font-mono text-base text-accent-text w-8 shrink-0 tabular-nums">{String(i + 1).padStart(2, "0")}</div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="m-0 font-display text-[28px] md:text-[34px] font-medium leading-[1.1] text-ink">{a.t}</h3>
+                  <h3 className="m-0 font-display text-[28px] md:text-[34px] font-normal leading-[1.1] text-ink">{a.t}</h3>
                   <p className="m-0 mt-1.5 text-[17px] text-text-muted">{a.d}</p>
                 </div>
               </li>
@@ -110,7 +110,7 @@ export function DpdpaHub() {
               <div className="flex-1 h-[72px] rounded-lg bg-slate-400"></div>
               <div className="flex-1 h-28 rounded-lg bg-primary"></div>
             </div>
-            <div className="flex gap-3 text-sm text-text-muted font-medium -mt-3">
+            <div className="flex gap-3 text-sm text-text-muted font-normal -mt-3">
               <span className="flex-1">Startups and MSMEs</span>
               <span className="flex-1">Mid-market</span>
               <span className="flex-1">Enterprises</span>
@@ -145,8 +145,8 @@ export function DpdpaHub() {
             <li key={s.t} className="flex flex-wrap items-baseline gap-x-12 gap-y-6 py-10 border-b border-rule">
               <div className="font-display text-[72px] md:text-[96px] leading-[0.9] font-normal text-accent-text w-[88px] tabular-nums" aria-hidden="true">{s.n}</div>
               <div className="flex-[1_1_260px] min-w-0">
-                <h3 className="m-0 font-display text-[36px] md:text-[44px] font-medium leading-[1.05] text-ink">{s.t}</h3>
-                <div className="text-lg text-link mt-1.5 font-medium">{s.s}</div>
+                <h3 className="m-0 font-display text-[36px] md:text-[44px] font-normal leading-[1.05] text-ink">{s.t}</h3>
+                <div className="text-lg text-link mt-1.5 font-normal">{s.s}</div>
               </div>
               <ul className="flex-[1_1_280px] min-w-0 m-0 pl-5 list-disc text-[17px] text-text-muted flex flex-col gap-2">
                 {s.items.map((it) => <li key={it}>{it}</li>)}

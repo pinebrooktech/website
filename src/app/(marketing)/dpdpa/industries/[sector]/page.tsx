@@ -80,7 +80,7 @@ export default async function SectorPage({ params }: Props) {
           <ul className="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {s.hard.map((h) => (
               <Card as="li" key={h.t} className="flex flex-col gap-3">
-                <h3 className="m-0 font-display text-[26px] font-medium leading-[1.1] text-ink">{h.t}</h3>
+                <h3 className="m-0 font-display text-[26px] font-normal leading-[1.1] text-ink">{h.t}</h3>
                 <p className={body}>{h.d}</p>
               </Card>
             ))}

@@ -105,7 +105,7 @@ export function RoleExplorer() {
                   onClick={() => setRole(r.key)}
                   onKeyDown={(e) => onKey(e, i)}
                   className={`ui-focusable -mb-px min-h-11 cursor-pointer px-6 py-5 text-xl border-b-[3px] transition-colors ${
-                    on ? "border-primary text-ink font-medium" : "border-transparent text-text-muted hover:text-ink"
+                    on ? "border-primary text-ink font-normal" : "border-transparent text-text-muted hover:text-ink"
                   }`}
                 >
                   {r.tab}
@@ -116,7 +116,7 @@ export function RoleExplorer() {
 
           <div id="role-panel" role="tabpanel" aria-labelledby={`tab-${role}`} className="flex flex-wrap gap-12 lg:gap-16 items-start">
             <div className="flex-[1_1_480px] min-w-0">
-              <h2 className={`m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.1] pb-4 text-ink border-b-2 border-ink`}>
+              <h2 className={`m-0 font-display font-normal text-[28px] md:text-[34px] leading-[1.1] pb-4 text-ink border-b-2 border-ink`}>
                 Your top 5 responsibilities as {cur.noun}
               </h2>
               <ol className="list-none m-0 p-0">
@@ -124,7 +124,7 @@ export function RoleExplorer() {
                   <li key={it.t} className="flex items-baseline gap-6 py-6 border-b border-rule">
                     <span className="font-display text-[34px] leading-none text-accent-text w-8 shrink-0 tabular-nums" aria-hidden="true">{i + 1}</span>
                     <div className="min-w-0">
-                      <h3 className="m-0 font-display text-[26px] font-medium leading-[1.1] text-ink">{it.t}</h3>
+                      <h3 className="m-0 font-display text-[26px] font-normal leading-[1.1] text-ink">{it.t}</h3>
                       <p className="m-0 mt-1 text-base text-text-muted">{it.d}</p>
                     </div>
                   </li>

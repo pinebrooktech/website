@@ -4,7 +4,7 @@ import { Interactive } from "./Interactive";
 
 export const metadata: Metadata = { title: "UI gallery", robots: { index: false, follow: false } };
 
-const label: React.CSSProperties = { margin: 0, font: "500 12px/16px var(--font-mono)", letterSpacing: "0.05em", textTransform: "uppercase", color: "var(--text-muted)" };
+const label: React.CSSProperties = { margin: 0, font: "400 12px/16px var(--font-mono)", letterSpacing: "0.05em", textTransform: "uppercase", color: "var(--text-muted)" };
 const row: React.CSSProperties = { display: "flex", flexWrap: "wrap", gap: 16, alignItems: "center" };
 const grid: React.CSSProperties = { display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: 24, alignItems: "start" };
 

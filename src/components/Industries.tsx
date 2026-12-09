@@ -63,12 +63,12 @@ export function Industries() {
                     <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-rule bg-field">
                       <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
                     </div>
-                    <h3 className="m-0 font-display text-xl font-medium leading-tight text-ink md:text-2xl">{v.name}</h3>
+                    <h3 className="m-0 font-display text-xl font-normal leading-tight text-ink md:text-2xl">{v.name}</h3>
                   </div>
                   <p className="m-0 mb-6 text-base leading-relaxed text-text md:text-lg">{v.headline}</p>
                   <ul className="m-0 flex list-none flex-col gap-2 p-0">
                     {v.outcomes.map((o) => (
-                      <li key={o} className="flex items-center gap-2 text-sm font-medium text-ink">
+                      <li key={o} className="flex items-center gap-2 text-sm font-normal text-ink">
                         <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" aria-hidden="true" />
                         {o}
                       </li>

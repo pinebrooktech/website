@@ -25,7 +25,7 @@ export function MoreDetail({ children }: { children: string }) {
             setHover(false);
           }
         }}
-        className="ui-focusable inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-semibold text-link"
+        className="ui-focusable inline-flex min-h-11 cursor-pointer items-center gap-1.5 text-sm font-bold text-link"
       >
         More detail
         <ChevronDown className={`h-4 w-4 transition-transform duration-300 ${open ? "rotate-180" : ""}`} aria-hidden="true" />

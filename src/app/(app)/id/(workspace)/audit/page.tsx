@@ -81,7 +81,7 @@ function Entry({ entry }: { entry: AuditEntry }) {
         {entry.actorRole ? <Badge>{entry.actorRole}</Badge> : null}
       </td>
       <td data-label="What">
-        <div style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{ACTION[entry.action] ?? entry.action}</div>
+        <div style={{ font: "700 14px/20px var(--font-sans)", color: "var(--ink)" }}>{ACTION[entry.action] ?? entry.action}</div>
         <div style={{ font: "400 12px/16px var(--font-mono)", color: "var(--text-muted)", overflowWrap: "normal" }}>{entry.action}</div>
       </td>
       <td data-label="On">

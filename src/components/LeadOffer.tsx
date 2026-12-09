@@ -20,21 +20,21 @@ export function LeadOffer() {
       <Reveal>
         <div className="lead-offer grid overflow-hidden lg:grid-cols-2">
           <div className="flex flex-col justify-center gap-6 border-b border-rule p-8 md:p-14 lg:border-r lg:border-b-0">
-            <h2 id="lead-offer-title" className="m-0 font-display text-3xl font-semibold leading-[1.1] tracking-[-0.02em] text-ink lg:text-[38px]">
+            <h2 id="lead-offer-title" className="m-0 font-display text-3xl font-bold leading-[1.1] tracking-[-0.02em] text-ink lg:text-[38px]">
               Discover hidden productivity and cost optimization opportunities.
             </h2>
             <p className="m-0 text-lg leading-relaxed text-text">
               Get a detailed evaluation of your operations, technology landscape, automation opportunities, and productivity gaps. Receive a practical roadmap within two weeks.
             </p>
             <div className="flex flex-wrap items-center gap-6">
-              <span className="font-display text-xl font-semibold text-ink">Worth ₹2-5 Lakh</span>
+              <span className="font-display text-xl font-bold text-ink">Worth ₹2-5 Lakh</span>
               <span className="h-7 w-px bg-edge" aria-hidden="true" />
-              <span className="font-display text-xl font-semibold text-ink">2 Weeks Delivery</span>
+              <span className="font-display text-xl font-bold text-ink">2 Weeks Delivery</span>
             </div>
           </div>
 
           <div className="lead-offer__side p-8 md:p-14">
-            <h3 className="m-0 mb-7 font-display text-[21px] font-semibold text-ink">Assessment Deliverables</h3>
+            <h3 className="m-0 mb-7 font-display text-[21px] font-bold text-ink">Assessment Deliverables</h3>
             <ul className="m-0 mb-9 flex list-none flex-col gap-[18px] p-0">
               {deliverables.map((item) => (
                 <li key={item} className="flex items-start gap-3.5 text-ink">

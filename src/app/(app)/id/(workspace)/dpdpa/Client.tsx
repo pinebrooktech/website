@@ -36,7 +36,7 @@ async function ClientRuns({ viewer }: { viewer: DpdpaViewer }) {
             return (
               <div key={run.jobId} data-run={run.jobId} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", ...row }}>
                 <span style={{ flex: "1 1 220px", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                  <span style={{ ...strong, fontFamily: "var(--font-mono)", fontWeight: 500, overflowWrap: "anywhere" }}>{run.site}</span>
+                  <span style={{ ...strong, fontFamily: "var(--font-mono)", fontWeight: 400, overflowWrap: "anywhere" }}>{run.site}</span>
                   <span style={muted}>
                     {when(run.createdAt)} · {ranBy(run)}
                   </span>

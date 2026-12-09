@@ -38,10 +38,10 @@ export function CrossNav({
             <Reveal as="li" key={it.href} delay={i * 0.08} className="flex">
               <Card as={Link} href={it.href} interactive className="group flex w-full flex-col justify-between no-underline">
                 <div>
-                  <h3 className="m-0 mb-2 font-display text-lg font-medium text-ink">{it.title}</h3>
+                  <h3 className="m-0 mb-2 font-display text-lg font-normal text-ink">{it.title}</h3>
                   <p className="m-0 text-sm leading-relaxed text-text-muted">{it.body}</p>
                 </div>
-                <span className="mt-6 inline-flex min-h-11 items-center text-sm font-semibold text-link group-hover:underline">{it.cta} →</span>
+                <span className="mt-6 inline-flex min-h-11 items-center text-sm font-bold text-link group-hover:underline">{it.cta} →</span>
               </Card>
             </Reveal>
           ))}

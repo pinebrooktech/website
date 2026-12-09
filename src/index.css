@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-mono: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
 }
 
 @theme inline {
@@ -35,7 +35,7 @@
 :root {
   --accent-phrase-font: var(--font-accent);
   --accent-phrase-style: italic;
-  --accent-phrase-weight: 500;
+  --accent-phrase-weight: 400;
 }
 
 @theme {
@@ -88,8 +88,7 @@ p {
 }
 
 @layer components {
-  /* The home page alone: a warm serif for headings and a friendly sans for text. The h1 keeps its own face. */
-  .home { --font-display: var(--font-newsreader-text), ui-serif, Georgia, serif; --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif; --font-mono: var(--font-figtree), ui-sans-serif, system-ui, sans-serif; font-family: var(--font-sans); }
+  .home { font-family: var(--font-sans); }
   .home h2, .home h3, .home h4 { font-optical-sizing: auto; }
 
   /* Hero: 60% mist field, 30% navy type, stones and lines, 10% brand blue for the stream and the action.
@@ -117,7 +116,7 @@ p {
   .hero__glow::before { content: ""; position: absolute; left: 50%; top: -58%; width: 150%; aspect-ratio: 2 / 1; translate: -50% 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: radial-gradient(ellipse 62% 100% at 50% 0%, color-mix(in srgb, var(--brand-secondary) 90%, transparent) 0%, color-mix(in srgb, var(--brand-primary) 62%, transparent) 34%, color-mix(in srgb, var(--brand-accent) 78%, transparent) 60%, transparent 80%); filter: blur(40px); opacity: 0.9; }
 
   /* A prompt to keep going, at the foot of the hero, until the visitor scrolls. */
-  .hero__cue { position: absolute; z-index: 2; left: 50%; bottom: clamp(4px, 1.2svh, 14px); translate: -50% 0; display: none; flex-direction: column; align-items: center; gap: 2px; padding: 4px 12px; font-size: 0.8125rem; font-weight: 500; line-height: 1.2; color: var(--hero-muted); text-decoration: none; transition: opacity var(--duration-slow) ease; }
+  .hero__cue { position: absolute; z-index: 2; left: 50%; bottom: clamp(4px, 1.2svh, 14px); translate: -50% 0; display: none; flex-direction: column; align-items: center; gap: 2px; padding: 4px 12px; font-size: 0.8125rem; font-weight: 400; line-height: 1.2; color: var(--hero-muted); text-decoration: none; transition: opacity var(--duration-slow) ease; }
   .hero__cue:hover { color: var(--hero-ink); }
   .hero__cue:focus-visible { outline: 2px solid var(--hero-blue); outline-offset: 2px; border-radius: var(--radius-lg); }
   .hero__cue[data-gone="true"] { opacity: 0; pointer-events: none; }
@@ -133,11 +132,11 @@ p {
   .voices__slide[data-state="leaving"] { translate: -32px 0; }
   .voices__slide[data-state="waiting"] { translate: 32px 0; transition: none; }
   .voices__slide blockquote { margin: 0; padding: 0; border: 0; }
-  .voices__slide blockquote p { margin: 0; font-family: var(--font-accent); font-style: italic; font-weight: 500; font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem); line-height: 1.45; color: var(--hero-ink); text-wrap: pretty; }
+  .voices__slide blockquote p { margin: 0; font-family: var(--font-accent); font-style: italic; font-weight: 400; font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem); line-height: 1.45; color: var(--hero-ink); text-wrap: pretty; }
   .voices__slide blockquote p::before { content: "\201C"; }
   .voices__slide blockquote p::after { content: "\201D"; }
   .voices__slide figcaption { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 0.875rem; line-height: 1.4; }
-  .voices__slide figcaption strong { font-weight: 600; color: var(--hero-ink); }
+  .voices__slide figcaption strong { font-weight: 700; color: var(--hero-ink); }
   .voices__slide figcaption span { color: var(--hero-muted); }
   .voices__controls { display: flex; align-items: center; gap: 2px; margin-left: -2px; }
   .voices__play { display: grid; place-items: center; width: 28px; height: 28px; margin-right: 6px; padding: 0; border: 1px solid var(--hero-line); border-radius: 50%; background: none; color: var(--hero-muted); cursor: pointer; transition: color var(--duration-base) ease, border-color var(--duration-base) ease; }
@@ -182,7 +181,7 @@ p {
   .stream__stone:hover, .stream__stone[data-picked="true"] { transform: scale(1.08); }
   .stream__stone:focus-visible { outline: 2px solid var(--hero-blue); outline-offset: 4px; }
   .stream__caption { grid-area: caption; width: var(--board); margin: 12px 0 0; min-height: 4rem; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
-  .stream__caption strong { font-family: var(--font-display); font-weight: 500; font-size: 1.125rem; line-height: 1.3; color: var(--hero-ink); }
+  .stream__caption strong { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; line-height: 1.3; color: var(--hero-ink); }
   .stream__caption span { max-width: 30em; font-size: 0.875rem; line-height: 1.45; color: var(--hero-muted); }
   .stream__end { display: contents; }
   .stream__aside { grid-area: aside; margin-top: 32px; }
@@ -249,7 +248,7 @@ p {
      page's scroll slides the cards sideways, the next one always peeking in from the right. Elsewhere: a list. */
   .paths { position: relative; padding: var(--band-y) var(--band-x); background: var(--slate-100); color: var(--dark-navy); }
   .paths__head { max-width: var(--wrap); margin-inline: auto; margin-bottom: clamp(28px, 4vw, 52px); }
-  .paths__title { margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(2rem, 4.2vw, 3.25rem); line-height: 1.06; letter-spacing: -0.025em; color: var(--dark-navy); }
+  .paths__title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: clamp(2rem, 4.2vw, 3.25rem); line-height: 1.06; letter-spacing: -0.025em; color: var(--dark-navy); }
   .paths__lead { margin: 12px 0 0; max-width: 40rem; font-size: 1.125rem; line-height: 1.5; color: var(--slate-700); }
   .paths__viewport { max-width: var(--wrap); margin-inline: auto; }
   .paths__track { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 24px; }
@@ -259,17 +258,17 @@ p {
   .paths__top { grid-area: tag; display: flex; align-items: baseline; justify-content: space-between; gap: 8px 20px; padding-bottom: 14px; border-bottom: 1px solid var(--rule); }
   .paths__days { font-size: 0.9375rem; line-height: 24px; white-space: nowrap; color: var(--text-muted); opacity: 0; transition: opacity 400ms ease; }
   .paths__days[data-ready="true"] { opacity: 1; }
-  .paths__days strong { margin-right: 4px; font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--accent-text); }
-  .paths__tag { margin: 0; font-family: var(--font-display); font-weight: 600; font-size: 1.125rem; line-height: 24px; color: var(--ink); }
-  .paths__voice { grid-area: voice; margin: 0; max-width: 20em; font-family: var(--font-display); font-style: italic; font-weight: 400; font-size: clamp(1.5rem, 1.05rem + 1.7vw, 2.5rem); line-height: 1.2; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
+  .paths__days strong { margin-right: 4px; font-family: var(--font-display); font-size: 1.25rem; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--accent-text); }
+  .paths__tag { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 1.125rem; line-height: 24px; color: var(--ink); }
+  .paths__voice { grid-area: voice; margin: 0; max-width: 20em; font-family: var(--font-accent); font-style: italic; font-weight: 400; font-size: clamp(1.5rem, 1.05rem + 1.7vw, 2.5rem); line-height: 1.2; letter-spacing: -0.01em; color: var(--ink); text-wrap: balance; }
   .paths__body { grid-area: body; display: flex; flex-direction: column; gap: 20px; }
   .paths__steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
   .paths__steps li { position: relative; padding-left: 22px; font-size: 1rem; line-height: 1.5; color: var(--text); }
   .paths__steps li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-text); }
   .paths__proof { margin: 0; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 0.9375rem; line-height: 1.5; color: var(--text-muted); }
-  .paths__proof span { display: block; margin-top: 6px; font-size: 0.875rem; font-weight: 600; color: var(--ink); }
+  .paths__proof span { display: block; margin-top: 6px; font-size: 0.875rem; font-weight: 700; color: var(--ink); }
   .paths__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
-  .paths__more { font-size: 0.9375rem; font-weight: 600; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .paths__more { font-size: 0.9375rem; font-weight: 700; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
   .paths__more:hover { color: var(--ink); }
   .paths__more:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; border-radius: 2px; }
 
@@ -301,13 +300,13 @@ p {
   .paths[data-motion="pinned"] .paths__rail { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; width: 100%; max-width: var(--wrap); box-sizing: border-box; margin-inline: auto; padding: 14px var(--band-x) 0; }
   .paths__rail[hidden] { display: none; }
   .paths__stops { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 0; list-style: none; }
-  .paths__stop { padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius-full); background: none; font: 500 0.9375rem/1.2 var(--font-sans); color: var(--slate-500); cursor: pointer; transition: color var(--duration-base) ease, background-color var(--duration-base) ease, border-color var(--duration-base) ease; }
+  .paths__stop { padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius-full); background: none; font: 400 0.9375rem/1.2 var(--font-sans); color: var(--slate-500); cursor: pointer; transition: color var(--duration-base) ease, background-color var(--duration-base) ease, border-color var(--duration-base) ease; }
   .paths__stop:hover { color: var(--dark-navy); }
   .paths__stop[aria-current="step"] { color: var(--dark-navy); background: var(--white); border-color: var(--brand-primary); }
   .paths__stop:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
   .paths__line { position: absolute; left: var(--band-x); right: var(--band-x); top: 0; height: 2px; border-radius: 1px; background: var(--slate-300); overflow: hidden; }
   .paths__line::after { content: ""; position: absolute; inset: 0; background: var(--brand-primary); transform-origin: left center; transform: scaleX(var(--p, 0)); }
-  .paths__hint { font-size: 0.875rem; font-weight: 500; color: var(--slate-500); transition: opacity var(--duration-slow) ease; }
+  .paths__hint { font-size: 0.875rem; font-weight: 400; color: var(--slate-500); transition: opacity var(--duration-slow) ease; }
   .paths__hint::after { content: "\2192"; display: inline-block; margin-left: 8px; animation: hint-slide 1.6s ease-in-out infinite; }
   .paths__hint[data-done="true"] { opacity: 0; }
   @keyframes hint-slide { 0%, 100% { translate: 0 0; } 50% { translate: 5px 0; } }
@@ -323,7 +322,7 @@ p {
      problem picked shows below it. The nine fixes sit stacked in one cell, so nothing moves when you pick. */
   .picks { display: flex; flex-direction: column; align-items: center; gap: 28px; margin-top: 48px; }
   .picks__menu { position: relative; width: min(100%, 440px); }
-  .picks__trigger { box-sizing: border-box; width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 18px 0 20px; border: 1px solid var(--glass-hair); border-radius: var(--radius-2xl); background: var(--white); box-shadow: 0 14px 30px -24px rgb(15 23 42 / 0.5); font: 600 1.125rem/1.2 var(--font-display); color: var(--ink); text-align: left; cursor: pointer; transition: border-color var(--duration-base) ease, box-shadow var(--duration-base) ease; }
+  .picks__trigger { box-sizing: border-box; width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 0 18px 0 20px; border: 1px solid var(--glass-hair); border-radius: var(--radius-2xl); background: var(--white); box-shadow: 0 14px 30px -24px rgb(15 23 42 / 0.5); font: 700 1.125rem/1.2 var(--font-display); color: var(--ink); text-align: left; cursor: pointer; transition: border-color var(--duration-base) ease, box-shadow var(--duration-base) ease; }
   .picks__menu[data-open="true"] .picks__trigger, .picks__trigger:hover { border-color: var(--brand-primary); }
   .picks__trigger:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 3px; }
   .picks__name { flex: 1; min-width: 0; }
@@ -332,9 +331,9 @@ p {
   .picks__menu[data-open="true"] .picks__caret { rotate: 180deg; }
   .picks__list { position: absolute; z-index: 20; top: calc(100% + 8px); left: 0; right: 0; box-sizing: border-box; margin: 0; padding: 8px; list-style: none; display: grid; gap: 2px; border-radius: var(--radius-2xl); background: var(--white); box-shadow: 0 0 0 1px var(--glass-hair), 0 26px 50px -24px rgb(15 23 42 / 0.45); opacity: 0; visibility: hidden; transition: opacity 150ms ease, visibility 0s linear 150ms; }
   .picks__menu[data-open="true"] .picks__list { opacity: 1; visibility: visible; transition-delay: 0s; }
-  .picks__option { box-sizing: border-box; width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border: 0; border-radius: var(--radius-lg); background: none; font: 500 1rem/1.2 var(--font-display); color: var(--text); text-align: left; cursor: pointer; }
+  .picks__option { box-sizing: border-box; width: 100%; min-height: 44px; display: flex; align-items: center; gap: 12px; padding: 0 14px; border: 0; border-radius: var(--radius-lg); background: none; font: 400 1rem/1.2 var(--font-display); color: var(--text); text-align: left; cursor: pointer; }
   .picks__option:hover, .picks__option:focus-visible { background: var(--slate-100); color: var(--ink); outline: none; }
-  .picks__option[aria-current="true"] { color: var(--ink); font-weight: 600; }
+  .picks__option[aria-current="true"] { color: var(--ink); font-weight: 700; }
   .picks__option .picks__icon { width: 20px; height: 20px; color: var(--slate-500); }
   .picks__option[aria-current="true"] .picks__icon { color: var(--primary); }
   .picks__panels { box-sizing: border-box; width: 100%; max-width: 760px; display: grid; margin: 0; padding: 0; list-style: none; }
@@ -342,7 +341,7 @@ p {
   .picks__panel[data-active="true"] { opacity: 1; visibility: visible; translate: 0 0; pointer-events: auto; transition-delay: 0s; }
   .picks__card { box-sizing: border-box; width: 100%; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 22px; padding: 28px 24px 32px; border-radius: var(--radius-3xl); background: var(--white); box-shadow: 0 0 0 1px var(--glass-hair), 0 18px 40px -26px rgb(15 23 42 / 0.35); }
   .picks__big { display: none; }
-  .picks__solution { max-width: 36ch; margin: 0; font-family: var(--font-display); font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.5rem); font-weight: 500; line-height: 1.4; color: var(--ink); text-wrap: pretty; }
+  .picks__solution { max-width: 36ch; margin: 0; font-family: var(--font-display); font-size: clamp(1.25rem, 1.05rem + 0.9vw, 1.5rem); font-weight: 400; line-height: 1.4; color: var(--ink); text-wrap: pretty; }
   @media (min-width: 1024px) {
     .picks__card { padding: clamp(32px, 4vw, 56px); gap: 28px; }
     .picks__big { display: block; box-sizing: border-box; width: 64px; height: 64px; padding: 16px; border-radius: 50%; background: var(--slate-100); color: var(--primary); }

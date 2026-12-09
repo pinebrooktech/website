@@ -29,7 +29,7 @@ export function FaqRow({ q, a }: { q: string; a: string }) {
               setHover(false);
             }
           }}
-          className="ui-focusable flex w-full min-h-11 cursor-pointer items-center justify-between gap-6 py-5 text-left font-display text-[22px] font-medium leading-snug text-ink md:text-[26px]"
+          className="ui-focusable flex w-full min-h-11 cursor-pointer items-center justify-between gap-6 py-5 text-left font-display text-[22px] font-normal leading-snug text-ink md:text-[26px]"
         >
           <span>{q}</span>
           <ChevronDown

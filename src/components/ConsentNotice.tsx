@@ -30,14 +30,14 @@ export function ConsentNotice({
         label={
           <>
             {purpose ? `I agree to PineBrook using these details only to ${purpose}. Deleted after ${RETENTION}. ` : "I agree to PineBrook using these details as per "}
-            <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-medium text-link underline underline-offset-2 hover:text-ink">
+            <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-normal text-link underline underline-offset-2 hover:text-ink">
               Privacy Policy
             </Link>
             .
           </>
         }
       />
-      {error && <p className="m-0 text-xs font-medium text-bad">Please tick the box so we can use your details to reply.</p>}
+      {error && <p className="m-0 text-xs font-normal text-bad">Please tick the box so we can use your details to reply.</p>}
     </div>
   );
 }

@@ -72,7 +72,7 @@ export default async function HomePage() {
   const header = outside ? (
     <header className="page-head" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-        <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>
+        <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>
           {user.role === "client" && user.organisationName ? user.organisationName : user.role === "guest" ? "Free account" : "PineBrook Technologies"}
         </span>
         <h1 style={{ margin: 0, font: "var(--text-h3)", color: "var(--ink)" }}>
@@ -95,7 +95,7 @@ export default async function HomePage() {
   ) : (
     <header className="page-head" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 16 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-        <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{user.role === "client" && user.organisationName ? user.organisationName : "PineBrook Technologies"}</span>
+        <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{user.role === "client" && user.organisationName ? user.organisationName : "PineBrook Technologies"}</span>
         <h1 style={{ margin: 0, font: "var(--text-h3)", color: "var(--ink)" }}>
           {today().weekday}, <span style={{ color: "var(--accent-text)" }}>{today().date}.</span>
         </h1>
@@ -233,12 +233,12 @@ export default async function HomePage() {
               ) : (
                 mine.map((entry) => (
                   <div key={entry.id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 16px", ...row }}>
-                    <span style={{ width: 72, font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{entry.id}</span>
+                    <span style={{ width: 72, font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{entry.id}</span>
                     <span
                       style={{
                         flex: "1 1 220px",
                         minWidth: 0,
-                        font: "600 14px/20px var(--font-sans)",
+                        font: "700 14px/20px var(--font-sans)",
                         color: "var(--ink)",
                         overflowWrap: "anywhere",
                       }}
@@ -294,7 +294,7 @@ export default async function HomePage() {
                     style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "4px 16px", textDecoration: "none", ...row }}
                   >
                     <span style={{ display: "flex", flexDirection: "column", minWidth: 0 }}>
-                      <span style={{ font: "600 14px/20px var(--font-mono)", color: "var(--ink)", overflowWrap: "anywhere" }}>{run.site}</span>
+                      <span style={{ font: "700 14px/20px var(--font-mono)", color: "var(--ink)", overflowWrap: "anywhere" }}>{run.site}</span>
                       <span style={muted}>
                         {when(run.createdAt)} · {run.organisationName ?? run.startedBy}
                       </span>
@@ -328,7 +328,7 @@ export default async function HomePage() {
                   }}
                 >
                   <span style={{ flex: "1 1 180px", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
-                    <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{item.title}</span>
+                    <span style={{ font: "700 14px/20px var(--font-sans)", color: "var(--ink)" }}>{item.title}</span>
                     <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>{item.note}</span>
                   </span>
                   <Link href={item.href} style={link}>
@@ -353,10 +353,10 @@ export default async function HomePage() {
               {openQueries.map((query) => (
                 <Link key={query.id} href={appPath(`/queries?${new URLSearchParams({ q: query.ref })}`)} style={{ display: "flex", flexDirection: "column", gap: 2, textDecoration: "none", ...row }}>
                   <span style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 12px" }}>
-                    <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
+                    <span style={{ font: "700 14px/20px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
                       {query.ref} {query.topic}
                     </span>
-                    <span style={{ font: "500 13px/20px var(--font-sans)", color: "var(--text-muted)" }}>{query.requestedAt ? "Help requested" : statusLabel(query.status)}</span>
+                    <span style={{ font: "400 13px/20px var(--font-sans)", color: "var(--text-muted)" }}>{query.requestedAt ? "Help requested" : statusLabel(query.status)}</span>
                   </span>
                   <span style={{ font: "400 12px/16px var(--font-sans)", color: "var(--text-muted)", overflowWrap: "anywhere" }}>
                     {query.name || query.email || "Website visitor"} · {QUERY_SOURCES[query.source]}

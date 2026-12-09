@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { appFontVars } from "@/lib/fonts";
+import { fontVars } from "@/lib/fonts";
 import { BOOT_SCRIPT } from "@/lib/boot";
 import "@/styles/tokens.css";
 import "@/styles/app.css";
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={appFontVars} suppressHydrationWarning>
+    <html lang="en" className={fontVars} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: BOOT_SCRIPT }} />
       </head>

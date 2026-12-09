@@ -52,7 +52,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             return (
               <div key={id} className="module-row" data-module={id} data-off="false">
                 <div style={{ flex: "1 1 280px", minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
-                  <strong style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{info.name}</strong>
+                  <strong style={{ font: "700 14px/20px var(--font-sans)", color: "var(--ink)" }}>{info.name}</strong>
                   <span style={muted}>{info.note}</span>
                 </div>
               </div>
