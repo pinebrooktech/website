@@ -1,26 +1,55 @@
-import type { CSSProperties } from "react";
+"use client";
+
+import { useEffect, useRef, type CSSProperties } from "react";
 import { appPath } from "@/lib/paths";
 import "./ReadinessPreview.css";
 
 const SITE = "yourwebsite.in";
-const SCORE = 82;
+const SCORE = 92;
 const START = 60;
-const TICKS = Array.from({ length: SCORE - START + 1 }, (_, i) => START + i);
+const TICKS: (string | number)[] = ["–", ...Array.from({ length: SCORE - START + 1 }, (_, i) => START + i)];
 const AREAS = [
-  { name: "Notice", tone: "ok" },
-  { name: "Consent", tone: "warn" },
-  { name: "Rights", tone: "ok" },
-  { name: "Security", tone: "ok" },
-  { name: "Children", tone: "bad" },
+  { name: "Notice", tone: "ok", fill: 0.92 },
+  { name: "Consent", tone: "warn", fill: 0.58 },
+  { name: "Rights", tone: "ok", fill: 0.92 },
+  { name: "Security", tone: "ok", fill: 0.92 },
+  { name: "Children", tone: "bad", fill: 0.24 },
 ] as const;
 
 const RADIUS = 42;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const SCAN = appPath("/dpdpa");
+const REDUCED = "(prefers-reduced-motion: reduce)";
+const MARK_READY = `if(!matchMedia("${REDUCED}").matches){document.currentScript.parentElement.setAttribute("data-js","")}`;
 
 export function Preview() {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const card = ref.current;
+    if (!card || matchMedia(REDUCED).matches) return;
+    card.setAttribute("data-js", "");
+    if (!("IntersectionObserver" in window)) {
+      card.setAttribute("data-run", "");
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        card.removeAttribute("data-run");
+        if (entry.isIntersecting) {
+          void card.offsetWidth;
+          card.setAttribute("data-run", "");
+        }
+      },
+      { threshold: 0.6 },
+    );
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, []);
+
   return (
-    <div className="preview">
+    <div className="preview" ref={ref}>
+      <script dangerouslySetInnerHTML={{ __html: MARK_READY }} />
       <form className="preview__bar" action={SCAN} method="get">
         <span className="preview__dots" aria-hidden="true">
           <i />
@@ -32,10 +61,18 @@ export function Preview() {
             <circle cx="11" cy="11" r="7" />
             <path d="m20 20-3.5-3.5" />
           </svg>
-          <input className="preview__input" type="text" name="site" placeholder={SITE} aria-label="Website address" autoComplete="off" autoCapitalize="none" spellCheck={false} inputMode="url" required />
+          <span className="preview__field">
+            <input className="preview__input" type="text" name="site" placeholder=" " aria-label="Website address" autoComplete="off" autoCapitalize="none" spellCheck={false} inputMode="url" required />
+            <span className="preview__typed" aria-hidden="true">
+              {SITE}
+            </span>
+          </span>
         </span>
         <button className="preview__go" type="submit">
-          Scan
+          <span className="preview__go-idle">Scan</span>
+          <span className="preview__go-busy" aria-hidden="true">
+            ···
+          </span>
         </button>
       </form>
       <div className="preview__body" aria-hidden="true">
@@ -55,8 +92,8 @@ export function Preview() {
           <span className="preview__num">
             <strong>
               <span className="preview__reel">
-                {TICKS.map((tick) => (
-                  <span key={tick}>{tick}</span>
+                {TICKS.map((tick, index) => (
+                  <span key={index}>{tick}</span>
                 ))}
               </span>
             </strong>
@@ -65,7 +102,7 @@ export function Preview() {
         </div>
         <ul className="preview__rows">
           {AREAS.map((area, index) => (
-            <li key={area.name} data-tone={area.tone} style={{ "--i": index } as CSSProperties}>
+            <li key={area.name} data-tone={area.tone} style={{ "--i": index, "--r": area.fill } as CSSProperties}>
               <span className="preview__dot" />
               <span className="preview__name">{area.name}</span>
               <span className="preview__bar-fill">
@@ -74,6 +111,10 @@ export function Preview() {
             </li>
           ))}
         </ul>
+      </div>
+      <div className="preview__ask" aria-hidden="true">
+        <span>Implement readiness?</span>
+        <span className="preview__yes">Yes</span>
       </div>
       <div className="preview__foot" aria-hidden="true">
         <span className="preview__chip">
