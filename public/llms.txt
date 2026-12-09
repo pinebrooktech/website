@@ -15,6 +15,7 @@ Contact: info@pinebrooktechnologies.com
 ## DPDPA compliance
 
 - [DPDPA overview](https://pinebrooktechnologies.com/dpdpa): What the Digital Personal Data Protection Act means for Indian organisations.
+- [DPDPA by sector](https://pinebrooktechnologies.com/dpdpa/industries): The same DPDPA duties applied to each sector, and the data each one commonly handles.
 - [DPDPA readiness assessment](https://pinebrooktechnologies.com/dpdpa/readiness): Free self-assessment with a score, top gaps and a 90-day roadmap.
 - [DPDPA consulting](https://pinebrooktechnologies.com/dpdpa/services/consulting): Gap assessment of where an organisation stands.
 - [DPDPA implementation](https://pinebrooktechnologies.com/dpdpa/services/implementation): Notices, consent, rights requests and vendor changes.

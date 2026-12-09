@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { Story } from "@/components/Story";
 
 export const metadata: Metadata = {
-  title: "Mission | PineBrook Technologies",
+  title: "Mission: Regional Tech Talent, Global Delivery | PineBrook",
   description: "Discover PineBrook's mission to combine regional tech talent with global scale delivery, driving operational excellence and AI productivity.",
   robots: {
     index: true,
@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "https://pinebrooktechnologies.com/mission",
-    title: "Mission | PineBrook Technologies",
+    title: "Mission: Regional Tech Talent, Global Delivery | PineBrook",
     description: "High altitude talent. Global scale delivery.",
     images: [
       {
@@ -25,7 +25,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Mission | PineBrook Technologies",
+    title: "Mission: Regional Tech Talent, Global Delivery | PineBrook",
     description: "Discover PineBrook's mission to combine regional tech talent with global scale delivery.",
     images: ["https://pinebrooktechnologies.com/og-image.jpg"],
   },
@@ -54,7 +54,7 @@ export default function Page() {
     {
       "@context": "https://schema.org",
       "@type": "WebPage",
-      "name": "Mission | PineBrook Technologies",
+      "name": "Mission: Regional Tech Talent, Global Delivery | PineBrook",
       "url": "https://pinebrooktechnologies.com/mission",
       "description": "Discover PineBrook's mission to combine regional tech talent with global scale delivery, driving operational excellence and AI productivity."
     }
