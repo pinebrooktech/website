@@ -189,11 +189,22 @@ p {
     .stream__mouth::before { content: ""; position: absolute; bottom: 100%; left: 50%; width: 2px; height: calc(var(--cta-gap) + var(--board) * 3 / 64); translate: -50% 0; background: var(--hero-blue); transform-origin: top center; animation: stream-link 700ms ease-out 900ms both; }
   }
 
+  @media (min-width: 1280px) {
+    .stream { grid-template-columns: minmax(0, 28rem) minmax(0, 1fr) minmax(0, 28rem); grid-template-areas: "aside . caption" "aside . board" "aside cta ."; column-gap: 0; }
+    .stream__caption { justify-self: end; }
+    .stream__board { justify-self: end; }
+    .stream__mouth { width: 100%; justify-content: center; }
+    .stream__mouth::before { display: none; }
+    .stream__board::after { content: ""; position: absolute; left: 50%; top: 94.6%; bottom: calc(-1 * (var(--cta-gap) + var(--cta-h) / 2)); width: 2px; translate: -50% 0; background: var(--hero-blue); transform-origin: top center; animation: stream-link 700ms ease-out 900ms both; }
+    .stream__mouth::after { content: ""; position: absolute; top: 50%; left: calc(50% + 126px); width: calc(50% - 126px + 28rem - var(--board) / 2); height: 2px; translate: 0 -50%; background: var(--hero-blue); transform-origin: left center; animation: stream-run 700ms ease-out 1300ms both; }
+  }
+
   @media (max-height: 680px) { .stream { --board-min: 262px; } }
   @media (min-width: 768px) and (min-height: 681px) and (max-height: 800px) { .hero { --stack-gap: clamp(16px, 2.4svh, 24px); } .stream { --board-min: 256px; } }
 
   @keyframes stream-link { from { transform: scaleY(0); } }
   @keyframes stream-rail { from { stroke-dashoffset: 1; } }
+  @keyframes stream-run { from { transform: scaleX(0); } }
   @keyframes hero-move { from { transform: translateY(24px); } }
   @keyframes hero-rise { from { transform: translateY(24px); } }
   .hero__title { animation: hero-move 500ms ease-out both; }
@@ -207,6 +218,7 @@ p {
     .hero__cue svg { animation: none !important; }
     .hero__title, .hero__lead, .stream__board, .stream__aside, .stream__caption, .stream__mouth, .stream__mouth::before { animation: none !important; }
     .stream__rails path { animation: none !important; stroke-dasharray: none; }
+    .stream__board::after, .stream__mouth::after { animation: none !important; }
   }
 
   /* Starting points: one card per situation, in the visitor's words. On wide screens the section pins and the
