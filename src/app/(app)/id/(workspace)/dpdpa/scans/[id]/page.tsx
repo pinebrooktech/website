@@ -52,7 +52,7 @@ function Trackers({ grid }: { grid: TrackerGrid }) {
           {grid.rows.map((tracker) => (
             <tr key={tracker.vendor}>
               <td data-label="Tracker">
-                <div style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{tracker.vendor}</div>
+                <div style={{ font: "700 14px/20px var(--font-sans)", color: "var(--ink)" }}>{tracker.vendor}</div>
                 <div style={muted}>{tracker.category}</div>
               </td>
               <td data-label="Before any choice">{cell(tracker.cells.S1?.seen, tracker.cells.S1?.requests ?? 0)}</td>
@@ -79,7 +79,7 @@ function SiteSecurity({ view }: { view: ReportView }) {
         .filter((entry) => entry.domains.length)
         .map(({ result, domains }) => (
           <div key={result.control_id} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            <span style={{ font: "600 14px/20px var(--font-sans)", color: "var(--ink)" }}>{view.controls[result.control_id]?.title ?? result.control_id}</span>
+            <span style={{ font: "700 14px/20px var(--font-sans)", color: "var(--ink)" }}>{view.controls[result.control_id]?.title ?? result.control_id}</span>
             <span style={muted}>{result.summary}</span>
             <div className="table-wrap">
               <table className="table table--stack">

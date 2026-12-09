@@ -341,7 +341,7 @@ export function ChangeSince({
         </div>
         {history.length > 1 ? (
           <div>
-            <h4 className="rp-sub" style={{ margin: "0 0 4px", fontWeight: 600 }}>
+            <h4 className="rp-sub" style={{ margin: "0 0 4px", fontWeight: 700 }}>
               Score over time
             </h4>
             <ul className="rp-history" aria-label="Score over time">
@@ -367,7 +367,7 @@ function Evidence({ scanId, item }: { scanId: string; item: EvidenceRef }) {
       : (item.excerpt ?? "");
   return (
     <li style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-      <span style={{ font: "500 12px/16px var(--font-mono)", color: "var(--text-muted)" }}>
+      <span style={{ font: "400 12px/16px var(--font-mono)", color: "var(--text-muted)" }}>
         {item.kind.replace("_", " ")}
         {item.t_ms !== null && item.t_ms !== undefined ? ` · ${(item.t_ms / 1000).toFixed(1)} s` : ""}
       </span>

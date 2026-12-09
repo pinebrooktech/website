@@ -68,7 +68,7 @@ export default function Resources() {
         <section className="px-(--band-x) pb-16 md:pb-24">
           <div className={`${wrap} flex flex-wrap gap-12 lg:gap-16 items-start`}>
             <nav aria-label="Questions" className="flex-[0_0_240px] max-w-full lg:sticky lg:top-28">
-              <h2 className="m-0 mb-3 font-display text-xl font-medium text-ink">{faqs.length} questions</h2>
+              <h2 className="m-0 mb-3 font-display text-xl font-normal text-ink">{faqs.length} questions</h2>
               <ol className="list-none m-0 p-0 flex flex-col border-l border-edge">
                 {nav.map((n, i) => (
                   <li key={n}>
@@ -83,7 +83,7 @@ export default function Resources() {
             <div className={`flex-[1_1_520px] min-w-0 ${ruleTop}`}>
               {faqs.map((f, i) => (
                 <article key={f.q} id={`q${i + 1}`} className="scroll-mt-28 py-9 border-b border-rule flex flex-col gap-4">
-                  <h2 className="m-0 font-display font-medium text-[28px] md:text-[34px] leading-[1.12] text-ink">{f.q}</h2>
+                  <h2 className="m-0 font-display font-normal text-[28px] md:text-[34px] leading-[1.12] text-ink">{f.q}</h2>
                   <p className={`${body} rounded-xl bg-surface-alt px-5 py-4`}>{f.a}</p>
                   {f.more && <MoreDetail>{f.more}</MoreDetail>}
                 </article>
@@ -97,7 +97,7 @@ export default function Resources() {
           <ul className="list-none m-0 p-0 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {terms.map((t) => (
               <Card as="li" key={t.t} className="flex flex-col gap-2">
-                <h3 className="m-0 font-display text-[24px] font-medium leading-[1.1] text-ink">{t.t}</h3>
+                <h3 className="m-0 font-display text-[24px] font-normal leading-[1.1] text-ink">{t.t}</h3>
                 <p className={body}>{t.d}</p>
               </Card>
             ))}
@@ -121,7 +121,7 @@ export default function Resources() {
                   ["Who is told", "Data Protection Board and affected people", "CERT-In"],
                 ].map(([k, a, b]) => (
                   <tr key={k} className="border-t border-rule">
-                    <th scope="row" className="py-5 pr-6 text-left font-semibold">{k}</th>
+                    <th scope="row" className="py-5 pr-6 text-left font-bold">{k}</th>
                     <td className="py-5 pr-6 text-text-muted">{a}</td>
                     <td className="py-5 text-text-muted">{b}</td>
                   </tr>

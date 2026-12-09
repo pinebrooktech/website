@@ -14,13 +14,13 @@ export function RequestStatus({ query }: { query: Query }) {
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 6 }} data-help={query.ref}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 12px" }}>
-        <span style={{ font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{query.ref}</span>
+        <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{query.ref}</span>
         <StatusDot tone={STATUS_TONE[query.status] ?? "neutral"}>{statusLabel(query.status)}</StatusDot>
         <span style={muted}>Sent {day(query.requestedAt ?? query.createdAt)}</span>
       </div>
       {query.reply ? (
         <p className="svc-reply">
-          <span style={{ font: "600 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>
+          <span style={{ font: "700 12px/16px var(--font-sans)", color: "var(--text-muted)" }}>
             PineBrook replied{query.repliedAt ? ` on ${day(query.repliedAt)}` : ""}
           </span>
           {query.reply}

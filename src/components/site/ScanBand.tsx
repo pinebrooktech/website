@@ -13,7 +13,7 @@ export function ScanBand({ variant = "band" }: { variant?: "band" | "card" }) {
   if (variant === "card") {
     return (
       <Card as="section" className="flex flex-col gap-3" aria-labelledby="scan-card-title" data-scan="card">
-        <h4 id="scan-card-title" className="m-0 font-display text-xl font-medium text-ink">
+        <h4 id="scan-card-title" className="m-0 font-display text-xl font-normal text-ink">
           Scan your website
         </h4>
         <p className="m-0 text-base text-text-muted">{LEAD}</p>

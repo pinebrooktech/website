@@ -52,7 +52,7 @@ export default function Organisations() {
               <tbody>
                 {rows.map(([k, a, b, c]) => (
                   <tr key={k} className="border-t border-rule">
-                    <th scope="row" className="py-5 pr-6 text-left font-semibold">{k}</th>
+                    <th scope="row" className="py-5 pr-6 text-left font-bold">{k}</th>
                     <td className="py-5 pr-6 text-text-muted">{a}</td>
                     <td className="py-5 pr-6 text-text-muted">{b}</td>
                     <td className="py-5 text-text-muted">{c}</td>

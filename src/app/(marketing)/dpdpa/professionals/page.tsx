@@ -28,7 +28,7 @@ export default function Professionals() {
             {guides.map((g) => (
               <Card as="li" key={g.t} padding="none" className="overflow-hidden flex flex-col">
                 <div className={`${g.top} h-44 p-6 flex items-end`}>
-                  <span className="font-display text-[26px] leading-tight font-medium">{g.t}</span>
+                  <span className="font-display text-[26px] leading-tight font-normal">{g.t}</span>
                 </div>
                 <p className={`${body} px-6 py-5`}>{g.d}</p>
               </Card>

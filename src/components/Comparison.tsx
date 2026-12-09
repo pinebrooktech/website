@@ -51,7 +51,7 @@ export function Comparison() {
                 <Card className="flex gap-4">
                   <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-bad" strokeWidth={1.75} aria-hidden="true" style={step(i)} />
                   <div>
-                    <h3 className="m-0 font-display text-[17px] font-semibold leading-snug text-ink">{item.title}</h3>
+                    <h3 className="m-0 font-display text-[17px] font-bold leading-snug text-ink">{item.title}</h3>
                     <p className="m-0 mt-1 text-[15px] leading-relaxed text-text-muted">{item.desc}</p>
                   </div>
                 </Card>
@@ -69,7 +69,7 @@ export function Comparison() {
                 <li key={item.title} className="flex gap-4">
                   <CheckCircle2 className="mt-0.5 h-6 w-6 shrink-0 text-primary" strokeWidth={1.75} aria-hidden="true" style={step(i, 3)} />
                   <div>
-                    <h4 className="m-0 font-display text-lg font-semibold leading-snug text-ink">{item.title}</h4>
+                    <h4 className="m-0 font-display text-lg font-bold leading-snug text-ink">{item.title}</h4>
                     <p className="m-0 mt-1 text-[15px] leading-relaxed text-text-muted">{item.desc}</p>
                   </div>
                 </li>

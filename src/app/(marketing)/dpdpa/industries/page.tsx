@@ -61,7 +61,7 @@ export default function Industries() {
               <tbody>
                 {sectors.map((s) => (
                   <tr key={s.slug} className="border-t border-edge">
-                    <th scope="row" className="py-5 text-left font-semibold">{s.tableLabel}</th>
+                    <th scope="row" className="py-5 text-left font-bold">{s.tableLabel}</th>
                     {dataKinds.map((k) => {
                       const main = s.main.includes(k.key);
                       return (

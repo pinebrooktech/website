@@ -79,7 +79,7 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
               ))}
             </div>
           </fieldset>
-          <label style={{ display: "flex", alignItems: "flex-start", gap: 12, minHeight: 44, font: "500 14px/20px var(--font-sans)", color: "var(--ink)", cursor: "pointer" }}>
+          <label style={{ display: "flex", alignItems: "flex-start", gap: 12, minHeight: 44, font: "400 14px/20px var(--font-sans)", color: "var(--ink)", cursor: "pointer" }}>
             <input type="checkbox" name="attest" required style={{ width: 20, height: 20, margin: 0, flexShrink: 0, accentColor: "var(--primary)" }} />
             I&apos;m authorised to assess this website
           </label>

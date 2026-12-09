@@ -185,9 +185,9 @@
   --duration-base: 200ms;
   --duration-slow: 300ms;
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, monospace;
-  --font-accent: var(--font-newsreader), ui-serif, Georgia, serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-accent: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --accent-phrase-font: inherit;
   --accent-phrase-style: normal;
   --accent-phrase-weight: inherit;
@@ -196,12 +196,12 @@
   --tracking-display: -0.025em;
   --tracking-h2: -0.02em;
   --text-h3: 700 30px/36px var(--font-display);
-  --text-h4: 600 20px/27.5px var(--font-display);
+  --text-h4: 700 20px/27.5px var(--font-display);
   --text-stat: 700 30px/36px var(--font-display);
   --text-body: 400 16px/24px var(--font-sans);
   --text-body-sm: 400 14px/20px var(--font-sans);
-  --text-button: 500 14px/20px var(--font-sans);
-  --text-label: 500 12px/16px var(--font-sans);
+  --text-button: 400 14px/20px var(--font-sans);
+  --text-label: 400 12px/16px var(--font-sans);
 }
 @media (min-width: 1280px) { :root { --h1-size: 96px; } }
 @media (prefers-reduced-transparency: reduce), print {

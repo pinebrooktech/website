@@ -73,8 +73,8 @@ function Item({ query, filter, canDelete, href }: { query: Query; filter: Search
   return (
     <article style={{ ...row, display: "flex", flexDirection: "column", gap: 8 }} aria-label={query.ref} data-query={query.ref}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 16px" }}>
-        <span style={{ width: 64, font: "500 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{query.ref}</span>
-        <span style={{ flex: "1 1 240px", minWidth: 0, font: "600 15px/22px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
+        <span style={{ width: 64, font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{query.ref}</span>
+        <span style={{ flex: "1 1 240px", minWidth: 0, font: "700 15px/22px var(--font-sans)", color: "var(--ink)", overflowWrap: "anywhere" }}>
           {query.topic || "No topic"}
         </span>
         {query.requestedAt ? <span className="q-tag">Help requested</span> : null}
