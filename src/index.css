@@ -179,8 +179,10 @@ p {
 
   @media (min-width: 768px) {
     .stream { --board: max(var(--board-min), min(clamp(300px, 34vw, 460px), calc(var(--fit-h) * 320 / 280))); --cta-gap: clamp(18px, 2.6svh, 30px); grid-template-columns: minmax(0, min(32rem, 100%)) var(--board); justify-content: center; grid-template-areas: "aside caption" "aside board" "aside cta"; column-gap: clamp(40px, 5vw, 72px); }
-    .stream__caption { margin: 0 0 12px; justify-self: start; }
-    .stream__aside { width: 100%; margin: 0; justify-self: start; align-self: start; }
+    .stream__caption { margin: 0 0 8px; min-height: 0; justify-self: start; }
+    .stream__aside { width: 100%; margin: 0; justify-self: start; align-self: stretch; }
+    .stream__aside .preview { height: 100%; display: flex; flex-direction: column; }
+    .stream__aside .preview__body { flex: 1; }
     .stream__mouth { position: relative; z-index: 1; width: var(--board); margin: var(--cta-gap) 0 0; justify-self: start; justify-content: center; }
     .stream__mouth::before { content: ""; position: absolute; bottom: 100%; left: 50%; width: 2px; height: calc(var(--cta-gap) + var(--board) * 3 / 64); translate: -50% 0; background: var(--hero-blue); transform-origin: top center; animation: stream-link 700ms ease-out 900ms both; }
   }

@@ -15,10 +15,10 @@
   .preview__score { position: relative; flex: none; width: 132px; height: 132px; }
   .preview__track, .preview__arc { fill: none; stroke-width: 9; }
   .preview__track { stroke: var(--ws-e6eefb); }
-  .preview__arc { stroke: var(--brand-primary); stroke-linecap: round; animation: preview-ring 1500ms ease-out 150ms both; }
+  .preview__arc { stroke: var(--brand-primary); stroke-linecap: round; animation: preview-ring 3000ms linear 800ms both; }
   .preview__num { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   .preview__num strong { display: block; height: 1em; overflow: hidden; text-align: center; font: 700 36px/1 var(--font-display); font-variant-numeric: tabular-nums; }
-  .preview__reel { display: block; transform: translateY(-22em); animation: preview-count 1500ms steps(22, end) 150ms both; }
+  .preview__reel { display: block; transform: translateY(-22em); animation: preview-count 3000ms steps(22, end) 800ms both; }
   .preview__reel span { display: block; height: 1em; }
   .preview__num small { font: 400 12px/16px var(--font-sans); color: var(--lt-muted); }
   .preview__rows { flex: 1 1 auto; min-width: 0; margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 9px; }
@@ -26,7 +26,7 @@
   .preview__dot { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--slate-300); }
   .preview__name { flex: none; width: 5.6em; font: 700 13px/18px var(--font-sans); }
   .preview__bar-fill { flex: 1 1 auto; height: 7px; border-radius: 999px; background: var(--ws-e6eefb); overflow: hidden; }
-  .preview__bar-fill span { display: block; height: 100%; border-radius: inherit; transform-origin: left center; animation: preview-bar 700ms cubic-bezier(0.22, 0.8, 0.3, 1) both; animation-delay: calc(150ms + var(--i, 0) * 200ms); }
+  .preview__bar-fill span { display: block; height: 100%; border-radius: inherit; transform-origin: left center; animation: preview-bar 600ms cubic-bezier(0.22, 0.8, 0.3, 1) both; animation-delay: calc(800ms + var(--i, 0) * 600ms); }
   .preview__rows li[data-tone="ok"] .preview__dot, .preview__rows li[data-tone="ok"] .preview__bar-fill span { background: var(--ws-15803d); }
   .preview__rows li[data-tone="warn"] .preview__dot, .preview__rows li[data-tone="warn"] .preview__bar-fill span { background: var(--ws-d97706); }
   .preview__rows li[data-tone="bad"] .preview__dot, .preview__rows li[data-tone="bad"] .preview__bar-fill span { background: var(--ws-b42318); }
