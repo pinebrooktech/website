@@ -1,8 +1,11 @@
+import type { CSSProperties } from "react";
 import { appPath } from "@/lib/paths";
 import "./ReadinessPreview.css";
 
 const SITE = "yourwebsite.in";
 const SCORE = 82;
+const START = 60;
+const TICKS = Array.from({ length: SCORE - START + 1 }, (_, i) => START + i);
 const AREAS = [
   { name: "Notice", tone: "ok" },
   { name: "Consent", tone: "warn" },
@@ -50,13 +53,19 @@ export function Preview() {
             />
           </svg>
           <span className="preview__num">
-            <strong>{SCORE}</strong>
+            <strong>
+              <span className="preview__reel">
+                {TICKS.map((tick) => (
+                  <span key={tick}>{tick}</span>
+                ))}
+              </span>
+            </strong>
             <small>/ 100</small>
           </span>
         </div>
         <ul className="preview__rows">
-          {AREAS.map((area) => (
-            <li key={area.name} data-tone={area.tone}>
+          {AREAS.map((area, index) => (
+            <li key={area.name} data-tone={area.tone} style={{ "--i": index } as CSSProperties}>
               <span className="preview__dot" />
               <span className="preview__name">{area.name}</span>
               <span className="preview__bar-fill">
