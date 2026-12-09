@@ -2,12 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
-import gsap from "gsap";
-import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ScrollSmoother } from "gsap/ScrollSmoother";
-import { useGSAP } from "@gsap/react";
-
-gsap.registerPlugin(useGSAP, ScrollTrigger, ScrollSmoother);
+import { loadGsap } from "@/lib/gsap";
 
 export function SmoothScroll({ children }: { children: React.ReactNode }) {
   const wrapper = useRef<HTMLDivElement>(null);
@@ -23,9 +18,14 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
     return () => query.removeEventListener("change", sync);
   }, []);
 
-  useGSAP(
-    () => {
-      if (reduce) return;
+  useEffect(() => {
+    if (reduce) return;
+
+    let cancelled = false;
+    let teardown: (() => void) | undefined;
+
+    loadGsap().then(({ ScrollSmoother }) => {
+      if (cancelled) return;
 
       const smoother = ScrollSmoother.create({
         wrapper: wrapper.current!,
@@ -59,14 +59,18 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
         if (target) requestAnimationFrame(() => smoother.scrollTo(target, false, "top 96px"));
       }
 
-      return () => {
+      teardown = () => {
         window.removeEventListener("hashchange", onHash);
         document.removeEventListener("click", onClick);
         smoother.kill();
       };
-    },
-    { dependencies: [pathname, reduce], revertOnUpdate: true }
-  );
+    });
+
+    return () => {
+      cancelled = true;
+      teardown?.();
+    };
+  }, [pathname, reduce]);
 
   return (
     <div id="smooth-wrapper" ref={wrapper}>
