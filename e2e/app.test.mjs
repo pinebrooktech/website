@@ -385,7 +385,7 @@ test("the sign-in page says what it checks and shows the footer logos without ce
   assert.match(names, /Vercel/);
   assert.match(names, /Neon/);
   assert.match(names, /DPDPA/);
-  assert.equal((await text(logos)).replace(/\s+/g, ""), "", "logos only, no text");
+  assert.equal((await text(logos)).replace(/\s+/g, ""), "AWS", "logos and the AWS text mark only");
   assert.doesNotMatch(await text(page.locator("body")), /HIPAA|GDPR|SOC 1\b|SOC 2|ISO 27001|DPDPA compliant|Our hosting partners’ audits/);
   await page.close();
 });
