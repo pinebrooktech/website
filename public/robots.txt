@@ -58,4 +58,24 @@ Allow: /
 Disallow: /api/
 Disallow: /id/
 
+User-agent: Applebot
+Allow: /
+Disallow: /api/
+Disallow: /id/
+
+User-agent: DuckAssistBot
+Allow: /
+Disallow: /api/
+Disallow: /id/
+
+User-agent: Meta-ExternalAgent
+Allow: /
+Disallow: /api/
+Disallow: /id/
+
+User-agent: Amazonbot
+Allow: /
+Disallow: /api/
+Disallow: /id/
+
 Sitemap: https://pinebrooktechnologies.com/sitemap.xml

@@ -27,7 +27,7 @@ const faqs: FaqItem[] = [
 ];
 
 export const metadata: Metadata = {
-  title: "Industries | PineBrook Technologies",
+  title: "Industries: Healthcare, Manufacturing & Pharma | PineBrook",
   description: "Managed operations, AI automation and technology leadership for healthcare analytics, manufacturing, pharma distribution and mid-market companies.",
   robots: "index, follow",
   alternates: {
@@ -36,7 +36,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "https://pinebrooktechnologies.com/industries",
-    title: "Industries | PineBrook Technologies",
+    title: "Industries: Healthcare, Manufacturing & Pharma | PineBrook",
     description: "Managed operations and AI automation for healthcare analytics, global manufacturing, pharma distribution, and mid-market companies.",
     images: [
       {
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Industries | PineBrook Technologies",
+    title: "Industries: Healthcare, Manufacturing & Pharma | PineBrook",
     description: "Tailored IT operations and AI engineering for healthcare analytics, global manufacturing, pharma distribution, and mid-market companies.",
     images: ["https://pinebrooktechnologies.com/og-image.jpg"],
   },
@@ -89,7 +89,7 @@ export default function Page() {
     {
       "@context": "https://schema.org",
       "@type": "WebPage",
-      "name": "Industries | PineBrook Technologies",
+      "name": "Industries: Healthcare, Manufacturing & Pharma | PineBrook",
       "url": "https://pinebrooktechnologies.com/industries",
       "description": "Managed operations, AI automation and technology leadership for healthcare analytics, manufacturing, pharma distribution and mid-market companies."
     }

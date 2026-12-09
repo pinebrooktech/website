@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { ContactSection } from "@/components/ContactSection";
 
 export const metadata: Metadata = {
-  title: "Contact | PineBrook Technologies",
+  title: "Contact PineBrook: Discovery Call or Enquiry | PineBrook",
   description: "Contact PineBrook Technologies: open a free workspace to request custom AI solutions, GCC setup or digital advisory, or send us a message.",
   robots: "index, follow",
   alternates: {
@@ -11,7 +11,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "https://pinebrooktechnologies.com/contact",
-    title: "Contact | PineBrook Technologies",
+    title: "Contact PineBrook: Discovery Call or Enquiry | PineBrook",
     description: "Contact PineBrook Technologies. Connect with our engineering and advisory leadership.",
     images: [
       {
@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Contact | PineBrook Technologies",
+    title: "Contact PineBrook: Discovery Call or Enquiry | PineBrook",
     description: "Connect with our engineering and advisory leadership to scale your business.",
     images: ["https://pinebrooktechnologies.com/og-image.jpg"],
   },
@@ -51,7 +51,7 @@ export default function Page() {
     {
       "@context": "https://schema.org",
       "@type": "ContactPage",
-      "name": "Contact | PineBrook Technologies",
+      "name": "Contact PineBrook: Discovery Call or Enquiry | PineBrook",
       "url": "https://pinebrooktechnologies.com/contact",
       "description": "Contact PineBrook Technologies for AI Engineering, Global Operations & Advisory.",
       "mainEntity": {

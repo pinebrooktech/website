@@ -31,7 +31,7 @@ const faqs: FaqItem[] = [
 ];
 
 export const metadata: Metadata = {
-  title: "Capabilities | PineBrook Technologies",
+  title: "GCC, Advisory & Productivity Engineering | PineBrook",
   description: "Explore PineBrook's strategic digital advisory, Global Capability Centre, and business productivity engineering capabilities.",
   robots: "index, follow",
   alternates: {
@@ -40,13 +40,13 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     url: "https://pinebrooktechnologies.com/capabilities",
-    title: "Capabilities | PineBrook Technologies",
+    title: "GCC, Advisory & Productivity Engineering | PineBrook",
     description: "Explore PineBrook's strategic digital advisory, Global Capability Centre, and business productivity engineering capabilities.",
     images: [{ url: "https://pinebrooktechnologies.com/og-image.jpg", width: 1200, height: 630, alt: "PineBrook Capabilities" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Capabilities | PineBrook Technologies",
+    title: "GCC, Advisory & Productivity Engineering | PineBrook",
     description: "Explore PineBrook's strategic digital advisory, Global Capability Centre, and business productivity engineering capabilities.",
     images: ["https://pinebrooktechnologies.com/og-image.jpg"],
   },
@@ -65,7 +65,7 @@ export default function Page() {
     {
       "@context": "https://schema.org",
       "@type": "WebPage",
-      name: "Capabilities | PineBrook Technologies",
+      name: "GCC, Advisory & Productivity Engineering | PineBrook",
       url: "https://pinebrooktechnologies.com/capabilities",
       description: "Explore PineBrook's strategic digital advisory, Global Capability Centre, and business productivity engineering capabilities.",
     },
