@@ -25,6 +25,7 @@ const ACCOUNTS = {
   deputy: { email: "deputy@pinebrooktechnologies.com" },
   retired: { email: "cloud@pinebrooktechnologies.com" },
   legacy: { email: "legacy.admin@old.example" },
+  newcomer: { email: "newcomer@elsewhere.example", tour: true },
 };
 
 const LEGACY_IAM_SCHEMA = `
@@ -252,6 +253,11 @@ async function codeLogin(page, account) {
   await page.getByRole("button", { name: "Sign In" }).click();
   await page.waitForURL((url) => url.pathname !== appPath("/signin"));
   await page.waitForLoadState("networkidle");
+  if (!account.tour) {
+    await db.query("update iam_users set tour_done_at = now() where email = $1 and tour_done_at is null", [account.email]);
+    await page.reload();
+    await page.waitForLoadState("networkidle");
+  }
 }
 
 async function signIn(account, first = appPath("/signin")) {
@@ -1827,7 +1833,7 @@ test("a guest who starts from the scan band reaches the free-scan limit and is t
   const page = await context.newPage();
   await page.goto(`${base}/dpdpa`);
   const band = page.locator("#scan");
-  assert.match(await text(band), /Your first 3 scans are free/);
+  assert.match(await text(band), /You sign in to start/);
   assert.equal(await band.locator("a[data-scan-cta]").getAttribute("href"), appPath("/dpdpa/new"));
   await band.locator("a[data-scan-cta]").click();
   await page.waitForURL((url) => url.pathname === appPath("/signin"));
@@ -1914,4 +1920,26 @@ test("the public form limits how fast one visitor can post", async () => {
   }
   assert.ok(answers.includes(429), `no limit was applied: ${answers.join(",")}`);
   assert.ok(answers.every((code) => code === 400 || code === 429), `unexpected answers: ${answers.join(",")}`);
+});
+
+test("a first sign-in gets the workspace tour, which moves with Prev and Next, and Escape is remembered", async () => {
+  const page = await signIn(ACCOUNTS.newcomer);
+  const tour = page.getByRole("dialog");
+  await tour.waitFor();
+  assert.match(await text(tour), /Step 1 of \d+/);
+  assert.match(await text(tour), /Welcome to PineBrook Accounts/);
+  assert.equal(await page.locator(".tour__hole").count(), 0, "the welcome step spotlights an element");
+  await tour.getByRole("button", { name: "Next" }).click();
+  assert.match(await text(tour), /Step 2 of \d+/);
+  assert.match(await text(tour), /Home/);
+  assert.equal(await page.locator(".tour__hole").count(), 1, "the Home step does not spotlight its link");
+  assert.ok(await page.locator(".tour__pointer").count(), "the Home step has no pointer");
+  await tour.getByRole("button", { name: "Prev" }).click();
+  assert.match(await text(tour), /Step 1 of \d+/);
+  await page.keyboard.press("Escape");
+  await tour.waitFor({ state: "detached" });
+  await page.reload();
+  await page.waitForLoadState("networkidle");
+  assert.equal(await page.getByRole("dialog").count(), 0, "the tour came back after Escape");
+  await page.close();
 });
