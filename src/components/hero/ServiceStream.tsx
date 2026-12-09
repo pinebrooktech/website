@@ -161,10 +161,10 @@ export function ServiceStream({ cta, aside, note, className }: Props) {
           </>
         )}
       </p>
+      <span className="stream__outflow" aria-hidden="true" />
       <div className="stream__end">
         {aside ? <div className="stream__aside">{aside}</div> : null}
         <div className="stream__mouth">
-          <span className="stream__outflow" aria-hidden="true" />
           <div className="stream__cta">{cta}</div>
         </div>
       </div>
