@@ -191,7 +191,7 @@ p {
 
   @media (min-width: 1280px) {
     .stream { grid-template-columns: minmax(0, 28rem) minmax(0, 1fr) minmax(0, 28rem); grid-template-rows: auto auto 1fr; grid-template-areas: "aside . caption" "aside cta board" "aside . ."; column-gap: 0; }
-    .stream__aside .preview { transform: scale(0.8); transform-origin: top left; }
+    .stream__aside .preview { height: calc((31px + var(--board) * 0.875) / 0.8); transform: scale(0.8); transform-origin: top left; }
     .stream__caption { justify-self: end; }
     .stream__board { justify-self: end; }
     .stream__mouth { width: 100%; margin: 0; align-self: center; justify-content: center; }
