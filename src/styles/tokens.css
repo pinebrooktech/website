@@ -184,7 +184,7 @@
   --duration-fast: 100ms;
   --duration-base: 200ms;
   --duration-slow: 300ms;
-  --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-familjen-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
   --font-accent: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
