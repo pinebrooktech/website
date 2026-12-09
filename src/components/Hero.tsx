@@ -29,7 +29,6 @@ export function Hero() {
               Start the Readiness Check
             </Button>
           }
-          note={<p className="hero__note">Free DPDPA check: answer few questions, see your gaps by area.</p>}
         />
       </div>
       <ScrollCue href="#starting-points" />
