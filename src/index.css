@@ -169,7 +169,7 @@ p {
   .stream__stone:hover, .stream__stone[data-picked="true"] { transform: scale(1.08); }
   .stream__stone:focus-visible { outline: 2px solid var(--hero-blue); outline-offset: 4px; }
   .stream__caption { grid-area: caption; width: var(--board); margin: 12px 0 0; min-height: 4rem; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
-  .stream__caption strong { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; line-height: 1.3; color: var(--hero-ink); }
+  .stream__caption strong { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; line-height: 1.3; color: var(--hero-ink); white-space: nowrap; }
   .stream__caption span { max-width: 30em; font-size: 0.875rem; line-height: 1.45; color: var(--hero-muted); }
   .stream__end { display: contents; }
   .stream__aside { grid-area: aside; margin-top: 32px; }
@@ -178,11 +178,11 @@ p {
   .stream__cta .ui-btn { flex: none; }
 
   @media (min-width: 768px) {
-    .stream { --board: max(var(--board-min), min(clamp(300px, 34vw, 460px), calc(var(--fit-h) * 320 / 280))); --cta-gap: clamp(18px, 2.6svh, 30px); grid-template-columns: minmax(0, 1fr) var(--board); grid-template-areas: "aside caption" "aside board" "aside cta"; column-gap: clamp(24px, 4vw, 64px); }
-    .stream__caption { margin: 0 0 12px; }
-    .stream__aside { width: min(32rem, 100%); margin: 0; justify-self: start; align-self: center; }
-    .stream__mouth { position: relative; z-index: 1; width: var(--board); margin: var(--cta-gap) 0 0; justify-self: end; justify-content: flex-end; }
-    .stream__mouth::before { content: ""; position: absolute; bottom: 100%; left: 81.25%; width: 2px; height: calc(var(--cta-gap) + var(--board) * 3 / 64); translate: -50% 0; background: var(--hero-blue); transform-origin: top center; animation: stream-link 700ms ease-out 900ms both; }
+    .stream { --board: max(var(--board-min), min(clamp(300px, 34vw, 460px), calc(var(--fit-h) * 320 / 280))); --cta-gap: clamp(18px, 2.6svh, 30px); grid-template-columns: minmax(0, min(32rem, 100%)) var(--board); justify-content: center; grid-template-areas: "aside caption" "aside board" "aside cta"; column-gap: clamp(40px, 5vw, 72px); }
+    .stream__caption { margin: 0 0 12px; justify-self: start; }
+    .stream__aside { width: 100%; margin: 0; justify-self: start; align-self: start; }
+    .stream__mouth { position: relative; z-index: 1; width: var(--board); margin: var(--cta-gap) 0 0; justify-self: start; justify-content: center; }
+    .stream__mouth::before { content: ""; position: absolute; bottom: 100%; left: 50%; width: 2px; height: calc(var(--cta-gap) + var(--board) * 3 / 64); translate: -50% 0; background: var(--hero-blue); transform-origin: top center; animation: stream-link 700ms ease-out 900ms both; }
   }
 
   @media (max-height: 680px) { .stream { --board-min: 262px; } }
