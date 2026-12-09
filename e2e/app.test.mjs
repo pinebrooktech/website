@@ -374,17 +374,19 @@ test("signed-out visitors reach only sign-in", async () => {
   }
 });
 
-test("the sign-in page says what it checks and shows only the audits the hosting partners hold", async () => {
+test("the sign-in page says what it checks and shows the footer logos without certification badges or text", async () => {
   const page = await browser.newPage();
   await page.goto(`${base}${APP_BASE}/signin`);
   assert.equal(await text(page.locator("h1")), "Check your DPDPA Readiness");
   const logos = page.locator(".trust-logos");
   assert.equal(await logos.locator("li").count(), 4);
   const names = (await logos.locator("[aria-label]").evaluateAll((els) => els.map((el) => el.getAttribute("aria-label")))).join(" | ");
-  assert.match(names, /Vercel, App hosting: SOC 2 Type 2, ISO 27001:2022/);
-  assert.match(await logos.getAttribute("aria-label"), /not PineBrook’s own/);
-  assert.equal((await text(logos)).replace(/\s+/g, ""), "VercelHostedonAWSSOC2TYPEIIISO27001", "logos only, no description text");
-  assert.doesNotMatch(await text(page.locator("body")), /HIPAA|GDPR|SOC 1\b|DPDPA compliant/);
+  assert.match(names, /AWS/);
+  assert.match(names, /Vercel/);
+  assert.match(names, /Neon/);
+  assert.match(names, /DPDPA/);
+  assert.equal((await text(logos)).replace(/\s+/g, ""), "", "logos only, no text");
+  assert.doesNotMatch(await text(page.locator("body")), /HIPAA|GDPR|SOC 1\b|SOC 2|ISO 27001|DPDPA compliant|Our hosting partners’ audits/);
   await page.close();
 });
 
