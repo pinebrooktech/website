@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import { ONBOARD } from "@/lib/onboard";
 import { PROBLEMS, slugOf } from "@/lib/services/catalogue";
 
@@ -15,6 +15,7 @@ const STONES = PROBLEMS.slice(0, 9).map((problem, i) => ({
   href: ONBOARD.request(slugOf(problem.title)),
   x: (COLS[i % 3] / W) * 100,
   y: (ROWS[Math.floor(i / 3)] / H) * 100,
+  wave: (i % 3) + Math.abs(Math.floor(i / 3) - 1),
 }));
 
 const KEYS: Record<string, (i: number) => number> = {
@@ -60,7 +61,7 @@ export function ServiceStream({ cta, aside }: Props) {
               }}
               href={stone.href}
               className="stream__stone"
-              style={{ left: `${stone.x}%`, top: `${stone.y}%`, width: `${(STONE / W) * 100}%` }}
+              style={{ left: `${stone.x}%`, top: `${stone.y}%`, width: `${(STONE / W) * 100}%`, "--wave": stone.wave } as CSSProperties}
               tabIndex={i === tabStop ? 0 : -1}
               data-picked={picked === i}
               aria-label={`Send a request about ${stone.title}`}
