@@ -148,8 +148,8 @@ p {
   .voices__dot[aria-current="true"]::after { width: 22px; background: var(--hero-blue); }
   .voices__play:focus-visible, .voices__dot:focus-visible { outline: 2px solid var(--hero-blue); outline-offset: 2px; border-radius: var(--radius-full); }
 
-  .stream .hero__cta.ui-btn { min-height: var(--cta-h); padding-inline: 28px; border-radius: var(--radius-2xl); border-color: var(--hero-blue); color: var(--white); box-shadow: inset 0 0 0 999px transparent, var(--shadow-cta); transition: box-shadow 600ms ease, border-color 600ms ease, color 600ms ease, filter var(--duration-base) ease, transform var(--duration-fast) ease; }
-  .stream .hero__cta.ui-btn:hover { box-shadow: inset 0 0 0 999px transparent, var(--shadow-cta-hover); }
+  .stream .hero__cta.ui-btn { min-height: var(--cta-h); padding-inline: 28px; border-radius: var(--radius-2xl); border-color: var(--hero-blue); color: var(--white); box-shadow: inset 0 0 0 999px transparent, var(--shadow-cta); transition: border-color var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease; }
+  .stream .hero__cta.ui-btn:hover { box-shadow: inset 0 0 0 999px transparent, var(--shadow-cta-hover); filter: none; }
 
   @media (min-width: 768px) {
     .hero__title span { white-space: nowrap; }
@@ -170,6 +170,7 @@ p {
   .stream__stone[data-picked="true"] { background: var(--hero-blue); border-color: var(--hero-blue); color: var(--white); }
   .stream__stone:hover, .stream__stone[data-picked="true"] { transform: scale(1.08); }
   .stream__stone:focus-visible { outline: 2px solid var(--hero-blue); outline-offset: 4px; }
+  .stream__stone { animation: stream-node 500ms ease-out calc(400ms + var(--wave, 0) * 120ms) backwards; }
   .stream__caption { grid-area: caption; width: var(--board); margin: 12px 0 0; min-height: 4rem; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
   .stream__caption strong { font-family: var(--font-display); font-weight: 400; font-size: 1.125rem; line-height: 1.3; color: var(--hero-ink); white-space: nowrap; }
   .stream__caption span { max-width: 30em; font-size: 0.875rem; line-height: 1.45; color: var(--hero-muted); }
@@ -191,10 +192,11 @@ p {
 
   @media (min-width: 1280px) {
     .stream { grid-template-columns: minmax(0, 28rem) minmax(0, 1fr) minmax(0, 28rem); grid-template-rows: auto auto 1fr; grid-template-areas: "aside . caption" "aside cta board" "aside . ."; column-gap: 0; }
-    .stream__aside .preview { height: calc((31px + var(--board) * 0.875) / 0.8); transform: scale(0.8); transform-origin: top left; }
+    .stream__aside .preview { height: auto; min-height: calc((31px + var(--board) * 0.875) / 0.88); transform: scale(0.88); transform-origin: top left; }
+    .stream__board, .stream__caption { translate: -10% 0; }
     .stream__caption { justify-self: end; }
     .stream__board { justify-self: end; }
-    .stream__mouth { width: 100%; margin: 0; align-self: center; justify-content: center; }
+    .stream__mouth { width: 100%; margin: 0; align-self: center; justify-content: center; translate: 0 calc(var(--board) * 0.13125); }
     .stream__mouth::before { display: none; }
     .stream__mouth::after { content: ""; position: absolute; top: 50%; left: 50%; width: 360px; height: 180px; translate: -50% -50%; border-radius: 50%; background: radial-gradient(closest-side, rgb(0 102 214 / 0.2), rgb(0 102 214 / 0)); pointer-events: none; z-index: -1; animation: stream-orb 900ms ease-out 900ms both; }
   }
@@ -205,6 +207,7 @@ p {
   @keyframes stream-link { from { transform: scaleY(0); } }
   @keyframes stream-rail { from { stroke-dashoffset: 1; } }
   @keyframes stream-orb { from { opacity: 0; } }
+  @keyframes stream-node { from { opacity: 0; transform: scale(0.6); } }
   @keyframes hero-move { from { transform: translateY(24px); } }
   @keyframes hero-rise { from { transform: translateY(24px); } }
   .hero__title { animation: hero-move 500ms ease-out both; }
@@ -218,7 +221,7 @@ p {
     .hero__cue svg { animation: none !important; }
     .hero__title, .hero__lead, .stream__board, .stream__aside, .stream__caption, .stream__mouth, .stream__mouth::before { animation: none !important; }
     .stream__rails path { animation: none !important; stroke-dasharray: none; }
-    .stream__mouth::after { animation: none !important; }
+    .stream__mouth::after, .stream__stone { animation: none !important; }
   }
 
   /* Starting points: one card per situation, in the visitor's words. On wide screens the section pins and the
