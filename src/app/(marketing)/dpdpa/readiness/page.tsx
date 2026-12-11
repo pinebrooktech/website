@@ -21,7 +21,7 @@ export default function Readiness() {
           <div className={`${wrap} flex flex-col gap-8`}>
             <ReadinessCheck />
             <p className="m-0 text-sm text-text-muted">
-              Your answers stay in this browser until you finish. Finishing takes you to sign-in, and only then are they stored in your workspace, where your result is shown. Not legal advice.
+              Answers stay in this browser until you finish. Then you sign in, and they are saved to your workspace. Not legal advice.
             </p>
           </div>
         </section>

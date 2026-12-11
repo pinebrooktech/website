@@ -11,14 +11,14 @@ export const SOLUTIONS: Solution[] = [
     title: "High IT Costs",
     description: "Lower IT costs. Higher operational efficiency. Predictable IT spending",
     solution:
-      "Vendor consolidation, cloud optimization audits, and direct regional capability center placement to reduce operational overhead by up to 40%.",
+      "Vendor consolidation, cloud cost audits and regional capability-centre placement, cutting operational overhead by up to 40%.",
     icon: "M2 5h20v14H2z M2 10h20 M6 15h4",
   },
   {
     title: "Manual Processes",
     description: "Turn manual effort into business value through intelligent automation.",
     solution:
-      "Custom operational scripts, secure local LLM processing pipelines, and structured workflow automations that return hours of productivity to your core team.",
+      "Custom scripts, secure local LLM pipelines and workflow automations that give your core team back hours.",
     icon: "M3 12a9 9 0 0 1 15-6.7L21 8 M21 3v5h-5 M21 12a9 9 0 0 1-15 6.7L3 16 M3 21v-5h5",
   },
   {

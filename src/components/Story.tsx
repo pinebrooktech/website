@@ -7,7 +7,7 @@ const leaders = [
   {
     name: "Anoop Singh",
     role: "Founder and CEO",
-    bio: "Veteran GCC architect and operational strategist. Deliberately building scalable delivery teams and AI capability centers in regional ecosystems.",
+    bio: "Veteran GCC architect and operational strategist, building scalable delivery teams and AI capability centres in regional ecosystems.",
     email: "anoop.singh@pinebrooktechnologies.com",
   },
   {
@@ -19,10 +19,10 @@ const leaders = [
 ];
 
 const steps = [
-  { tag: "Assess", title: "We Start With Your Gaps", icon: Search, desc: "Before any code, we map where your operations lose time, money and control. You get a clear picture of what's blocking growth, not a generic proposal." },
-  { tag: "Build", title: "We Build the Team", icon: Users, desc: "We assemble a dedicated delivery team trained on your tools, standards and workflows. They work as an extension of your team, not a ticket queue." },
-  { tag: "Operate", title: "We Run It and Automate It", icon: Settings, desc: "We take over the day-to-day with clear SLAs, then automate the repetitive work. Fewer manual handoffs, fewer surprises, 98% SLA compliance." },
-  { tag: "Scale", title: "You Scale Without Overhead", icon: TrendingUp, desc: "As demand grows, we add capacity from our Uttarakhand delivery centres. You scale output at 30-40% lower cost without rebuilding the team each time." },
+  { tag: "Assess", title: "We Start With Your Gaps", icon: Search, desc: "Before any code, we map where your operations lose time, money and control, so you see what blocks growth." },
+  { tag: "Build", title: "We Build the Team", icon: Users, desc: "We assemble a dedicated team trained on your tools and workflows. They work as an extension of yours, not a ticket queue." },
+  { tag: "Operate", title: "We Run It and Automate It", icon: Settings, desc: "We take over day-to-day operations under clear SLAs, then automate the repetitive work. 98% SLA compliance." },
+  { tag: "Scale", title: "You Scale Without Overhead", icon: TrendingUp, desc: "As demand grows, we add capacity from our Uttarakhand centres at 30–40% lower cost, without rebuilding the team." },
 ];
 
 export function Story() {
@@ -33,7 +33,7 @@ export function Story() {
           as="h1"
           title="Our"
           accent="Mission."
-          lead="We transform regional talent into enterprise-ready delivery teams that operate with the reliability, security, and discipline expected by global organizations."
+          lead="We turn regional talent into enterprise-ready delivery teams with the reliability, security and discipline global organisations expect."
         />
       </Band>
 
@@ -97,7 +97,7 @@ export function Story() {
           { href: "/capabilities", title: "Capabilities", body: "Digital Advisory, Global Capability Centre (GCC), and Business Productivity Engineering.", cta: "Explore Capabilities" },
           { href: "/industries", title: "Industries", body: "Dedicated solutions for financial services, healthcare analytics, manufacturing, and pharma logistics.", cta: "Explore Industries" },
         ]}
-        closing={{ title: "Contact", accent: "PineBrook.", body: "Open a free workspace account to plan team placement, advisory or a custom AI roadmap with us, and track every reply in one place." }}
+        closing={{ title: "Contact", accent: "PineBrook.", body: "Plan team placement, advisory or a custom AI roadmap with us, and track every reply in one place." }}
       />
     </>
   );

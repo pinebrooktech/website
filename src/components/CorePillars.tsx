@@ -9,7 +9,7 @@ const pillars = [
     icon: Cpu,
     title: "Strategic Digital Advisory",
     subtitle: "Technology Leadership Without CIO Overhead.",
-    whatItIs: "Trusted technology experts to help you make smarter technology decisions, align IT with your business goals, and confidently lead transformation.",
+    whatItIs: "Technology experts who help you make better decisions, align IT with the business and lead transformation.",
     idealFor: "Organizations undergoing growth, modernization, vendor shifts, or major tech investments.",
     outcomes: ["Better Tech Decisions", "Reduced Project Risk", "Stronger Governance", "Faster Transformation", "Higher Tech ROI"],
     capabilities: ["Technology Strategy", "Digital Transformation", "Fractional CIO Advisory", "Vendor Governance", "Execution Oversight"],
@@ -20,7 +20,7 @@ const pillars = [
     icon: Layers,
     title: "Global Capability Centre (GCC)",
     subtitle: "Operate Better. Spend Less.",
-    whatItIs: "An extension of your technology team with skilled professionals, optimized costs, and enterprise-level governance.",
+    whatItIs: "An extension of your technology team, with skilled people, lower costs and enterprise governance.",
     idealFor: "Organizations with rising IT costs, fragmented vendors, or operational capacity limits.",
     outcomes: ["30-40% Cost Reduction", "98% SLA Compliance", "Improved Reliability", "Vendor Consolidation", "Skilled Talent Access"],
     capabilities: ["Managed IT and Cloud Ops", "Service Desk and Infra", "Application Support", "Vendor Management", "Governance and Reporting"],
@@ -31,7 +31,7 @@ const pillars = [
     icon: Zap,
     title: "Business Productivity Engineering",
     subtitle: "Transform Work. Accelerate Productivity.",
-    whatItIs: "Redesigning workflows, automating repetitive tasks, digitizing operations, and applying AI to eliminate manual effort and enable teams to focus on high-value work.",
+    whatItIs: "Redesigning workflows, automating repetitive tasks and applying AI so teams spend their time on high-value work.",
     idealFor: "Teams hindered by manual processes, slow execution cycles, or workflow bottlenecks.",
     outcomes: ["20-50% Productivity Boost", "Reduced Manual Effort", "Faster Process Execution", "Better Decision Making", "Higher Business Agility"],
     capabilities: ["Workflow Automation", "Process Digitization", "AI-Powered Workflows", "Operational Dashboards", "Automation Accelerators"],
@@ -51,7 +51,7 @@ export function CorePillars() {
           as="h1"
           title=""
           accent="Capabilities."
-          lead="Comprehensive technology advisory, dedicated Global Capability Centres, and AI-driven business productivity engineering."
+          lead="Technology advisory, Global Capability Centres and AI-driven productivity engineering."
           className="mb-16"
         />
 
@@ -133,9 +133,9 @@ export function CorePillars() {
         accent="execute and deliver."
         items={[
           { href: "/industries", title: "Industries", body: "Tailored operations and AI automation for Healthcare, Financial Services, Manufacturing, and Logistics.", cta: "Explore Industries" },
-          { href: "/mission", title: "Our Mission", body: "High altitude talent. Global scale delivery. Learn why we deliberately build in regional hubs.", cta: "Explore Our Mission" },
+          { href: "/mission", title: "Our Mission", body: "High altitude talent. Global scale delivery. Why we build in regional hubs.", cta: "Explore Our Mission" },
         ]}
-        closing={{ title: "Contact", accent: "PineBrook.", body: "Create your free workspace account, tell us what you need, and a senior partner picks it up within one business day." }}
+        closing={{ title: "Contact", accent: "PineBrook.", body: "Tell us what you need, and a senior partner picks it up within one business day." }}
       />
     </>
   );

@@ -24,7 +24,7 @@ export function LeadOffer() {
               Discover hidden productivity and cost optimization opportunities.
             </h2>
             <p className="m-0 text-lg leading-relaxed text-text">
-              Get a detailed evaluation of your operations, technology landscape, automation opportunities, and productivity gaps. Receive a practical roadmap within two weeks.
+              Get a detailed evaluation of your operations, technology, automation and productivity gaps, and a practical roadmap.
             </p>
             <div className="flex flex-wrap items-center gap-6">
               <span className="font-display text-xl font-bold text-ink">Worth ₹2-5 Lakh</span>
