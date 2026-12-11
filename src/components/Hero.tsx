@@ -1,5 +1,5 @@
 import { Button } from "./ui";
-import { ServiceStream } from "./hero/ServiceStream";
+import { TestimonialStream } from "./hero/TestimonialStream";
 import { Preview } from "./ReadinessPreview";
 import { ScrollCue } from "./hero/ScrollCue";
 import { ONBOARD } from "@/lib/onboard";
@@ -21,7 +21,7 @@ export function Hero() {
             PineBrook finds the cause, builds the fix and keeps it running.
           </p>
         </div>
-        <ServiceStream
+        <TestimonialStream
           aside={<Preview />}
           cta={
             <Button id="hero-readiness-btn" href={ONBOARD.readiness} size="lg" variant="primary" className="hero__cta">
