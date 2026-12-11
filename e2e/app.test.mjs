@@ -1556,7 +1556,7 @@ test("an open tab on an older build is told to refresh", async () => {
   const page = await signIn(ACCOUNTS.staff);
   const version = await fetch(`${base}/api/version`);
   assert.equal(version.status, 200);
-  assert.equal(version.headers.get("cache-control"), "no-store");
+  assert.equal(version.headers.get("cache-control"), "public, max-age=0, must-revalidate");
   assert.equal(typeof (await version.json()).build, "string");
   await page.goto(`${base}${APP_BASE}/home`);
   await page.waitForLoadState("networkidle");
