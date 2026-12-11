@@ -30,7 +30,7 @@ export function ContactSection() {
                   <div>
                     <h2 className="site-contact__title">Start in your workspace</h2>
                     <p className="site-contact__text">
-                      The fastest route: sign in with your work email, pick the problem you want solved, and follow every reply from our senior team in one place. No forms to chase.
+                      Sign in with your work email, pick the problem you want solved, and follow every reply from our senior team in one place.
                     </p>
                     <div className="flex flex-wrap gap-3">
                       <Button href={ONBOARD.request()}>Get Started</Button>

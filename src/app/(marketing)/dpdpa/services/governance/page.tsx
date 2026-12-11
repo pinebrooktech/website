@@ -11,7 +11,7 @@ export const metadata = dpdpaMetadata({ title, description, path });
 
 const faqs: FaqItem[] = [
   { q: "Do we need a Data Protection Officer?", a: "The Act requires one for organisations designated as Significant Data Fiduciaries. Other organisations can still name a privacy lead, and we can support either." },
-  { q: "How does breach reporting work?", a: "The Act asks you to tell the Data Protection Board and the people affected. The form and timing come from the Rules, and CERT-In has its own rules for cyber incidents. We set out who does what in your runbook and confirm the detail with your legal team." },
+  { q: "How does breach reporting work?", a: "The Act requires notice to the Data Protection Board and affected people, with form and timing set by the Rules. CERT-In has separate rules for cyber incidents. We set out who does what in your runbook, and your legal team confirms the detail." },
   { q: "Can governance start on its own?", a: "Yes, if your controls are already in place. We begin with a review to see what to fix first." },
 ];
 

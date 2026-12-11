@@ -6,13 +6,13 @@ import { Band, CtaBand, Faq, Hero, HeroLede, JsonLd, NumberedRows, Page, Section
 const path = "/dpdpa/services/implementation";
 const title = "DPDPA implementation: fix it, safely";
 const description =
-  "Our engineers build the controls the Act needs into your real systems, so consent, rights requests and deletion work in production without breaking how customers use your product.";
+  "Our engineers build the controls the Act needs into your live systems, so consent, rights requests and deletion work without breaking the customer experience.";
 
 export const metadata = dpdpaMetadata({ title, description, path });
 
 const faqs: FaqItem[] = [
   { q: "Do you work with our existing stack?", a: "Yes. We build into the systems you already run, and we agree the approach with your engineers during scoping." },
-  { q: "Do we need a consent management tool?", a: "Not always. Some teams buy a tool and others build the flow into their product. We recommend one after looking at your systems and how many places you collect data." },
+  { q: "Do we need a consent management tool?", a: "Not always. Some teams buy a tool and others build the flow in-house. We recommend one after reviewing your systems and collection points." },
   { q: "Can we start without a gap assessment?", a: "You can, but we run a short scoping step first, because controls need a map of what data you hold and where it sits." },
 ];
 
@@ -38,7 +38,7 @@ export default function Implementation() {
       <JsonLd data={[breadcrumbLd([{ name: "DPDPA", path: "/dpdpa" }, { name: "Implementation", path }]), serviceLd({ name: "DPDPA implementation", path, description }), faqLd(faqs)]} />
       <Page>
         <Hero title="Implementation:" em="fix it, safely">
-          <HeroLede>Our engineers build the controls the Act needs into your real systems, so consent, rights requests and deletion work in production without breaking how customers use your product.</HeroLede>
+          <HeroLede>Our engineers build the controls the Act needs into your live systems, so consent, rights requests and deletion work without breaking the customer experience.</HeroLede>
         </Hero>
 
         <section className="px-(--band-x) pb-16 md:pb-24">

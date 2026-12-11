@@ -11,28 +11,28 @@ const verticals = [
     id: "healthcare",
     icon: HeartPulse,
     name: "Healthcare Analytics",
-    headline: "Modernizing legacy data systems to meet stringent SLAs. We build automated data pipelines that eliminate reporting latency and ensure HIPAA-compliant operational visibility.",
+    headline: "We modernise legacy data systems to meet strict SLAs, with automated pipelines that remove reporting lag and keep operational visibility HIPAA-compliant.",
     outcomes: ["Zero data latency incidents", "42% cost savings", "3x processing speed"],
   },
   {
     id: "manufacturing",
     icon: Landmark,
     name: "Global Manufacturing",
-    headline: "Consolidating fragmented vendor environments into unified Global Capability Centres (GCC). We standardize service delivery across global facilities.",
+    headline: "We consolidate fragmented vendors into one Global Capability Centre (GCC) and standardise service across facilities.",
     outcomes: ["98% SLA compliance", "Predictable IT spend", "60% reduction in tickets"],
   },
   {
     id: "pharma",
     icon: Truck,
     name: "Pharma Distribution",
-    headline: "Deploying AI productivity engineering to automate high-volume manual order and document processing, uncapping revenue growth.",
+    headline: "We use AI to automate high-volume order and document processing, freeing revenue growth from manual work.",
     outcomes: ["+85% Productivity", "<0.1% Error Rate", "40 FTEs freed up"],
   },
   {
     id: "midmarket",
     icon: Building2,
     name: "Global Mid-market",
-    headline: "Providing enterprise-grade technology leadership and managed operations to mid-market firms looking to scale without proportionally inflating their IT headcount.",
+    headline: "Enterprise-grade technology leadership and managed operations for mid-market firms that want to scale without growing IT headcount.",
     outcomes: ["Automated workflows", "Scalable architecture", "Talent sourcing"],
   },
 ];
@@ -46,7 +46,7 @@ export function Industries() {
           as="h1"
           title=""
           accent="Industries."
-          lead="We deliver managed operations, AI automation, and strategic technology leadership that improve resilience, strengthen security, optimize costs, and keep your business running with confidence."
+          lead="Managed operations, AI automation and technology leadership that improve resilience, security and cost, and keep your business running."
         />
       </Band>
 
@@ -93,7 +93,7 @@ export function Industries() {
           { href: "/capabilities", title: "Capabilities", body: "Digital Advisory, Global Capability Centre (GCC), and Business Productivity Engineering.", cta: "Explore Capabilities" },
           { href: "/mission", title: "Our Mission", body: "High altitude talent. Global scale delivery. Learn how we assemble teams with zero friction.", cta: "Explore Our Mission" },
         ]}
-        closing={{ title: "Contact", accent: "PineBrook.", body: "Speak directly with our leadership team to evaluate your company's operational needs." }}
+        closing={{ title: "Contact", accent: "PineBrook.", body: "Speak with our leadership team about your operational needs." }}
       />
     </>
   );

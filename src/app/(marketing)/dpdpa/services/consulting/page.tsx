@@ -28,7 +28,7 @@ export default function Consulting() {
       <JsonLd data={[breadcrumbLd([{ name: "DPDPA", path: "/dpdpa" }, { name: "Consulting", path }]), serviceLd({ name: "DPDPA consulting", path, description }), faqLd(faqs)]} />
       <Page>
         <Hero title="Consulting:" em="know where you stand">
-          <HeroLede>A DPDPA gap assessment shows what personal data you hold, where it goes, and which duties you are not yet meeting. You leave with a prioritised roadmap, not a binder.</HeroLede>
+          <HeroLede>A gap assessment shows what personal data you hold, where it goes and which duties you are not meeting. You leave with a prioritised roadmap, not a binder.</HeroLede>
         </Hero>
 
         <Band tone="alt">
@@ -52,7 +52,7 @@ export default function Consulting() {
                 <span className="h-1.5 w-32 rounded-full bg-slate-300"></span>
               </div>
               <h3 className="m-0 font-display text-[28px] md:text-[34px] font-normal leading-[1.1] text-ink">Notice and consent audit</h3>
-              <p className={body}>We read your notices and consent flows the way the Act does, and mark what needs to change.</p>
+              <p className={body}>We read your notices and consent flows against the Act and mark what needs to change.</p>
             </Card>
             <Card padding="lg" className="flex flex-col gap-4">
               <div className="flex items-center gap-2 h-10" aria-hidden="true">

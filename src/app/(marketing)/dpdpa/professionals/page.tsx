@@ -39,7 +39,7 @@ export default function Professionals() {
         <FormBand
           lead="Get the"
           em="role guide"
-          note="We send it to your inbox. Then open your free workspace to track replies, run the readiness check and request DPDPA support."
+          note="We'll email it to you. Your free workspace also tracks replies, runs the readiness check and handles support requests."
           id="role-guide"
           topic="dpdpa-role-guide"
           button="Send Me the Guide"

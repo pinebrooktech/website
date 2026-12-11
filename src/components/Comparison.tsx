@@ -13,7 +13,7 @@ const alternatives = [
 ];
 
 const strengths = [
-  { title: "Quality-led cost optimisation", desc: "Reduce operational overheads by 30-40% without compromising delivery quality or speed." },
+  { title: "Quality-led cost optimisation", desc: "Cut operational overhead by 30–40% without losing quality or speed." },
   { title: "Senior leadership involvement", desc: "Led by veterans with 25+ years of enterprise experience at every touchpoint." },
   { title: "Regional delivery advantage", desc: "Leveraging Uttarakhand's emerging tech ecosystem for sustainable, high-quality talent." },
   { title: "Outcome-based execution", desc: "We don't just deliver slide decks. We engineer and operate solutions for long-term success." },
@@ -41,7 +41,7 @@ export function Comparison() {
             <SectionHeading
               title="Why standard approaches"
               accent="keep failing."
-              lead="Organisations often choose between expensive strategy that isn't actionable, or cheap offshore labour that lacks governance. Both lead to stalled transformations."
+              lead="Organisations often pick between strategy that never gets actioned and cheap labour without governance. Both stall transformations."
             />
           </Reveal>
 

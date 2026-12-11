@@ -10,7 +10,7 @@ export function NotFoundPage() {
       <section className="site-nf">
         <div className="site-nf__panel">
           <p className="site-nf__code">404</p>
-          <SectionHeading as="h1" align="center" title="Looks like you're" accent="off-grid." lead="This page is off the map. Head back to the start, see how ready you are for DPDPA, or open your workspace." />
+          <SectionHeading as="h1" align="center" title="Looks like you're" accent="off-grid." lead="This page doesn't exist. Head back to the start, check your DPDPA readiness, or open your workspace." />
           <div className="site-nf__actions">
             <Button href="/" size="lg">Back to Home</Button>
             <Button href="/dpdpa" size="lg" variant="secondary">Explore DPDPA</Button>

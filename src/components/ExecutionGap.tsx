@@ -107,7 +107,7 @@ export function ExecutionGap() {
           align="center"
           title="Great strategies need"
           accent="great execution."
-          lead="Most organisations know where they want to go. Day-to-day operations are what hold them back. Pick the problem you have; we turn the plan into working systems."
+          lead="Most organisations know where they want to go. Day-to-day operations hold them back. Pick your problem; we turn the plan into working systems."
           className="max-w-[56rem]"
         />
       </Reveal>

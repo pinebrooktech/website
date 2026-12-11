@@ -81,7 +81,7 @@ export function AIProductivity() {
             <SectionHeading
               title="AI-powered productivity"
               accent="engineering."
-              lead="We move beyond basic script automation. By integrating cognitive AI models and self-healing architectures, we engineer operational systems that learn, adapt, and scale dynamically."
+              lead="We go beyond script automation, building operational systems with cognitive AI and self-healing architecture that learn, adapt and scale."
             />
           </Reveal>
 

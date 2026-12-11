@@ -32,7 +32,7 @@ export function DpdpaHub() {
           <SectionHeading as="h1" title="DPDPA, built into" accent="how you handle data." className="max-w-5xl" />
           <div className="flex flex-wrap items-end justify-between gap-10">
             <p className="m-0 flex-[1_1_480px] max-w-[620px] text-xl md:text-[22px] leading-normal text-text-muted">
-              We map your data, build the controls, and keep them working, for every sector and every size of organisation.
+              We map your data, build the controls and keep them working, for every sector and size.
             </p>
             <Button href="/dpdpa/readiness" size="lg">
               Start the Readiness Check <ArrowRight className="w-5 h-5" aria-hidden="true" />
@@ -66,7 +66,7 @@ export function DpdpaHub() {
           <div className="flex-[1_1_380px] min-w-0 flex flex-col gap-6">
             <SectionHeading as="h2" title="What the DPDPA asks" accent="of you." />
             <p className={lede}>
-              The Digital Personal Data Protection Act, 2023 sets rules for how organisations in India collect, use, store and share personal data. It gives people rights over their data and gives organisations duties: ask clearly, use data only for the stated purpose, protect it, and delete it when it is no longer needed.
+              The Digital Personal Data Protection Act, 2023 sets rules for how organisations in India handle personal data. It gives people rights and organisations duties: ask clearly, use data only for the stated purpose, protect it, and delete it when no longer needed.
             </p>
           </div>
           <ol className={`list-none m-0 p-0 flex-[1_1_520px] min-w-0 flex flex-col ${ruleTop}`}>
@@ -139,7 +139,7 @@ export function DpdpaHub() {
       </Band>
 
       <Band>
-        <SectionHeading as="h2" title="Three stages," accent="one thread." lead="We don't stop at a report. We map your data, build the controls, then keep them working." />
+        <SectionHeading as="h2" title="Three stages," accent="one thread." lead="We don't stop at a report." />
         <ol className={`list-none m-0 p-0 flex flex-col ${ruleTop}`}>
           {stages.map((s) => (
             <li key={s.t} className="flex flex-wrap items-baseline gap-x-12 gap-y-6 py-10 border-b border-rule">
