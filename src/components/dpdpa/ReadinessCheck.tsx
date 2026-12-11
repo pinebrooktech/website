@@ -88,7 +88,7 @@ export function ReadinessCheck({ workspace }: { workspace?: WorkspaceMode }) {
   ) : null;
 
   return (
-    <div ref={top} className="flex flex-wrap gap-10 items-start scroll-mt-28">
+    <div ref={top} className={`flex flex-wrap gap-10 items-start scroll-mt-28${workspace ? " readiness-ws" : ""}`}>
       <ol className="list-none m-0 p-0 flex-[1_1_220px] flex flex-col gap-1" aria-label="Steps">
         {["About you", ...areas.map((a) => a.name)].map((name, s) => {
           const isCur = !done && s === step;

@@ -557,3 +557,75 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .tour__nav { display: flex; gap: 8px; }
 @media (max-width: 720px) { .tour__card { top: auto; bottom: 16px; left: 16px; right: 16px; width: auto; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tour__pointer { animation: none; } .tour__hole { transition: none; } }
+.readiness-ws { display: flex; flex-wrap: wrap; gap: 2.5rem; align-items: flex-start; scroll-margin-top: 7rem; }
+.readiness-ws .list-none { list-style: none; }
+.readiness-ws .m-0 { margin: 0; }
+.readiness-ws .p-0 { padding: 0; }
+.readiness-ws .mb-3 { margin-bottom: 0.75rem; }
+.readiness-ws .pt-5 { padding-top: 1.25rem; }
+.readiness-ws .px-4 { padding-inline: 1rem; }
+.readiness-ws .px-5 { padding-inline: 1.25rem; }
+.readiness-ws .py-2\.5 { padding-block: 0.625rem; }
+.readiness-ws .min-h-11 { min-height: 2.75rem; }
+.readiness-ws .min-w-0 { min-width: 0; }
+.readiness-ws .w-full { width: 100%; }
+.readiness-ws .w-1\.5 { width: 0.375rem; }
+.readiness-ws .h-1\.5 { height: 0.375rem; }
+.readiness-ws .w-4 { width: 1rem; }
+.readiness-ws .h-4 { height: 1rem; }
+.readiness-ws .w-5 { width: 1.25rem; }
+.readiness-ws .h-5 { height: 1.25rem; }
+.readiness-ws .scroll-mt-28 { scroll-margin-top: 7rem; }
+.readiness-ws .float-left { float: left; }
+.readiness-ws legend { padding: 0; }
+.readiness-ws .border { border-width: 1px; border-style: solid; }
+.readiness-ws .border-0 { border-width: 0; }
+.readiness-ws .border-t { border-top-width: 1px; border-top-style: solid; }
+.readiness-ws .border-transparent { border-color: transparent; }
+.readiness-ws .border-primary { border-color: var(--primary); }
+.readiness-ws .border-rule { border-color: var(--rule); }
+.readiness-ws .rounded-full { border-radius: 9999px; }
+.readiness-ws .rounded-xl { border-radius: var(--radius-xl); }
+.readiness-ws .flex { display: flex; }
+.readiness-ws .grid { display: grid; }
+.readiness-ws .flex-col { flex-direction: column; }
+.readiness-ws .flex-wrap { flex-wrap: wrap; }
+.readiness-ws .flex-\[1_1_220px\] { flex: 1 1 220px; }
+.readiness-ws .flex-\[3_1_520px\] { flex: 3 1 520px; }
+.readiness-ws .items-start { align-items: flex-start; }
+.readiness-ws .items-center { align-items: center; }
+.readiness-ws .justify-center { justify-content: center; }
+.readiness-ws .justify-between { justify-content: space-between; }
+.readiness-ws .gap-1 { gap: 0.25rem; }
+.readiness-ws .gap-2 { gap: 0.5rem; }
+.readiness-ws .gap-3 { gap: 0.75rem; }
+.readiness-ws .gap-4 { gap: 1rem; }
+.readiness-ws .gap-5 { gap: 1.25rem; }
+.readiness-ws .gap-6 { gap: 1.5rem; }
+.readiness-ws .gap-7 { gap: 1.75rem; }
+.readiness-ws .gap-10 { gap: 2.5rem; }
+.readiness-ws .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+.readiness-ws .font-bold { font-weight: 700; }
+.readiness-ws .font-normal { font-weight: 400; }
+.readiness-ws .font-display { font-family: var(--font-display); }
+.readiness-ws .leading-\[1\.15\] { line-height: 1.15; }
+.readiness-ws .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+.readiness-ws .text-base { font-size: 1rem; line-height: 1.5rem; }
+.readiness-ws .text-lg { font-size: 1.125rem; line-height: 1.75rem; }
+.readiness-ws .text-\[28px\] { font-size: 28px; }
+.readiness-ws .text-ink { color: var(--ink); }
+.readiness-ws .text-text-muted { color: var(--text-muted); }
+.readiness-ws .text-link { color: var(--link); }
+.readiness-ws .text-accent-text { color: var(--accent-text); }
+.readiness-ws .bg-primary { background-color: var(--primary); }
+.readiness-ws .bg-surface-alt { background-color: var(--surface-alt); }
+.readiness-ws .bg-slate-200 { background-color: var(--slate-200); }
+.readiness-ws .bg-slate-400 { background-color: var(--slate-400); }
+.readiness-ws .transition-\[width\] { transition-property: width; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+.readiness-ws .duration-300 { transition-duration: 300ms; }
+@media (min-width: 640px) { .readiness-ws .sm\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 768px) {
+  .readiness-ws .md\:text-\[38px\] { font-size: 38px; }
+  .readiness-ws .md\:text-xl { font-size: 1.25rem; line-height: 1.75rem; }
+}
+@media (prefers-reduced-motion: reduce) { .readiness-ws .motion-reduce\:transition-none { transition: none; } }
