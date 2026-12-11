@@ -25,7 +25,7 @@ const PATHS: Path[] = [
   {
     key: "dpdpa",
     tag: "DPDPA compliance",
-    voice: "The DPDP Act applies to us from 13 May 2027, and we don’t know where all our personal data sits.",
+    voice: "“The DPDP Act applies to us from 13 May 2027, and we don’t know where all our personal data sits.”",
     steps: [
       "Score the ten areas of the Act with a free readiness check.",
       "Fix consent, rights requests, retention and vendor terms.",
@@ -39,7 +39,7 @@ const PATHS: Path[] = [
   {
     key: "automation",
     tag: "Automation and AI",
-    voice: "Our people spend their days copying data between systems and chasing approvals.",
+    voice: "“Our people spend their days copying data between systems and chasing approvals.”",
     steps: [
       "Find the manual work worth automating, and what it costs you today.",
       "Build the fix: process automation, AI agents and predictive alerts.",
@@ -51,7 +51,7 @@ const PATHS: Path[] = [
   {
     key: "gcc",
     tag: "Capability centre",
-    voice: "Our IT costs keep rising, our vendors are scattered, and our team is stretched.",
+    voice: "“Our IT costs keep rising, our vendors are scattered, and our team is stretched.”",
     steps: [
       "Take on IT and cloud operations, service desk and application support as your extended team.",
       "Bring scattered vendors under one line of governance and reporting.",
@@ -64,7 +64,7 @@ const PATHS: Path[] = [
   {
     key: "clients",
     tag: "Already a client",
-    voice: "We already work with PineBrook. Where do we see our requests and reports?",
+    voice: "“We already work with PineBrook. Where do we see our requests and reports?”",
     steps: [
       "Every request you have sent, with the team’s reply.",
       "Your readiness checks and full DPDPA scan reports.",
