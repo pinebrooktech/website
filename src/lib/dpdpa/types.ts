@@ -1,6 +1,6 @@
 export type Status = "PASS" | "GAP" | "UNCLEAR" | "NOT_ASSESSABLE" | "INFO";
 export type Severity = "high" | "medium" | "low";
-type ScenarioId = "S1" | "S2" | "S3";
+export type ScenarioId = "S1" | "S2" | "S3";
 export type ChildrenData = "yes" | "no" | "unsure";
 export type JobStatus = "queued" | "running" | "complete" | "failed" | "cancelled";
 
@@ -77,6 +77,7 @@ export type ReportView = {
   controls: Record<string, ControlDefinition>;
   category_order: string[];
   category_weights: Record<string, number>;
+  control_weights?: Record<string, number>;
   scenarios: ScenarioState[];
   discovered_pages: Record<string, string>;
 };
