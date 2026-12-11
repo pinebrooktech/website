@@ -182,55 +182,57 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
         {organisation || result || site ? <Link href={appPath("/dpdpa")}>Clear</Link> : null}
       </form>
 
-      <Suspense fallback={<ScansFallback />}>
-        <LatestRuns all={all} synced={synced} result={result} />
-      </Suspense>
+      <div className="scan-split">
+        <Suspense fallback={<ScansFallback />}>
+          <LatestRuns all={all} synced={synced} result={result} />
+        </Suspense>
 
-      <Card as="section" className="stack" aria-labelledby="archive">
-        <div style={cardHead}>
-          <h2 id="archive" style={h2}>
-            Every report in the scanner
-          </h2>
-          <span style={muted}>Includes scans started outside Accounts.</span>
-        </div>
-        {archive.length === 0 && !problem ? <p style={{ margin: 0, ...muted }}>No reports yet.</p> : null}
-        {archive.map((scan) => {
-          const run = known.get(scan.scan_id);
-          const gaps = scan.status_counts.GAP ?? 0;
-          return (
-            <Link
-              key={scan.scan_id}
-              href={appPath(`/dpdpa/scans/${encodeURIComponent(scan.scan_id)}`)}
-              data-scan={scan.scan_id}
-              style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 24px", textDecoration: "none", color: "inherit", ...row }}
-            >
-              <span style={{ flex: "1 1 220px", minWidth: 0, display: "flex", flexDirection: "column" }}>
-                <span style={{ ...strong, overflowWrap: "anywhere" }}>{scan.site}</span>
-                <span style={muted}>
-                  {when(scan.scanned_at)} · {run ? `${run.organisationName ?? "No organisation"} · ${run.startedBy}` : "Started outside Accounts"}
+        <Card as="section" className="stack" aria-labelledby="archive">
+          <div style={cardHead}>
+            <h2 id="archive" style={h2}>
+              Every report in the scanner
+            </h2>
+            <span style={muted}>Includes scans started outside Accounts.</span>
+          </div>
+          {archive.length === 0 && !problem ? <p style={{ margin: 0, ...muted }}>No reports yet.</p> : null}
+          {archive.map((scan) => {
+            const run = known.get(scan.scan_id);
+            const gaps = scan.status_counts.GAP ?? 0;
+            return (
+              <Link
+                key={scan.scan_id}
+                href={appPath(`/dpdpa/scans/${encodeURIComponent(scan.scan_id)}`)}
+                data-scan={scan.scan_id}
+                style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 24px", textDecoration: "none", color: "inherit", ...row }}
+              >
+                <span style={{ flex: "1 1 220px", minWidth: 0, display: "flex", flexDirection: "column" }}>
+                  <span style={{ ...strong, overflowWrap: "anywhere" }}>{scan.site}</span>
+                  <span style={muted}>
+                    {when(scan.scanned_at)} · {run ? `${run.organisationName ?? "No organisation"} · ${run.startedBy}` : "Started outside Accounts"}
+                  </span>
                 </span>
-              </span>
-              <span style={{ width: 120, display: "flex", flexDirection: "column" }}>
-                <span style={{ font: "700 20px/24px var(--font-display)", color: scoreColour(scan.overall_score) }}>
-                  {scan.overall_score === null ? "n/a" : `${scan.overall_score}/100`}
+                <span style={{ width: 120, display: "flex", flexDirection: "column" }}>
+                  <span style={{ font: "700 20px/24px var(--font-display)", color: scoreColour(scan.overall_score) }}>
+                    {scan.overall_score === null ? "n/a" : `${scan.overall_score}/100`}
+                  </span>
+                  <span style={muted}>{scan.band}</span>
                 </span>
-                <span style={muted}>{scan.band}</span>
-              </span>
-              <span style={{ width: 140, ...muted }}>
-                {gaps} action required
-                <br />
-                {scan.coverage[0]} of {scan.coverage[1]} checked
-              </span>
-              <Strip strip={scan.strip} />
+                <span style={{ width: 140, ...muted }}>
+                  {gaps} action required
+                  <br />
+                  {scan.coverage[0]} of {scan.coverage[1]} checked
+                </span>
+                <Strip strip={scan.strip} />
+              </Link>
+            );
+          })}
+          {next ? (
+            <Link href={appPath(`/dpdpa?${new URLSearchParams({ ...(site ? { site } : {}), cursor: next })}`)} className="link-action">
+              Older reports
             </Link>
-          );
-        })}
-        {next ? (
-          <Link href={appPath(`/dpdpa?${new URLSearchParams({ ...(site ? { site } : {}), cursor: next })}`)} className="link-action">
-            Older reports
-          </Link>
-        ) : null}
-      </Card>
+          ) : null}
+        </Card>
+      </div>
 
       <Disclaimer />
     </Page>
