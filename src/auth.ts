@@ -1,8 +1,27 @@
 import NextAuth from "next-auth";
 import Credentials from "next-auth/providers/credentials";
+import Google from "next-auth/providers/google";
 import { isBlocked } from "@/lib/access";
 import { appPath, inApp } from "@/lib/paths";
-import { testAccount } from "@/lib/test-accounts";
+import { isTestEmail, testAccount } from "@/lib/test-accounts";
+
+async function admit(email: string, name: string) {
+  const { ensureUser, isUnknownStaff } = await import("@/lib/iam");
+  const { record } = await import("@/lib/audit");
+  if (await isUnknownStaff(email)) {
+    await record(null, "auth.signin_refused", email, { reason: "no staff account" });
+    return null;
+  }
+  const { user, created } = await ensureUser(email, name);
+  if (created) await record({ email, role: user.role }, "iam.user_created", email, { role: user.role, organisation: user.organisationName });
+  if (user.suspended || isBlocked(email)) {
+    await record({ email, role: user.role }, "auth.signin_refused", email, { reason: user.suspended ? "suspended" : "blocked" });
+    return null;
+  }
+  return user;
+}
+
+const googleConfigured = Boolean(process.env.AUTH_GOOGLE_ID && process.env.AUTH_GOOGLE_SECRET);
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   providers: [
@@ -21,17 +40,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
           await record(null, "auth.code_refused", email);
           return null;
         }
-        const { ensureUser, isUnknownStaff } = await import("@/lib/iam");
-        if (await isUnknownStaff(email)) {
-          await record(null, "auth.signin_refused", email, { reason: "no staff account" });
-          return null;
-        }
-        const { user, created } = await ensureUser(email, nameFromEmail(email));
-        if (created) await record({ email, role: user.role }, "iam.user_created", email, { role: user.role, organisation: user.organisationName });
-        if (user.suspended || isBlocked(email)) {
-          await record({ email, role: user.role }, "auth.signin_refused", email, { reason: user.suspended ? "suspended" : "blocked" });
-          return null;
-        }
+        const user = await admit(email, nameFromEmail(email));
+        if (!user) return null;
         if (fixed && user.role !== "guest" && user.role !== "client") {
           await record({ email, role: user.role }, "auth.signin_refused", email, { reason: "test account role" });
           return null;
@@ -39,6 +49,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         return { id: email, email, name: user.name };
       },
     }),
+    ...(googleConfigured ? [Google] : []),
   ],
   pages: { signIn: appPath("/signin"), error: appPath("/signin") },
   session: { strategy: "jwt", maxAge: 400 * 24 * 60 * 60 },
@@ -59,6 +70,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     },
   },
   callbacks: {
+    async signIn({ account, profile }) {
+      if (account?.provider !== "google") return true;
+      const { normaliseEmail, nameFromEmail } = await import("@/lib/signin");
+      const email = normaliseEmail(profile?.email);
+      if (!email || profile?.email_verified !== true || isTestEmail(email)) return false;
+      return Boolean(await admit(email, nameFromEmail(email)));
+    },
     authorized({ auth: session, request }) {
       const { pathname } = request.nextUrl;
       const isApi = pathname.startsWith("/api/");
