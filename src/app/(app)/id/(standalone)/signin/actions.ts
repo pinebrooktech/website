@@ -4,7 +4,8 @@ import { AuthError } from "next-auth";
 import { signIn } from "@/auth";
 import { isBlocked } from "@/lib/access";
 import { getUser, isUnknownStaff } from "@/lib/iam";
-import { CODE_MINUTES, discardCode, issueCode, normaliseEmail, sendCode } from "@/lib/signin";
+import { isValidEmailAddress } from "@/lib/email-address";
+import { CODE_MINUTES, discardCode, issueCode, sendCode } from "@/lib/signin";
 import { headers } from "next/headers";
 import { appPath, safeAppPath } from "@/lib/paths";
 import { limited } from "@/lib/ratelimit";
@@ -56,8 +57,10 @@ export async function googleStart(form: FormData) {
 
 export async function codeStep(_: CodeState, form: FormData): Promise<CodeState> {
   const intent = form.get("intent");
-  const email = normaliseEmail(form.get("email"));
+  const typed = String(form.get("email") ?? "").trim().toLowerCase();
+  const email = isValidEmailAddress(typed) ? typed : null;
   if (intent === "restart") return { step: "email" };
+  if (!email && typed) return { step: "email", email: typed, error: "Enter a valid email address, such as name@example.com." };
   if (!email) return { step: "email", error: "Enter your email address." };
   if (intent === "send") {
     if (limited(new Request("http://localhost", { headers: new Headers(await headers()) }), "signin-send", SENDS_PER_VISITOR, SENDS_WINDOW_MS)) {
