@@ -675,7 +675,7 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/services"][aria-current="page"]`).count(), 1);
   assert.equal(await page.locator("section[aria-label=Services] .svc-tile").count(), 10);
   await page.locator(".svc-tile", { hasText: "Manual Processes" }).locator("summary").click();
-  assert.match(await text(page.locator(".svc-tile", { hasText: "Manual Processes" })), /secure local LLM processing pipelines/);
+  assert.match(await text(page.locator(".svc-tile", { hasText: "Manual Processes" })), /secure local LLM pipelines/);
   assert.equal(await page.inputValue("#request-form select[name=service]"), "manual-processes");
   await page.getByRole("button", { name: "Send Request" }).click();
   assert.equal(await page.locator("#request-form textarea[name=message]").evaluate((element) => element.validity.valueMissing), true);
