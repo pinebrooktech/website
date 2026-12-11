@@ -2,8 +2,14 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { Button, Toast } from "@/components/ui";
+import { isValidEmailAddress } from "@/lib/email-address";
 import { codeStep, type CodeState } from "./actions";
 import { CODE_LENGTH, CodeBoxes } from "./CodeBoxes";
+
+function checkEmail(input: HTMLInputElement) {
+  const value = input.value.trim().toLowerCase();
+  input.setCustomValidity(!value || isValidEmailAddress(value) ? "" : "Enter a valid email address, such as name@example.com.");
+}
 
 export function EmailCodeForm({ callbackUrl }: { callbackUrl?: string }) {
   const [state, action, pending] = useActionState<CodeState, FormData>(codeStep, { step: "email" });
@@ -27,6 +33,7 @@ export function EmailCodeForm({ callbackUrl }: { callbackUrl?: string }) {
                 type="email"
                 required
                 autoComplete="email"
+                onInput={(event) => checkEmail(event.currentTarget)}
                 placeholder="name@example.com"
                 defaultValue={state.email}
                 className="signin__input"
