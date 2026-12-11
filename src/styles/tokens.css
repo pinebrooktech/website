@@ -23,6 +23,14 @@
   --lt-link: #0053b0;
   --danger: #b42318;
   --white: #ffffff;
+  --google-surface: var(--white);
+  --google-hover: #f8f9fa;
+  --google-border: #747775;
+  --google-text: #1f1f1f;
+  --google-blue: #4285f4;
+  --google-green: #34a853;
+  --google-yellow: #fbbc05;
+  --google-red: #ea4335;
   --status-ok: #15803d;
   --status-warn: #b45309;
   --on-primary: var(--white);
