@@ -125,6 +125,25 @@ export function Sidebar({
   const [collapsed, setCollapsed] = useState(false);
   const [peek, setPeek] = useState(false);
   const held = useRef(false);
+  const itemsRef = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  const [more, setMore] = useState(false);
+  const measure = () => {
+    const el = itemsRef.current;
+    if (!el) return;
+    setOverflow(el.scrollHeight > el.clientHeight);
+    setMore(el.scrollHeight - el.scrollTop - el.clientHeight > 4);
+  };
+  useEffect(() => {
+    const el = itemsRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  useEffect(() => {
+    measure();
+  });
   useEffect(() => {
     setCollapsed(document.documentElement.dataset.sidebar === "collapsed");
   }, []);
@@ -199,7 +218,7 @@ export function Sidebar({
           if ((event.target as HTMLElement).closest("a")) setOpen(false);
         }}
       >
-        <div className="shell__items">
+        <div className="shell__items" ref={itemsRef} data-overflow={overflow} onScroll={measure}>
           <div className="shell__who shell__hide">
             <small>{ROLE_NAME[role]}</small>
             <strong>{organisation ?? "PineBrook Technologies"}</strong>
@@ -235,6 +254,20 @@ export function Sidebar({
                 ))}
               </div>
             ))}
+          <div className="shell__cue">
+            <button
+              type="button"
+              className="shell__more shell__hide"
+              data-visible={more}
+              tabIndex={more ? 0 : -1}
+              aria-hidden={!more}
+              aria-label="Scroll for more navigation"
+              title="Scroll for more navigation"
+              onClick={() => itemsRef.current?.scrollTo({ top: itemsRef.current.scrollHeight, behavior: "smooth" })}
+            >
+              <Icon d="m6 9 6 6 6-6" size={16} />
+            </button>
+          </div>
         </div>
 
         <div className="shell__foot">
