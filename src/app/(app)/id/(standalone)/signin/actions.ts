@@ -44,6 +44,16 @@ async function send(email: string): Promise<CodeState> {
   return sent;
 }
 
+async function redirectTarget(callbackUrl: FormDataEntryValue | null) {
+  const host = (await headers()).get("host");
+  const proto = host?.startsWith("localhost") || host?.startsWith("127.") ? "http" : ((await headers()).get("x-forwarded-proto") ?? "https");
+  return safeAppPath(callbackUrl, appPath("/home"), host ? `${proto}://${host}` : undefined);
+}
+
+export async function googleStart(form: FormData) {
+  await signIn("google", { redirectTo: await redirectTarget(form.get("callbackUrl")) });
+}
+
 export async function codeStep(_: CodeState, form: FormData): Promise<CodeState> {
   const intent = form.get("intent");
   const email = normaliseEmail(form.get("email"));
@@ -62,10 +72,7 @@ export async function codeStep(_: CodeState, form: FormData): Promise<CodeState>
     return { step: "code", email, error: "Too many attempts. Please wait a few minutes and try again." };
   }
   try {
-    const host = (await headers()).get("host");
-    const proto = host?.startsWith("localhost") || host?.startsWith("127.") ? "http" : ((await headers()).get("x-forwarded-proto") ?? "https");
-    const redirectTo = safeAppPath(form.get("callbackUrl"), appPath("/home"), host ? `${proto}://${host}` : undefined);
-    await signIn("email-code", { email, code, redirectTo });
+    await signIn("email-code", { email, code, redirectTo: await redirectTarget(form.get("callbackUrl")) });
   } catch (error) {
     if (error instanceof AuthError) {
       return { step: "code", email, error: "That OTP is wrong or has expired. Use the latest email, or resend it." };
