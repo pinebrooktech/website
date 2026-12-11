@@ -16,6 +16,12 @@ test("well-formed addresses on listed TLDs are accepted", () => {
   }
 });
 
+test("reserved test domains are accepted", () => {
+  for (const value of ["visitor@elsewhere.example", "a@b.test", "a@b.invalid", "a@b.localhost"]) {
+    assert.equal(isValidEmailAddress(value), true, value);
+  }
+});
+
 test("addresses on made-up TLDs are rejected", () => {
   for (const value of ["wkopqwidjqwqqefpkqowfopf@gmail.ciojdvwdv", "name@example.zzzz", "name@gmail.ciom"]) {
     assert.equal(isValidEmailAddress(value), false, value);
