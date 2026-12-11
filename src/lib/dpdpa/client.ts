@@ -67,8 +67,11 @@ export async function scansEnabled() {
   try {
     const response = await fetch(`${API_URL}/api/health`, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
     const body = (await response.json()) as { scans_enabled?: boolean };
-    return response.ok && body.scans_enabled !== false;
-  } catch {
+    if (response.ok && body.scans_enabled !== false) return true;
+    console.error("DPDPA scanner health check refused", { url: API_URL, status: response.status, scans_enabled: body.scans_enabled });
+    return false;
+  } catch (cause) {
+    console.error("DPDPA scanner health check failed", { url: API_URL, cause });
     return false;
   }
 }
