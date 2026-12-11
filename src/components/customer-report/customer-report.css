@@ -1,0 +1,47 @@
+@media print {
+  :root {
+    --background: white;
+  }
+
+  body {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .customer-report,
+  .customer-report section {
+    display: block !important;
+  }
+
+  .customer-report {
+    zoom: 0.86;
+  }
+
+  .customer-report > * + * {
+    margin-top: 22pt !important;
+  }
+
+  .customer-report section > * + * {
+    margin-top: 9pt !important;
+  }
+
+  .customer-report .print-keep,
+  .customer-report section > p,
+  .customer-report li,
+  .customer-report dl > div,
+  .customer-report blockquote,
+  .customer-report tr {
+    break-inside: avoid;
+  }
+
+  .customer-report h2,
+  .customer-report h3,
+  .customer-report section > p {
+    break-after: avoid;
+  }
+
+  .customer-report p {
+    orphans: 3;
+    widows: 3;
+  }
+}
