@@ -171,6 +171,9 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .table th { text-align: left; font: var(--text-label); letter-spacing: 0.05em; text-transform: uppercase; color: var(--text-muted); padding: 8px 12px 8px 0; border-bottom: 1px solid var(--rule); white-space: nowrap; }
 .table td { padding: 12px 12px 12px 0; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--text); overflow-wrap: anywhere; }
 .table-wrap { overflow-x: auto; }
+.scan-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: stretch; }
+.scan-split > * { min-width: 0; }
+@media (min-width: 1200px) { .scan-split { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; align-items: end; } .span-all { grid-column: 1 / -1; }
 @media (max-width: 640px) { .page { padding: 24px 16px; } }
