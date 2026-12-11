@@ -65,7 +65,7 @@ async function json<T>(caller: Caller, path: string, init?: RequestInit): Promis
 export async function scansEnabled() {
   if (!API_URL) return false;
   try {
-    const response = await fetch(`${API_URL}/api/health`, { cache: "no-store", signal: AbortSignal.timeout(5_000) });
+    const response = await fetch(`${API_URL}/api/health`, { cache: "no-store", signal: AbortSignal.timeout(20_000) });
     const body = (await response.json()) as { scans_enabled?: boolean };
     return response.ok && body.scans_enabled !== false;
   } catch {
