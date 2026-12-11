@@ -43,7 +43,8 @@ async function call(caller: Caller, path: string, init: RequestInit = {}, timeou
   if (SECRET) headers.set("authorization", `Bearer ${token(caller.email, caller.admin ? "admin" : "staff")}`);
   try {
     return await fetch(`${API_URL}${path}`, { ...init, headers, cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
-  } catch {
+  } catch (cause) {
+    console.error("DPDPA scanner request failed", { url: API_URL, path: path.split("?")[0], cause });
     throw new ScannerError(503, "unreachable", "The DPDPA scanner could not be reached.", "Try again in a minute.");
   }
 }
