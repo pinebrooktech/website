@@ -91,28 +91,19 @@ function ScanEntry({ entry }: { entry: Entry }) {
       data-run={run?.jobId}
       style={{ display: "flex", flexDirection: "column", gap: 12, textDecoration: "none", color: "inherit", ...row }}
     >
-      <span style={{ ...strong, overflowWrap: "anywhere" }}>{scan?.site ?? run?.site}</span>
+      <span style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px", minWidth: 0 }}>
+        <span style={{ ...strong, overflowWrap: "anywhere" }}>{scan?.site ?? run?.site}</span>
+        {scan ? <Strip strip={scan.strip} /> : null}
+      </span>
       <span style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "12px 20px" }}>
-        {run ? <Field title="Organisation">{run.organisationName ?? "No organisation"}</Field> : null}
-        <Field title="Run by">
-          {run ? (
-            <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-              <span style={{ overflowWrap: "anywhere" }}>{run.startedBy}</span>
-              <Badge style={{ alignSelf: "flex-start" }}>{ROLE_NAME[run.startedRole] ?? run.startedRole}</Badge>
-            </span>
-          ) : (
-            "Started outside Accounts"
-          )}
-        </Field>
-        <Field title="When">{when(new Date(entry.at))}</Field>
         {scan ? (
           <>
+            <Field title="Band">{scan.band}</Field>
             <Field title="Score">
               <span style={{ font: "700 16px/22px var(--font-display)", color: scoreColour(scan.overall_score) }}>
                 {scan.overall_score === null ? "n/a" : `${scan.overall_score}/100`}
               </span>
             </Field>
-            <Field title="Band">{scan.band}</Field>
           </>
         ) : outcome ? (
           <Field title="Result">
@@ -123,9 +114,31 @@ function ScanEntry({ entry }: { entry: Entry }) {
           </Field>
         ) : null}
         {gaps !== null ? <Field title="Action required">{gaps}</Field> : null}
+        <Field title="When">{when(new Date(entry.at))}</Field>
         {scan ? <Field title="Checked">{`${scan.coverage[0]} of ${scan.coverage[1]}`}</Field> : null}
+        <span style={{ gridColumn: "1 / -1", minWidth: 0 }}>
+          <Field title="Run by">
+            {run ? (
+              <span
+                style={{
+                  display: "grid",
+                  gridTemplateColumns: run.organisationName ? "minmax(0, 1fr) minmax(0, 1fr)" : "minmax(0, 1fr)",
+                  gap: "4px 20px",
+                  alignItems: "start",
+                }}
+              >
+                <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+                  <span style={{ overflowWrap: "anywhere" }}>{run.startedBy}</span>
+                  <Badge style={{ alignSelf: "flex-start" }}>{ROLE_NAME[run.startedRole] ?? run.startedRole}</Badge>
+                </span>
+                {run.organisationName ? <span style={{ overflowWrap: "anywhere" }}>{run.organisationName}</span> : null}
+              </span>
+            ) : (
+              "Started outside Accounts"
+            )}
+          </Field>
+        </span>
       </span>
-      {scan ? <Strip strip={scan.strip} /> : null}
     </Link>
   );
 }
