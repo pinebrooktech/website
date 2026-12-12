@@ -20,7 +20,7 @@
   --dark-raised: #16213a;
   --lt-ink: var(--slate-900);
   --lt-muted: var(--slate-700);
-  --lt-link: #0053b0;
+  --lt-link: #004a9e;
   --danger: #b42318;
   --white: #ffffff;
   --google-surface: var(--white);
@@ -75,7 +75,7 @@
   --rule: rgb(71 85 105 / 0.2);
   --edge: rgb(71 85 105 / 0.3);
   --primary: var(--brand-primary);
-  --accent-text: var(--brand-primary);
+  --accent-text: var(--lt-link);
   --link: var(--lt-link);
   --focus-ring: var(--brand-primary);
 

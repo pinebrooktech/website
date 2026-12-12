@@ -112,7 +112,7 @@ export function CorePillars() {
                           <ol className="m-0 mt-4 flex list-none flex-col gap-2 p-0">
                             {p.process.map((s, i) => (
                               <li key={s} className="flex items-center gap-3 rounded-lg border border-rule bg-field px-3 py-2">
-                                <span className="font-mono text-[10px] text-text-muted">0{i + 1}</span>
+                                <span className="font-mono text-[12px] text-text-muted">0{i + 1}</span>
                                 <span className="text-sm font-bold text-ink">{s}</span>
                               </li>
                             ))}

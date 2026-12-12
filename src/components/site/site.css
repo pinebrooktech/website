@@ -155,7 +155,7 @@
   .site-footer__legal p { margin: 0; }
   .site-footer__legal-end { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-6); }
   .trust-logos { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px clamp(16px, 2.5vw, 28px); margin: 0; padding: 0; list-style: none; color: var(--slate-700); }
-  .trust-logos a, .trust-logos span { display: inline-flex; align-items: center; min-height: 44px; color: inherit; opacity: 0.85; transition: opacity var(--duration-base) ease, color var(--duration-base) ease; }
+  .trust-logos a, .trust-logos span { display: inline-flex; align-items: center; min-height: 44px; color: inherit; opacity: 1; transition: opacity var(--duration-base) ease, color var(--duration-base) ease; }
   .trust-logos a:hover, .trust-logos span:hover { opacity: 1; color: var(--lt-ink); }
   .trust-logos a:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); border-radius: 6px; }
   .trust-logos svg { display: block; width: auto; }
