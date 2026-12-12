@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Suspense } from "react";
+import type { ReactNode } from "react";
 import { Badge, Button, Card, Input, Select } from "@/components/ui";
 import { Disclaimer, Strip, runResult, scanHref, scoreColour, when } from "@/components/app/dpdpa";
 import { Flash, Page } from "@/components/app/Page";
@@ -11,7 +11,6 @@ import { isRunning, listRuns, monthCounts, runsByScan, syncRuns, type Run } from
 import type { ScanSummary } from "@/lib/dpdpa/types";
 import { listOrganisations } from "@/lib/iam";
 import { ROLE_NAME } from "@/lib/access";
-import { ScansFallback } from "./Client";
 import type { DpdpaSearch } from "./page";
 import { muted, strong } from "./parts";
 import { appPath } from "@/lib/paths";
@@ -53,71 +52,81 @@ async function archiveOf(viewer: DpdpaViewer, site: string, cursor: string | und
   return { archive, next, problem, known };
 }
 
-async function LatestRuns({ all, synced, result }: { all: Run[]; synced: Promise<unknown>; result: string }) {
-  await synced;
-  const runs = all.filter((run) => (result === "action" ? (run.counts?.GAP ?? 0) > 0 : result === "running" ? isRunning(run) : true)).slice(0, 50);
+type Entry = { key: string; at: number; run: Run | null; scan: ScanSummary | null };
+
+function entriesOf(all: Run[], archive: ScanSummary[], known: Map<string, Run>, result: string): Entry[] {
+  const scans = new Map(archive.map((scan) => [scan.scan_id, scan]));
+  const matched = new Set<string>();
+  const runs = all.map((run): Entry => {
+    const scan = run.scanId ? (scans.get(run.scanId) ?? null) : null;
+    if (scan) matched.add(scan.scan_id);
+    return { key: `run:${run.jobId}`, at: run.createdAt.getTime(), run, scan };
+  });
+  const reports = archive
+    .filter((scan) => !matched.has(scan.scan_id))
+    .map((scan): Entry => ({ key: `scan:${scan.scan_id}`, at: Date.parse(scan.scanned_at), run: known.get(scan.scan_id) ?? null, scan }));
+  const gapsOf = ({ run, scan }: Entry) => (scan ? (scan.status_counts.GAP ?? 0) : (run?.counts?.GAP ?? 0));
+  return [...runs, ...reports]
+    .filter((entry) => (result === "action" ? gapsOf(entry) > 0 : result === "running" ? entry.run !== null && isRunning(entry.run) : true))
+    .sort((a, b) => b.at - a.at);
+}
+
+function Field({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <>
-      {runs.some(isRunning) ? <Refresh every={8000} /> : null}
-      <Card as="section" className="stack" aria-labelledby="latest">
-        <h2 id="latest" style={h2}>
-          Latest scans
-        </h2>
-        {runs.length === 0 ? (
-          <p style={{ margin: 0, ...muted }}>No scans started in Accounts match.</p>
-        ) : (
-          <div className="table-wrap">
-            <table className="table table--stack">
-              <thead>
-                <tr>
-                  <th>Website</th>
-                  <th>Organisation</th>
-                  <th>Run by</th>
-                  <th>When</th>
-                  <th>Result</th>
-                  <th>
-                    <span className="sr-only">Open</span>
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {runs.map((run) => {
-                  const outcome = runResult(run);
-                  return (
-                    <tr key={run.jobId} data-run={run.jobId}>
-                      <td data-label="Website" style={{ font: "400 13px/20px var(--font-mono)", color: "var(--ink)" }}>
-                        {run.site}
-                      </td>
-                      <td data-label="Organisation">{run.organisationName ?? "No organisation"}</td>
-                      <td data-label="Run by">
-                        <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-                          <span style={{ overflowWrap: "anywhere" }}>{run.startedBy}</span>
-                          <Badge style={{ alignSelf: "flex-start" }}>{ROLE_NAME[run.startedRole] ?? run.startedRole}</Badge>
-                        </span>
-                      </td>
-                      <td data-label="When" style={{ whiteSpace: "nowrap", fontFamily: "var(--font-mono)", fontSize: 13 }}>
-                        {when(run.createdAt)}
-                      </td>
-                      <td data-label="Result">
-                        <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                          <StatusDot tone={outcome.tone}>{outcome.text}</StatusDot>
-                          <span style={muted}>{outcome.sub}</span>
-                        </span>
-                      </td>
-                      <td data-label="Open">
-                        <Link href={scanHref(run)} aria-label={`Open ${run.site}, ${when(run.createdAt)}`}>
-                          Open
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </Card>
-    </>
+    <span style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+      <span style={label}>{title}</span>
+      <span>{children}</span>
+    </span>
+  );
+}
+
+function ScanEntry({ entry }: { entry: Entry }) {
+  const { run, scan } = entry;
+  const outcome = run ? runResult(run) : null;
+  const gaps = scan ? (scan.status_counts.GAP ?? 0) : (run?.counts?.GAP ?? null);
+  return (
+    <Link
+      href={run ? scanHref(run) : appPath(`/dpdpa/scans/${encodeURIComponent(entry.key.slice("scan:".length))}`)}
+      data-scan={scan?.scan_id}
+      data-run={run?.jobId}
+      style={{ display: "flex", flexDirection: "column", gap: 12, textDecoration: "none", color: "inherit", ...row }}
+    >
+      <span style={{ ...strong, overflowWrap: "anywhere" }}>{scan?.site ?? run?.site}</span>
+      <span style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "12px 20px" }}>
+        {run ? <Field title="Organisation">{run.organisationName ?? "No organisation"}</Field> : null}
+        <Field title="Run by">
+          {run ? (
+            <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <span style={{ overflowWrap: "anywhere" }}>{run.startedBy}</span>
+              <Badge style={{ alignSelf: "flex-start" }}>{ROLE_NAME[run.startedRole] ?? run.startedRole}</Badge>
+            </span>
+          ) : (
+            "Started outside Accounts"
+          )}
+        </Field>
+        <Field title="When">{when(new Date(entry.at))}</Field>
+        {scan ? (
+          <>
+            <Field title="Score">
+              <span style={{ font: "700 16px/22px var(--font-display)", color: scoreColour(scan.overall_score) }}>
+                {scan.overall_score === null ? "n/a" : `${scan.overall_score}/100`}
+              </span>
+            </Field>
+            <Field title="Band">{scan.band}</Field>
+          </>
+        ) : outcome ? (
+          <Field title="Result">
+            <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <StatusDot tone={outcome.tone}>{outcome.text}</StatusDot>
+              <span style={muted}>{outcome.sub}</span>
+            </span>
+          </Field>
+        ) : null}
+        {gaps !== null ? <Field title="Action required">{gaps}</Field> : null}
+        {scan ? <Field title="Checked">{`${scan.coverage[0]} of ${scan.coverage[1]}`}</Field> : null}
+      </span>
+      {scan ? <Strip strip={scan.strip} /> : null}
+    </Link>
   );
 }
 
@@ -133,6 +142,7 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
   const synced = syncRuns(viewer.caller, all);
   synced.catch(() => {});
   const { archive, next, problem, known } = await archiveOf(viewer, site, search.cursor, synced);
+  const entries = entriesOf(all, archive, known, result);
   const month = new Intl.DateTimeFormat("en-GB", { month: "long" }).format(new Date());
 
   return (
@@ -182,57 +192,26 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
         {organisation || result || site ? <Link href={appPath("/dpdpa")}>Clear</Link> : null}
       </form>
 
-      <div className="scan-split">
-        <Suspense fallback={<ScansFallback />}>
-          <LatestRuns all={all} synced={synced} result={result} />
-        </Suspense>
-
-        <Card as="section" className="stack" aria-labelledby="archive">
-          <div style={cardHead}>
-            <h2 id="archive" style={h2}>
-              Every report in the scanner
-            </h2>
-            <span style={muted}>Includes scans started outside Accounts.</span>
-          </div>
-          {archive.length === 0 && !problem ? <p style={{ margin: 0, ...muted }}>No reports yet.</p> : null}
-          {archive.map((scan) => {
-            const run = known.get(scan.scan_id);
-            const gaps = scan.status_counts.GAP ?? 0;
-            return (
-              <Link
-                key={scan.scan_id}
-                href={appPath(`/dpdpa/scans/${encodeURIComponent(scan.scan_id)}`)}
-                data-scan={scan.scan_id}
-                style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 24px", textDecoration: "none", color: "inherit", ...row }}
-              >
-                <span style={{ flex: "1 1 220px", minWidth: 0, display: "flex", flexDirection: "column" }}>
-                  <span style={{ ...strong, overflowWrap: "anywhere" }}>{scan.site}</span>
-                  <span style={muted}>
-                    {when(scan.scanned_at)} · {run ? `${run.organisationName ?? "No organisation"} · ${run.startedBy}` : "Started outside Accounts"}
-                  </span>
-                </span>
-                <span style={{ width: 120, display: "flex", flexDirection: "column" }}>
-                  <span style={{ font: "700 20px/24px var(--font-display)", color: scoreColour(scan.overall_score) }}>
-                    {scan.overall_score === null ? "n/a" : `${scan.overall_score}/100`}
-                  </span>
-                  <span style={muted}>{scan.band}</span>
-                </span>
-                <span style={{ width: 140, ...muted }}>
-                  {gaps} action required
-                  <br />
-                  {scan.coverage[0]} of {scan.coverage[1]} checked
-                </span>
-                <Strip strip={scan.strip} />
-              </Link>
-            );
-          })}
-          {next ? (
-            <Link href={appPath(`/dpdpa?${new URLSearchParams({ ...(site ? { site } : {}), cursor: next })}`)} className="link-action">
-              Older reports
-            </Link>
-          ) : null}
-        </Card>
-      </div>
+      {entries.some((entry) => entry.run && isRunning(entry.run)) ? <Refresh every={8000} /> : null}
+      <Card as="section" className="stack" aria-labelledby="archive">
+        <div style={cardHead}>
+          <h2 id="archive" style={h2}>
+            Every report in the scanner
+          </h2>
+          <span style={muted}>Includes scans started outside Accounts.</span>
+        </div>
+        {entries.length === 0 && !problem ? (
+          <p style={{ margin: 0, ...muted }}>{organisation || result || site ? "No scans started in Accounts match." : "No reports yet."}</p>
+        ) : null}
+        {entries.map((entry) => (
+          <ScanEntry key={entry.key} entry={entry} />
+        ))}
+        {next ? (
+          <Link href={appPath(`/dpdpa?${new URLSearchParams({ ...(site ? { site } : {}), cursor: next })}`)} className="link-action">
+            Older reports
+          </Link>
+        ) : null}
+      </Card>
 
       <Disclaimer />
     </Page>
