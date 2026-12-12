@@ -112,7 +112,7 @@ p {
   .hero__note { margin: 0; max-width: 20rem; font-size: 0.875rem; line-height: 1.45; color: var(--hero-muted); }
 
   /* A dome of light at the top of the page: brand blue and cyan, frosted, with fine rings like ripples. It drifts slower than the page. */
-  .hero__glow { position: absolute; z-index: 0; inset: 0 0 auto 0; height: min(86svh, 780px); overflow: hidden; pointer-events: none; }
+  .hero__glow { position: absolute; z-index: 0; inset: 0 0 auto 0; height: min(86svh, 780px); overflow: hidden; pointer-events: none; will-change: transform; }
   .hero__glow::before { content: ""; position: absolute; left: 50%; top: -58%; width: 150%; aspect-ratio: 2 / 1; translate: -50% 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: radial-gradient(ellipse 62% 100% at 50% 0%, color-mix(in srgb, var(--brand-secondary) 90%, transparent) 0%, color-mix(in srgb, var(--brand-primary) 62%, transparent) 34%, color-mix(in srgb, var(--brand-accent) 78%, transparent) 60%, transparent 80%); filter: blur(40px); opacity: 0.9; }
 
   /* A prompt to keep going, at the foot of the hero, until the visitor scrolls. */
@@ -291,7 +291,7 @@ p {
   .paths[data-motion="pinned"] .paths__rail { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px 32px; width: 100%; max-width: var(--wrap); box-sizing: border-box; margin-inline: auto; padding: 14px var(--band-x) 0; }
   .paths__rail[hidden] { display: none; }
   .paths__stops { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 0; list-style: none; }
-  .paths__stop { padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius-full); background: none; font: 400 0.9375rem/1.2 var(--font-sans); color: var(--slate-500); cursor: pointer; transition: color var(--duration-base) ease, background-color var(--duration-base) ease, border-color var(--duration-base) ease; }
+  .paths__stop { padding: 8px 14px; border: 1px solid transparent; border-radius: var(--radius-full); background: none; font: 400 0.9375rem/1.2 var(--font-sans); color: var(--text-muted); cursor: pointer; transition: color var(--duration-base) ease, background-color var(--duration-base) ease, border-color var(--duration-base) ease; }
   .paths__stop:hover { color: var(--dark-navy); }
   .paths__stop[aria-current="step"] { color: var(--dark-navy); background: var(--white); border-color: var(--brand-primary); }
   .paths__stop:focus-visible { outline: 2px solid var(--brand-primary); outline-offset: 2px; }
