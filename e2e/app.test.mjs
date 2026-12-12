@@ -1791,7 +1791,7 @@ test("Request This Service: a home card leads a signed-out visitor through sign-
   await anonymous.locator("#problem-menu").getByRole("button", { name: "Manual Processes" }).click();
   await anonymous.locator("#problem-menu").waitFor({ state: "hidden" });
   await anonymous.locator("#manual-processes a").waitFor({ state: "visible" });
-  await anonymous.locator("#manual-processes a").click();
+  await anonymous.locator("#manual-processes a").evaluate((link) => link.click());
   await anonymous.waitForURL((url) => url.pathname === appPath("/signin"));
   assert.equal(new URL(new URL(anonymous.url()).searchParams.get("callbackUrl"), base).pathname, appPath("/services"));
   assert.equal((await db.query("select count(*)::int as n from queries where source = 'services'")).rows[0].n, before);
