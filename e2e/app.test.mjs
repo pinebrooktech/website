@@ -1072,7 +1072,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
 
   const team = await signIn(ACCOUNTS.colleague);
   await team.goto(`${base}${APP_BASE}/dpdpa`);
-  assert.equal(await team.locator("tr[data-run]").count(), 0, "a readiness check is listed among the scans");
+  assert.equal(await team.locator("[data-run]").count(), 0, "a readiness check is listed among the scans");
   assert.doesNotMatch(await text(team.locator("main")), /Guest previews|Who sees what/);
   await team.getByRole("link", { name: "New Scan" }).click();
   await team.fill("input[name=url]", "other.example");
@@ -1082,7 +1082,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   await team.waitForURL(/\/dpdpa\/jobs\/job-1/);
   finishJob("job-1", "scan-other");
   await team.goto(`${base}${APP_BASE}/dpdpa`);
-  assert.match(await text(team.locator('tr[data-run="job-1"]')), /other\.example .*rahul@pinebrooktechnologies\.com Employee/);
+  assert.match(await text(team.locator('[data-run="job-1"]')), /other\.example .*rahul@pinebrooktechnologies\.com Employee/);
   assert.equal(await team.locator("a[data-scan]").count(), 3);
   await team.getByRole("link", { name: "New Scan" }).click();
   await team.fill("input[name=url]", "www.doonretail.example");
