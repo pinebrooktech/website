@@ -62,7 +62,7 @@ export const sectors: Sector[] = [
     checklist: "healthcare checklist",
     checklistLine: "One page: the duties that matter most for hospitals, labs and clinics, in order.",
     main: ["health", "children"],
-    indexed: false,
+    indexed: true,
   },
   {
     slug: "bfsi",
@@ -131,7 +131,7 @@ export const sectors: Sector[] = [
     checklist: "EdTech checklist",
     checklistLine: "One page: the duties that matter most for learning products, in order.",
     main: ["children"],
-    indexed: false,
+    indexed: true,
   },
   {
     slug: "ecommerce",
@@ -165,7 +165,7 @@ export const sectors: Sector[] = [
     checklist: "e-commerce checklist",
     checklistLine: "One page: the duties that matter most for online retail, in order.",
     main: ["financial", "location"],
-    indexed: false,
+    indexed: true,
   },
   {
     slug: "saas",
@@ -199,7 +199,7 @@ export const sectors: Sector[] = [
     checklist: "SaaS and IT checklist",
     checklistLine: "One page: the duties that matter most for software and IT firms, in order.",
     main: ["employee"],
-    indexed: false,
+    indexed: true,
   },
 ];
 
