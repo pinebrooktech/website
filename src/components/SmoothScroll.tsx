@@ -24,7 +24,7 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
     let cancelled = false;
     let teardown: (() => void) | undefined;
 
-    loadGsap().then(({ ScrollSmoother }) => {
+    loadGsap().then(({ ScrollSmoother, ScrollTrigger }) => {
       if (cancelled) return;
 
       const smoother = ScrollSmoother.create({
@@ -36,27 +36,36 @@ export function SmoothScroll({ children }: { children: React.ReactNode }) {
         normalizeScroll: false,
       });
 
+      // Pinned sections move the page below them, so measure the layout again before each jump.
+      const go = (target: Element, smooth: boolean) => {
+        ScrollTrigger.refresh(true);
+        smoother.scrollTo(target, smooth, "top 96px");
+      };
+
       const onClick = (e: MouseEvent) => {
-        const a = (e.target as HTMLElement).closest("a[href^='#']") as HTMLAnchorElement | null;
+        const a = (e.target as HTMLElement).closest("a[href*='#']") as HTMLAnchorElement | null;
         if (!a) return;
-        const id = a.getAttribute("href")!.slice(1);
+        const url = new URL(a.href, location.href);
+        if (url.origin !== location.origin || url.pathname !== location.pathname || !url.hash) return;
+        const id = decodeURIComponent(url.hash.slice(1));
         const target = id && document.getElementById(id);
         if (!target) return;
         e.preventDefault();
-        smoother.scrollTo(target, true, "top 96px");
+        go(target, true);
         history.replaceState(null, "", `#${id}`);
+        window.dispatchEvent(new HashChangeEvent("hashchange"));
       };
       document.addEventListener("click", onClick);
 
       const onHash = () => {
         const target = location.hash && document.getElementById(location.hash.slice(1));
-        if (target) smoother.scrollTo(target, true, "top 96px");
+        if (target) go(target, true);
       };
       window.addEventListener("hashchange", onHash);
 
       if (location.hash) {
         const target = document.getElementById(location.hash.slice(1));
-        if (target) requestAnimationFrame(() => smoother.scrollTo(target, false, "top 96px"));
+        if (target) requestAnimationFrame(() => go(target, false));
       }
 
       teardown = () => {
