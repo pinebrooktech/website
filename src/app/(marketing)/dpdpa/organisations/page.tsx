@@ -8,7 +8,7 @@ const title = "What DPDPA asks of an organisation your size";
 const description =
   "Every organisation that handles digital personal data has the same core duties. Size changes how much work it takes, and the largest data holders carry extra duties.";
 
-export const metadata = dpdpaMetadata({ title, description, path, index: false });
+export const metadata = dpdpaMetadata({ title, description, path });
 
 const faqs: FaqItem[] = [
   { q: "Are startups exempt?", a: "The Act lets the government exempt some classes of organisation, and it names startups as one it may consider. Check what is notified at the time, and assume the core duties apply until you confirm an exemption with your counsel." },

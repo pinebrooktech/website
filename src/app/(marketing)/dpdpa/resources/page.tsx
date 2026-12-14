@@ -7,7 +7,7 @@ const path = "/dpdpa/resources";
 const title = "DPDPA questions answered";
 const description = "Six plain answers about the Digital Personal Data Protection Act, the terms you will hear, and how it sits alongside CERT-In rules.";
 
-export const metadata = dpdpaMetadata({ title, description, path, index: false });
+export const metadata = dpdpaMetadata({ title, description, path });
 
 const faqs: FaqItem[] = [
   {
