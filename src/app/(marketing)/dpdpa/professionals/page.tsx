@@ -7,7 +7,7 @@ const path = "/dpdpa/professionals";
 const title = "DPDPA for the people doing the work";
 const description = "Plain guides for each role that carries the Act day to day: what you own, what to do first, and the terms you will hear.";
 
-export const metadata = dpdpaMetadata({ title, description, path, index: false });
+export const metadata = dpdpaMetadata({ title, description, path });
 
 const guides = [
   { t: "The DPO's first 90 days", d: "A sequence for a new privacy owner.", top: "bg-slate-200 text-ink" },
