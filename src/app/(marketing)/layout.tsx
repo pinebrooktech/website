@@ -116,8 +116,8 @@ export default function RootLayout({
   return (
     <html lang="en-IN" className={fontVars}>
       <head>
-        <link rel="preload" href="/logo.webp" as="image" type="image/webp" />
-        <link rel="preload" href="/pinebrook_logo.webp" as="image" type="image/webp" />
+        <link rel="preload" href="/logo-mark-96.webp" as="image" type="image/webp" />
+        <link rel="preload" href="/pinebrook-logo-word-193.webp" as="image" type="image/webp" />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
