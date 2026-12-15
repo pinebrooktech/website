@@ -1,26 +1,48 @@
 # PineBrook Technologies
 
-> PineBrook Technologies Pvt. Ltd. is an IT services company in Dehradun, Uttarakhand, India. It builds Global Capability Centres (GCC), delivers AI automation and business productivity engineering, and provides strategic digital advisory. It also offers DPDPA (Digital Personal Data Protection Act, 2023) compliance services in India.
+> PineBrook Technologies Pvt. Ltd. is an IT services company in Dehradun, Uttarakhand, India. It builds Global Capability Centres (GCC), delivers AI automation and business productivity engineering, provides strategic digital advisory, and helps organisations prepare for India's Digital Personal Data Protection Act, 2023 (DPDPA).
 
 Founders: Anoop Singh (Founder and CEO) and Shobhit Tiwari (Founder and COO).
 Address: 518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, Uttarakhand, India, 248001.
 Contact: info@pinebrooktechnologies.com
 
+## Problems we fix
+
+PineBrook takes a business problem and turns it into a working fix. The home page lists nine, and each one can be requested from the website: https://pinebrooktechnologies.com/#solutions
+
+- High IT costs: vendor consolidation, cloud cost audits and regional capability-centre placement, aimed at cutting operational overhead by up to 40%.
+- Manual processes: custom scripts, secure local LLM pipelines and workflow automations.
+- Poor governance: unified ITIL governance frameworks, hourly dashboard check-ins, dedicated project managers and SLA compliance.
+- Disconnected systems: API middleware integration, secure data bridging and real-time database synchronisation.
+- Technology debt: codebase refactoring, containerisation with Docker and Kubernetes, and upgrades with zero-downtime cutovers.
+- Lack of automation: automated testing, automated CI/CD deployments and programmatic cloud scaling.
+- Limited visibility: real-time dashboards, unified log indexing and automated executive reporting.
+- Talent constraints: dedicated developers sourced from a university pipeline in Uttarakhand.
+- Execution bottlenecks: embedded technical architects, agile delivery leads and structured daily checkpoints.
+
 ## Services
 
-- [Capabilities](https://pinebrooktechnologies.com/capabilities): Strategic Digital Advisory, Global Capability Centre (GCC) operations, and Business Productivity Engineering, with a FAQ.
-- [Industries](https://pinebrooktechnologies.com/industries): Healthcare analytics, global manufacturing, pharma distribution and global mid-market organisations.
-- [Mission](https://pinebrooktechnologies.com/mission): How PineBrook assesses, builds, operates and scales delivery teams, and who leads the company.
+- [Capabilities](https://pinebrooktechnologies.com/capabilities): Strategic Digital Advisory, Global Capability Centre (GCC) operations, and Business Productivity Engineering, with a FAQ. A capability centre can take on IT and cloud operations, the service desk and application support as an extended team, moving in steps: assess, transition, stabilise, optimise and automate. The company states a target of 30–40% lower cost and 98% SLA compliance for its capability centres.
+- [Industries](https://pinebrooktechnologies.com/industries): Managed operations and AI automation for healthcare analytics, global manufacturing, pharma distribution and mid-market companies.
+- [Mission](https://pinebrooktechnologies.com/mission): How PineBrook combines regional tech talent with global-scale delivery, and how it assesses, builds, operates and scales delivery teams. Also who leads the company.
 
 ## DPDPA compliance
 
+PineBrook helps Indian organisations work out what the DPDPA requires of them and fix the gaps. The core duties apply from 13 May 2027.
+
 - [DPDPA overview](https://pinebrooktechnologies.com/dpdpa): What the Digital Personal Data Protection Act means for Indian organisations.
-- [DPDPA by sector](https://pinebrooktechnologies.com/dpdpa/industries): The same DPDPA duties applied to each sector, and the data each one commonly handles.
-- [DPDPA readiness assessment](https://pinebrooktechnologies.com/dpdpa/readiness): Free self-assessment with a score, top gaps and a 90-day roadmap.
-- [DPDPA consulting](https://pinebrooktechnologies.com/dpdpa/services/consulting): Gap assessment of where an organisation stands.
-- [DPDPA implementation](https://pinebrooktechnologies.com/dpdpa/services/implementation): Notices, consent, rights requests and vendor changes.
-- [DPDPA governance](https://pinebrooktechnologies.com/dpdpa/services/governance): Ongoing monitoring and reporting.
-- [DPDPA for BFSI](https://pinebrooktechnologies.com/dpdpa/industries/bfsi): Banking, financial services and insurance.
+- [DPDPA readiness assessment](https://pinebrooktechnologies.com/dpdpa/readiness): A free check. It asks four details about the organisation, then ten areas of the Act. Signing in shows the score, top gaps and a 90-day roadmap.
+- [DPDPA consulting](https://pinebrooktechnologies.com/dpdpa/services/consulting): A gap assessment of the personal data an organisation holds, where it goes, and which duties it is not meeting. The output is a prioritised roadmap.
+- [DPDPA implementation](https://pinebrooktechnologies.com/dpdpa/services/implementation): Engineers build the controls into live systems, covering consent, rights requests, deletion and vendor terms.
+- [DPDPA governance](https://pinebrooktechnologies.com/dpdpa/services/governance): Regular reviews, DPO support and a breach plan the team has rehearsed.
+- [DPDPA by sector](https://pinebrooktechnologies.com/dpdpa/industries): The same duties applied to each sector, and the data each one commonly handles. Sector pages: [healthcare](https://pinebrooktechnologies.com/dpdpa/industries/healthcare), [BFSI](https://pinebrooktechnologies.com/dpdpa/industries/bfsi), [EdTech](https://pinebrooktechnologies.com/dpdpa/industries/edtech), [e-commerce and retail](https://pinebrooktechnologies.com/dpdpa/industries/ecommerce) and [SaaS and IT services](https://pinebrooktechnologies.com/dpdpa/industries/saas).
+- [DPDPA for organisations](https://pinebrooktechnologies.com/dpdpa/organisations): What it means to be named a Significant Data Fiduciary, including the DPO and audit duties.
+- [DPDPA for professionals](https://pinebrooktechnologies.com/dpdpa/professionals): Plain guides for the roles that carry the Act day to day: the DPO's first 90 days, rights requests from intake to closure, and a breach response playbook.
+- [DPDPA resources](https://pinebrooktechnologies.com/dpdpa/resources): Answers to common questions about the Act.
+
+## Client workspace
+
+- [Client sign-in](https://pinebrooktechnologies.com/id/signin): Clients sign in with a work email and a one-time code, with no password. The workspace shows their requests, readiness checks and DPDPA scan reports, and lets them send new requests.
 
 ## Company
 
