@@ -6,12 +6,8 @@ import { appPath, inApp } from "@/lib/paths";
 import { isTestEmail, testAccount } from "@/lib/test-accounts";
 
 async function admit(email: string, name: string) {
-  const { ensureUser, isUnknownStaff } = await import("@/lib/iam");
+  const { ensureUser } = await import("@/lib/iam");
   const { record } = await import("@/lib/audit");
-  if (await isUnknownStaff(email)) {
-    await record(null, "auth.signin_refused", email, { reason: "no staff account" });
-    return null;
-  }
   const { user, created } = await ensureUser(email, name);
   if (created) await record({ email, role: user.role }, "iam.user_created", email, { role: user.role, organisation: user.organisationName });
   if (user.suspended || isBlocked(email)) {
