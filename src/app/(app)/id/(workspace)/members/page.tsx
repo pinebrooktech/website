@@ -110,7 +110,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
           Add Person
         </Button>
       }
-      lead={`Everyone starts as a guest the first time they sign in, except addresses on an organisation's domain, which start as its clients. ${staffDomain()} addresses are PineBrook's own people: add each one here, with a role, before they sign in. Changes apply on the person's next click.`}
+      lead={`Everyone starts as a guest the first time they sign in, except addresses on an organisation's domain, which start as its clients. ${staffDomain()} addresses start as employees the first time they sign in. Change a role here at any time. Changes apply on the person's next click.`}
     >
       <Flash saved={saved} error={error} />
 

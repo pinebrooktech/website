@@ -3,7 +3,7 @@
 import { AuthError } from "next-auth";
 import { signIn } from "@/auth";
 import { isBlocked } from "@/lib/access";
-import { getUser, isUnknownStaff } from "@/lib/iam";
+import { getUser } from "@/lib/iam";
 import { isValidEmailAddress } from "@/lib/email-address";
 import { CODE_MINUTES, discardCode, issueCode, sendCode } from "@/lib/signin";
 import { headers } from "next/headers";
@@ -26,9 +26,6 @@ async function send(email: string): Promise<CodeState> {
   };
   try {
     if (isBlocked(email) || isTestEmail(email) || (await getUser(email))?.suspended) return sent;
-    if (await isUnknownStaff(email)) {
-      return { step: "email", error: `There is no PineBrook account for ${email}. Check the spelling, or ask an admin to add you.` };
-    }
     const code = await issueCode(email);
     if (!code) return sent;
     try {

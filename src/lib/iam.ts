@@ -111,10 +111,6 @@ export async function getUser(email: string) {
   return rows[0] ? toUser(rows[0]) : null;
 }
 
-export async function isUnknownStaff(email: string) {
-  return domainOf(email) === staffDomain() && !fixedRole(email) && !isRoleSwitcher(email) && !(await getUser(email));
-}
-
 async function startingPoint(email: string): Promise<{ role: Role; organisationId: string | null }> {
   const pinned = fixedRole(email);
   if (pinned) return { role: pinned === "super" ? "admin" : pinned, organisationId: null };
