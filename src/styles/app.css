@@ -556,6 +556,9 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .signin__box .signin__card { flex: none; max-width: none; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 .signin__lead { margin: 0; font: 400 15px/22px var(--font-sans); color: var(--text); }
 
+.page-site { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.page-site a { padding: 4px 0; font: 400 13px/20px var(--font-sans); color: var(--text-muted); text-decoration: none; }
+.page-site a:hover { color: var(--ink); }
 .page-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 .page-head, .wf-head { position: sticky; top: 0; z-index: 15; margin: -32px -32px 0; padding: 12px 32px; background: color-mix(in srgb, var(--surface) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 1px 0 var(--rule); }
 .page-head + .page-lead { margin-top: -8px; }
