@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 register("./ts-alias-hooks.mjs", import.meta.url);
 const { scoreFrom, bandOf } = await import("../../src/lib/dpdpa/attest-score.ts");
+const { bandLabel } = await import("../../src/lib/dpdpa/band.ts");
 const { scoreModel, controlPoints, attestableIds } = await import("../../src/lib/dpdpa/attest.ts");
 
 const CATEGORY = { C: "consent_trackers", N: "notice", G: "contact_grievance", R: "rights", K: "children" };
@@ -53,4 +54,12 @@ test("points come from the allotted weights and bands follow the scale", () => {
   assert.equal(bandOf(40), "Low Compliance");
   assert.equal(bandOf(41), "Partially Compliant");
   assert.equal(bandOf(76), "Largely Compliant");
+  assert.equal(bandOf(99), "Largely Compliant");
+  assert.equal(bandOf(100), "Full Compliance");
+});
+
+test("only a score of exactly 100 is called full compliance", () => {
+  assert.equal(bandLabel("Largely Compliant", 100), "Full Compliance");
+  assert.equal(bandLabel("Largely Compliant", 99), "Largely Compliant");
+  assert.equal(bandLabel(null, null), null);
 });

@@ -8,6 +8,7 @@ import { h2, muted, row } from "@/components/app/parts";
 import { PrintButton } from "@/components/app/PrintButton";
 import { record } from "@/lib/audit";
 import { scoreModel } from "@/lib/dpdpa/attest";
+import { bandLabel } from "@/lib/dpdpa/band";
 import { attestationOwner, attestedControls } from "@/lib/dpdpa/attestations";
 import { dpdpaViewer, mayOpenScan, owns, type DpdpaViewer } from "@/lib/dpdpa/access";
 import { ScannerError, getLaw, getScan, getTrackers, listScans } from "@/lib/dpdpa/client";
@@ -19,7 +20,7 @@ import { queriesForLinks, queryFor } from "@/lib/queries";
 import { scanLink } from "@/lib/queries-links";
 import { actorOf, pageAccess } from "@/lib/session";
 import { AttestProvider, AttestedScore } from "./Attest";
-import { About, ActionPlan, ChangeSince, FoundOnSite, Scorecard, Summary, evidenceLink, Icon } from "./Report";
+import { About, ActionPlan, ChangeSince, FoundOnSite, Index, Scorecard, Summary, evidenceLink, Icon } from "./Report";
 import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "DPDPA report" };
@@ -255,7 +256,8 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
       <Flash saved={search.saved} error={search.error} />
       <div className="rp">
         <AttestProvider scanId={id} model={scoreModel(view)} initial={[...attested]}>
-          <Summary domains={domains} counts={counts} score={report.overall_score} band={view.band} lead={bandNote(view.band, report.overall_score)} days={daysLeft(ZONE)} />
+          <Summary domains={domains} counts={counts} score={report.overall_score} band={bandLabel(view.band, report.overall_score)} lead={bandNote(view.band, report.overall_score)} days={daysLeft(ZONE)} />
+          <Index domains={domains} />
           <AttestedScore />
           {view.coverage_warning ? <p className="notice notice--ok">{view.coverage_warning}</p> : null}
           <Scorecard domains={domains} />
