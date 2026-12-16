@@ -24,7 +24,7 @@ export function Hero() {
         <ProblemStream
           aside={<Preview />}
           cta={
-            <Button id="hero-readiness-btn" href={ONBOARD.readiness} size="lg" variant="primary" className="hero__cta">
+            <Button id="hero-readiness-btn" href={ONBOARD.start} size="lg" variant="primary" className="hero__cta">
               Start the Readiness Check
             </Button>
           }
