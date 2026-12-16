@@ -14,6 +14,7 @@ import { ACCESS_LINK } from "@/lib/queries-links";
 import type { DpdpaSearch } from "./page";
 import { ScansFallback } from "./Client";
 import { kicker, strong } from "./parts";
+import { bandLabel } from "@/lib/dpdpa/band";
 import { appPath } from "@/lib/paths";
 
 export function Pips({ used, total = GUEST_FREE_SCANS }: { used: number; total?: number }) {
@@ -154,7 +155,7 @@ export async function GuestReport({ viewer, run, scanId, search }: { viewer: Dpd
         <div className="guest-result">
           <Ring score={run.score} />
           <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-            <strong style={{ font: "var(--text-h3)", color: scoreColour(run.score) }}>{run.band ?? "Not enough to score"}</strong>
+            <strong style={{ font: "var(--text-h3)", color: scoreColour(run.score) }}>{bandLabel(run.band, run.score) ?? "Not enough to score"}</strong>
             <span style={muted}>{gaps ? `${gaps} ${gaps === 1 ? "requirement needs" : "requirements need"} action` : "No requirement needs action"}</span>
           </div>
         </div>
