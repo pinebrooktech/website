@@ -6,6 +6,7 @@ import { Button, Input, Textarea } from "@/components/ui";
 import { COLUMN_DOT } from "@/components/app/parts";
 import { COLUMNS, DONE_WINDOW_DAYS, LIMITS, type Card, type Column } from "@/lib/workflow/types";
 import Link from "next/link";
+import { SiteLinks } from "@/components/app/SiteLinks";
 import { archiveCard, createCard, deleteCardNow, editCard, importCards, moveCard, type Result } from "./actions";
 import { appPath } from "@/lib/paths";
 
@@ -219,6 +220,7 @@ export function Board({
             Delivery <span style={{ color: "var(--accent-text)" }}>workflow.</span>
           </h1>
         </div>
+        <SiteLinks />
         <div className="wf-actions">
           <span role="status" className="wf-status">
             {status || (live === "error" ? "Live updates stopped. The board now refreshes every 15 seconds." : "")}
