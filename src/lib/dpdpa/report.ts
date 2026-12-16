@@ -110,6 +110,7 @@ export function countsOf(entries: Entry[]) {
 }
 
 export function bandNote(band: string, score: number | null) {
+  if (score === 100) return "Every requirement we could assess is in place. Keep them that way.";
   if (score === null) return "Not enough could be assessed from the website to give a score. Confirm the items below.";
   if (/largely/i.test(band)) return "Most of what we could assess is already in place. Close the remaining items and confirm the rest.";
   if (/partial/i.test(band)) return "Some requirements are in place. Close the gaps and confirm the rest.";

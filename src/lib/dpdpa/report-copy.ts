@@ -103,14 +103,15 @@ export function getControlWeight(controlId: string, apiWeights?: Record<string, 
 export const BAND_SCALE = [
     { name: "Low Compliance", range: "0–40" },
     { name: "Partially Compliant", range: "41–75" },
-    { name: "Largely Compliant", range: "76–100" },
+    { name: "Largely Compliant", range: "76–99" },
+    { name: "Full Compliance", range: "100" },
 ] as const;
 export function bandTone(band: string): "gap" | "caution" | "pass" | "neutral" {
     if (band === "Low Compliance")
         return "gap";
     if (band === "Partially Compliant")
         return "caution";
-    if (band === "Largely Compliant")
+    if (band === "Largely Compliant" || band === "Full Compliance")
         return "pass";
     return "neutral";
 }
@@ -150,6 +151,7 @@ export const SCORE_METHOD = (weights: string[]) => `Each domain carries a fixed 
 export const NO_SCORE = "We could not give a score: too few requirements could be evaluated from the website. Our " +
     "team will work through the open items with you so that a score can be given.";
 export const BAND_MEANING: Record<string, string> = {
+    "Full Compliance": "Every requirement we could assess is in place. Keep them that way.",
     "Largely Compliant": "Most of what we could assess is in place. Close the remaining items and confirm the rest with us.",
     "Partially Compliant": "Some requirements are in place, but there are gaps to close before the Rules apply. Start with the high-priority items in the Remediation Plan.",
     "Low Compliance": "Several important requirements are not visible on your website yet. Start with the high-priority items in the Remediation Plan.",

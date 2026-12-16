@@ -211,6 +211,25 @@ function DomainScore({ domain }: { domain: Domain }) {
   return <span className="rp-score">{{ na: "Not applicable", unscored: "Not scored", reported: "Reported only", score: "Not scored" }[domain.mode]}</span>;
 }
 
+export function Index({ domains }: { domains: Domain[] }) {
+  return (
+    <nav className="rp-index no-print" aria-labelledby="rp-index-title">
+      <div className="rp-index-in">
+        <span id="rp-index-title" className="rp-index-title">
+          Jump to
+        </span>
+        <ul>
+          {domains.map((domain) => (
+            <li key={domain.key}>
+              <a href={`#domain-${domain.key}`}>{domain.name}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </nav>
+  );
+}
+
 export function Scorecard({ domains }: { domains: Domain[] }) {
   return (
     <section className="rp-card" aria-labelledby="scorecard">
@@ -221,7 +240,7 @@ export function Scorecard({ domains }: { domains: Domain[] }) {
         <p className="rp-sub">High-priority items carry more weight in a domain&apos;s score. Domains with nothing assessable are marked Not scored.</p>
       </header>
       {domains.map((domain) => (
-        <section key={domain.key} className="rp-domain" data-domain={domain.key} aria-label={domain.name}>
+        <section key={domain.key} id={`domain-${domain.key}`} className="rp-domain" data-domain={domain.key} aria-label={domain.name}>
           <div className="rp-domain-head">
             <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
               <h3>{domain.name}</h3>
