@@ -283,6 +283,9 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .rp-card > header { padding: 20px 24px; border-bottom: 1px solid var(--rule); display: flex; flex-direction: column; gap: 4px; }
 .rp-h2 { font: 700 17px/24px var(--font-display); color: var(--ink); }
 .rp-sub { font: 400 13px/20px var(--font-sans); color: var(--text-muted); }
+.rp-attested { margin: 0; padding: 10px 14px; border-radius: var(--radius-lg); background: var(--surface-alt); font: 400 14px/22px var(--font-sans); color: var(--ink); }
+.rp-attest label { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; font: 400 14px/20px var(--font-sans); color: var(--ink); cursor: pointer; }
+.rp-attest input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-primary); }
 .rp-summary { display: grid; grid-template-columns: 280px minmax(0, 1fr); }
 .rp-ringbox { background: var(--surface-alt); padding: 24px 20px; display: flex; flex-direction: column; align-items: center; gap: 16px; border-right: 1px solid var(--rule); }
 .rp-ring { position: relative; width: 220px; height: 220px; }
@@ -442,6 +445,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .signin__links { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .signin__links .ui-btn { padding: 0; }
 .signin__note { margin: 0; font: 400 12px/16px var(--font-sans); color: var(--text-muted); }
+.signin__note a { color: var(--link); text-decoration: underline; text-underline-offset: 2px; }
 .signin__google { display: flex; align-items: center; justify-content: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 0 12px; background: var(--google-surface); border: 1px solid var(--google-border); border-radius: 4px; color: var(--google-text); font: 500 14px/20px var(--font-sans); cursor: pointer; }
 .signin__google:hover { background: var(--google-hover); }
 .signin__google:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }

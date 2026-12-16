@@ -15,7 +15,10 @@ import {
   type Entry,
   type Found,
 } from "@/lib/dpdpa/report";
+import { controlPoints, isAttestable } from "@/lib/dpdpa/attest";
 import { STATUS_NAME, type EvidenceRef, type LawExcerpt, type ReportView, type Status } from "@/lib/dpdpa/types";
+
+import { AttestBox, AttestedScore } from "./Attest";
 
 export function evidenceLink(scanId: string, path: string) {
   return `/api/dpdpa/scans/${encodeURIComponent(scanId)}/evidence?${new URLSearchParams({ path })}`;
@@ -395,7 +398,7 @@ const FOUND_LABEL: Record<Status, string> = {
   INFO: "What we found",
 };
 
-function PlanItem({ entry, number, view, law }: { entry: Entry; number: number; view: ReportView; law: Map<string, LawExcerpt> }) {
+function PlanItem({ entry, number, view, law, attestation }: { entry: Entry; number: number; view: ReportView; law: Map<string, LawExcerpt>; attestation?: boolean }) {
   const { control, result, status } = entry;
   const open = status === "GAP" || status === "UNCLEAR" || status === "NOT_ASSESSABLE";
   const refs = control?.references ?? [];
@@ -436,6 +439,7 @@ function PlanItem({ entry, number, view, law }: { entry: Entry; number: number; 
           </div>
         ))}
       </dl>
+      {attestation && isAttestable(status) ? <AttestBox controlId={entry.id} points={controlPoints(view, entry.id)} /> : null}
       {excerpts.length || result.evidence.length ? (
         <details className="rp-more no-print">
           <summary>Evidence and the text of the law</summary>
@@ -468,7 +472,7 @@ function PlanItem({ entry, number, view, law }: { entry: Entry; number: number; 
   );
 }
 
-export function ActionPlan({ entries, view, law }: { entries: Entry[]; view: ReportView; law: Map<string, LawExcerpt> }) {
+export function ActionPlan({ entries, view, law, attestation }: { entries: Entry[]; view: ReportView; law: Map<string, LawExcerpt>; attestation?: boolean }) {
   const gaps = entries.filter((entry) => entry.status === "GAP").sort(bySeverity);
   const confirm = entries.filter((entry) => entry.status === "UNCLEAR" || entry.status === "NOT_ASSESSABLE").sort(bySeverity);
   const met = entries.filter((entry) => entry.status === "PASS").sort(bySeverity);
@@ -480,7 +484,7 @@ export function ActionPlan({ entries, view, law }: { entries: Entry[]; view: Rep
         </h3>
         <div className="rp-items" aria-labelledby={id}>
           {items.map((entry, index) => (
-            <PlanItem key={entry.id} entry={entry} number={numbered ? index + 1 : 0} view={view} law={law} />
+            <PlanItem key={entry.id} entry={entry} number={numbered ? index + 1 : 0} view={view} law={law} attestation={attestation} />
           ))}
         </div>
       </>
@@ -490,6 +494,7 @@ export function ActionPlan({ entries, view, law }: { entries: Entry[]; view: Rep
       <h2 id="plan">Your action plan</h2>
       {gaps.length === 0 ? <p className="rp-sub">Nothing needs action. Keep the checks below in place.</p> : null}
       {group("plan-gaps", "Action required", gaps, true)}
+      {attestation && confirm.length ? <AttestedScore always /> : null}
       {group("plan-confirm", "Needs your confirmation", confirm)}
       {group("plan-met", "Met", met)}
     </section>
