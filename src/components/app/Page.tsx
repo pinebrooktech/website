@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { lastRefusal } from "@/lib/session";
+import { SiteLinks } from "./SiteLinks";
 
 export function Page({
   title,
@@ -22,6 +23,7 @@ export function Page({
         <h1 className="page-title">
           {title} {accent ? <span style={{ color: "var(--accent-text)" }}>{accent}</span> : null}
         </h1>
+        <SiteLinks />
         {actions ? <div className="page-actions">{actions}</div> : null}
       </header>
       {lead ? <div className="page-lead">{lead}</div> : null}

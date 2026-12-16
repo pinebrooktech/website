@@ -11,6 +11,7 @@ import { QUERY_SOURCES, countQueries, listQueries, statusLabel } from "@/lib/que
 import { allows, currentUser } from "@/lib/session";
 import { listCards, recentCards } from "@/lib/workflow/cards";
 import { COLUMNS, type Card as WorkCard, type Column } from "@/lib/workflow/types";
+import { SiteLinks } from "@/components/app/SiteLinks";
 import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "Home" };
@@ -79,6 +80,7 @@ export default async function HomePage() {
           Hello, <span style={{ color: "var(--accent-text)" }}>{first}.</span>
         </h1>
       </div>
+      <SiteLinks />
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px" }}>
         {usage ? (
           <span className="usage" data-usage title="Used this month">
@@ -100,6 +102,7 @@ export default async function HomePage() {
           {today().weekday}, <span style={{ color: "var(--accent-text)" }}>{today().date}.</span>
         </h1>
       </div>
+      <SiteLinks />
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12 }}>
         {staff ? (
           <Button href={appPath("/workflow")}>
