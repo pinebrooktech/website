@@ -79,7 +79,8 @@ export default function PrivacyPage() {
                   We collect your name, company, phone, email and location only to reply to this enquiry and arrange a call. We keep them for {RETENTION}, do not share them for marketing, and you can withdraw consent at any time. You can ask us to see, correct or erase your data, raise a complaint, or nominate someone to act for you, by writing to{" "}
                   <a href={`mailto:${DATA_CONTACT}`} className={mail}>
                     {DATA_CONTACT}
-                  </a>.
+                  </a>
+                  . You can also complain to the Data Protection Board of India.
                 </p>
               </div>
             </GlassPanel>
@@ -114,7 +115,7 @@ export default function PrivacyPage() {
                 <li>Professional details: company name, role and city or location.</li>
                 <li>Enquiry content: project requirements, operational problems, team size needs and anything you write in a message field.</li>
                 <li>DPDPA readiness answers and scores. When you finish the readiness check, your answers and organisation details are kept in your browser until you sign in, and are discarded if you have not signed in within seven days. Once you sign in, we save them to your account in the PineBrook workspace and remove the copy from your browser. Nothing is sent before you sign in.</li>
-                <li>Technical data: browser details and IP address in our hosting provider&apos;s server logs, used only for security monitoring and site stability. This website uses no analytics, advertising or tracking tools.</li>
+                <li>Technical data: browser details and IP address in our hosting provider&apos;s server logs, used only for security monitoring and site stability. This website uses Vercel Web Analytics to count page views. It sets no cookies, does not follow you across other websites and keeps no profile of you; it records only the page visited, referrer, country, device and browser. It uses no advertising tools.</li>
                 <li>Map: the footer of every page shows our office on an embedded Google Maps map. When it comes into view, your browser loads it from Google, which receives your IP address and browser details and may set its own cookies, under Google&apos;s privacy policy. We receive nothing from it. The &quot;Get directions&quot; link also opens Google Maps.</li>
               </ul>
             </section>
@@ -192,7 +193,7 @@ export default function PrivacyPage() {
                 <Card as="li">
                   <h3 className="m-0 mb-1 font-bold text-ink">Right to grievance redressal</h3>
                   <p className="m-0 text-sm text-text-muted">
-                    Raise a question or complaint about how we handle your data with our Data Protection and Grievance Officer.
+                    Raise a question or complaint about how we handle your data with our Data Protection and Grievance Officer, or complain to the Data Protection Board of India.
                   </p>
                 </Card>
                 <Card as="li">
@@ -222,6 +223,9 @@ export default function PrivacyPage() {
                   </a>
                 </p>
               </Card>
+              <p className="text-text-muted leading-relaxed">
+                We resolve every grievance within 30 days of receiving it. If you are not satisfied with our reply, or we do not reply in time, you can complain to the Data Protection Board of India.
+              </p>
             </section>
 
         </div>
