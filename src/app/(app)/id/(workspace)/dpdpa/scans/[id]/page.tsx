@@ -257,7 +257,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
       <div className="rp">
         <AttestProvider scanId={id} model={scoreModel(view)} initial={[...attested]}>
           <Summary domains={domains} counts={counts} score={report.overall_score} band={bandLabel(view.band, report.overall_score)} lead={bandNote(view.band, report.overall_score)} days={daysLeft(ZONE)} />
-          <Index domains={domains} />
+          <Index domains={domains} counts={counts} />
           <AttestedScore />
           {view.coverage_warning ? <p className="notice notice--ok">{view.coverage_warning}</p> : null}
           <Scorecard domains={domains} />

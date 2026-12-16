@@ -284,15 +284,18 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .rp-h2 { font: 700 17px/24px var(--font-display); color: var(--ink); }
 .rp-sub { font: 400 13px/20px var(--font-sans); color: var(--text-muted); }
 .rp { position: relative; }
-.rp-domain { scroll-margin-top: 88px; }
+.rp [id] { scroll-margin-top: 88px; }
+.rp:not(:has(#change)) .rp-index [data-for="change"] { display: none; }
 .rp-index-in { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.rp-index-title { font: 700 13px/20px var(--font-sans); color: var(--text-muted); }
+.rp-index-title, .rp-index-group { font: 700 13px/20px var(--font-sans); color: var(--text-muted); }
+.rp-index-group { font-weight: 400; }
 .rp-index ul { display: flex; flex-wrap: wrap; gap: 8px; }
 .rp-index a { display: block; padding: 4px 12px; border-radius: 999px; background: var(--surface-alt); color: var(--ink); font: 400 13px/20px var(--font-sans); text-decoration: none; }
 .rp-index a:hover { background: var(--rule); }
 @media (min-width: 1430px) {
   .rp-index { position: absolute; top: 0; left: calc(100% + 12px); width: 112px; height: 100%; }
-  .rp-index-in { position: sticky; top: 88px; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; }
+  .rp-index-in { position: sticky; top: 88px; max-height: calc(100vh - 104px); overflow-y: auto; flex-direction: column; align-items: stretch; flex-wrap: nowrap; gap: 6px; }
+  .rp-index-group { margin-top: 8px; font-size: 12px; line-height: 16px; }
   .rp-index ul { flex-direction: column; flex-wrap: nowrap; gap: 0; border-left: 2px solid var(--rule); }
   .rp-index a { padding: 6px 10px; border-radius: 0; background: none; font-size: 12px; line-height: 16px; }
   .rp-index a:hover { background: none; color: var(--accent-text); }
