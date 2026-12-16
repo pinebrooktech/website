@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Band, Card, GlassPanel, SectionHeading } from "@/components/ui";
 import { DATA_CONTACT, RETENTION } from "@/components/ConsentNotice";
 
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
   title,
   description,
   robots: { index: true, follow: true },
-  alternates: { canonical: url },
+  alternates: { canonical: url, languages: { en: url, hi: `${url}/hi`, "x-default": url } },
   openGraph: {
     type: "website",
     url,
@@ -54,7 +55,15 @@ export default function PrivacyPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }} />
       <Band className="pb-8 pt-36 md:pb-12 md:pt-44">
         <div className="mx-auto max-w-[1000px]">
-          <SectionHeading as="h1" title="Privacy" accent="Policy" lead="Updated December 2026" />
+          <SectionHeading as="h1" title="Privacy" accent="Policy" lead={
+              <>
+                Updated December 2026 ·{" "}
+                <Link href="/privacy/hi" hrefLang="hi" lang="hi" className={mail}>
+                  हिन्दी में पढ़ें
+                </Link>
+              </>
+            }
+          />
         </div>
       </Band>
 
