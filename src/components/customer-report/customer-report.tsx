@@ -4,6 +4,7 @@ import type { ReportView, ScanSummary, Status, TrackerGrid } from "@/lib/dpdpa/t
 import { longCitation, PRIORITY } from "@/lib/dpdpa/copy";
 import { findings, formatLongDate, hostOf, plural, priorityOrder, type Finding, } from "@/lib/dpdpa/format";
 import { ABOUT, assessmentDate, BAND_MEANING, BAND_SCALE, bandTone, BRAND, checkCopy, CONFIRM, CONSENT_LEFT_OUT_SHORT, CONSENT_NOT_APPLICABLE_SHORT, CONTACT, contactDetails, CUSTOMER_STATUS, DISCLAIMER_FULL, DOMAIN, DOMAIN_INTRO, DOMAIN_WEIGHT_NOTE, getControlWeight, GLOSSARY, INTRO, issueParagraph, KEY_FINDINGS_NOTE, NO_SCORE, NOT_SCORED, owners, plainFinding, REMEDIATION_INTRO, reportId, ROADMAP, SAFE_ASSESSMENT, SCORE_EXPLAINED, SCORE_METHOD, SCORING_CHANGES, } from "@/lib/dpdpa/report-copy";
+import { bandLabel } from "@/lib/dpdpa/band";
 import { cn } from "@/lib/utils";
 type Shown = Status | "NOT_SCORED";
 const SHOWN_ORDER = ["PASS", "GAP", "UNCLEAR", "NOT_ASSESSABLE", "NOT_SCORED"] as const;
@@ -175,27 +176,28 @@ function ScoreSection({ view, counts }: {
     const score = view.report.overall_score;
     const scored = score !== null && score !== undefined;
     const notScored = counts.UNCLEAR + counts.NOT_ASSESSABLE + counts.NOT_SCORED;
+    const band = bandLabel(view.band, scored ? score : null);
     return (<section aria-labelledby="score" className="print-keep flex flex-col gap-3 rounded-xl border p-5">
       <div className="flex flex-col gap-5 sm:flex-row sm:items-center print:flex-row print:items-center">
-        <ScoreRing score={scored ? score : null} band={view.band}/>
+        <ScoreRing score={scored ? score : null} band={band}/>
         <div className="flex min-w-0 flex-col gap-2">
           <h2 id="score" className="text-[15px] font-semibold text-muted-foreground">
             {BRAND.scorecard}
           </h2>
-          <p className={cn("self-start rounded-lg px-3 py-1 text-[24px] leading-tight font-semibold", BAND_BADGE[bandTone(view.band)])}>
-            {view.band}
+          <p className={cn("self-start rounded-lg px-3 py-1 text-[24px] leading-tight font-semibold", BAND_BADGE[bandTone(band)])}>
+            {band}
           </p>
           <p className="max-w-[62ch]">
-            {scored ? SCORE_EXPLAINED(score, view.band, notScored) : NO_SCORE}{" "}
-            {BAND_MEANING[view.band] && scored ? BAND_MEANING[view.band] : ""}
+            {scored ? SCORE_EXPLAINED(score, band, notScored) : NO_SCORE}{" "}
+            {BAND_MEANING[band] && scored ? BAND_MEANING[band] : ""}
           </p>
         </div>
       </div>
 
       
-      <ol className="grid grid-cols-3 gap-1 text-[12px]" aria-label="Score bands">
+      <ol className="grid grid-cols-2 gap-1 text-[12px] sm:grid-cols-4 print:grid-cols-4" aria-label="Score bands">
         {BAND_SCALE.map((b) => {
-            const current = b.name === view.band;
+            const current = b.name === band;
             return (<li key={b.name} className={cn("flex flex-col rounded-md border border-l-4 px-3 py-2", BAND_BORDER[bandTone(b.name)], current ? "bg-muted font-semibold" : "text-muted-foreground")}>
               <span className="tabular-nums">{b.range}</span>
               <span>

@@ -1,9 +1,12 @@
+import { FULL_COMPLIANCE } from "./band";
+
 export type ScoreModel = {
   base: number | null;
   categories: { weight: number; open: boolean; met: number; items: Record<string, number> }[];
 };
 
 export function bandOf(score: number) {
+  if (score >= 100) return FULL_COMPLIANCE;
   if (score <= 40) return "Low Compliance";
   if (score <= 75) return "Partially Compliant";
   return "Largely Compliant";
