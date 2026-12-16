@@ -211,17 +211,36 @@ function DomainScore({ domain }: { domain: Domain }) {
   return <span className="rp-score">{{ na: "Not applicable", unscored: "Not scored", reported: "Reported only", score: "Not scored" }[domain.mode]}</span>;
 }
 
-export function Index({ domains }: { domains: Domain[] }) {
+export function Index({ domains, counts }: { domains: Domain[]; counts: Record<Status, number> }) {
+  const open = counts.UNCLEAR + counts.NOT_ASSESSABLE;
+  const sections = [
+    { id: "found", label: "What we found", show: true },
+    { id: "change", label: "Change since last scan", show: true },
+    { id: "plan-gaps", label: `Action required (${counts.GAP})`, show: counts.GAP > 0 },
+    { id: "plan-confirm", label: `Needs your confirmation (${open})`, show: open > 0 },
+    { id: "plan-met", label: `Met (${counts.PASS})`, show: counts.PASS > 0 },
+    { id: "detail", label: "Trackers and third parties", show: true },
+    { id: "about", label: "About this assessment", show: true },
+  ].filter((section) => section.show);
   return (
     <nav className="rp-index no-print" aria-labelledby="rp-index-title">
       <div className="rp-index-in">
         <span id="rp-index-title" className="rp-index-title">
           Jump to
         </span>
+        <span className="rp-index-group">Domains</span>
         <ul>
           {domains.map((domain) => (
             <li key={domain.key}>
               <a href={`#domain-${domain.key}`}>{domain.name}</a>
+            </li>
+          ))}
+        </ul>
+        <span className="rp-index-group">Report</span>
+        <ul>
+          {sections.map((section) => (
+            <li key={section.id} data-for={section.id}>
+              <a href={`#${section.id}`}>{section.label}</a>
             </li>
           ))}
         </ul>
@@ -525,7 +544,7 @@ export function About({ view, declared }: { view: ReportView; declared: string |
   const contact = contactPage(view);
   const from = view.report.scan_location === "IN" ? "India" : view.report.scan_location;
   return (
-    <footer className="rp-about" aria-label="About this assessment">
+    <footer id="about" className="rp-about" aria-label="About this assessment">
       <div>
         <h2>About this assessment</h2>
         <p>We visited the site three times as a first-time visitor: ignoring the cookie banner, accepting it, and rejecting it. Then we read the pages below.</p>
