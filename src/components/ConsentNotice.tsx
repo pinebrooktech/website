@@ -33,7 +33,10 @@ export function ConsentNotice({
             <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="font-normal text-link underline underline-offset-2 hover:text-ink">
               Privacy Policy
             </Link>
-            .
+            . Questions:{" "}
+            <a href={`mailto:${DATA_CONTACT}`} className="font-normal text-link underline underline-offset-2 hover:text-ink">
+              {DATA_CONTACT}
+            </a>
           </>
         }
       />

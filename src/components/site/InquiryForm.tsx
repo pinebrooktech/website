@@ -6,6 +6,7 @@ import { Check, Loader2 } from "lucide-react";
 import { Button, Checkbox, Field, Input, Select, Textarea } from "@/components/ui";
 import { useSiteNotice } from "@/contexts/SiteNoticeContext";
 import { COUNTRIES, type Country } from "@/lib/countries";
+import { DATA_CONTACT } from "@/components/ConsentNotice";
 import { ONBOARD } from "@/lib/onboard";
 import "./site.css";
 
@@ -229,7 +230,8 @@ export function InquiryForm() {
             label={
               <span>
                 I agree to PineBrook using these details as per{" "}
-                <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="site-link">Privacy Policy</Link>.
+                <Link href="/privacy" target="_blank" rel="noopener noreferrer" className="site-link">Privacy Policy</Link>. Questions:{" "}
+                <a href={`mailto:${DATA_CONTACT}`} className="site-link">{DATA_CONTACT}</a>
               </span>
             }
           />
