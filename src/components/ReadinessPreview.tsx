@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, type CSSProperties } from "react";
 import { appPath } from "@/lib/paths";
 import "./ReadinessPreview.css";
@@ -76,6 +77,13 @@ export function Preview() {
           </span>
         </button>
       </form>
+      <p className="preview__note">
+        Handled as per our{" "}
+        <Link href="/privacy" target="_blank" rel="noopener noreferrer">
+          Privacy Policy
+        </Link>
+        .
+      </p>
       <div className="preview__body" aria-hidden="true">
         <div className="preview__score">
           <svg viewBox="0 0 100 100" width="132" height="132">

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { mailConfigured } from "@/lib/signin";
 import { EmailCodeForm } from "./EmailCodeForm";
 import { GoogleSignIn } from "./GoogleSignIn";
@@ -42,6 +43,13 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
                 <>
                   {google ? <GoogleSignIn callbackUrl={callbackUrl} /> : null}
                   <EmailCodeForm callbackUrl={callbackUrl} />
+                  <p className="signin__note">
+                    Your details are handled as per our{" "}
+                    <Link href="/privacy" target="_blank" rel="noopener noreferrer">
+                      Privacy Policy
+                    </Link>
+                    .
+                  </p>
                 </>
               ) : (
                 <p className="signin__note">Sign-in is not set up yet. Email it@pinebrooktechnologies.com for help.</p>

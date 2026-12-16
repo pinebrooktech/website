@@ -7,6 +7,8 @@ import { Denied, Flash, Page } from "@/components/app/Page";
 import { h2, muted, row } from "@/components/app/parts";
 import { PrintButton } from "@/components/app/PrintButton";
 import { record } from "@/lib/audit";
+import { scoreModel } from "@/lib/dpdpa/attest";
+import { attestationOwner, attestedControls } from "@/lib/dpdpa/attestations";
 import { dpdpaViewer, mayOpenScan, owns, type DpdpaViewer } from "@/lib/dpdpa/access";
 import { ScannerError, getLaw, getScan, getTrackers, listScans } from "@/lib/dpdpa/client";
 import { bandNote, changeSince, countsOf, daysLeft, domainsOf, entriesOf, foundOnSite, scoreHistory, type Entry } from "@/lib/dpdpa/report";
@@ -16,6 +18,7 @@ import { type LawExcerpt, type ReportView, type ScanSummary, type ThirdParty, ty
 import { queriesForLinks, queryFor } from "@/lib/queries";
 import { scanLink } from "@/lib/queries-links";
 import { actorOf, pageAccess } from "@/lib/session";
+import { AttestProvider, AttestedScore } from "./Attest";
 import { About, ActionPlan, ChangeSince, FoundOnSite, Scorecard, Summary, evidenceLink, Icon } from "./Report";
 import { appPath } from "@/lib/paths";
 
@@ -193,6 +196,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
 
   const { report } = view;
   const entries = entriesOf(view);
+  const attested = await attestedControls(attestationOwner(run), view.site).catch(() => new Set<string>());
   const domains = domainsOf(view, entries);
   const counts = countsOf(entries);
   const declared =
@@ -250,34 +254,38 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
     >
       <Flash saved={search.saved} error={search.error} />
       <div className="rp">
-        <Summary domains={domains} counts={counts} score={report.overall_score} band={view.band} lead={bandNote(view.band, report.overall_score)} days={daysLeft(ZONE)} />
-        {view.coverage_warning ? <p className="notice notice--ok">{view.coverage_warning}</p> : null}
-        <Scorecard domains={domains} />
-        <FoundOnSite found={foundOnSite(view, trackers)} />
-        <Suspense fallback={null}>
-          <Change viewer={viewer} view={view} entries={entries} />
-        </Suspense>
-        <ActionPlan entries={entries} view={view} law={law} />
+        <AttestProvider scanId={id} model={scoreModel(view)} initial={[...attested]}>
+          <Summary domains={domains} counts={counts} score={report.overall_score} band={view.band} lead={bandNote(view.band, report.overall_score)} days={daysLeft(ZONE)} />
+          <AttestedScore />
+          {view.coverage_warning ? <p className="notice notice--ok">{view.coverage_warning}</p> : null}
+          <Scorecard domains={domains} />
+          <FoundOnSite found={foundOnSite(view, trackers)} />
+          <Suspense fallback={null}>
+            <Change viewer={viewer} view={view} entries={entries} />
+          </Suspense>
+          <ActionPlan entries={entries} view={view} law={law} attestation />
 
-        {viewer.tier === "team" ? (
-          help?.requestedAt ? (
-            <Card as="section" className="stack card--selected no-print" aria-labelledby="help-scan">
-              <h2 id="help-scan" style={h2}>
-                Help requested by {help.name || help.email}
-              </h2>
-              <RequestStatus query={help} />
-              <Link href={appPath(`/queries?${new URLSearchParams({ q: help.ref })}`)} className="link-action">
-                Answer it in Queries
-              </Link>
-            </Card>
-          ) : null
-        ) : (
-          <HelpRequest id={id} query={help} />
-        )}
+          {viewer.tier === "team" ? (
+            help?.requestedAt ? (
+              <Card as="section" className="stack card--selected no-print" aria-labelledby="help-scan">
+                <h2 id="help-scan" style={h2}>
+                  Help requested by {help.name || help.email}
+                </h2>
+                <RequestStatus query={help} />
+                <Link href={appPath(`/queries?${new URLSearchParams({ q: help.ref })}`)} className="link-action">
+                  Answer it in Queries
+                </Link>
+              </Card>
+            ) : null
+          ) : (
+            <HelpRequest id={id} query={help} />
+          )}
 
-        <Detail view={view} trackers={trackers} />
-        <About view={view} declared={declared} />
-        <Disclaimer />
+          <Detail view={view} trackers={trackers} />
+          <About view={view} declared={declared} />
+          <Disclaimer />
+
+        </AttestProvider>
       </div>
     </Page>
   );
