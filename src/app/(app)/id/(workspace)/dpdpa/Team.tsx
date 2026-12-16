@@ -13,6 +13,7 @@ import { listOrganisations } from "@/lib/iam";
 import { ROLE_NAME } from "@/lib/access";
 import type { DpdpaSearch } from "./page";
 import { muted, strong } from "./parts";
+import { bandLabel } from "@/lib/dpdpa/band";
 import { appPath } from "@/lib/paths";
 
 const RESULTS: [string, string][] = [
@@ -98,7 +99,7 @@ function ScanEntry({ entry }: { entry: Entry }) {
       <span style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: "12px 20px" }}>
         {scan ? (
           <>
-            <Field title="Band">{scan.band}</Field>
+            <Field title="Band">{bandLabel(scan.band, scan.overall_score)}</Field>
             <Field title="Score">
               <span style={{ font: "700 16px/22px var(--font-display)", color: scoreColour(scan.overall_score) }}>
                 {scan.overall_score === null ? "n/a" : `${scan.overall_score}/100`}
