@@ -2,6 +2,8 @@
   .preview { position: relative; overflow: hidden; border-radius: var(--radius-2xl); background: var(--white); box-shadow: inset 0 0 0 1px rgb(0 102 214 / 0.14), 0 28px 50px -26px rgb(0 70 160 / 0.5); color: var(--lt-ink); text-align: left; }
   .preview__bar { position: relative; display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; background: linear-gradient(var(--ws-f6f9ff), var(--ws-eaf2ff)); border-bottom: 1px solid rgb(0 102 214 / 0.1); }
   .preview__bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--brand-primary); transform-origin: left center; opacity: 0; }
+  .preview__note { margin: 0; padding: 6px 16px 0; font: 400 11px/16px var(--font-sans); color: var(--lt-muted); }
+  .preview__note a { color: var(--lt-link); text-decoration: underline; text-underline-offset: 2px; }
   .preview__dots { display: flex; gap: 5px; flex: none; }
   .preview__dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--ws-c5d6ee); }
   .preview__url { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--white); box-shadow: inset 0 0 0 1px rgb(0 102 214 / 0.16); font: 400 13px/1 var(--font-mono); color: var(--lt-ink); overflow: hidden; white-space: nowrap; }

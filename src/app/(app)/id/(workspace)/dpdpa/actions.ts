@@ -5,8 +5,10 @@ import { redirect } from "next/navigation";
 import { record } from "@/lib/audit";
 import { GUEST_FREE_SCANS, dpdpaViewer, mayOpenScan, owns } from "@/lib/dpdpa/access";
 import { addressOf } from "@/lib/dpdpa/address";
+import { attestableIds } from "@/lib/dpdpa/attest";
+import { attestationOwner, saveAttested } from "@/lib/dpdpa/attestations";
 import { ScannerError, cancelJob, getScan, startScan } from "@/lib/dpdpa/client";
-import { addRun, listRuns, runByJob, scansUsed } from "@/lib/dpdpa/runs";
+import { addRun, listRuns, runByJob, runsByScan, scansUsed } from "@/lib/dpdpa/runs";
 import type { ChildrenData } from "@/lib/dpdpa/types";
 import { getOrganisation } from "@/lib/iam";
 import { requestHelp } from "@/lib/queries";
@@ -126,6 +128,20 @@ export async function askForHelp(form: FormData) {
   await record(actorOf(user), "queries.help_requested", query.ref, { scan: id, site: view!.site, created });
   revalidatePath(appPath("/queries"));
   back(path, { saved: `Sent. ${query.ref} is with the PineBrook team.` });
+}
+
+export async function saveAttestations(id: string, controls: string[]) {
+  const path = appPath(`/dpdpa/scans/${encodeURIComponent(id)}`);
+  const user = await permitted(path, "Only clients and the PineBrook team can confirm checks.");
+  const viewer = dpdpaViewer(user);
+  if (viewer.tier === "guest") throw new Refusal("Confirming checks comes with full access.");
+  if (!(await mayOpenScan(viewer, id))) throw new Refusal("There is no report with that id.");
+  const view = await getScan(viewer.caller, id);
+  const allowed = attestableIds(view);
+  const chosen = [...new Set(controls)].filter((control) => allowed.has(control)).sort();
+  const run = (await runsByScan([id])).get(id);
+  await saveAttested(attestationOwner(run), view.site, chosen, viewer.email);
+  await record(actorOf(user), "dpdpa.checks_attested", id, { site: view.site, count: chosen.length });
 }
 
 export async function requestFullAccess(form: FormData) {
