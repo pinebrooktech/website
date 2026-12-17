@@ -97,13 +97,20 @@ export default function ScanDialog({ open, onClose }: { open: boolean; onClose: 
             {failed ? "The scan did not finish." : progress?.status === "complete" ? "Your report is ready." : (progress?.label ?? "Starting")}
           </p>
           {failed ? null : (
-            <div className="scan-dialog__bar" role="progressbar" aria-label="Scan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
-              <span className="scan-dialog__fill" style={{ width: `${percent}%` }} />
+            <div className="scan-dialog__progress">
+              <div className="scan-dialog__bar" role="progressbar" aria-label="Scan progress" aria-valuemin={0} aria-valuemax={100} aria-valuenow={percent}>
+                <span className="scan-dialog__fill" style={{ width: `${percent}%` }} />
+              </div>
+              <span className="scan-dialog__percent" aria-hidden="true">
+                {percent}%
+              </span>
             </div>
           )}
-          <p className="scan-dialog__note">
-            {failed ? "Try again with the same address, or a different one." : finished ? "Sign in to open your gap report." : "You can view the report now. Sign in, and it opens as soon as the scan finishes."}
-          </p>
+          {finished && !failed ? null : (
+            <p className="scan-dialog__note">
+              {failed ? "Try again with the same address, or a different one." : "You can view the report now. Sign in, and it opens as soon as the scan finishes."}
+            </p>
+          )}
           {failed ? (
             <Button type="button" onClick={again}>
               Try again
