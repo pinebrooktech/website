@@ -1,0 +1,9 @@
+.scan-dialog { display: flex; flex-direction: column; gap: 16px; margin-top: 16px; }
+.scan-dialog__error { margin: 0; font: 400 14px/20px var(--font-sans); color: var(--danger); }
+.scan-dialog__ask { display: flex; flex-direction: column; gap: 8px; }
+.scan-dialog__label { font: 700 14px/20px var(--font-sans); color: var(--ink); }
+.scan-dialog__state { margin: 0; font: 700 16px/22px var(--font-sans); color: var(--ink); }
+.scan-dialog__note { margin: 0; font: 400 14px/20px var(--font-sans); color: var(--text-muted); }
+.scan-dialog__bar { height: 8px; border-radius: 999px; background: var(--rule); overflow: hidden; }
+.scan-dialog__fill { display: block; height: 100%; border-radius: inherit; background: var(--primary); transition: width 1s linear; }
+@media (prefers-reduced-motion: reduce) { .scan-dialog__fill { transition: none; } }

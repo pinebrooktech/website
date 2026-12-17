@@ -214,6 +214,21 @@ export async function scansUsed(email: string) {
   return row?.n ?? 0;
 }
 
+export async function anonymousStartsSince(since: Date) {
+  const [row] = await db.query<{ n: number }>("select count(*)::int as n from dpdpa_runs where kind = 'scan' and started_by like 'anon:%' and created_at >= $1", [since]);
+  return row?.n ?? 0;
+}
+
+export async function anonymousRuns(owner: string) {
+  const rows = await db.query<Row>("select * from dpdpa_runs where kind = 'scan' and started_by = $1 order by created_at desc", [owner]);
+  return rows.map(toRun);
+}
+
+export async function claimRuns(owner: string, email: string, role: Role) {
+  const rows = await db.query<{ job_id: string }>("update dpdpa_runs set started_by = $2, started_role = $3 where kind = 'scan' and started_by = $1 returning job_id", [owner, email, role]);
+  return rows.map((row) => row.job_id);
+}
+
 export async function monthCounts() {
   const [row] = await db.query<{ scans: number; running: number; client: number; team: number }>(
     `select

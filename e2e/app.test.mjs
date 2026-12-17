@@ -18,6 +18,7 @@ const ACCOUNTS = {
   outsider: { email: "ananya@doonretail.example" },
   partner: { email: "guest@partner.example" },
   visitor: { email: "visitor@elsewhere.example" },
+  hero: { email: "hero@elsewhere.example" },
   saver: { email: "saver@elsewhere.example" },
   requester: { email: "requester@elsewhere.example" },
   scanner: { email: "scanner@elsewhere.example" },
@@ -170,6 +171,27 @@ function dpdpApi(request, response, path) {
   if (url.pathname === "/api/controls") return send(200, Object.values(SCANS["scan-doon"].controls));
   if (url.pathname === "/api/law") {
     return send(200, url.searchParams.getAll("ref").map((ref) => ({ ref, instrument: "act", number: "6", heading: null, text: `Text of ${ref}: consent must be free, specific, informed and unambiguous.` })));
+  }
+  if ((match = url.pathname.match(/^\/api\/scans\/([^/]+)\/gap-report$/))) {
+    const view = SCANS[match[1]];
+    if (!view) return send(404, { error: { code: "scan_not_found", message: "No such scan" } });
+    const gaps = view.report.results.filter((entry) => entry.status === "GAP");
+    const top = gaps.slice(0, 3);
+    return send(200, {
+      scan_id: view.report.scan_id,
+      url: view.report.url,
+      site: view.site,
+      scanned_at: view.report.scanned_at,
+      overall_score: view.report.overall_score,
+      band: view.band,
+      coverage: view.report.coverage,
+      assessed: true,
+      counts: { PASS: view.report.results.filter((entry) => entry.status === "PASS").length, GAP: gaps.length },
+      top_gaps: top.map((entry) => ({ control_id: entry.control_id, title: view.controls[entry.control_id].title, category: view.controls[entry.control_id].category, severity: view.controls[entry.control_id].severity, references: view.controls[entry.control_id].references, recommendation: false })),
+      gap_total: gaps.length,
+      more_gaps: gaps.length - top.length,
+      to_confirm: 0,
+    });
   }
   if ((match = url.pathname.match(/^\/api\/scans\/([^/]+)\/pdf$/))) {
     if (!SCANS[match[1]]) return send(404, { error: { code: "scan_not_found", message: "No such scan" } });
@@ -1255,7 +1277,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   );
 });
 
-test("a guest runs three free scans with a partial report, asks for full access and becomes a client", async () => {
+test("a guest runs three free scans with the gap report, asks for full access and becomes a client", async () => {
   SCANS["scan-guest"] = scanReport("scan-guest", "visitor-shop.example", 62);
   const guest = await signIn(ACCOUNTS.visitor);
   const scan = async (site) => {
@@ -1282,17 +1304,28 @@ test("a guest runs three free scans with a partial report, asks for full access 
   await guest.reload();
   await guest.waitForURL(/\/dpdpa\/scans\/scan-guest/);
   const partial = await text(guest.locator("main"));
-  assert.match(partial, /visitor-shop\.example .*Free scan/);
+  assert.match(partial, /visitor-shop\.example .*Gap report/);
   assert.match(await text(guest.locator("[data-guest-report]")), /62 \/ 100 .*Partially Compliant/);
-  assert.ok((await guest.locator("[data-guest-report] [data-area]").count()) >= 2, "no areas in the partial report");
-  assert.equal(await guest.locator("[data-locked]").count(), 1);
+  assert.ok((await guest.locator("[data-gap]").count()) >= 1 && (await guest.locator("[data-gap]").count()) <= 3, "the gap report shows one to three gaps");
+  assert.equal(await guest.locator("[data-locked], [data-area]").count(), 0);
   for (const gone of ["[data-control-row]", "article[data-control]", "#plan-gaps", "[data-found]", "[data-tile]"]) {
-    assert.equal(await guest.locator(gone).count(), 0, `the partial report shows ${gone}`);
+    assert.equal(await guest.locator(gone).count(), 0, `the gap report shows ${gone}`);
   }
-  assert.doesNotMatch(partial, /C-01|Google Analytics|Download JSON|Gap Report|Ask PineBrook to Help|Load analytics only after/);
+  assert.doesNotMatch(partial, /C-01|Google Analytics|Download JSON|Ask PineBrook to Help|Get Full Access|Scan Again|Load analytics only after/);
+  assert.deepEqual(
+    await guest.locator(".page-actions").first().locator("a, button").allTextContents().then((labels) => labels.map((label) => label.trim())),
+    ["Gap Report (PDF)", "Connect with Us"],
+    "a guest sees other calls to action than the gap report and connect",
+  );
   for (const path of ["report", "pdf", "evidence?path=S1/screenshot.png"]) {
     assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-guest/${path}`)).status(), 403, `a guest downloaded ${path}`);
   }
+  assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-guest/pdf?report=gap`)).status(), 200, "a guest cannot download the gap report");
+  assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf?report=gap`)).status(), 403, "a guest downloaded another person's gap report");
+  await guest.getByRole("button", { name: "Connect with Us" }).click();
+  await guest.waitForURL(/saved=/);
+  assert.equal(await guest.getByRole("button", { name: "Connect with Us" }).count(), 0, "the button stayed after the request");
+  assert.equal((await db.query("select count(*)::int as n from queries where source = 'report' and submitted_by = $1", [ACCOUNTS.visitor.email])).rows[0].n, 1);
   await guest.goto(`${base}${APP_BASE}/home`);
   assert.match(await text(guest.locator("[aria-labelledby=free-scans]")), /Free scans 2 left visitor-shop\.example .*62 \/ 100/);
 
@@ -1337,6 +1370,47 @@ test("a guest runs three free scans with a partial report, asks for full access 
   const { rows: all } = await db.query("select count(*)::int as n from dpdpa_runs where kind = 'scan' and started_by = $1", [ACCOUNTS.visitor.email]);
   assert.equal(all[0].n, 11);
   await guest.context().close();
+});
+
+test("a signed-out visitor scans from the landing hero, and the scan becomes theirs at sign-in", async () => {
+  SCANS["scan-hero"] = scanReport("scan-hero", "hero-shop.example", 48);
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await context.newPage();
+  await page.goto(`${base}/`);
+  await page.getByRole("button", { name: "Scan Your Website" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.locator("input[name=url]").fill("hero-shop.example");
+  await dialog.locator("input[name=attest]").check({ force: true });
+  await dialog.getByRole("button", { name: "Start scan" }).click();
+  await dialog.getByRole("link", { name: "View report" }).waitFor();
+  assert.match(await text(dialog), /Your scan/);
+  const cookies = await context.cookies();
+  assert.equal(cookies.find((cookie) => cookie.name === "pb_scan")?.httpOnly, true, "the visitor cookie is readable by scripts");
+  const { rows: held } = await db.query("select job_id, started_by, started_role from dpdpa_runs where url like '%hero-shop.example%'");
+  assert.equal(held.length, 1);
+  assert.match(held[0].started_by, /^anon:[0-9a-f]{64}$/);
+  const jobId = held[0].job_id;
+
+  const stranger = await browser.newContext();
+  assert.equal((await stranger.request.get(`${base}/api/public/scan/${jobId}`)).status(), 404, "another browser followed the scan");
+  assert.equal((await stranger.request.post(`${base}/api/public/scan`, { multipart: { url: "x.example", attest: "on" } })).status(), 403, "a post from nowhere was accepted");
+  await stranger.close();
+
+  const followed = await page.request.get(`${base}/api/public/scan/${jobId}`);
+  assert.equal(followed.status(), 200);
+  assert.equal((await followed.json()).status, "running");
+
+  await dialog.getByRole("link", { name: "View report" }).click();
+  await page.waitForURL(/\/id\/signin/);
+  finishJob(jobId, "scan-hero");
+  await codeLogin(page, ACCOUNTS.hero);
+  await page.waitForURL(/\/dpdpa\/(scans\/scan-hero|jobs)/);
+  await page.waitForURL(/\/dpdpa\/scans\/scan-hero/);
+  assert.match(await text(page.locator("[data-guest-report]")), /48 \/ 100/);
+  const { rows: mine } = await db.query("select started_by, started_role from dpdpa_runs where job_id = $1", [jobId]);
+  assert.deepEqual([mine[0].started_by, mine[0].started_role], [ACCOUNTS.hero.email, "guest"]);
+  assert.equal((await page.request.get(`${base}/api/public/scan/${jobId}`)).status(), 404, "the public status endpoint still serves a claimed scan");
+  await context.close();
 });
 
 test("readiness has no limit, and the team sees the full audit", async () => {
