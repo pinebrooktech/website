@@ -73,7 +73,7 @@ export const TERMS: { term: string; meaning: string }[] = [
 ];
 
 export const SOURCES: { title: string; href: string }[] = [
-  { title: "Digital Personal Data Protection Act, 2023 (MeitY)", href: "https://www.meity.gov.in/writereaddata/files/Digital%20Personal%20Data%20Protection%20Act%202023.pdf" },
+  { title: "Digital Personal Data Protection Act, 2023 (MeitY)", href: "https://www.meity.gov.in/static/uploads/2024/06/2bf1f0e9f04e6fb4f8fef35e82c42aa5.pdf" },
   { title: "Digital Personal Data Protection Rules, 2025 (Gazette notification)", href: "https://egazette.gov.in/" },
   { title: "CERT-In Directions, April 2022", href: "https://www.cert-in.org.in/PDF/CERT-In_Directions_70B_28.04.2022.pdf" },
 ];
