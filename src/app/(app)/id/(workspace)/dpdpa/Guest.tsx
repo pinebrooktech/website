@@ -1,16 +1,18 @@
 import { Button, Card } from "@/components/ui";
 import Link from "next/link";
 import { Suspense } from "react";
-import { BAND, Disclaimer, runResult, scanHref, scoreColour, scoreTone, when } from "@/components/app/dpdpa";
+import { Disclaimer, runResult, scanHref, scoreColour, scoreTone, when } from "@/components/app/dpdpa";
 import { FullAccess, FullAccessAction } from "@/components/app/FullAccess";
 import { Flash, Page } from "@/components/app/Page";
-import { StatusDot, h2, muted, row } from "@/components/app/parts";
+import { StatusDot, h2, muted, row, type Tone } from "@/components/app/parts";
+import { HelpRequest } from "@/components/app/HelpRequest";
 import { Refresh } from "@/components/app/Refresh";
 import { GUEST_FREE_SCANS, type DpdpaViewer } from "@/lib/dpdpa/access";
+import { getGapReport } from "@/lib/dpdpa/client";
 import { isRunning, listRuns, scansUsed, syncRuns, type Run } from "@/lib/dpdpa/runs";
-import { AREAS } from "@/lib/dpdpa/types";
 import { queryFor } from "@/lib/queries";
-import { ACCESS_LINK } from "@/lib/queries-links";
+import { ACCESS_LINK, scanLink } from "@/lib/queries-links";
+import { askForHelp } from "./actions";
 import type { DpdpaSearch } from "./page";
 import { ScansFallback } from "./Client";
 import { kicker, strong } from "./parts";
@@ -124,26 +126,30 @@ function Ring({ score }: { score: number | null }) {
   );
 }
 
+const SEVERITY: Record<string, { name: string; tone: Tone }> = {
+  high: { name: "High priority", tone: "bad" },
+  medium: { name: "Medium priority", tone: "warn" },
+  low: { name: "Low priority", tone: "neutral" },
+};
+
 export async function GuestReport({ viewer, run, scanId, search }: { viewer: DpdpaViewer; run: Run; scanId: string; search: DpdpaSearch }) {
-  const [, help, used] = await Promise.all([syncRuns(viewer.caller, [run]), queryFor(ACCESS_LINK, viewer.email), scansUsed(viewer.email)]);
-  const left = Math.max(0, GUEST_FREE_SCANS - used);
-  const gaps = run.counts?.GAP ?? 0;
-  const areas = AREAS.filter((area) => run.areas?.[area.key]);
+  const [, gap, help] = await Promise.all([syncRuns(viewer.caller, [run]), getGapReport(viewer.caller, scanId), queryFor(scanLink(scanId), viewer.email)]);
+  const met = gap.counts.PASS ?? 0;
   return (
     <Page
       title={run.site}
-      lead={<span style={kicker}>Free scan · {when(run.createdAt)}</span>}
+      lead={<span style={kicker}>Gap report · {when(run.createdAt)}</span>}
       actions={
         <>
-          <Button href={appPath("/dpdpa")} variant="secondary">
-            Your Scans
-          </Button>
-          <FullAccessAction query={help} from={appPath(`/dpdpa/scans/${encodeURIComponent(scanId)}`)} />
-          {left > 0 ? (
-            <Button href={appPath(`/dpdpa/new?${new URLSearchParams({ url: run.url })}`)} variant="secondary">
-              Scan Again
-            </Button>
-          ) : null}
+          <a href={`/api/dpdpa/scans/${encodeURIComponent(scanId)}/pdf?report=gap`} className="ui-btn ui-btn--secondary ui-btn--md no-print">
+            Gap Report (PDF)
+          </a>
+          {help?.requestedAt ? null : (
+            <form action={askForHelp}>
+              <input type="hidden" name="id" value={scanId} />
+              <Button type="submit">Connect with Us</Button>
+            </form>
+          )}
         </>
       }
     >
@@ -153,25 +159,41 @@ export async function GuestReport({ viewer, run, scanId, search }: { viewer: Dpd
           Result
         </h2>
         <div className="guest-result">
-          <Ring score={run.score} />
+          <Ring score={gap.overall_score} />
           <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
-            <strong style={{ font: "var(--text-h3)", color: scoreColour(run.score) }}>{bandLabel(run.band, run.score) ?? "Not enough to score"}</strong>
-            <span style={muted}>{gaps ? `${gaps} ${gaps === 1 ? "requirement needs" : "requirements need"} action` : "No requirement needs action"}</span>
+            <strong style={{ font: "var(--text-h3)", color: scoreColour(gap.overall_score) }}>{gap.assessed ? bandLabel(gap.band, gap.overall_score) : "Could not be assessed"}</strong>
+            <span style={muted}>{gap.gap_total ? `${gap.gap_total} ${gap.gap_total === 1 ? "requirement needs" : "requirements need"} action` : "No requirement needs action"}</span>
+            <span style={muted}>
+              {met} met{gap.to_confirm ? ` · ${gap.to_confirm} to confirm` : ""}
+            </span>
           </div>
         </div>
-        {areas.map((area) => {
-          const band = BAND[run.areas![area.key].band];
-          return (
-            <div key={area.key} data-area={area.key} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", ...row }}>
-              <span style={{ flex: "1 1 200px", ...strong }}>{area.name}</span>
-              <span style={{ flex: "0 0 170px" }}>
-                <StatusDot tone={band.tone}>{band.name}</StatusDot>
-              </span>
-            </div>
-          );
-        })}
       </Card>
-      <FullAccess query={help} from={appPath(`/dpdpa/scans/${encodeURIComponent(scanId)}`)} teaser={["Which requirement fails, and where", "How to fix it, step by step", "Screenshots from three visits"]} action={false} />
+      {gap.top_gaps.length ? (
+        <Card as="section" className="stack" aria-labelledby="guest-gaps">
+          <h2 id="guest-gaps" style={h2}>
+            Fix these first
+          </h2>
+          {gap.top_gaps.map((item) => {
+            const severity = SEVERITY[item.severity];
+            return (
+              <div key={item.control_id} data-gap={item.control_id} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: "8px 16px", ...row }}>
+                <span style={{ flex: "1 1 260px", minWidth: 0, display: "flex", flexDirection: "column", gap: 2 }}>
+                  <span style={strong}>{item.title}</span>
+                  <span style={muted}>
+                    {item.recommendation ? "Recommendation" : item.references.join(", ")}
+                  </span>
+                </span>
+                <span style={{ flex: "0 0 170px" }}>
+                  <StatusDot tone={severity.tone}>{severity.name}</StatusDot>
+                </span>
+              </div>
+            );
+          })}
+          {gap.more_gaps ? <p style={{ margin: 0, ...muted }}>{gap.more_gaps} more {gap.more_gaps === 1 ? "gap is" : "gaps are"} not shown here.</p> : null}
+        </Card>
+      ) : null}
+      <HelpRequest id={scanId} query={help} />
       <Disclaimer />
     </Page>
   );

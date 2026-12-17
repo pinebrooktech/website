@@ -1,0 +1,30 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import { useState } from "react";
+import { Button } from "@/components/ui";
+
+const ScanDialog = dynamic(() => import("./ScanDialog"), { ssr: false });
+
+export function ScanCta() {
+  const [open, setOpen] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  return (
+    <>
+      <Button
+        type="button"
+        size="lg"
+        variant="secondary"
+        className="hero__scan"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setLoaded(true);
+          setOpen(true);
+        }}
+      >
+        Scan Your Website
+      </Button>
+      {loaded ? <ScanDialog open={open} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}

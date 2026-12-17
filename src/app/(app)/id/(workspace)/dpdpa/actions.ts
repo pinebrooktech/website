@@ -97,7 +97,6 @@ export async function askForHelp(form: FormData) {
   const path = appPath(`/dpdpa/scans/${encodeURIComponent(id)}`);
   const user = await permitted(path, "Only clients and the PineBrook team can ask about a report.");
   const viewer = dpdpaViewer(user);
-  if (viewer.tier === "guest") back(path, { error: "Help with fixing the gaps comes with full access." });
   if (!(await mayOpenScan(viewer, id))) back(appPath("/dpdpa"), { error: "There is no report with that id." });
   let view;
   try {
