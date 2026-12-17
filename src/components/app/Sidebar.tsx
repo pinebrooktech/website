@@ -35,6 +35,13 @@ const GROUPS: { label: string; items: Item[] }[] = [
     ],
   },
   {
+    label: "Explore",
+    items: [
+      { href: appPath("/packs"), label: "Packs", icon: "M21 8 12 3 3 8v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8", permission: "packs" },
+      { href: appPath("/learn"), label: "About the DPDPA", icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z", permission: "learn" },
+    ],
+  },
+  {
     label: "Organisation",
     items: [
       {

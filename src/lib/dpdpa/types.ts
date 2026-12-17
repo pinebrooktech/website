@@ -86,6 +86,24 @@ type TrackerCell = { seen: boolean; first_t_ms: number | null; requests: number;
 type TrackerRow = { vendor: string; category: string; domains: string[]; cells: Record<ScenarioId, TrackerCell> };
 export type TrackerGrid = { rows: TrackerRow[]; banner_found: boolean | null };
 
+export type ShownStatus = Status | "NOT_SCORED";
+export type GapItem = { control_id: string; title: string; category: string; severity: Severity; references: string[]; recommendation: boolean };
+export type GapReportView = {
+  scan_id: string;
+  url: string;
+  site: string;
+  scanned_at: string;
+  overall_score: number | null;
+  band: string;
+  coverage: [number, number];
+  assessed: boolean;
+  counts: Partial<Record<ShownStatus, number>>;
+  top_gaps: GapItem[];
+  gap_total: number;
+  more_gaps: number;
+  to_confirm: number;
+};
+
 type ProgressEvent = { stage: string; state: string; t_ms: number; detail: Record<string, unknown> };
 
 export type JobView = {
