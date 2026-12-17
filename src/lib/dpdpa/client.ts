@@ -1,7 +1,7 @@
 import "server-only";
 import { createHmac } from "node:crypto";
 import { cache } from "react";
-import type { ChildrenData, ControlDefinition, JobView, LawExcerpt, ReportView, ScanPage, TrackerGrid } from "./types";
+import type { ChildrenData, ControlDefinition, GapReportView, JobView, LawExcerpt, ReportView, ScanPage, TrackerGrid } from "./types";
 
 const API_URL = (process.env.DPDP_API_URL ?? "").replace(/\/+$/, "");
 const SECRET = process.env.DPDP_API_AUTH_SECRET ?? "";
@@ -86,6 +86,7 @@ export function listScans(caller: Caller, query: { site?: string; cursor?: strin
 }
 
 export const getScan = (caller: Caller, id: string) => json<ReportView>(caller, `/api/scans/${encodeURIComponent(id)}`);
+export const getGapReport = (caller: Caller, id: string) => json<GapReportView>(caller, `/api/scans/${encodeURIComponent(id)}/gap-report`);
 export const getTrackers = (caller: Caller, id: string) => json<TrackerGrid>(caller, `/api/scans/${encodeURIComponent(id)}/trackers`);
 
 const CATALOGUE_TTL_MS = 5 * 60_000;
@@ -119,9 +120,9 @@ export async function getLaw(caller: Caller, refs: string[]): Promise<Map<string
   });
 }
 
-export function scanPdf(caller: Caller, id: string) {
+export function scanPdf(caller: Caller, id: string, report: "full" | "gap" = "full") {
   const origin = process.env.DPDP_REPORT_ORIGIN;
-  return call(caller, `/api/scans/${encodeURIComponent(id)}/pdf`, origin ? { headers: { "X-Frontend-Origin": origin } } : {}, 58_000);
+  return call(caller, `/api/scans/${encodeURIComponent(id)}/pdf${report === "gap" ? "?report=gap" : ""}`, origin ? { headers: { "X-Frontend-Origin": origin } } : {}, 58_000);
 }
 
 export function startScan(caller: Caller, url: string, attest: boolean, childrenData: ChildrenData) {
