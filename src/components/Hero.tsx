@@ -1,6 +1,7 @@
 import { Button } from "./ui";
 import { ProblemStream } from "./hero/ProblemStream";
 import { Preview } from "./ReadinessPreview";
+import { ScanCta } from "./hero/ScanCta";
 import { ScrollCue } from "./hero/ScrollCue";
 import { ONBOARD } from "@/lib/onboard";
 
@@ -24,9 +25,12 @@ export function Hero() {
         <ProblemStream
           aside={<Preview />}
           cta={
-            <Button id="hero-readiness-btn" href={ONBOARD.start} size="lg" variant="primary" className="hero__cta">
-              Start the Readiness Check
-            </Button>
+            <>
+              <Button id="hero-readiness-btn" href={ONBOARD.start} size="lg" variant="primary" className="hero__cta">
+                Start the Readiness Check
+              </Button>
+              <ScanCta />
+            </>
           }
         />
       </div>
