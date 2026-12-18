@@ -1,45 +1,90 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { Denied, Page } from "@/components/app/Page";
-import { PACKS } from "@/lib/dpdpa/guest-content";
+import { PACKS, type Pack } from "@/lib/dpdpa/guest-content";
 import { appPath } from "@/lib/paths";
 import { pageAccess } from "@/lib/session";
 
 export const metadata = { title: "Packs" };
 export const dynamic = "force-dynamic";
 
-const REQUEST = appPath("/services?request=dpdpa-compliance#request");
+const SCAN = appPath("/readiness");
+const FIRST_POINTS = 3;
+
+const requestPath = (slug: string) => appPath(`/services?request=dpdpa-compliance&pack=${slug}#request`);
+
+function Point({ point }: { point: Pack["points"][number] }) {
+  return (
+    <li>
+      <Check className="pk__tick" aria-hidden="true" />
+      <span>
+        <strong>{point.title}</strong> {point.text}
+      </span>
+    </li>
+  );
+}
+
+function PackCard({ pack }: { pack: Pack }) {
+  const shown = pack.points.slice(0, FIRST_POINTS);
+  const more = pack.points.slice(FIRST_POINTS);
+  return (
+    <article className={pack.badge ? "pk__card pk__card--featured" : "pk__card"} data-pack={pack.slug} aria-labelledby={`pack-${pack.slug}`}>
+      {pack.badge ? <p className="pk__badge">{pack.badge}</p> : null}
+      <h2 id={`pack-${pack.slug}`} className="pk__name">
+        {pack.name}
+      </h2>
+      <p className="pk__line">{pack.line}</p>
+      <div className="pk__cost">
+        <p className="pk__price">{pack.kind}</p>
+        <p className="pk__scope">{pack.scope}</p>
+      </div>
+      <Link href={requestPath(pack.slug)} className="pk__btn">
+        Request {pack.name}
+      </Link>
+      <p className="pk__label">{pack.includes ? `Everything in ${pack.includes}, and:` : "What's included"}</p>
+      <ul className="pk__list">
+        {shown.map((point) => (
+          <Point key={point.title} point={point} />
+        ))}
+      </ul>
+      {more.length ? (
+        <details className="pk__more">
+          <summary>Show {more.length} more</summary>
+          <ul className="pk__list">
+            {more.map((point) => (
+              <Point key={point.title} point={point} />
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </article>
+  );
+}
 
 export default async function PacksPage() {
   const { allowed } = await pageAccess("packs", appPath("/packs"));
   if (!allowed) return <Denied title="DPDPA" accent="packs." />;
+  const core = PACKS.filter((pack) => pack.group === "core");
+  const addons = PACKS.filter((pack) => pack.group === "addon");
   return (
     <Page title="DPDPA" accent="packs." lead="Start free with the readiness check and a website scan. Then pick the pack that fits, and we scope it with you.">
-      <section className="pk" aria-label="Packs">
-        {PACKS.map((pack) => (
-          <article key={pack.slug} className="pk__card" data-pack={pack.slug} aria-labelledby={`pack-${pack.slug}`}>
-            <p className="pk__step">{pack.kind}</p>
-            <h2 id={`pack-${pack.slug}`} className="pk__name">
-              {pack.name}
-            </h2>
-            <p className="pk__line">{pack.line}</p>
-            <p className="pk__price">{pack.price}</p>
-            <Link href={REQUEST} className="pk__btn">
-              Talk to us
-            </Link>
-            <p className="pk__label">What&apos;s included</p>
-            <ul className="pk__list">
-              {pack.points.map((point) => (
-                <li key={point.title}>
-                  <Check className="pk__tick" aria-hidden="true" />
-                  <span>
-                    <strong>{point.title}</strong> {point.text}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </article>
+      <p className="pk__intro">
+        Not sure yet? <Link href={SCAN}>Run the free readiness check</Link>.
+      </p>
+      <section className="pk" aria-label="Core packs">
+        {core.map((pack) => (
+          <PackCard key={pack.slug} pack={pack} />
         ))}
+      </section>
+      <section className="pk__addons" aria-labelledby="pk-addons">
+        <h2 id="pk-addons" className="pk__heading">
+          Add-ons for specific organisations
+        </h2>
+        <div className="pk">
+          {addons.map((pack) => (
+            <PackCard key={pack.slug} pack={pack} />
+          ))}
+        </div>
       </section>
     </Page>
   );
