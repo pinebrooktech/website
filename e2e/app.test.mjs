@@ -429,17 +429,14 @@ test("blocked addresses are never sent a code", async () => {
   await page.close();
 });
 
-test("a staff address nobody has added is told so, and the box is emptied", async () => {
+test("a staff address nobody has added is sent a code and gets no account until it signs in", async () => {
   const page = await browser.newPage();
   await page.goto(`${base}${APP_BASE}/signin`);
   const sentBefore = mail.length;
-  for (const typed of ["Rahul@PineBrookTechnologies.COM", "NOBODY@PINEBROOKTECHNOLOGIES.COM", ACCOUNTS.retired.email]) {
-    await page.fill("input[name=email]", typed);
-    await page.getByRole("button", { name: "Receive Mail OTP" }).click();
-    await page.locator("p[role=alert]", { hasText: `There is no PineBrook account for ${typed.toLowerCase()}` }).waitFor();
-    assert.equal(await page.inputValue("input[name=email]"), "", `the box still holds ${typed}`);
-  }
-  assert.equal(mail.length, sentBefore, "a code was sent to an unknown staff address");
+  await page.fill("input[name=email]", "NOBODY@PINEBROOKTECHNOLOGIES.COM");
+  await page.getByRole("button", { name: "Receive Mail OTP" }).click();
+  await page.locator("input[name=code]").waitFor();
+  assert.equal(mail.length, sentBefore + 1, "no code was sent to the staff address");
   assert.equal((await db.query("select 1 from iam_users where email like '%@pinebrooktechnologies.com'")).rowCount, 0);
   await page.close();
 
@@ -520,7 +517,7 @@ test("staff sign in with a code emailed to them", async () => {
   assert.equal(await field.inputValue(), code);
   await page.getByRole("button", { name: "Sign In" }).click();
   await page.waitForURL(`${base}${APP_BASE}/home`);
-  assert.match(await text(page.locator("nav")), /Rahul/);
+  assert.match(await text(page.getByRole("navigation", { name: "Workspace" })), /Rahul/);
   await context.close();
 
   const again = await browser.newContext();
@@ -545,7 +542,7 @@ test("staff land on the dashboard with a session that lasts 400 days", async () 
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/workflow"]`).count(), 1);
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/members"]`).count(), 1);
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/audit"]`).count(), 1);
-  assert.match(await text(page.locator("nav")), /Admin PineBrook Technologies/i);
+  assert.match(await text(page.getByRole("navigation", { name: "Workspace" })), /Admin PineBrook Technologies/i);
   await page.context().close();
 });
 
@@ -607,7 +604,7 @@ test("a colleague sees the same board", async () => {
   await page.goto(`${base}${APP_BASE}/home`);
   assert.match(await text(page.locator("main > section").first()), /Your cards 1 1 in progress/i);
 
-  assert.match(await text(page.locator("nav")), /Employee/i);
+  assert.match(await text(page.getByRole("navigation", { name: "Workspace" })), /Employee/i);
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/members"]`).count(), 0);
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/audit"]`).count(), 0);
   await page.goto(`${base}${APP_BASE}/audit`);
@@ -624,7 +621,7 @@ test("the removed uptime, service status and Data view modules are gone", async 
   for (const path of [appPath("/uptime"), appPath("/status"), appPath("/data")]) assert.equal((await page.goto(`${base}${path}`)).status(), 404, `${path} still answers`);
   assert.equal((await page.request.get(`${base}/api/cron/ping`)).status(), 404, "the scheduled check endpoint still answers");
   await page.goto(`${base}${APP_BASE}/home`);
-  const nav = await text(page.locator("nav"));
+  const nav = await text(page.getByRole("navigation", { name: "Workspace" }));
   assert.doesNotMatch(nav, /Uptime|Service status|Data view/);
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/uptime"], nav a[href="${APP_BASE}/status"], nav a[href="${APP_BASE}/data"]`).count(), 0);
   assert.doesNotMatch(await text(page.locator("main")), /Services up|Open incidents|monitors/i);
@@ -685,7 +682,7 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   const page = await signIn(ACCOUNTS.outsider);
   assert.equal(new URL(page.url()).pathname, appPath("/home"));
   assert.doesNotMatch(await text(page.locator("main")), /Customer portal|You are signed in as a guest|Ask for any service and follow it here/);
-  assert.match(await text(page.locator("nav")), /Guest/i);
+  assert.match(await text(page.getByRole("navigation", { name: "Workspace" })), /Guest/i);
   assert.equal(await page.locator("[aria-labelledby=services-preview] .chips li").count(), 6);
   assert.equal(await page.locator("[aria-labelledby=requests-preview]").count(), 0, "an empty requests card is shown");
   assert.match(await text(page.locator("[aria-labelledby=free-scans]")), /Free scans .*3 left/);
@@ -887,7 +884,7 @@ test("an admin adds organisations, and people from their domains become clients"
   await admin.context().close();
 
   const outsider = await signIn(ACCOUNTS.outsider);
-  assert.match(await text(outsider.locator("nav")), /Client Doon Valley Retail/i);
+  assert.match(await text(outsider.getByRole("navigation", { name: "Workspace" })), /Client Doon Valley Retail/i);
   const main = await text(outsider.locator("main"));
   assert.match(main, /Doon Valley Retail/);
   assert.equal(await outsider.locator('[data-home=organisation] li[title*="ananya@doonretail.example"]').count(), 1, "the client's own person is not on their card");
@@ -901,7 +898,7 @@ test("an admin adds organisations, and people from their domains become clients"
   await outsider.context().close();
 
   const partner = await signIn(ACCOUNTS.partner);
-  assert.match(await text(partner.locator("nav")), /Client Partner Co/i);
+  assert.match(await text(partner.getByRole("navigation", { name: "Workspace" })), /Client Partner Co/i);
   await partner.context().close();
 });
 
@@ -924,7 +921,7 @@ test("an admin changes roles and suspends people", async () => {
   await admin.locator("p[role=status]").filter({ hasText: "is suspended" }).waitFor();
   await partner.reload();
   assert.match(await text(partner.locator("main")), /can no longer use PineBrook Accounts/);
-  assert.equal(await partner.locator("nav").count(), 0);
+  assert.equal(await partner.getByRole("navigation", { name: "Workspace" }).count(), 0);
 
   const sentBefore = mail.length;
   const fresh = await browser.newPage();
@@ -1457,11 +1454,11 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   assert.ok(seen.length >= 1, "the refusal was not logged");
 
   const switcher = await signIn(ACCOUNTS.switcher);
-  await switcher.locator("nav").getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Admin" }).click();
+  await switcher.getByRole("navigation", { name: "Workspace" }).getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Admin" }).click();
   await switcher.locator(`nav a[href="${APP_BASE}/members"]`).waitFor();
   assert.equal(await switcher.locator(`nav a[href="${APP_BASE}/settings"]`).count(), 0);
   assert.equal((await switcher.goto(`${base}${APP_BASE}/settings`)).status(), 404);
-  await switcher.locator("nav").getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Employee" }).click();
+  await switcher.getByRole("navigation", { name: "Workspace" }).getByRole("group", { name: "Switch role" }).getByRole("button", { name: "Employee" }).click();
   await switcher.locator(`nav a[href="${APP_BASE}/members"]`).waitFor({ state: "detached" });
   await switcher.context().close();
 

@@ -62,7 +62,7 @@ export function ExecutionGap() {
 
   // A press keeps focus where it is. Focusing an option on press makes the browser scroll the smoothed page, which
   // moves the menu away from the pointer before the click lands. The keyboard still moves focus as usual.
-  const keepFocus = (event: MouseEvent<HTMLButtonElement>) => event.preventDefault();
+  const keepFocus = (event: MouseEvent<HTMLElement>) => event.preventDefault();
 
   // A tap opens or closes the menu. Mouse users open it by hovering; a click on the trigger then does nothing extra.
   // A keyboard click (detail 0) toggles it.
@@ -159,7 +159,7 @@ export function ExecutionGap() {
                 <div className="picks__card">
                   <ServiceIcon icon={item.icon} className="picks__big" strokeWidth={1.25} />
                   <p className="picks__solution">{item.solution}</p>
-                  <Button href={ONBOARD.request(SLUGS[i])} size="lg" variant="primary" className="picks__go">
+                  <Button href={ONBOARD.request(SLUGS[i])} size="lg" variant="primary" className="picks__go" onMouseDown={keepFocus}>
                     Request This Service <ArrowRight className="h-5 w-5" aria-hidden="true" />
                   </Button>
                 </div>
