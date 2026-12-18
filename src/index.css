@@ -259,6 +259,7 @@ p {
   .paths__steps li::before { content: ""; position: absolute; left: 2px; top: 0.6em; width: 7px; height: 7px; border-radius: 50%; background: var(--accent-text); }
   .paths__proof { margin: 0; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 0.9375rem; line-height: 1.5; color: var(--text-muted); }
   .paths__proof span { display: block; margin-top: 6px; font-size: 0.875rem; font-weight: 700; color: var(--ink); }
+  .paths__proof .paths__more { display: inline-block; margin-top: 8px; }
   .paths__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
   .paths__more { font-size: 0.9375rem; font-weight: 700; color: var(--link); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
   .paths__more:hover { color: var(--ink); }
