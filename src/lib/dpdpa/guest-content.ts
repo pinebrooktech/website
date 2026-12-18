@@ -1,12 +1,24 @@
-export type Pack = { slug: string; name: string; kind: string; price: string; line: string; points: { title: string; text: string }[] };
+export type Pack = {
+  slug: string;
+  name: string;
+  kind: string;
+  scope: string;
+  line: string;
+  group: "core" | "addon";
+  badge?: string;
+  includes?: string;
+  points: { title: string; text: string }[];
+};
 
 export const PACKS: Pack[] = [
   {
     slug: "website-privacy-fix",
     name: "Website Privacy Fix",
     kind: "Fixed price",
-    price: "Standard or Plus tier",
+    scope: "Scoped with you",
     line: "We fix your existing website so its notice and consent meet DPDPA expectations, in about 10 working days. We do not build new websites.",
+    group: "core",
+    badge: "Start here",
     points: [
       { title: "Consent banner", text: "A banner with a real Reject option that holds trackers until the visitor agrees." },
       { title: "Notices", text: "A privacy notice and cookie policy in English and Hindi." },
@@ -18,8 +30,9 @@ export const PACKS: Pack[] = [
     slug: "monitor",
     name: "PineBrook Monitor",
     kind: "Monthly plan",
-    price: "Basic, Standard or Premium",
+    scope: "Scoped with you",
     line: "Websites keep changing. Every month we re-scan yours and tell you when something new goes wrong.",
+    group: "core",
     points: [
       { title: "Monthly report", text: "Your score and its trend, kept as ongoing proof." },
       { title: "Alerts", text: "An email when a new tracker or form needs attention." },
@@ -31,10 +44,11 @@ export const PACKS: Pack[] = [
     slug: "schools",
     name: "Schools and Coaching",
     kind: "Fixed price",
-    price: "By school size",
+    scope: "By school size",
     line: "The website privacy fix plus the children's-data essentials, for schools and coaching institutes.",
+    group: "addon",
+    includes: "Website Privacy Fix",
     points: [
-      { title: "Website fixes", text: "Everything in the Website Privacy Fix." },
       { title: "Parent consent", text: "Consent forms for admissions and enquiries." },
       { title: "Student data notice", text: "Plain wording on what you hold about students and why." },
       { title: "Staff session", text: "A short guidance session for your staff." },
@@ -44,8 +58,9 @@ export const PACKS: Pack[] = [
     slug: "workspace-security",
     name: "Email and Workspace Security",
     kind: "Fixed price",
-    price: "By number of users",
+    scope: "By number of users",
     line: "A review and fix of your Microsoft 365 or Google Workspace setup, the email and file systems most businesses run on.",
+    group: "addon",
     points: [
       { title: "Sign-in", text: "Two-factor sign-in for every user and fewer admins." },
       { title: "Sharing and mail", text: "Limited external sharing and protection against fake emails." },
@@ -57,8 +72,9 @@ export const PACKS: Pack[] = [
     slug: "training",
     name: "Staff DPDPA Training",
     kind: "Per session",
-    price: "Per session or per participant",
+    scope: "Per session or per participant",
     line: "Most data leaks start with a staff mistake. A one to two hour session, online or on site, shaped to each role.",
+    group: "addon",
     points: [
       { title: "By role", text: "Front desk, HR, marketing or IT, each with what they need." },
       { title: "Short quiz", text: "A quick check that the session landed." },
@@ -69,8 +85,9 @@ export const PACKS: Pack[] = [
     slug: "contact-service",
     name: "Data Protection Contact",
     kind: "Monthly fee",
-    price: "By expected requests",
+    scope: "By expected requests",
     line: "We act as your published contact for data questions, requests and complaints, so none go unanswered.",
+    group: "addon",
     points: [
       { title: "Set-up", text: "A contact page and email for data questions." },
       { title: "Tracking", text: "Every request and complaint tracked against its 90-day deadline." },
