@@ -27,9 +27,9 @@ test("progress never reaches 100 before the scan completes", () => {
   assert.equal(progressOf(job("running", stages)).target, 99);
 });
 
-test("only guests see the packs and the guide", () => {
-  for (const permission of ["packs", "learn"]) {
-    assert.equal(can("guest", permission), true);
-    for (const role of ["client", "employee", "admin", "super"]) assert.equal(can(role, permission), false);
-  }
+test("guests and clients see the packs, only guests see the guide", () => {
+  for (const role of ["guest", "client"]) assert.equal(can(role, "packs"), true);
+  for (const role of ["employee", "admin", "super"]) assert.equal(can(role, "packs"), false);
+  assert.equal(can("guest", "learn"), true);
+  for (const role of ["client", "employee", "admin", "super"]) assert.equal(can(role, "learn"), false);
 });

@@ -40,7 +40,7 @@ const PERMISSIONS = {
   "dpdpa.scan": ["guest", "client", "employee", "admin"],
   "dpdpa.all": ["employee", "admin"],
   services: ["guest", "client", "employee", "admin"],
-  packs: ["guest"],
+  packs: ["guest", "client"],
   learn: ["guest"],
   queries: ["employee", "admin"],
   delete: ["admin"],
