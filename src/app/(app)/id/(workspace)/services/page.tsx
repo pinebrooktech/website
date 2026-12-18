@@ -13,7 +13,7 @@ import { appPath } from "@/lib/paths";
 export const metadata = { title: "Services" };
 export const dynamic = "force-dynamic";
 
-type Search = { request?: string; sent?: string; error?: string };
+type Search = { request?: string; pack?: string; sent?: string; error?: string };
 
 export default async function ServicesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [{ user, allowed }, search] = await Promise.all([pageAccess("services", appPath("/services")), searchParams]);
@@ -51,7 +51,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
           </h2>
         </div>
         <Flash error={search.error} />
-        <RequestForm chosen={search.request} organisation={user!.organisationName ?? ""} />
+        <RequestForm chosen={search.request} pack={search.pack} organisation={user!.organisationName ?? ""} />
       </Card>
       {search.request ? <ScrollTo id="request" /> : null}
 
