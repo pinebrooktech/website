@@ -1369,6 +1369,16 @@ test("a guest runs three free scans with the gap report, asks for full access an
   await guest.context().close();
 });
 
+test("Check Web Readiness on the landing page opens the workspace scan page for a signed-in visitor", async () => {
+  const page = await signIn(ACCOUNTS.partner);
+  await page.goto(`${base}/`);
+  const link = page.getByRole("link", { name: "Check Web Readiness" });
+  await link.waitFor();
+  assert.equal(await link.getAttribute("href"), appPath("/dpdpa/new"));
+  assert.equal(await page.getByRole("button", { name: "Check Web Readiness" }).count(), 0);
+  await page.context().close();
+});
+
 test("a signed-out visitor scans from the landing hero, and the scan becomes theirs at sign-in", async () => {
   SCANS["scan-hero"] = scanReport("scan-hero", "hero-shop.example", 48);
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
@@ -1727,7 +1737,7 @@ test("marketing pages stay static: no cookies, no session, whoever asks", async 
 
 test("the footer's Solutions links land on their cards on Home, and the cards and the footer read one list", async () => {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(`${base}/`);
+  await page.goto(`${base}/`, { waitUntil: "networkidle" });
   const links = await page.locator('footer a[href^="/#"]').evaluateAll((anchors) => anchors.map((a) => [a.textContent.trim(), a.getAttribute("href")]));
   assert.equal(links.length, 9, "the footer lists the nine problems");
   const cards = await page.locator("#solutions ul > li[id]").evaluateAll((items) => items.map((li) => li.id));
