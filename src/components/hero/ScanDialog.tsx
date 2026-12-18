@@ -89,7 +89,7 @@ export default function ScanDialog({ open, onClose }: { open: boolean; onClose: 
       open={open}
       onClose={onClose}
       title={jobId ? "Your scan" : "Scan your website"}
-      description={jobId ? undefined : "A free check of your public website against the DPDPA. It takes a few minutes."}
+      description={jobId ? undefined : "A free check of your public website against the DPDPA."}
     >
       {jobId ? (
         <div className="scan-dialog" aria-live="polite">
