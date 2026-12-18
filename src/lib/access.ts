@@ -13,8 +13,8 @@ export const ROLE_NAME: Record<Role, string> = {
 
 export const ROLE_NOTE: Record<Role, string> = {
   guest: "Sees PineBrook's services, sends requests, takes the DPDPA readiness check and runs three free website scans with the one-page gap report. Asks for full access to become a client.",
-  client: "Sees their organisation, sends requests, takes the readiness check and runs the DPDPA scanner on their own organisation's websites.",
-  employee: "Adds, edits and archives cards, organisations and queries; takes the readiness check; runs the DPDPA scanner and sees every scan. Cannot delete.",
+  client: "Sees their organisation, sends requests, takes the readiness check, runs the DPDPA scanner on their own organisation's websites and reads the DPDPA assessments PineBrook shares with them.",
+  employee: "Adds, edits and archives cards, organisations and queries; takes the readiness check; runs the DPDPA scanner and sees every scan; runs DPDPA assessments for client organisations. Cannot delete.",
   admin: "Everything employees do, plus deleting, people and roles, and the audit log.",
   super: "Everything admins do, plus Settings, where modules are turned on and off. Only a super can make another person super.",
 };
@@ -39,6 +39,8 @@ const PERMISSIONS = {
   readiness: ["guest", "client", "employee", "admin"],
   "dpdpa.scan": ["guest", "client", "employee", "admin"],
   "dpdpa.all": ["employee", "admin"],
+  "assessments.view": ["client", "employee", "admin"],
+  "assessments.edit": ["employee", "admin"],
   services: ["guest", "client", "employee", "admin"],
   packs: ["guest", "client"],
   learn: ["guest"],
@@ -63,6 +65,11 @@ export const MODULES = {
     name: "Website scan",
     note: "Website scans and full reports. Guests: three free scans with the one-page gap report. Clients: their own organisation's. Team: every scan.",
     roles: ["guest", "client", "employee", "admin"],
+  },
+  assessments: {
+    name: "Assessments",
+    note: "DPDPA assessments the team runs for client organisations: scope, checklist with proof, score and action plan. Clients read their own once shared.",
+    roles: ["client", "employee", "admin"],
   },
   services: {
     name: "Services",
@@ -96,6 +103,8 @@ const PERMISSION_MODULE: Partial<Record<Permission, ModuleId>> = {
   readiness: "readiness",
   "dpdpa.scan": "dpdpa",
   "dpdpa.all": "dpdpa",
+  "assessments.view": "assessments",
+  "assessments.edit": "assessments",
   services: "services",
   queries: "queries",
 };

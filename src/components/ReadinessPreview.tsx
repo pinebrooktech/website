@@ -84,6 +84,9 @@ export function Preview() {
         </Link>
         .
       </p>
+      <p className="preview__title">
+        Your <span>DPDPA</span> Compliance Score
+      </p>
       <div className="preview__body" aria-hidden="true">
         <div className="preview__score">
           <svg viewBox="0 0 100 100" width="132" height="132">

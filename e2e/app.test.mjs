@@ -1012,6 +1012,92 @@ test("the team adds, edits and archives; only admins delete", async () => {
   assert.ok(!seen.some((entry) => entry.endsWith("deleted:employee")), "an employee deleted something");
 });
 
+test("the team runs a DPDPA assessment for a client, and the client reads it once it is shared", async () => {
+  const team = await signIn(ACCOUNTS.colleague);
+  const nav = team.getByRole("navigation", { name: "Workspace" });
+  await nav.getByRole("link", { name: "Assessments" }).click();
+  await team.waitForURL(/\/assessments$/);
+  await team.getByLabel("Organisation", { exact: true }).selectOption({ label: "Doon Valley Retail" });
+  for (const question of [
+    "Does the organisation hold data of children (under 18)?",
+    "Does it have a mobile app?",
+    "Does it use personal data for research or statistics?",
+    "Has the government named it a Significant Data Fiduciary?",
+    "Do people use a registered Consent Manager with it?",
+    "Is it a government body, or does it run a government scheme?",
+  ])
+    await team.getByLabel(question).selectOption(question.includes("children") ? "yes" : "no");
+  await team.getByRole("button", { name: "Start the Assessment" }).click();
+  assert.match(await text(team.locator("p[role=status]")), /Started the assessment for Doon Valley Retail/);
+  const page = team.url();
+  assert.equal(await text(team.locator("[data-score]")), "No score yet");
+  assert.equal(await team.locator('#area-children form [data-check="CHD-1"]').count(), 1, "children's checks are off although the scope says yes");
+  assert.match(await text(team.locator("#area-sdf summary")), /Does not apply/);
+
+  await team.locator("#area-governance summary").click();
+  await team.getByLabel("Status for GOV-1").selectOption("met");
+  await team.getByRole("button", { name: "Save Governance" }).click();
+  assert.match(await text(team.locator("p[role=alert]")), /Say where the proof for GOV-1 is kept before marking it Met/);
+  await team.getByLabel("Status for GOV-1").selectOption("met");
+  await team.getByLabel("Where is the proof for GOV-1?").fill("Evidence/Governance/GOV-1-appointment-letter");
+  await team.getByLabel("Status for GOV-2").selectOption("not_met");
+  await team.getByLabel("Notes for GOV-2").fill("No signed policy yet.");
+  await team.getByLabel("Status for GOV-3").selectOption("partly");
+  await team.getByLabel("Where is the proof for GOV-3?").fill("Evidence/Governance/GOV-3-attendance");
+  await team.getByLabel("Status for GOV-4").selectOption("na");
+  await team.getByRole("button", { name: "Save Governance" }).click();
+  await team.locator("p[role=status]", { hasText: "Saved Governance." }).waitFor();
+  assert.equal(await text(team.locator("[data-score]")), "57%");
+  assert.match(await text(team.locator('[data-area="governance"]')), /Governance 57% Amber 4 4 1 0/);
+  assert.deepEqual(await team.locator("[data-gap]").evaluateAll((rows) => rows.map((row) => row.getAttribute("data-gap"))), ["GOV-2", "GOV-3"]);
+  assert.match(await text(team.locator('[data-gap="GOV-2"]')), /Not met Medium Days 31-60 Draft and approve/);
+
+  await team.getByLabel("Owner for GOV-2").fill("IT Head");
+  await team.getByLabel("Progress for GOV-2").selectOption("in_progress");
+  await team.getByRole("button", { name: "Save the Action Plan" }).click();
+  await team.locator("p[role=status]", { hasText: "Saved the action plan." }).waitFor();
+  assert.equal(await team.getByLabel("Progress for GOV-2").inputValue(), "in_progress");
+
+  const client = await signIn(ACCOUNTS.outsider);
+  await client.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Assessments" }).click();
+  await client.waitForURL(/\/assessments$/);
+  assert.match(await text(client.locator("main")), /None has been shared with you yet/);
+  await client.goto(page);
+  assert.match(await text(client.locator("main")), /There is no assessment with that id/);
+
+  await team.getByRole("button", { name: "Share with Doon Valley Retail" }).click();
+  await team.locator("p[role=status]", { hasText: "Shared with Doon Valley Retail. Its clients can read it now." }).waitFor();
+
+  await client.goto(`${base}${APP_BASE}/assessments`);
+  await client.getByRole("link", { name: "Doon Valley Retail" }).click();
+  await client.locator("[data-score]").waitFor();
+  assert.equal(await text(client.locator("[data-score]")), "57%");
+  assert.match(await text(client.locator('[data-gap="GOV-2"]')), /IT Head .*In progress/);
+  assert.equal(await client.locator("main form").count(), 0, "the client can change the assessment");
+  assert.doesNotMatch(await client.locator("main").innerText(), /Evidence\/Governance/);
+  const assessmentId = page.split("/").at(-1).split("?")[0];
+  await db.query("update dpdpa_assessments set organisation_id = (select id from organisations where name = 'Partner Co') where id = $1", [assessmentId]);
+  await client.goto(page);
+  assert.match(await text(client.locator("main")), /There is no assessment with that id/);
+  await db.query("update dpdpa_assessments set organisation_id = (select id from organisations where name = 'Doon Valley Retail') where id = $1", [assessmentId]);
+  await client.context().close();
+
+  const guest = await signIn(ACCOUNTS.visitor);
+  assert.equal(await guest.getByRole("navigation", { name: "Workspace" }).getByRole("link", { name: "Assessments" }).count(), 0);
+  await guest.goto(`${base}${APP_BASE}/assessments`);
+  assert.match(await text(guest.locator("main")), /Your role does not include this screen/);
+  await guest.context().close();
+
+  assert.equal(await team.getByRole("button", { name: "Delete this assessment" }).count(), 0, "an employee can delete an assessment");
+  await team.context().close();
+
+  const { rows } = await db.query("select action from audit_log where action like 'assessment.%' order by id");
+  assert.deepEqual(
+    rows.map((row) => row.action),
+    ["assessment.started", "assessment.area_saved", "assessment.plan_saved", "assessment.shared"],
+  );
+});
+
 function finishJob(id, scanId) {
   Object.assign(jobs.get(id), { status: "complete", scan_id: scanId, finished_at: new Date().toISOString() });
 }
