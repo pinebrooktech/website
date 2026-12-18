@@ -32,6 +32,12 @@ const GROUPS: { label: string; items: Item[] }[] = [
         icon: "M9 11l3 3L22 4 M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11",
         permission: "readiness",
       },
+      {
+        href: appPath("/assessments"),
+        label: "Assessments",
+        icon: "M9 3h6v4H9z M7 5H5v16h14V5h-2 M9 14l2 2 4-4",
+        permission: "assessments.view",
+      },
     ],
   },
   {

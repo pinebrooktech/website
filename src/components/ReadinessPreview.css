@@ -4,6 +4,8 @@
   .preview__bar::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--brand-primary); transform-origin: left center; opacity: 0; }
   .preview__note { margin: 0; padding: 6px 16px 0; font: 400 11px/16px var(--font-sans); color: var(--lt-muted); }
   .preview__note a { color: var(--lt-link); text-decoration: underline; text-underline-offset: 2px; }
+  .preview__title { margin: 0; padding: 12px clamp(16px, 3vw, 26px) 0; font: 700 16px/22px var(--font-sans); color: var(--lt-ink); }
+  .preview__title span { color: var(--lt-link); }
   .preview__dots { display: flex; gap: 5px; flex: none; }
   .preview__dots i { width: 9px; height: 9px; border-radius: 50%; background: var(--ws-c5d6ee); }
   .preview__url { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; background: var(--white); box-shadow: inset 0 0 0 1px rgb(0 102 214 / 0.16); font: 400 13px/1 var(--font-mono); color: var(--lt-ink); overflow: hidden; white-space: nowrap; }
