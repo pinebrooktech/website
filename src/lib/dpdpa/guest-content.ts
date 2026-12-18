@@ -3,12 +3,12 @@ export type Pack = { slug: string; name: string; line: string; points: { title: 
 export const PACKS: Pack[] = [
   {
     slug: "consulting",
-    name: "Consulting Pack",
-    line: "Know where you stand. A gap assessment shows what personal data you hold, where it goes and which duties are not yet met.",
+    name: "Assessment Pack",
+    line: "Know where you stand. A gap assessment shows what personal data you hold, where it goes and which obligations under the Act are not yet met.",
     points: [
-      { title: "Scope", text: "Agree which systems, teams and data are in." },
+      { title: "Scope", text: "Agree what is in scope: systems, teams and data." },
       { title: "Discover", text: "Interviews, system reviews and data mapping." },
-      { title: "Assess", text: "Score each duty and rank the gaps." },
+      { title: "Assess", text: "Score each obligation and rank the gaps." },
       { title: "Roadmap", text: "A sequenced plan your team can act on." },
     ],
   },
