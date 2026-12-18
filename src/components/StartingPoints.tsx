@@ -11,7 +11,7 @@ type Path = {
   /** The situation, in the visitor's own words. */
   voice: string;
   steps: string[];
-  proof?: { text: string; by?: string };
+  proof?: { text: string; by?: string; link?: { label: string; href: string } };
   action: { label: string; href: string };
   more: { label: string; href: string };
   dark?: true;
@@ -31,7 +31,11 @@ const PATHS: Path[] = [
       "Fix consent, rights requests, retention and vendor terms.",
       "Keep it working with DPO support and breach runbooks.",
     ],
-    proof: { text: `“${hospital.quote}”`, by: `${hospital.name}, ${hospital.place}` },
+    proof: {
+      text: `“${hospital.quote}”`,
+      by: `${hospital.name}, ${hospital.place}`,
+      link: { label: "See their scan, old and new", href: "/dpdpa/uttaracare" },
+    },
     action: { label: "Start the Readiness Check", href: ONBOARD.readiness },
     more: { label: "DPDPA services", href: "/dpdpa" },
     countdown: true,
@@ -110,6 +114,11 @@ export function StartingPoints() {
                 <p className="paths__proof">
                   {path.proof.text}
                   {path.proof.by ? <span>{path.proof.by}</span> : null}
+                  {path.proof.link ? (
+                    <a className="paths__more" href={path.proof.link.href}>
+                      {path.proof.link.label}
+                    </a>
+                  ) : null}
                 </p>
               ) : null}
               <div className="paths__actions">
