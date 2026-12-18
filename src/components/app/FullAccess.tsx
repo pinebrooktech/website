@@ -4,7 +4,7 @@ import { RequestStatus } from "@/components/app/HelpRequest";
 import { h2 } from "@/components/app/parts";
 import type { Query } from "@/lib/queries";
 
-const PERKS = ["Every finding, with the fix", "Action plan and evidence", "PDF and JSON downloads", "Full readiness score"];
+const PERKS = ["Every finding, with the fix", "Action plan and evidence", "Full report PDF", "Full readiness score"];
 
 function Check() {
   return (
@@ -14,7 +14,7 @@ function Check() {
   );
 }
 
-export function FullAccess({ query, from, title = "Get full access", teaser, action = true }: { query: Query | null; from: string; title?: string; teaser?: string[]; action?: boolean }) {
+export function FullAccess({ query, from, title = "Get full access", teaser, action = true, link }: { query: Query | null; from: string; title?: string; teaser?: string[]; action?: boolean; link?: { href: string; label: string } }) {
   const asked = query?.requestedAt ? query : null;
   return (
     <Card as="section" className="stack card--selected no-print full-access" aria-labelledby="full-access">
@@ -47,7 +47,7 @@ export function FullAccess({ query, from, title = "Get full access", teaser, act
           ))}
         </ul>
       )}
-      {asked ? <RequestStatus query={asked} /> : action ? <FullAccessAction query={query} from={from} /> : null}
+      {link ? <Button href={link.href}>{link.label}</Button> : asked ? <RequestStatus query={asked} /> : action ? <FullAccessAction query={query} from={from} /> : null}
     </Card>
   );
 }

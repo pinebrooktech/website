@@ -1141,6 +1141,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(full, /Trackers seen|Trackers, third parties and screenshots/);
   assert.equal(await team.getByRole("button", { name: "Print Results" }).count(), 1);
   assert.equal(await team.getByRole("link", { name: "Gap Report (PDF)" }).count(), 1);
+  assert.equal(await team.getByRole("link", { name: "Download JSON" }).count(), 1);
   const json = await team.request.get(`${base}/api/dpdpa/scans/scan-doon/report`);
   assert.equal(json.status(), 200);
   assert.match(json.headers()["content-disposition"], /attachment; filename="dpdpa-www\.doonretail\.example-2026-11-10\.json"/);
@@ -1216,6 +1217,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(await text(client.locator('[data-run="job-3"]')), /shop\.doonretail\.example .*ananya@doonretail\.example .*Running/);
   await client.goto(`${base}${APP_BASE}/dpdpa/scans/scan-doon`);
   assert.match(await text(client.locator('article[data-control="C-01"]')), /What to do Load analytics only after the visitor accepts\./);
+  assert.equal(await client.getByRole("link", { name: "Download JSON" }).count(), 0, "a client is offered the JSON download");
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/report`)).status(), 200);
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf`)).status(), 200);
   assert.equal(await client.locator("[data-compare-score]").count(), 0);
@@ -1303,26 +1305,26 @@ test("a guest runs three free scans with the gap report, asks for full access an
   const partial = await text(guest.locator("main"));
   assert.match(partial, /visitor-shop\.example .*Gap report/);
   assert.match(await text(guest.locator("[data-guest-report]")), /62 \/ 100 .*Partially Compliant/);
-  assert.ok((await guest.locator("[data-gap]").count()) >= 1 && (await guest.locator("[data-gap]").count()) <= 3, "the gap report shows one to three gaps");
+  assert.equal(await guest.locator("[data-gap]").count(), 0, "the guest report shows more than the scorecard");
   assert.equal(await guest.locator("[data-locked], [data-area]").count(), 0);
   for (const gone of ["[data-control-row]", "article[data-control]", "#plan-gaps", "[data-found]", "[data-tile]"]) {
     assert.equal(await guest.locator(gone).count(), 0, `the gap report shows ${gone}`);
   }
-  assert.doesNotMatch(partial, /C-01|Google Analytics|Download JSON|Ask PineBrook to Help|Get Full Access|Scan Again|Load analytics only after/);
+  assert.doesNotMatch(partial, /C-01|Google Analytics|Download JSON|Ask PineBrook to Help|Get Full Access|Connect with Us|Fix these first|Scan Again|Load analytics only after/);
   assert.deepEqual(
     await guest.locator(".page-actions").first().locator("a, button").allTextContents().then((labels) => labels.map((label) => label.trim())),
-    ["Gap Report (PDF)", "Connect with Us"],
-    "a guest sees other calls to action than the gap report and connect",
+    ["Gap Report (PDF)", "Explore Packs"],
+    "a guest sees other calls to action than the gap report and the packs",
   );
   for (const path of ["report", "pdf", "evidence?path=S1/screenshot.png"]) {
     assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-guest/${path}`)).status(), 403, `a guest downloaded ${path}`);
   }
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-guest/pdf?report=gap`)).status(), 200, "a guest cannot download the gap report");
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf?report=gap`)).status(), 403, "a guest downloaded another person's gap report");
-  await guest.getByRole("button", { name: "Connect with Us" }).click();
-  await guest.waitForURL(/saved=/);
-  assert.equal(await guest.getByRole("button", { name: "Connect with Us" }).count(), 0, "the button stayed after the request");
-  assert.equal((await db.query("select count(*)::int as n from queries where source = 'report' and submitted_by = $1", [ACCOUNTS.visitor.email])).rows[0].n, 1);
+  assert.equal(await guest.getByRole("link", { name: "Unlock Full Report" }).getAttribute("href"), appPath("/packs"));
+  await guest.getByRole("link", { name: "Explore Packs" }).click();
+  await guest.waitForURL((url) => url.pathname === appPath("/packs"));
+  assert.equal((await db.query("select count(*)::int as n from queries where source = 'report' and submitted_by = $1", [ACCOUNTS.visitor.email])).rows[0].n, 0);
   await guest.goto(`${base}${APP_BASE}/home`);
   assert.match(await text(guest.locator("[aria-labelledby=free-scans]")), /Free scans 2 left visitor-shop\.example .*62 \/ 100/);
 
