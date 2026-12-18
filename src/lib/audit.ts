@@ -27,6 +27,7 @@ export const AUDIT_GROUPS = {
   data: "Data view",
   dpdpa: "DPDPA scanner",
   readiness: "Readiness",
+  assessment: "Assessments",
   queries: "Queries",
   settings: "Settings",
   access: "Access checks and exports",
