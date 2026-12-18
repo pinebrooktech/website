@@ -15,8 +15,8 @@ test("test accounts are off unless TEST_ACCOUNTS_ENABLED is exactly true", () =>
       assert.equal(testAccount("client@abc.com"), null);
     }
     process.env.TEST_ACCOUNTS_ENABLED = "true";
-    assert.deepEqual(testAccount("guest@abc.com"), { code: "000000", role: "guest" });
-    assert.deepEqual(testAccount("client@abc.com"), { code: "111111", role: "client" });
+    assert.deepEqual(testAccount("guest@abc.com"), { code: "000000", plan: "free" });
+    assert.deepEqual(testAccount("client@abc.com"), { code: "111111", plan: "full" });
     assert.equal(testAccount("someone@abc.com"), null);
     assert.equal(testAccount("admin@pinebrooktechnologies.com"), null);
   } finally {

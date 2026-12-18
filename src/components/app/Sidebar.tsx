@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { leave, switchRole } from "@/app/(app)/id/(workspace)/account/actions";
-import { SWITCH_ROLES, ROLE_NAME, can, type ModuleState, type Permission, type Role } from "@/lib/access";
+import { ACCOUNT_NAME, SWITCH_ROLES, ROLE_NAME, can, type AccountType, type ModuleState, type Permission, type Role } from "@/lib/access";
 import { appPath } from "@/lib/paths";
 
 type Item = { href: string; label: string; icon: string; permission?: Permission };
@@ -113,6 +113,7 @@ export function Sidebar({
   email,
   initials,
   role,
+  account,
   organisation,
   canSwitchRole = false,
   modules,
@@ -121,6 +122,7 @@ export function Sidebar({
   email: string;
   initials: string;
   role: Role;
+  account: AccountType;
   organisation: string | null;
   canSwitchRole?: boolean;
   modules: ModuleState;
@@ -232,8 +234,8 @@ export function Sidebar({
           {canSwitchRole ? (
             <form action={switchRole} role="group" aria-label="Switch role" className="shell__roles shell__hide">
               {SWITCH_ROLES.map((option) => (
-                <button key={option} type="submit" name="role" value={option} aria-pressed={option === role} className="shell__role">
-                  {ROLE_NAME[option]}
+                <button key={option} type="submit" name="role" value={option} aria-pressed={option === account} className="shell__role">
+                  {ACCOUNT_NAME[option]}
                 </button>
               ))}
             </form>

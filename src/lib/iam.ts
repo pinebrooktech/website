@@ -1,10 +1,11 @@
 import "server-only";
-import { ROLES, domainOf, fixedRole, isAdmin, isRole, isRoleSwitcher, pinnedEmails, staffDomain, type Role } from "@/lib/access";
+import { ACCOUNT_TYPES, ROLES, domainOf, fixedRole, isAccountType, isAdmin, isPlan, isRoleSwitcher, pinnedEmails, staffDomain, type AccountType, type Plan, type Role } from "@/lib/access";
 import { addColumn, addIndex, database } from "@/lib/db";
 import { testAccount } from "@/lib/test-accounts";
 
-const ROLE_VALUES = ROLES.map((role) => `'${role}'`).join(", ");
-const NAMES_EVERY_ROLE = ROLES.map((role) => `pg_get_constraintdef(oid) like '%''${role}''%'`).join(" and ");
+const STORED_ROLES = [...new Set<string>([...ACCOUNT_TYPES, ...ROLES])];
+const ROLE_VALUES = STORED_ROLES.map((role) => `'${role}'`).join(", ");
+const NAMES_EVERY_ROLE = STORED_ROLES.map((role) => `pg_get_constraintdef(oid) like '%''${role}''%'`).join(" and ");
 
 const WIDEN_ROLE_CHECK = `
   do $$
@@ -46,6 +47,8 @@ const db = database([
   ${addIndex("iam_users_organisation", "iam_users (organisation_id)")}
   ${addColumn("organisations", "archived_at", "timestamptz")}
   ${addColumn("iam_users", "tour_done_at", "timestamptz")}
+  ${addColumn("organisations", "plan", "text not null default 'full'")}
+  update iam_users set role = 'customer' where role in ('guest', 'client');
 `,
 ]);
 
@@ -53,6 +56,7 @@ export type User = {
   email: string;
   name: string;
   role: Role;
+  account: AccountType;
   organisationId: string | null;
   organisationName: string | null;
   suspended: boolean;
@@ -71,6 +75,7 @@ export type Organisation = {
   createdAt: Date;
   members: number;
   archivedAt: Date | null;
+  plan: Plan;
 };
 
 type UserRow = {
@@ -79,6 +84,7 @@ type UserRow = {
   role: string;
   organisation_id: string | null;
   organisation_name: string | null;
+  organisation_plan: string | null;
   suspended: boolean;
   created_at: Date;
   last_seen_at: Date | null;
@@ -86,16 +92,23 @@ type UserRow = {
 };
 
 const USER_SELECT = `
-  select u.email, u.name, u.role, u.organisation_id, o.name as organisation_name, u.suspended, u.created_at, u.last_seen_at, u.tour_done_at
+  select u.email, u.name, u.role, u.organisation_id, o.name as organisation_name, o.plan as organisation_plan, u.suspended, u.created_at, u.last_seen_at, u.tour_done_at
   from iam_users u left join organisations o on o.id = u.organisation_id`;
+
+function customerLevel(row: UserRow): Role {
+  const plan = testAccount(row.email)?.plan ?? (row.organisation_id && row.organisation_plan === "full" ? "full" : "free");
+  return plan === "full" ? "client" : "guest";
+}
 
 function toUser(row: UserRow): User {
   const pinned = fixedRole(row.email);
   const fixed = pinned === "super" || (pinned === "admin" && !isRoleSwitcher(row.email));
+  const account: AccountType = pinned && fixed ? pinned : isAccountType(row.role) ? row.role : "customer";
   return {
     email: row.email,
     name: row.name,
-    role: pinned && fixed ? pinned : isRole(row.role) ? row.role : "guest",
+    role: account === "customer" ? customerLevel(row) : account,
+    account,
     organisationId: row.organisation_id,
     organisationName: row.organisation_name,
     suspended: fixed ? false : row.suspended,
@@ -111,15 +124,14 @@ export async function getUser(email: string) {
   return rows[0] ? toUser(rows[0]) : null;
 }
 
-async function startingPoint(email: string): Promise<{ role: Role; organisationId: string | null }> {
+async function startingPoint(email: string): Promise<{ role: AccountType; organisationId: string | null }> {
   const pinned = fixedRole(email);
   if (pinned) return { role: pinned === "super" ? "admin" : pinned, organisationId: null };
-  const test = testAccount(email);
-  if (test) return { role: test.role, organisationId: null };
+  if (testAccount(email)) return { role: "customer", organisationId: null };
   const domain = domainOf(email);
   if (domain === staffDomain()) return { role: "employee", organisationId: null };
   const [org] = await db.query<{ id: string }>("select id from organisations where domain = $1 and archived_at is null", [domain]);
-  return org ? { role: "client", organisationId: org.id } : { role: "guest", organisationId: null };
+  return { role: "customer", organisationId: org?.id ?? null };
 }
 
 export async function ensureUser(email: string, name: string): Promise<{ user: User; created: boolean }> {
@@ -145,7 +157,7 @@ export async function touch(email: string) {
 }
 
 export async function listUsers() {
-  const rows = await db.query<UserRow>(`${USER_SELECT} order by case u.role when 'guest' then 0 else 1 end, u.created_at desc`);
+  const rows = await db.query<UserRow>(`${USER_SELECT} order by case when u.role = 'customer' and coalesce(o.plan, 'free') <> 'full' then 0 else 1 end, u.created_at desc`);
   return rows.map(toUser);
 }
 
@@ -164,7 +176,7 @@ export async function countActiveSupers() {
   return new Set([...rows.map((row) => row.email), ...pinnedEmails("super")]).size;
 }
 
-export async function addUser(input: { email: string; name: string; role: Role; organisationId: string | null; by: string }) {
+export async function addUser(input: { email: string; name: string; role: AccountType; organisationId: string | null; by: string }) {
   const rows = await db.query<{ email: string }>(
     `insert into iam_users (email, name, role, organisation_id, updated_by) values ($1, $2, $3, $4, $5)
      on conflict (email) do nothing returning email`,
@@ -173,7 +185,7 @@ export async function addUser(input: { email: string; name: string; role: Role; 
   return rows.length === 1;
 }
 
-export async function updateUser(email: string, change: { role?: Role; organisationId?: string | null; suspended?: boolean; name?: string }, by: string) {
+export async function updateUser(email: string, change: { role?: AccountType; organisationId?: string | null; suspended?: boolean; name?: string }, by: string) {
   const sets: string[] = [];
   const params: unknown[] = [email, by];
   const set = (column: string, value: unknown) => {
@@ -201,6 +213,7 @@ type OrgRow = {
   created_at: Date;
   members: string;
   archived_at: Date | null;
+  plan: string;
 };
 
 const toOrganisation = (row: OrgRow): Organisation => ({
@@ -212,10 +225,11 @@ const toOrganisation = (row: OrgRow): Organisation => ({
   createdAt: row.created_at,
   members: Number(row.members),
   archivedAt: row.archived_at,
+  plan: isPlan(row.plan) ? row.plan : "full",
 });
 
 const ORG_SELECT = `
-  select o.id, o.name, o.domain, o.contact_email, o.notes, o.created_at, o.archived_at,
+  select o.id, o.name, o.domain, o.contact_email, o.notes, o.created_at, o.archived_at, o.plan,
          (select count(*) from iam_users u where u.organisation_id = o.id) as members
   from organisations o`;
 
@@ -236,21 +250,22 @@ export async function findOrganisationByDomain(domain: string, except?: string) 
   return rows[0] ?? null;
 }
 
-export async function createOrganisation(input: { id: string; name: string; domain: string | null; contactEmail: string; notes: string; by: string }) {
-  await db.query("insert into organisations (id, name, domain, contact_email, notes, created_by) values ($1, $2, $3, $4, $5, $6)", [
+export async function createOrganisation(input: { id: string; name: string; domain: string | null; contactEmail: string; notes: string; plan: Plan; by: string }) {
+  await db.query("insert into organisations (id, name, domain, contact_email, notes, plan, created_by) values ($1, $2, $3, $4, $5, $6, $7)", [
     input.id,
     input.name,
     input.domain,
     input.contactEmail,
     input.notes,
+    input.plan,
     input.by,
   ]);
 }
 
-export async function updateOrganisation(id: string, input: { name: string; domain: string | null; contactEmail: string; notes: string }) {
+export async function updateOrganisation(id: string, input: { name: string; domain: string | null; contactEmail: string; notes: string; plan: Plan }) {
   const rows = await db.query<{ id: string }>(
-    "update organisations set name = $2, domain = $3, contact_email = $4, notes = $5 where id = $1 returning id",
-    [id, input.name, input.domain, input.contactEmail, input.notes],
+    "update organisations set name = $2, domain = $3, contact_email = $4, notes = $5, plan = $6 where id = $1 returning id",
+    [id, input.name, input.domain, input.contactEmail, input.notes, input.plan],
   );
   return rows.length === 1;
 }
@@ -268,7 +283,7 @@ export async function deleteOrganisation(id: string, by: string) {
   let demoted = 0;
   await db.transaction(async (client) => {
     const result = await client.query(
-      "update iam_users set role = 'guest', organisation_id = null, updated_at = now(), updated_by = $2 where organisation_id = $1 and role = 'client'",
+      "update iam_users set organisation_id = null, updated_at = now(), updated_by = $2 where organisation_id = $1 and role = 'customer'",
       [id, by],
     );
     demoted = result.rowCount ?? 0;

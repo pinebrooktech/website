@@ -49,7 +49,8 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
           email={user.email}
           initials={initials(user.name, user.email)}
           role={user.role}
-          organisation={user.role === "client" ? user.organisationName : null}
+          account={user.account}
+          organisation={user.account === "customer" ? user.organisationName : null}
           canSwitchRole={isRoleSwitcher(user.email) && user.role !== "super"}
           modules={user.modules}
         />

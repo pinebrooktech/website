@@ -336,6 +336,8 @@ before(async () => {
   );
   await db.query(LEGACY_IAM_SCHEMA);
   await db.query("insert into iam_users (email, name, role) values ($1, 'Legacy Admin', 'admin')", [ACCOUNTS.legacy.email]);
+  await db.query("insert into organisations (id, name) values ('legacy-co', 'Legacy Co')");
+  await db.query("insert into iam_users (email, name, role, organisation_id) values ('buyer@legacy.example', 'Legacy Client', 'client', 'legacy-co')");
 
   target = await startTarget();
   app = await startApp({
@@ -634,7 +636,7 @@ test("a role switcher signs in unadded and changes role from the sidebar", async
   const roles = nav.getByRole("group", { name: "Switch role" });
   assert.equal(await roles.getByRole("button", { name: "Employee" }).getAttribute("aria-pressed"), "true", "starts as an employee");
   assert.equal(await nav.locator(`a[href="${APP_BASE}/members"]`).count(), 0);
-  assert.deepEqual(await roles.getByRole("button").allInnerTexts(), ["Guest", "Client", "Employee", "Admin"]);
+  assert.deepEqual(await roles.getByRole("button").allInnerTexts(), ["Customer", "Employee", "Admin"]);
 
   await roles.getByRole("button", { name: "Admin" }).click();
   await nav.locator(`a[href="${APP_BASE}/members"]`).waitFor();
@@ -658,9 +660,10 @@ test("a role switcher signs in unadded and changes role from the sidebar", async
   ]);
   assert.equal(oversized[0].detail.asked, `super${"x".repeat(34)}`);
   await roles.getByRole("button", { name: "Admin" }).evaluate((button) => (button.value = "admin"));
-  await roles.getByRole("button", { name: "Guest" }).click();
+  await roles.getByRole("button", { name: "Customer" }).click();
   await nav.locator(`a[href="${APP_BASE}/workflow"]`).waitFor({ state: "detached" });
-  assert.equal(await roles.getByRole("button", { name: "Guest" }).getAttribute("aria-pressed"), "true");
+  assert.equal(await roles.getByRole("button", { name: "Customer" }).getAttribute("aria-pressed"), "true");
+  assert.match(await text(nav), /Customer · Free/i);
   await switcher.goto(`${base}${APP_BASE}/workflow`);
   assert.match(await text(switcher.locator("main")), /Your role does not include this screen/);
   await roles.getByRole("button", { name: "Employee" }).click();
@@ -669,7 +672,7 @@ test("a role switcher signs in unadded and changes role from the sidebar", async
   const { rows } = await db.query("select detail from audit_log where action = 'iam.role_switched' and actor_email = $1 order by id", [ACCOUNTS.switcher.email]);
   assert.deepEqual(
     rows.map((row) => `${row.detail.from} to ${row.detail.to}`),
-    ["Employee to Admin", "Admin to Guest", "Guest to Employee"],
+    ["Employee to Admin", "Admin to Customer", "Customer to Employee"],
   );
   await switcher.context().close();
 
@@ -682,7 +685,7 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   const page = await signIn(ACCOUNTS.outsider);
   assert.equal(new URL(page.url()).pathname, appPath("/home"));
   assert.doesNotMatch(await text(page.locator("main")), /Customer portal|You are signed in as a guest|Ask for any service and follow it here/);
-  assert.match(await text(page.getByRole("navigation", { name: "Workspace" })), /Guest/i);
+  assert.match(await text(page.getByRole("navigation", { name: "Workspace" })), /Customer · Free/i);
   assert.equal(await page.locator("[aria-labelledby=services-preview] .chips li").count(), 6);
   assert.equal(await page.locator("[aria-labelledby=requests-preview]").count(), 0, "an empty requests card is shown");
   assert.match(await text(page.locator("[aria-labelledby=free-scans]")), /Free scans .*3 left/);
@@ -736,7 +739,7 @@ test("a new address signs in as a guest and sees nothing but their account", asy
     }
   }
   const { rows } = await db.query("select role from iam_users where email = $1", [ACCOUNTS.outsider.email]);
-  assert.equal(rows[0].role, "guest");
+  assert.equal(rows[0].role, "customer");
   await page.context().close();
 });
 
@@ -862,7 +865,7 @@ test("queries: the team works on requests, the website sends its forms, nothing 
 test("an admin adds organisations, and people from their domains become clients", async () => {
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}${APP_BASE}/home`);
-  assert.match(await text(admin.locator("section", { hasText: "Needs attention" })), /1 guest is waiting for access/);
+  assert.match(await text(admin.locator("section", { hasText: "Needs attention" })), /1 customer is on the Free plan/);
 
   await admin.goto(`${base}${APP_BASE}/organisations`);
   const add = admin.locator("section", { hasText: "Add an organisation" });
@@ -870,7 +873,7 @@ test("an admin adds organisations, and people from their domains become clients"
   await add.locator("input[name=domain]").fill("doonretail.example");
   await add.locator("input[name=contact]").fill(ACCOUNTS.colleague.email);
   await admin.getByRole("button", { name: "Add Organisation" }).click();
-  assert.match(await text(admin.locator("p[role=status]")), /Added Doon Valley Retail\. 1 guest from doonretail\.example became clients/);
+  assert.match(await text(admin.locator("p[role=status]")), /Added Doon Valley Retail\. 1 customer from doonretail\.example joined it, on the Full plan\./);
 
   await add.locator("input[name=name]").fill("Partner Co");
   await add.locator("input[name=domain]").fill("partner.example");
@@ -884,7 +887,7 @@ test("an admin adds organisations, and people from their domains become clients"
   await admin.context().close();
 
   const outsider = await signIn(ACCOUNTS.outsider);
-  assert.match(await text(outsider.getByRole("navigation", { name: "Workspace" })), /Client Doon Valley Retail/i);
+  assert.match(await text(outsider.getByRole("navigation", { name: "Workspace" })), /Customer · Full Doon Valley Retail/i);
   const main = await text(outsider.locator("main"));
   assert.match(main, /Doon Valley Retail/);
   assert.equal(await outsider.locator('[data-home=organisation] li[title*="ananya@doonretail.example"]').count(), 1, "the client's own person is not on their card");
@@ -898,7 +901,7 @@ test("an admin adds organisations, and people from their domains become clients"
   await outsider.context().close();
 
   const partner = await signIn(ACCOUNTS.partner);
-  assert.match(await text(partner.getByRole("navigation", { name: "Workspace" })), /Client Partner Co/i);
+  assert.match(await text(partner.getByRole("navigation", { name: "Workspace" })), /Customer · Full Partner Co/i);
   await partner.context().close();
 });
 
@@ -1147,7 +1150,8 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/report`)).status(), 403);
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-other/pdf`)).status(), 403);
 
-  await db.query("update iam_users set role = 'client' where email = $1", [ACCOUNTS.visitor.email]);
+  await db.query("insert into organisations (id, name, plan) values ('visitor-co', 'Visitor Co', 'full') on conflict (id) do nothing");
+  await db.query("update iam_users set organisation_id = 'visitor-co' where email = $1", [ACCOUNTS.visitor.email]);
   await guest.goto(`${base}${APP_BASE}/readiness?${new URLSearchParams({ check: checkId })}`);
   assert.match(await text(guest.locator("[data-score]")), /^85 \/ 100$/);
   assert.equal(await guest.locator("[data-fix]").count(), 2, "one line of advice for each area that is not in place");
@@ -1282,7 +1286,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   await answered.goto(`${base}${APP_BASE}/services`);
   assert.match(await text(answered.locator("#requests")), /DPDPA readiness: other\.example .*In progress .*Open the check/);
   await answered.context().close();
-  await db.query("update iam_users set role = 'guest' where email = $1", [ACCOUNTS.visitor.email]);
+  await db.query("update iam_users set organisation_id = null where email = $1", [ACCOUNTS.visitor.email]);
 
   const client = await signIn(ACCOUNTS.outsider);
   assert.equal(await client.locator(`nav a[href="${APP_BASE}/readiness"]`).count(), 1);
@@ -1434,14 +1438,16 @@ test("a guest runs three free scans with the gap report, asks for full access an
   assert.deepEqual([asks[0].submitted_by, asks[0].submitted_role], [ACCOUNTS.visitor.email, "guest"]);
   assert.ok(asks[0].requested_at);
   assert.equal(asks[0].data.scansUsed, 3);
-  assert.equal((await db.query("select role from iam_users where email = $1", [ACCOUNTS.visitor.email])).rows[0].role, "guest");
+  assert.equal((await db.query("select role from iam_users where email = $1", [ACCOUNTS.visitor.email])).rows[0].role, "customer");
 
   const admin = await signIn(ACCOUNTS.staff);
   await admin.goto(`${base}${APP_BASE}/members`);
   const row = admin.locator(`tr[data-email="${ACCOUNTS.visitor.email}"]`);
-  await row.locator("select[name=role]").selectOption("client");
+  assert.match(await text(row.locator("[data-plan]")), /Customer · Free/i);
+  await row.locator("select[name=organisation]").selectOption({ label: "Visitor Co" });
   await row.getByRole("button", { name: "Save" }).click();
-  assert.match(await text(admin.locator("p[role=status]")), /is now client/);
+  assert.match(await text(admin.locator("p[role=status]")), /is now customer/);
+  assert.match(await text(admin.locator(`tr[data-email="${ACCOUNTS.visitor.email}"] [data-plan]`)), /Customer · Full/i);
   await admin.context().close();
   await guest.goto(`${base}${APP_BASE}/dpdpa/scans/scan-guest`);
   assert.match(await text(guest.locator("main")), /Domain-by-domain Scorecard/);
@@ -1608,8 +1614,13 @@ test("only a super sees Settings, and turns modules on and off there", async () 
 
   const { rows: checks } = await db.query("select pg_get_constraintdef(oid) as def from pg_constraint where conrelid = 'iam_users'::regclass and contype = 'c'");
   assert.equal(checks.length, 1);
-  for (const role of ["guest", "client", "employee", "admin", "super"]) assert.match(checks[0].def, new RegExp(`'${role}'`));
+  for (const role of ["customer", "guest", "client", "employee", "admin", "super"]) assert.match(checks[0].def, new RegExp(`'${role}'`));
   assert.equal((await db.query("select role from iam_users where email = $1", [ACCOUNTS.legacy.email])).rows[0].role, "admin");
+  assert.deepEqual(
+    (await db.query("select u.role, u.organisation_id, o.plan from iam_users u join organisations o on o.id = u.organisation_id where u.email = 'buyer@legacy.example'")).rows[0],
+    { role: "customer", organisation_id: "legacy-co", plan: "full" },
+    "a client from before the merge lost their organisation or full access",
+  );
   const staff = await signIn(ACCOUNTS.staff);
   await staff.goto(`${base}${APP_BASE}/members`);
   const ownerRow = staff.locator(`tr[data-email="${ACCOUNTS.owner.email}"]`);
@@ -1617,7 +1628,7 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   assert.equal(await ownerRow.locator("select, button").count(), 0);
 
   const add = staff.locator("section", { hasText: "Add someone before they sign in" }).locator("form");
-  assert.deepEqual(await add.locator("select[name=role] option").allInnerTexts(), ["Guest", "Client", "Employee", "Admin"]);
+  assert.deepEqual(await add.locator("select[name=role] option").allInnerTexts(), ["Customer", "Employee", "Admin"]);
   await add.locator("input[name=email]").fill(ACCOUNTS.deputy.email);
   await add.locator("select[name=role]").evaluate((select) => {
     select.add(new Option("Super", "super"));
@@ -1630,7 +1641,7 @@ test("only a super sees Settings, and turns modules on and off there", async () 
 
   await owner.goto(`${base}${APP_BASE}/members`);
   const ownerAdd = owner.locator("section", { hasText: "Add someone before they sign in" }).locator("form");
-  assert.deepEqual(await ownerAdd.locator("select[name=role] option").allInnerTexts(), ["Guest", "Client", "Employee", "Admin", "Super"]);
+  assert.deepEqual(await ownerAdd.locator("select[name=role] option").allInnerTexts(), ["Customer", "Employee", "Admin", "Super"]);
   await ownerAdd.locator("input[name=email]").fill(ACCOUNTS.deputy.email);
   await ownerAdd.locator("select[name=role]").selectOption("super");
   await ownerAdd.getByRole("button", { name: "Add Person" }).click();
@@ -1711,7 +1722,7 @@ test("the audit log records who did what, for admins only", async () => {
     "select actor_email, actor_role, detail from audit_log where action = 'iam.role_changed' and target = $1 order by id desc limit 1",
     [ACCOUNTS.partner.email],
   );
-  assert.deepEqual(rows[0], { actor_email: ACCOUNTS.staff.email, actor_role: "admin", detail: { from: "client", to: "employee" } });
+  assert.deepEqual(rows[0], { actor_email: ACCOUNTS.staff.email, actor_role: "admin", detail: { from: "customer", to: "employee" } });
 
   const csv = await admin.request.get(`${base}/api/audit/export?group=org`);
   assert.equal(csv.status(), 200);

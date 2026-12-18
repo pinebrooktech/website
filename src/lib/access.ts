@@ -4,22 +4,33 @@ export const ROLES = ["guest", "client", "employee", "admin", "super"] as const;
 export type Role = (typeof ROLES)[number];
 
 export const ROLE_NAME: Record<Role, string> = {
-  guest: "Guest",
-  client: "Client",
+  guest: "Customer · Free",
+  client: "Customer · Full",
   employee: "Employee",
   admin: "Admin",
   super: "Super",
 };
 
 export const ROLE_NOTE: Record<Role, string> = {
-  guest: "Sees PineBrook's services, sends requests, takes the DPDPA readiness check and runs three free website scans with the one-page gap report. Asks for full access to become a client.",
-  client: "Sees their organisation, sends requests, takes the readiness check, runs the DPDPA scanner on their own organisation's websites and reads the DPDPA assessments PineBrook shares with them.",
+  guest: "A customer on the free plan, with no organisation or one on the Free plan. Sees PineBrook's services, sends requests, takes the DPDPA readiness check and runs three free website scans with the one-page gap report. Asks for full access to move to the Full plan.",
+  client: "A customer whose organisation is on the Full plan. Sees their organisation, sends requests, takes the readiness check, runs the DPDPA scanner on their own organisation's websites and reads the DPDPA assessments PineBrook shares with them.",
   employee: "Adds, edits and archives cards, organisations and queries; takes the readiness check; runs the DPDPA scanner and sees every scan; runs DPDPA assessments for client organisations. Cannot delete.",
   admin: "Everything employees do, plus deleting, people and roles, and the audit log.",
   super: "Everything admins do, plus Settings, where modules are turned on and off. Only a super can make another person super.",
 };
 
 export const isRole = (value: unknown): value is Role => ROLES.includes(value as Role);
+
+export const ACCOUNT_TYPES = ["customer", "employee", "admin", "super"] as const;
+export type AccountType = (typeof ACCOUNT_TYPES)[number];
+export const ACCOUNT_NAME: Record<AccountType, string> = { customer: "Customer", employee: "Employee", admin: "Admin", super: "Super" };
+export const isAccountType = (value: unknown): value is AccountType => ACCOUNT_TYPES.includes(value as AccountType);
+export const isCustomer = (role: Role | null | undefined) => role === "guest" || role === "client";
+
+export const PLANS = ["free", "full"] as const;
+export type Plan = (typeof PLANS)[number];
+export const PLAN_NAME: Record<Plan, string> = { free: "Free", full: "Full" };
+export const isPlan = (value: unknown): value is Plan => PLANS.includes(value as Plan);
 
 const INHERITS: Partial<Record<Role, Role>> = { super: "admin" };
 const inherited = (role: Role): Role => INHERITS[role] ?? role;
@@ -28,7 +39,7 @@ export const isAdmin = (role: Role | string | null | undefined) => isRole(role) 
 
 export const isTeam = (role: Role | string | null | undefined) => role === "employee" || isAdmin(role);
 
-export const SWITCH_ROLES = ROLES.filter((role): role is Exclude<Role, "super"> => role !== "super");
+export const SWITCH_ROLES = ACCOUNT_TYPES.filter((type): type is Exclude<AccountType, "super"> => type !== "super");
 type SwitchRole = (typeof SWITCH_ROLES)[number];
 export const isSwitchRole = (value: unknown): value is SwitchRole => SWITCH_ROLES.includes(value as SwitchRole);
 

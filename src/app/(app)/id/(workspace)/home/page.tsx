@@ -178,7 +178,7 @@ export default async function HomePage() {
       ? [
           {
             key: "guests",
-            title: `${waiting.length} ${waiting.length === 1 ? "guest is" : "guests are"} waiting for access`,
+            title: `${waiting.length} ${waiting.length === 1 ? "customer is" : "customers are"} on the Free plan`,
             note: waiting
               .slice(0, 3)
               .map((person) => person.email)
