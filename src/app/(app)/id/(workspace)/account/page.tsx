@@ -63,7 +63,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
               <dd style={value}>{ROLE_NAME[user.role]}</dd>
               <dd style={{ margin: 0, ...muted }}>{ROLE_NOTE[user.role]}</dd>
             </div>
-            {user.role === "client" ? (
+            {user.account === "customer" ? (
               <div>
                 <dt style={label}>Organisation</dt>
                 <dd style={value}>{user.organisationName ?? "Not linked yet"}</dd>

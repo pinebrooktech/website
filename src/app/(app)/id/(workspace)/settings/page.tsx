@@ -42,7 +42,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </h2>
         <p style={{ margin: 0, ...muted }}>
           A module that is off leaves the menu and its pages say so. Untick a role to hide a module from that role only. A role can never get more than it has
-          today: guests never see Workflow, for example. Supers follow Admins.
+          today: customers never see Workflow, for example. Supers follow Admins.
         </p>
         {MODULE_IDS.map((id) => {
           const info = MODULES[id];

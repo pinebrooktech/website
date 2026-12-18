@@ -1,7 +1,7 @@
-import { Button, Card, Input, Textarea } from "@/components/ui";
+import { Button, Card, Input, Select, Textarea } from "@/components/ui";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { h2, label, muted, row } from "@/components/app/parts";
-import { can } from "@/lib/access";
+import { PLANS, PLAN_NAME, can } from "@/lib/access";
 import { listOrganisations, type Organisation } from "@/lib/iam";
 import { pageAccess } from "@/lib/session";
 import { ConfirmButton } from "@/components/app/ConfirmButton";
@@ -17,6 +17,13 @@ function Fields({ organisation }: { organisation?: Organisation }) {
       <Input label="Name" name="name" required maxLength={120} defaultValue={organisation?.name} autoComplete="off" />
       <Input label="Email domain" name="domain" placeholder="example.com" defaultValue={organisation?.domain ?? ""} autoComplete="off" />
       <Input label="PineBrook contact" name="contact" type="email" defaultValue={organisation?.contactEmail} autoComplete="off" />
+      <Select label="Plan" name="plan" defaultValue={organisation?.plan ?? "full"} hint="Full opens full scan reports and shared assessments to its customers.">
+        {PLANS.map((plan) => (
+          <option key={plan} value={plan}>
+            {PLAN_NAME[plan]}
+          </option>
+        ))}
+      </Select>
       <Textarea label="Notes" fieldClassName="span-all" name="notes" rows={2} maxLength={2000} defaultValue={organisation?.notes} />
     </>
   );
@@ -27,7 +34,7 @@ function DeleteOrganisation({ organisation }: { organisation: Organisation }) {
     <form action={removeOrganisation}>
       <input type="hidden" name="id" value={organisation.id} />
       <ConfirmButton
-        message={`Delete ${organisation.name} for good? Its ${organisation.members} ${organisation.members === 1 ? "client becomes a guest" : "clients become guests"}. This cannot be undone.`}
+        message={`Delete ${organisation.name} for good? Its ${organisation.members} ${organisation.members === 1 ? "customer moves" : "customers move"} to the Free plan. This cannot be undone.`}
       >
         Delete
       </ConfirmButton>
@@ -55,7 +62,7 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
           </Button>
         ) : null
       }
-      lead="People who sign in from an organisation's email domain start as its clients and see its page. Clients see nothing of other organisations. The team adds, edits and archives; only admins delete."
+      lead="Customers who sign in from an organisation's email domain join it and see its page, with the organisation's plan. They see nothing of other organisations. The team adds, edits and archives; only admins delete."
     >
       <Flash saved={saved} error={error} />
 
@@ -77,6 +84,9 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
             <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 24px" }}>
               <span style={muted}>
                 <span style={label}>Domain</span> <span style={{ fontFamily: "var(--font-mono)" }}>{organisation.domain ?? "none"}</span>
+              </span>
+              <span style={muted}>
+                <span style={label}>Plan</span> {PLAN_NAME[organisation.plan]}
               </span>
               {organisation.contactEmail ? (
                 <span style={muted}>
@@ -116,7 +126,7 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
             Archived organisations
           </h2>
           <p style={{ margin: 0, ...muted }}>
-            Their clients keep access. New sign-ins from their domains start as guests.{canDelete ? "" : " Only admins can delete."}
+            Their customers keep their plan. New sign-ins from their domains start on the Free plan.{canDelete ? "" : " Only admins can delete."}
           </p>
           {archived.map((organisation) => (
             <div

@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ROLE_NAME, fixedRole, isAdmin, isRole, type Role } from "@/lib/access";
+import { ACCOUNT_NAME, ROLE_NAME, fixedRole, isAccountType, isAdmin, type AccountType } from "@/lib/access";
 import { record } from "@/lib/audit";
 import { addUser, countActiveAdmins, countActiveSupers, getOrganisation, getUser, removeUser, updateUser, type User } from "@/lib/iam";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
@@ -25,7 +25,7 @@ async function run(work: () => Promise<string>) {
 
 const admin = () => requirePermission("members", "Only admins can change people and access.");
 
-async function mayGrant(me: User, role: Role, who: string) {
+async function mayGrant(me: User, role: AccountType, who: string) {
   if (role !== "super" || me.role === "super") return;
   await record(actorOf(me), "access.denied", who, { kind: "action", permission: "super role" });
   throw new Refusal("Only a super can make someone super.");
@@ -37,7 +37,7 @@ async function mayManage(target: User, me: User) {
   throw new Refusal("Only a super can change a super.");
 }
 
-async function guard(target: User, me: User, next: Role | null) {
+async function guard(target: User, me: User, next: AccountType | null) {
   await mayManage(target, me);
   if (target.fixed) {
     const by = fixedRole(target.email) === "super" ? "SUPER_EMAILS" : "ADMIN_EMAILS";
@@ -53,8 +53,8 @@ async function guard(target: User, me: User, next: Role | null) {
   if (losesAdmin && !target.suspended && (await countActiveAdmins()) <= 1) throw new Refusal("There must always be at least one admin.");
 }
 
-async function organisationFor(role: Role, value: FormDataEntryValue | null) {
-  if (role !== "client") return null;
+async function organisationFor(role: AccountType, value: FormDataEntryValue | null) {
+  if (role !== "customer") return null;
   const id = String(value ?? "");
   if (!id) return null;
   if (!(await getOrganisation(id))) throw new Refusal("That organisation no longer exists.");
@@ -67,7 +67,7 @@ export async function addPerson(form: FormData) {
     const email = normaliseEmail(form.get("email"));
     const role = form.get("role");
     if (!email) throw new Refusal("Enter a valid email address.");
-    if (!isRole(role)) throw new Refusal("Choose a role.");
+    if (!isAccountType(role)) throw new Refusal("Choose a role.");
     await mayGrant(me, role, email);
     const name =
       String(form.get("name") ?? "")
@@ -76,7 +76,7 @@ export async function addPerson(form: FormData) {
     const organisationId = await organisationFor(role, form.get("organisation"));
     if (!(await addUser({ email, name, role, organisationId, by: me.email }))) throw new Refusal(`${email} already has an account.`);
     await record(actorOf(me), "iam.user_added", email, { role, organisation: organisationId });
-    return `Added ${email} as ${ROLE_NAME[role].toLowerCase()}. They can sign in with a code sent to that address.`;
+    return `Added ${email} as ${ACCOUNT_NAME[role].toLowerCase()}. They can sign in with a code sent to that address.`;
   });
 }
 
@@ -86,17 +86,17 @@ export async function changeAccess(form: FormData) {
     const target = await getUser(String(form.get("email") ?? ""));
     const role = form.get("role");
     if (!target) throw new Refusal("That person no longer has an account.");
-    if (!isRole(role)) throw new Refusal("Choose a role.");
+    if (!isAccountType(role)) throw new Refusal("Choose a role.");
     await mayGrant(me, role, target.email);
     await guard(target, me, role);
     const organisationId = await organisationFor(role, form.get("organisation"));
-    if (role === target.role && organisationId === target.organisationId) return `No change for ${target.email}.`;
+    if (role === target.account && organisationId === target.organisationId) return `No change for ${target.email}.`;
     await updateUser(target.email, { role, organisationId }, me.email);
-    if (role !== target.role) await record(actorOf(me), "iam.role_changed", target.email, { from: target.role, to: role });
+    if (role !== target.account) await record(actorOf(me), "iam.role_changed", target.email, { from: target.account, to: role });
     if (organisationId !== target.organisationId) {
       await record(actorOf(me), "iam.organisation_changed", target.email, { from: target.organisationId, to: organisationId });
     }
-    return `${target.email} is now ${ROLE_NAME[role].toLowerCase()}.`;
+    return `${target.email} is now ${ACCOUNT_NAME[role].toLowerCase()}.`;
   });
 }
 

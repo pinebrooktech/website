@@ -3,7 +3,7 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { domainOf, staffDomain } from "@/lib/access";
+import { PLAN_NAME, domainOf, isPlan, staffDomain, type Plan } from "@/lib/access";
 import { record } from "@/lib/audit";
 import {
   createOrganisation,
@@ -58,14 +58,16 @@ async function details(form: FormData, except?: string) {
   const notes = String(form.get("notes") ?? "")
     .trim()
     .slice(0, 2000);
-  return { name, domain, contactEmail, notes };
+  const chosen = form.get("plan");
+  const plan: Plan = isPlan(chosen) ? chosen : "full";
+  return { name, domain, contactEmail, notes, plan };
 }
 
-async function linkGuests(id: string, domain: string | null, by: string) {
+async function linkCustomers(id: string, domain: string | null, by: string) {
   if (!domain) return [];
-  const guests = (await listUsers()).filter((user) => user.role === "guest" && !user.fixed && domainOf(user.email) === domain);
-  for (const guest of guests) await updateUser(guest.email, { role: "client", organisationId: id }, by);
-  return guests.map((guest) => guest.email);
+  const found = (await listUsers()).filter((user) => user.account === "customer" && !user.organisationId && !user.fixed && domainOf(user.email) === domain);
+  for (const customer of found) await updateUser(customer.email, { organisationId: id }, by);
+  return found.map((customer) => customer.email);
 }
 
 export async function addOrganisation(form: FormData) {
@@ -76,10 +78,10 @@ export async function addOrganisation(form: FormData) {
     const id = `${slug}-${randomBytes(3).toString("hex")}`;
     await createOrganisation({ id, ...input, by: me.email });
     await record(actorOf(me), "org.created", id, { name: input.name, domain: input.domain });
-    const linked = await linkGuests(id, input.domain, me.email);
-    for (const email of linked) await record(actorOf(me), "iam.role_changed", email, { from: "guest", to: "client", organisation: id });
+    const linked = await linkCustomers(id, input.domain, me.email);
+    for (const email of linked) await record(actorOf(me), "iam.organisation_changed", email, { from: null, to: id });
     return linked.length
-      ? `Added ${input.name}. ${linked.length} ${linked.length === 1 ? "guest" : "guests"} from ${input.domain} became clients.`
+      ? `Added ${input.name}. ${linked.length} ${linked.length === 1 ? "customer" : "customers"} from ${input.domain} joined it, on the ${PLAN_NAME[input.plan]} plan.`
       : `Added ${input.name}.`;
   });
 }
@@ -94,13 +96,13 @@ export async function editOrganisation(form: FormData) {
     const input = await details(form, id);
     await updateOrganisation(id, input);
     const changed = Object.fromEntries(
-      (["name", "domain", "contactEmail", "notes"] as const)
+      (["name", "domain", "contactEmail", "notes", "plan"] as const)
         .filter((key) => (before[key] ?? null) !== (input[key] ?? null))
         .map((key) => [key, { from: before[key], to: input[key] }]),
     );
     await record(actorOf(me), "org.updated", id, changed);
-    const linked = input.domain !== before.domain ? await linkGuests(id, input.domain, me.email) : [];
-    for (const email of linked) await record(actorOf(me), "iam.role_changed", email, { from: "guest", to: "client", organisation: id });
+    const linked = input.domain !== before.domain ? await linkCustomers(id, input.domain, me.email) : [];
+    for (const email of linked) await record(actorOf(me), "iam.organisation_changed", email, { from: null, to: id });
     return `Saved ${input.name}.`;
   });
 }
@@ -112,7 +114,7 @@ export async function archiveOrganisation(form: FormData) {
     const before = await getOrganisation(id);
     if (!before || !(await setOrganisationArchived(id, true))) throw new Refusal("That organisation is already archived or was deleted.");
     await record(actorOf(me), "org.archived", id, { name: before.name });
-    return `Archived ${before.name}. Its clients keep their access; new sign-ins from ${before.domain ?? "its domain"} start as guests.`;
+    return `Archived ${before.name}. Its customers keep their plan; new sign-ins from ${before.domain ?? "its domain"} start on the Free plan.`;
   });
 }
 
@@ -134,7 +136,7 @@ export async function removeOrganisation(form: FormData) {
     const before = await getOrganisation(id);
     if (!before) throw new Refusal("That organisation no longer exists.");
     const demoted = await deleteOrganisation(id, me.email);
-    await record(actorOf(me), "org.deleted", id, { name: before.name, clientsMadeGuests: demoted });
-    return demoted ? `Deleted ${before.name}. Its ${demoted} ${demoted === 1 ? "client is" : "clients are"} guests again.` : `Deleted ${before.name}.`;
+    await record(actorOf(me), "org.deleted", id, { name: before.name, customersUnlinked: demoted });
+    return demoted ? `Deleted ${before.name}. Its ${demoted} ${demoted === 1 ? "customer is" : "customers are"} on the Free plan now.` : `Deleted ${before.name}.`;
   });
 }

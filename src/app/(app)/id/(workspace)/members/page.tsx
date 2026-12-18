@@ -1,7 +1,7 @@
 import { Badge, Button, Card, Input, Select } from "@/components/ui";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { h2, muted } from "@/components/app/parts";
-import { ROLES, ROLE_NAME, ROLE_NOTE, fixedRole, staffDomain, type Role } from "@/lib/access";
+import { ACCOUNT_NAME, ACCOUNT_TYPES, ROLES, ROLE_NAME, ROLE_NOTE, fixedRole, staffDomain, type Role } from "@/lib/access";
 import { listOrganisations, listUsers, type Organisation, type User } from "@/lib/iam";
 import { pageAccess } from "@/lib/session";
 import { addPerson, changeAccess, removePerson, setSuspended } from "./actions";
@@ -17,14 +17,14 @@ const when = (date: Date | null) =>
 function RoleFields({ user, organisations, viewer }: { user?: User; organisations: Organisation[]; viewer: Role }) {
   return (
     <>
-      <Select name="role" defaultValue={user?.role ?? "guest"}  aria-label="Role">
-        {ROLES.filter((role) => role !== "super" || viewer === "super").map((role) => (
-          <option key={role} value={role}>
-            {ROLE_NAME[role]}
+      <Select name="role" defaultValue={user?.account ?? "customer"}  aria-label="Role">
+        {ACCOUNT_TYPES.filter((type) => type !== "super" || viewer === "super").map((type) => (
+          <option key={type} value={type}>
+            {ACCOUNT_NAME[type]}
           </option>
         ))}
       </Select>
-      <Select name="organisation" defaultValue={user?.organisationId ?? ""}  aria-label="Organisation, for clients">
+      <Select name="organisation" defaultValue={user?.organisationId ?? ""}  aria-label="Organisation, for customers">
         <option value="">No organisation</option>
         {organisations
           .filter((organisation) => !organisation.archivedAt || organisation.id === user?.organisationId)
@@ -49,6 +49,7 @@ function Person({ user, me, organisations }: { user: User; me: User; organisatio
           {user.name} {user.email === me.email ? <Badge>You</Badge> : null}
         </div>
         <div style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>{user.email}</div>
+        {user.account === "customer" ? <div style={{ ...muted }} data-plan>{ROLE_NAME[user.role]}</div> : null}
       </td>
       <td data-label="Access">
         {locked ? (
@@ -110,14 +111,14 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
           Add Person
         </Button>
       }
-      lead={`Everyone starts as a guest the first time they sign in, except addresses on an organisation's domain, which start as its clients. ${staffDomain()} addresses start as employees the first time they sign in. Change a role here at any time. Changes apply on the person's next click.`}
+      lead={`Everyone outside PineBrook is a customer. A customer's plan comes from their organisation: no organisation means Free, and addresses on an organisation's domain join it when they first sign in. ${staffDomain()} addresses start as employees the first time they sign in. Change a role or organisation here at any time. Changes apply on the person's next click.`}
     >
       <Flash saved={saved} error={error} />
 
       <Card as="section" className="stack" aria-labelledby="people">
         <h2 id="people" style={h2}>
           {people.length} {people.length === 1 ? "person" : "people"}
-          {waiting ? <span style={{ ...muted, marginLeft: 12 }}>{waiting} waiting as guests</span> : null}
+          {waiting ? <span style={{ ...muted, marginLeft: 12 }}>{waiting} on the Free plan</span> : null}
         </h2>
         <div className="table-wrap">
           <table className="table table--stack">
@@ -173,7 +174,7 @@ export default async function MembersPage({ searchParams }: { searchParams: Prom
             ))}
           </dl>
           <p style={{ margin: 0, ...muted }}>
-            Suspending locks someone out at once. Removing deletes the account; if they sign in again they start over as a guest.
+            Suspending locks someone out at once. Removing deletes the account; if they sign in again they start over as a customer.
           </p>
         </Card>
       </div>

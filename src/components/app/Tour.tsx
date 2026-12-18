@@ -11,7 +11,7 @@ const STEPS: Step[] = [
   { title: "Welcome to PineBrook Accounts", body: "This short tour shows where each part of the workspace is. You can skip it at any time." },
   { target: appPath("/home"), title: "Home", body: "Your own latest work, and what needs attention first." },
   { target: appPath("/workflow"), title: "Workflow", body: "The shared delivery board. Drag cards between columns, or use Move to." },
-  { target: appPath("/organisations"), title: "Organisations", body: "Client organisations, and the email domain that signs their people in as clients." },
+  { target: appPath("/organisations"), title: "Organisations", body: "Client organisations, their plan, and the email domain that signs their people in as their customers." },
   { target: appPath("/queries"), title: "Queries", body: "Every form lands here. Open one to reply, set its status and add team notes." },
   { target: appPath("/readiness"), title: "Readiness check", body: "Answer the DPDPA readiness questions to see what needs work in each area." },
   { target: appPath("/dpdpa"), title: "Website scan", body: "Scan a website against the DPDP Act, then review its action plan." },

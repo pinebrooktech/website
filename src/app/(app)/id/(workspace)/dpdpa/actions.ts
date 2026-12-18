@@ -79,7 +79,7 @@ export async function startDpdpaScan(form: FormData) {
 export async function cancelDpdpaScan(form: FormData) {
   const id = String(form.get("id") ?? "");
   const path = appPath(`/dpdpa/jobs/${encodeURIComponent(id)}`);
-  const user = await permitted(path, "Only clients and the PineBrook team can cancel scans.");
+  const user = await permitted(path, "Only customers on the Full plan and the PineBrook team can cancel scans.");
   const viewer = dpdpaViewer(user);
   if (!owns(viewer, await runByJob(id)) && viewer.tier !== "team") back(path, { error: "That scan is not one of yours." });
   try {
@@ -95,7 +95,7 @@ export async function cancelDpdpaScan(form: FormData) {
 export async function askForHelp(form: FormData) {
   const id = String(form.get("id") ?? "");
   const path = appPath(`/dpdpa/scans/${encodeURIComponent(id)}`);
-  const user = await permitted(path, "Only clients and the PineBrook team can ask about a report.");
+  const user = await permitted(path, "Only customers on the Full plan and the PineBrook team can ask about a report.");
   const viewer = dpdpaViewer(user);
   if (!(await mayOpenScan(viewer, id))) back(appPath("/dpdpa"), { error: "There is no report with that id." });
   let view;
@@ -131,7 +131,7 @@ export async function askForHelp(form: FormData) {
 
 export async function saveAttestations(id: string, controls: string[]) {
   const path = appPath(`/dpdpa/scans/${encodeURIComponent(id)}`);
-  const user = await permitted(path, "Only clients and the PineBrook team can confirm checks.");
+  const user = await permitted(path, "Only customers on the Full plan and the PineBrook team can confirm checks.");
   const viewer = dpdpaViewer(user);
   if (viewer.tier === "guest") throw new Refusal("Confirming checks comes with full access.");
   if (!(await mayOpenScan(viewer, id))) throw new Refusal("There is no report with that id.");
@@ -146,13 +146,13 @@ export async function saveAttestations(id: string, controls: string[]) {
 export async function requestFullAccess(form: FormData) {
   const path = safeAppPath(form.get("from"), appPath("/dpdpa"));
   const user = await permitted(path, "You cannot ask for full access.");
-  if (user.role !== "guest") back(path, { error: "Your account already has more than guest access." });
+  if (user.role !== "guest") back(path, { error: "Your account already has full access." });
   const [used, scans] = await Promise.all([scansUsed(user.email), listRuns({ kind: "scan", email: user.email, limit: GUEST_FREE_SCANS })]);
   const { query, created } = await requestHelp({
     source: "access",
     link: ACCESS_LINK,
     topic: `Full access: ${user.email}`,
-    message: `Asked for full access after ${used} of ${GUEST_FREE_SCANS} free scans. Make them a client in People and access to open full reports.`,
+    message: `Asked for full access after ${used} of ${GUEST_FREE_SCANS} free scans. Link them to an organisation on the Full plan in People and access to open full reports.`,
     name: user.name,
     email: user.email,
     organisation: "",
