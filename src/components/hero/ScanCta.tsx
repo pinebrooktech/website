@@ -22,7 +22,7 @@ export function ScanCta() {
           setOpen(true);
         }}
       >
-        Scan Your Website
+        Check Web Readiness
       </Button>
       {loaded ? <ScanDialog open={open} onClose={() => setOpen(false)} /> : null}
     </>

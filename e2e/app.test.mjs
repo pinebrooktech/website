@@ -1377,7 +1377,7 @@ test("a signed-out visitor scans from the landing hero, and the scan becomes the
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   await page.goto(`${base}/`);
-  await page.getByRole("button", { name: "Scan Your Website" }).click();
+  await page.getByRole("button", { name: "Check Web Readiness" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.locator("input[name=url]").fill("hero-shop.example");
   await dialog.locator("input[name=attest]").check({ force: true });

@@ -27,7 +27,7 @@ export function Hero() {
           cta={
             <>
               <Button id="hero-readiness-btn" href={ONBOARD.start} size="lg" variant="primary" className="hero__cta">
-                Start the Readiness Check
+                Know More
               </Button>
               <ScanCta />
             </>
