@@ -116,7 +116,7 @@ p {
   .hero__glow::before { content: ""; position: absolute; left: 50%; top: -58%; width: 150%; aspect-ratio: 2 / 1; translate: -50% 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: radial-gradient(ellipse 62% 100% at 50% 0%, color-mix(in srgb, var(--brand-secondary) 90%, transparent) 0%, color-mix(in srgb, var(--brand-primary) 62%, transparent) 34%, color-mix(in srgb, var(--brand-accent) 78%, transparent) 60%, transparent 80%); filter: blur(40px); opacity: 0.9; }
 
   /* A prompt to keep going, at the foot of the hero, until the visitor scrolls. */
-  .hero__cue { position: relative; z-index: 2; align-self: center; display: none; flex-direction: column; align-items: center; gap: 2px; padding: 4px 12px; font-size: 0.8125rem; font-weight: 400; line-height: 1.2; color: var(--hero-muted); text-decoration: none; transition: opacity var(--duration-slow) ease; }
+  .hero__cue { position: relative; z-index: 2; align-self: center; margin-block: 6px; display: none; flex-direction: column; align-items: center; gap: 2px; padding: 4px 12px; font-size: 0.8125rem; font-weight: 400; line-height: 1.2; color: var(--hero-muted); text-decoration: none; transition: opacity var(--duration-slow) ease; }
   .hero__cue:hover { color: var(--hero-ink); }
   .hero__cue:focus-visible { outline: 2px solid var(--hero-blue); outline-offset: 2px; border-radius: var(--radius-lg); }
   .hero__cue[data-gone="true"] { opacity: 0; pointer-events: none; }
