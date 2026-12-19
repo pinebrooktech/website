@@ -5,16 +5,27 @@ import { Preview } from "./ReadinessPreview";
 import { ScanCta } from "./hero/ScanCta";
 import { ScrollCue } from "./hero/ScrollCue";
 
-const stats = [
-  { label: "Years of experience", value: <CountUp value="25+" /> },
-  { label: "Target organisations", value: <CountUp value="500+" /> },
-  { label: "DPDPA scans run", value: <ScanCount /> },
-  { label: "Efficiency gain", value: <CountUp value="30%" /> },
-];
-
 const clients = [
   { name: "Uttara Care Hospital", src: "/clients/uttara-care.webp", width: 94, height: 40 },
   { name: "ISSA Foundation", src: "/clients/issa-foundation.webp", width: 96, height: 40 },
+];
+
+const stats = [
+  { label: "Years of experience", value: <CountUp value="25+" /> },
+  { label: "DPDPA scans run", value: <ScanCount /> },
+  { label: "Efficiency gain", value: <CountUp value="30%" /> },
+  {
+    label: "Trusted by",
+    value: (
+      <ul className="hero__logos">
+        {clients.map((client) => (
+          <li key={client.name}>
+            <img src={client.src} alt={client.name} width={client.width} height={client.height} decoding="async" />
+          </li>
+        ))}
+      </ul>
+    ),
+  },
 ];
 
 // Hero: 60% mist field, 30% navy type, stones and lines, 10% brand blue for the stream and the action.
@@ -43,16 +54,6 @@ export function Hero() {
             </div>
           ))}
         </dl>
-        <div className="hero__trust">
-          <span>Trusted by</span>
-          <ul>
-            {clients.map((client) => (
-              <li key={client.name}>
-                <img src={client.src} alt={client.name} width={client.width} height={client.height} decoding="async" />
-              </li>
-            ))}
-          </ul>
-        </div>
       </div>
     </section>
   );
