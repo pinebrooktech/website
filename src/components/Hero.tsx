@@ -1,5 +1,5 @@
 import { CountUp } from "./CountUp";
-import { Offers } from "./hero/Offers";
+import { ProblemStream } from "./hero/ProblemStream";
 import { ScanCount } from "./hero/ScanCount";
 import { Preview } from "./ReadinessPreview";
 import { ScanCta } from "./hero/ScanCta";
@@ -46,12 +46,7 @@ export function Hero() {
             <span className="hero__proof">We find the cause, build the fix and keep it running.</span>
           </div>
         </div>
-        <div className="stream">
-          <div className="stream__aside">
-            <Preview />
-          </div>
-          <Offers />
-        </div>
+        <ProblemStream aside={<Preview />} />
         <ScrollCue href="#starting-points" />
         <dl className="hero__stats" aria-label="PineBrook in numbers">
           {stats.map((stat) => (
