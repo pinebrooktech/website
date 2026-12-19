@@ -2,7 +2,7 @@ import { Button, Card } from "@/components/ui";
 import Link from "next/link";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { RequestForm, RequestList, ServiceTiles } from "@/components/app/Services";
-import { ScrollTo } from "@/components/app/ScrollTo";
+import { RequestDialog } from "@/components/app/RequestDialog";
 import { cardHead, h2, muted } from "@/components/app/parts";
 import { dpdpaViewer } from "@/lib/dpdpa/access";
 import { countQueries, listMine } from "@/lib/queries";
@@ -44,16 +44,10 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
         <ServiceTiles chosen={search.request} />
       </section>
 
-      <Card as="section" className="stack" id="request"  aria-labelledby="request-title">
-        <div style={cardHead}>
-          <h2 id="request-title" style={h2}>
-            Send a request
-          </h2>
-        </div>
+      <RequestDialog open={Boolean(search.request || search.pack || search.error)}>
         <Flash error={search.error} />
         <RequestForm chosen={search.request} pack={search.pack} organisation={user!.account === "customer" ? (user!.organisationName ?? "") : null} />
-      </Card>
-      {search.request ? <ScrollTo id="request" /> : null}
+      </RequestDialog>
 
       <Card as="section" className="stack" id="requests"  aria-labelledby="requests-title">
         <div style={cardHead}>
