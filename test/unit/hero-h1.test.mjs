@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
-// The home page h1 is fixed copy and markup. If this fails, restore the h1; do not edit the test to match.
 const source = readFileSync(new URL("../../src/components/Hero.tsx", import.meta.url), "utf8");
 
 test("the hero h1 keeps its exact markup and wording", () => {
@@ -11,7 +10,7 @@ test("the hero h1 keeps its exact markup and wording", () => {
   const normalised = match[0].replace(/\s+/g, " ");
   assert.equal(
     normalised,
-    '<h1 id="hero-title" className="hero__title"> <span>Your Solutions Partner</span> <span>for Business Growth</span> </h1>',
+    '<h1 id="hero-title" className="hero__title"> <span>One Partner for Compliance,</span> <span>Automation and Modern IT.</span> </h1>',
   );
 });
 

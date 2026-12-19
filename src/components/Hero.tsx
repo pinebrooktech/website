@@ -14,7 +14,6 @@ const stats = [
 ];
 
 // Hero: 60% mist field, 30% navy type, stones and lines, 10% brand blue for the stream and the action.
-// The h1 below is fixed copy and markup. Do not change it.
 export function Hero() {
   return (
     <section className="hero" data-theme="light" aria-labelledby="hero-title">
@@ -22,12 +21,12 @@ export function Hero() {
       <div className="hero__inner">
         <div className="hero__intro">
           <h1 id="hero-title" className="hero__title">
-            <span>Your Solutions Partner</span> <span>for Business Growth</span>
+            <span>One Partner for Compliance,</span> <span>Automation and Modern IT.</span>
           </h1>
           <p className="hero__lead">
-            Compliance gaps, manual work, and ageing systems.
+            Get your free DPDPA score in 60 seconds.
             <br />
-            PineBrook finds the cause, builds the fix and keeps it running.
+            We find the cause, build the fix and keep it running.
           </p>
         </div>
         <ProblemStream

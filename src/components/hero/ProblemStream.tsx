@@ -133,7 +133,7 @@ export function ProblemStream({ cta, aside }: Props) {
         })}
       </section>
       <div className="stream__caption">
-        <p className="stream__label">Pick what’s slowing you down</p>
+        <p className="stream__label">Need more than compliance?</p>
         <div className="stream__controls">
           {reduced ? null : (
             <button
