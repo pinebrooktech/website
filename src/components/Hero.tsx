@@ -13,7 +13,7 @@ const stats = [
 ];
 
 const clients = [
-  { name: "ISA Foundation", src: "/clients/isa-foundation.webp", width: 40, height: 40 },
+  { name: "Uttara Care Hospital", src: "/clients/uttara-care.webp", width: 94, height: 40 },
   { name: "ISSA Foundation", src: "/clients/issa-foundation.webp", width: 96, height: 40 },
 ];
 
