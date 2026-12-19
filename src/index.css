@@ -154,7 +154,7 @@ p {
 
   @media (min-width: 768px) {
     .hero__title span { white-space: nowrap; }
-    .hero { --pad-bot: clamp(52px, 7svh, 76px); --lead-h: 60px; --below: 168px; }
+    .hero { --pad-bot: clamp(52px, 7svh, 76px); --lead-h: 60px; --below: 254px; }
   }
   /* Very short screens: a smaller board, and on phones no lead, so the headline, the stream and the action still fit. */
   @media (max-width: 767px) and (max-height: 780px) { .hero { --lead-h: 0px; --intro-gap: 0px; } .hero__lead { display: none; } }
