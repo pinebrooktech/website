@@ -1,10 +1,8 @@
-import { Button } from "./ui";
 import { CountUp } from "./CountUp";
 import { ProblemStream } from "./hero/ProblemStream";
 import { Preview } from "./ReadinessPreview";
 import { ScanCta } from "./hero/ScanCta";
 import { ScrollCue } from "./hero/ScrollCue";
-import { ONBOARD } from "@/lib/onboard";
 
 const stats = [
   { value: "25+", label: "Years of experience" },
@@ -29,14 +27,8 @@ export function Hero() {
             We find the cause, build the fix and keep it running.
           </div>
         </div>
-        <ProblemStream
-          aside={<Preview />}
-          cta={
-            <Button id="hero-readiness-btn" href={ONBOARD.start} size="lg" variant="primary" className="hero__cta">
-              Get Started
-            </Button>
-          }
-        />
+        <ProblemStream aside={<Preview />} />
+        <ScrollCue href="#starting-points" />
         <dl className="hero__stats" aria-label="PineBrook in numbers">
           {stats.map((stat) => (
             <div key={stat.label} className="hero__stat">
@@ -48,7 +40,6 @@ export function Hero() {
           ))}
         </dl>
       </div>
-      <ScrollCue href="#starting-points" />
     </section>
   );
 }
