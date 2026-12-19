@@ -1466,10 +1466,10 @@ test("a guest runs three free scans with the gap report, asks for full access an
 test("Check Web Readiness on the landing page opens the workspace scan page for a signed-in visitor", async () => {
   const page = await signIn(ACCOUNTS.partner);
   await page.goto(`${base}/`);
-  const link = page.getByRole("link", { name: "Check Web Readiness" });
+  const link = page.getByRole("link", { name: "DPDPA score" });
   await link.waitFor();
   assert.equal(await link.getAttribute("href"), appPath("/dpdpa/new"));
-  assert.equal(await page.getByRole("button", { name: "Check Web Readiness" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "DPDPA score" }).count(), 0);
   await page.context().close();
 });
 
@@ -1478,7 +1478,7 @@ test("a signed-out visitor scans from the landing hero, and the scan becomes the
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   await page.goto(`${base}/`);
-  await page.getByRole("button", { name: "Check Web Readiness" }).click();
+  await page.getByRole("button", { name: "DPDPA score" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.locator("input[name=url]").fill("hero-shop.example");
   await dialog.locator("input[name=attest]").check({ force: true });

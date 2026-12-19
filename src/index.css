@@ -151,6 +151,9 @@ p {
   .stream .hero__cta.ui-btn { min-height: var(--cta-h); padding-inline: 28px; border-radius: var(--radius-2xl); border-color: var(--hero-blue); color: var(--white); box-shadow: inset 0 0 0 999px transparent, var(--shadow-cta); transition: border-color var(--duration-fast) ease, color var(--duration-fast) ease, transform var(--duration-fast) ease; }
   .stream .hero__cta.ui-btn:hover { box-shadow: inset 0 0 0 999px transparent, var(--shadow-cta-hover); filter: none; }
   .stream .hero__scan.ui-btn { min-height: var(--cta-h); padding-inline: 28px; border-radius: var(--radius-2xl); }
+  .hero__lead .hero__pill.ui-btn { min-height: 0; padding: 0 14px; font: inherit; font-weight: 600; line-height: 1.5; color: var(--hero-blue); border-color: rgb(0 102 214 / 0.35); border-radius: 999px; background: var(--white); vertical-align: middle; animation: pill-pulse 2.4s ease-in-out infinite; }
+  .hero__lead .hero__pill.ui-btn:hover { border-color: var(--hero-blue); }
+  @keyframes pill-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(0 102 214 / 0.35); } 50% { box-shadow: 0 0 0 6px rgb(0 102 214 / 0); } }
 
   @media (min-width: 768px) {
     .hero__title span { white-space: nowrap; }
@@ -238,7 +241,7 @@ p {
   @media (prefers-reduced-motion: reduce) {
     .hero__cue svg { animation: none !important; }
     .hero__title, .hero__lead, .stream__board, .stream__aside, .stream__caption, .stream__mouth, .stream__mouth::before, .hero__stats { animation: none !important; }
-    .stream__mouth::after { animation: none !important; }
+    .stream__mouth::after, .hero__pill.ui-btn { animation: none !important; }
     .stream__card, .stream__dot::after { transition: none !important; }
   }
 

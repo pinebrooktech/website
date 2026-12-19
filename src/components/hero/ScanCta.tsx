@@ -14,8 +14,8 @@ export function ScanCta() {
   const { signedIn } = useSessionHint();
   if (signedIn) {
     return (
-      <Button href={appPath("/dpdpa/new")} size="lg" variant="secondary" className="hero__scan">
-        Check Web Readiness
+      <Button href={appPath("/dpdpa/new")} size="lg" variant="secondary" className="hero__scan hero__pill">
+        DPDPA score
       </Button>
     );
   }
@@ -25,14 +25,14 @@ export function ScanCta() {
         type="button"
         size="lg"
         variant="secondary"
-        className="hero__scan"
+        className="hero__scan hero__pill"
         aria-haspopup="dialog"
         onClick={() => {
           setLoaded(true);
           setOpen(true);
         }}
       >
-        Check Web Readiness
+        DPDPA score
       </Button>
       {loaded ? <ScanDialog open={open} onClose={() => setOpen(false)} /> : null}
     </>
