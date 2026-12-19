@@ -47,7 +47,7 @@ export function ContactSection() {
                     <span className="site-contact__icon" aria-hidden="true"><Mail size={20} /></span>
                     <div>
                       <span className="site-contact__label">Email Inquiries</span>
-                      <a href="mailto:info@pinebrooktechnologies.com" className="site-link site-contact__value">info@pinebrooktechnologies.com</a>
+                      <a href="mailto:info@pinebrooktechnologies.com" className="site-link site-contact__value">info@<wbr />pinebrooktechnologies.com</a>
                     </div>
                   </li>
                   <li className="site-contact__fact">
