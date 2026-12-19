@@ -200,11 +200,11 @@ p {
   .hero__trust img { display: block; width: auto; height: 40px; }
 
   @media (min-width: 768px) {
-    .stream { --board: max(var(--board-min), min(clamp(300px, 36vw, 540px), calc(var(--fit-h) * 340 / 200))); grid-template-columns: minmax(0, min(36rem, 100%)) var(--board); justify-content: center; grid-template-areas: "aside caption" "aside board"; column-gap: clamp(56px, 6.5vw, 120px); }
+    .stream { --board: max(var(--board-min), min(clamp(300px, 36vw, 540px), calc(var(--fit-h) * 340 / 200))); grid-template-columns: minmax(0, min(28.8rem, 100%)) var(--board); justify-content: center; grid-template-areas: "aside caption" "aside board"; column-gap: clamp(56px, 6.5vw, 120px); }
     .stream__board { aspect-ratio: 340 / 200; min-height: 200px; }
     .stream__caption { margin: 0 0 8px; justify-self: start; }
     .stream__aside { width: 100%; margin: 0; justify-self: start; align-self: stretch; }
-    .stream__aside .preview { height: 100%; display: flex; flex-direction: column; }
+    .stream__aside .preview { height: 100%; display: flex; flex-direction: column; zoom: 0.8; }
     .stream__aside .preview__body { flex: 1; }
   }
 
