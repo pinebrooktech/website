@@ -51,7 +51,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
           </h2>
         </div>
         <Flash error={search.error} />
-        <RequestForm chosen={search.request} pack={search.pack} organisation={user!.organisationName ?? ""} />
+        <RequestForm chosen={search.request} pack={search.pack} organisation={user!.account === "customer" ? (user!.organisationName ?? "") : null} />
       </Card>
       {search.request ? <ScrollTo id="request" /> : null}
 
