@@ -116,12 +116,14 @@ p {
   .hero__glow::before { content: ""; position: absolute; left: 50%; top: -58%; width: 150%; aspect-ratio: 2 / 1; translate: -50% 0; border-radius: 0 0 50% 50% / 0 0 100% 100%; background: radial-gradient(ellipse 62% 100% at 50% 0%, color-mix(in srgb, var(--brand-secondary) 90%, transparent) 0%, color-mix(in srgb, var(--brand-primary) 62%, transparent) 34%, color-mix(in srgb, var(--brand-accent) 78%, transparent) 60%, transparent 80%); filter: blur(40px); opacity: 0.9; }
 
   /* A prompt to keep going, at the foot of the hero, until the visitor scrolls. */
-  .hero__cue { position: relative; z-index: 2; align-self: center; margin-block: 6px; display: none; flex-direction: column; align-items: center; gap: 2px; padding: 4px 12px; font-size: 0.8125rem; font-weight: 400; line-height: 1.2; color: var(--hero-muted); text-decoration: none; transition: opacity var(--duration-slow) ease; }
+  .hero__cue { position: absolute; z-index: 2; top: 50%; left: 50%; translate: -50% -50%; display: none; flex-direction: column; align-items: center; gap: 2px; padding: 4px 12px; font-size: 0.8125rem; font-weight: 400; line-height: 1.2; color: var(--hero-muted); text-decoration: none; transition: opacity var(--duration-slow) ease; }
   .hero__cue:hover { color: var(--hero-ink); }
   .hero__cue:focus-visible { outline: 2px solid var(--hero-blue); outline-offset: 2px; border-radius: var(--radius-lg); }
   .hero__cue[data-gone="true"] { opacity: 0; pointer-events: none; }
   .hero__cue svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; animation: cue-nudge 1.8s ease-in-out infinite; }
   @media (min-width: 900px) and (min-height: 600px) { .hero__cue { display: flex; } }
+  @media (max-width: 1099px) { .hero__cue span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; } }
+  .hero__base { position: relative; }
   @keyframes cue-nudge { 0%, 100% { translate: 0 -2px; opacity: 0.55; } 50% { translate: 0 3px; opacity: 1; } }
 
   /* Testimonials: one quote at a time, sliding left. */
@@ -213,9 +215,9 @@ p {
   @media (max-height: 680px) { .stream { --board-min: 262px; } }
   @media (min-width: 768px) and (min-height: 681px) and (max-height: 800px) { .hero { --stack-gap: clamp(16px, 2.4svh, 24px); } .stream { --board-min: 256px; } }
   @media (min-width: 900px) and (max-height: 800px) {
-    .hero { --pad-top: 84px; --stack-gap: 10px; }
+    .hero { --pad-top: 84px; --stack-gap: 12px; }
     .hero__title { line-height: 1; }
-    .hero__cue { padding-block: 0; margin-block: 0; }
+    .hero__cue { padding-block: 0; }
     .hero__stat dd { font-size: 2rem; }
     .hero__logos img { height: 32px; }
   }
@@ -223,15 +225,15 @@ p {
   @keyframes hero-move { from { transform: translateY(24px); } }
   @keyframes hero-rise { from { transform: translateY(24px); } }
   .hero__title { animation: hero-move 500ms ease-out both; }
-  .hero__lead, .stream__board, .stream__aside, .stream__caption, .hero__stats { animation: hero-rise 500ms ease-out both; }
+  .hero__lead, .stream__board, .stream__aside, .stream__caption, .hero__base { animation: hero-rise 500ms ease-out both; }
   .hero__lead { animation-delay: 120ms; }
   .stream__board, .stream__aside { animation-delay: 240ms; }
   .stream__caption { animation-delay: 360ms; }
-  .hero__stats { animation-delay: 540ms; }
+  .hero__base { animation-delay: 540ms; }
   @media (max-width: 767px) { .stream__aside { animation-delay: 540ms; } }
   @media (prefers-reduced-motion: reduce) {
     .hero__cue svg { animation: none !important; }
-    .hero__title, .hero__lead, .stream__board, .stream__aside, .stream__caption, .hero__stats { animation: none !important; }
+    .hero__title, .hero__lead, .stream__board, .stream__aside, .stream__caption, .hero__base { animation: none !important; }
     .hero__ask .hero__cta.ui-btn { animation: none !important; }
     .stream__card, .stream__dot::after { transition: none !important; }
   }

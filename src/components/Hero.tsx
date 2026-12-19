@@ -47,15 +47,17 @@ export function Hero() {
           </div>
         </div>
         <ProblemStream aside={<Preview />} />
-        <ScrollCue href="#starting-points" />
-        <dl className="hero__stats" aria-label="PineBrook in numbers">
-          {stats.map((stat) => (
-            <div key={stat.label} className="hero__stat">
-              <dt>{stat.label}</dt>
-              <dd>{stat.value}</dd>
-            </div>
-          ))}
-        </dl>
+        <div className="hero__base">
+          <dl className="hero__stats" aria-label="PineBrook in numbers">
+            {stats.map((stat) => (
+              <div key={stat.label} className="hero__stat">
+                <dt>{stat.label}</dt>
+                <dd>{stat.value}</dd>
+              </div>
+            ))}
+          </dl>
+          <ScrollCue href="#starting-points" />
+        </div>
       </div>
     </section>
   );
