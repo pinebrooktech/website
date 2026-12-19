@@ -213,10 +213,9 @@ p {
   @media (max-height: 680px) { .stream { --board-min: 262px; } }
   @media (min-width: 768px) and (min-height: 681px) and (max-height: 800px) { .hero { --stack-gap: clamp(16px, 2.4svh, 24px); } .stream { --board-min: 256px; } }
   @media (min-width: 900px) and (max-height: 800px) {
-    .hero { --pad-top: 84px; --stack-gap: 12px; }
+    .hero { --pad-top: 84px; --stack-gap: 10px; }
     .hero__title { line-height: 1; }
-    .hero__cue { padding-block: 0; }
-    .hero__cue span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .hero__cue { padding-block: 0; margin-block: 0; }
     .hero__stat dd { font-size: 2rem; }
     .hero__logos img { height: 32px; }
   }
