@@ -9,7 +9,12 @@ const stats = [
   { label: "Years of experience", value: <CountUp value="25+" /> },
   { label: "Target organisations", value: <CountUp value="500+" /> },
   { label: "DPDPA scans run", value: <ScanCount /> },
-  { label: "Efficiency gain", value: <CountUp value="20-30%" /> },
+  { label: "Efficiency gain", value: <CountUp value="30%" /> },
+];
+
+const clients = [
+  { name: "ISA Foundation", src: "/clients/isa-foundation.webp", width: 40, height: 40 },
+  { name: "ISSA Foundation", src: "/clients/issa-foundation.webp", width: 96, height: 40 },
 ];
 
 // Hero: 60% mist field, 30% navy type, stones and lines, 10% brand blue for the stream and the action.
@@ -38,6 +43,16 @@ export function Hero() {
             </div>
           ))}
         </dl>
+        <div className="hero__trust">
+          <span>Trusted by</span>
+          <ul>
+            {clients.map((client) => (
+              <li key={client.name}>
+                <img src={client.src} alt={client.name} width={client.width} height={client.height} decoding="async" />
+              </li>
+            ))}
+          </ul>
+        </div>
       </div>
     </section>
   );

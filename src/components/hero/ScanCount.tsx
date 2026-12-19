@@ -28,5 +28,5 @@ export function ScanCount() {
     };
   }, []);
 
-  return total === null ? <span aria-hidden="true">–</span> : <CountUp value={String(total)} />;
+  return total ? <CountUp value={`${total}+`} /> : <span aria-hidden="true">–</span>;
 }
