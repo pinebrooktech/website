@@ -214,6 +214,11 @@ export async function scansUsed(email: string) {
   return row?.n ?? 0;
 }
 
+export async function completedScans() {
+  const [row] = await db.query<{ n: number }>("select count(*)::int as n from dpdpa_runs where kind = 'scan' and status = 'complete'");
+  return row?.n ?? 0;
+}
+
 export async function anonymousStartsSince(since: Date) {
   const [row] = await db.query<{ n: number }>("select count(*)::int as n from dpdpa_runs where kind = 'scan' and started_by like 'anon:%' and created_at >= $1", [since]);
   return row?.n ?? 0;

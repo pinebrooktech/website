@@ -17,7 +17,7 @@ const COMPANY = [
   { label: "Leadership", href: "/mission#leadership" },
   { label: "Contact", href: "/contact" },
 ];
-const DPDPA = NAV.find((entry) => entry.label === "DPDPA")!.groups.flatMap((group) => group.links);
+const DPDPA = NAV.find((entry) => entry.label === "DPDPA Compliance")!.groups.flatMap((group) => group.links);
 const ADDRESS = "518, 519 CPL-1 Tower, 43-A, IT Park, Dehradun, Uttarakhand, India 248001";
 const MAPS = "https://www.google.com/maps/search/?api=1&query=PineBrook+Technologies%2C+IT+Park%2C+Dehradun";
 const MAP_EMBED = `https://www.google.com/maps?q=${encodeURIComponent(`PineBrook Technologies, ${ADDRESS}`)}&z=16&output=embed`;

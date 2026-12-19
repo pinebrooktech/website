@@ -16,11 +16,10 @@ const ITEMS = PROBLEMS.slice(0, 9).map((problem) => ({
 const COUNT = ITEMS.length;
 
 type Props = {
-  cta: ReactNode;
   aside?: ReactNode;
 };
 
-export function ProblemStream({ cta, aside }: Props) {
+export function ProblemStream({ aside }: Props) {
   const [index, setIndex] = useState(0);
   const [leaving, setLeaving] = useState<number | null>(null);
   const [parked, setParked] = useState<number | null>(null);
@@ -133,7 +132,7 @@ export function ProblemStream({ cta, aside }: Props) {
         })}
       </section>
       <div className="stream__caption">
-        <p className="stream__label">Pick what’s slowing you down</p>
+        <p className="stream__label">Need more than compliance?</p>
         <div className="stream__controls">
           {reduced ? null : (
             <button
@@ -162,9 +161,6 @@ export function ProblemStream({ cta, aside }: Props) {
         </div>
       </div>
       {aside ? <div className="stream__aside">{aside}</div> : null}
-      <div className="stream__mouth">
-        <div className="stream__cta">{cta}</div>
-      </div>
     </div>
   );
 }
