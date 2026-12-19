@@ -245,7 +245,7 @@ export function Sidebar({
             .filter((group) => group.items.length)
             .map((group) => (
               <div key={group.label} className="shell__group">
-                <span className="shell__label shell__hide">{group.label}</span>
+                {group.label === "Organisation" && account !== "customer" ? null : <span className="shell__label shell__hide">{group.label}</span>}
                 {group.items.map((item) => (
                   <Link
                     key={item.href}
