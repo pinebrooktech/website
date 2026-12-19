@@ -25,7 +25,7 @@ export const NAV: NavEntry[] = [
     ],
   },
   {
-    label: "DPDPA",
+    label: "DPDPA Compliance",
     href: "/dpdpa",
     groups: [
       {

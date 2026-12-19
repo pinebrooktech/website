@@ -1,10 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { scansShown } from "@/lib/scan-floor";
 import { CountUp } from "../CountUp";
 
 export function ScanCount() {
-  const [total, setTotal] = useState<number | null>(null);
+  const [total, setTotal] = useState(scansShown(0));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -19,5 +20,5 @@ export function ScanCount() {
     return () => controller.abort();
   }, []);
 
-  return total ? <CountUp value={`${total}+`} /> : <span aria-hidden="true">–</span>;
+  return <CountUp value={`${total}+`} />;
 }

@@ -96,11 +96,9 @@ p {
   .hero {
     --hero-ink: var(--dark-navy); --hero-text: var(--slate-700); --hero-muted: var(--slate-500); --hero-line: var(--slate-300); --hero-blue: var(--brand-primary);
     --pad-top: clamp(92px, 11svh, 120px); --pad-bot: clamp(20px, 3.4svh, 48px);
-    --title-fs: clamp(1.75rem, min(5.2vw, 9.4svh), 4.75rem);
-    --intro-gap: clamp(10px, 1.8svh, 20px); --lead-h: 84px;
+    --title-fs: clamp(1.5rem, min(4.55vw, 8.3svh), 4.15rem);
+    --intro-gap: clamp(10px, 1.8svh, 20px);
     --stack-gap: clamp(16px, min(4vw, 3.6svh), 56px);
-    --below: 198px;
-    --fit-h: calc(100svh - var(--pad-top) - var(--pad-bot) - var(--title-fs) * 2.16 - var(--intro-gap) - var(--lead-h) - var(--stack-gap) - var(--below) - 10px);
     position: relative; isolation: isolate; overflow-x: clip; box-sizing: border-box; display: grid; align-items: center; min-height: 100svh;
     padding: var(--pad-top) clamp(20px, 4vw, 48px) var(--pad-bot); background: var(--slate-50); color: var(--hero-ink);
   }
@@ -108,7 +106,7 @@ p {
   .hero__intro { display: flex; flex-direction: column; align-items: center; gap: var(--intro-gap); text-align: center; }
   .hero__title { --font-display: var(--font-familjen-grotesk), ui-sans-serif, system-ui, sans-serif; margin: 0; font-family: var(--font-display); font-weight: 700; font-size: var(--title-fs); line-height: 1.08; letter-spacing: -0.02em; text-transform: uppercase; color: var(--hero-ink); text-wrap: balance; }
   .hero__title span { display: block; }
-  .hero__lead { margin: 0 auto; max-width: 40rem; font-size: clamp(1rem, 0.94rem + 0.3vw, 1.25rem); line-height: 1.5; color: var(--hero-text); }
+  .hero__lead { margin: 0 auto; max-width: 56rem; font-size: clamp(1rem, 0.94rem + 0.3vw, 1.25rem); line-height: 1.5; color: var(--hero-text); }
   .hero__note { margin: 0; max-width: 20rem; font-size: 0.875rem; line-height: 1.45; color: var(--hero-muted); }
 
   /* A dome of light at the top of the page: brand blue and cyan, frosted, with fine rings like ripples. It drifts slower than the page. */
@@ -148,48 +146,32 @@ p {
   .voices__dot[aria-current="true"]::after { width: 22px; background: var(--hero-blue); }
   .voices__play:focus-visible, .voices__dot:focus-visible { outline: 2px solid var(--hero-blue); outline-offset: 2px; border-radius: var(--radius-full); }
 
-  .hero__lead .hero__pill.ui-btn { min-height: 0; padding: 0 14px; font: inherit; font-weight: 600; line-height: 1.5; color: var(--hero-blue); border-color: rgb(0 102 214 / 0.35); border-radius: 999px; background: var(--white); vertical-align: middle; animation: pill-pulse 2.4s ease-in-out infinite; }
-  .hero__lead .hero__pill.ui-btn:hover { border-color: var(--hero-blue); }
-  @keyframes pill-pulse { 0%, 100% { box-shadow: 0 0 0 0 rgb(0 102 214 / 0.35); } 50% { box-shadow: 0 0 0 6px rgb(0 102 214 / 0); } }
+  .hero__ask { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 16px; margin-bottom: 4px; }
+  .hero__ask .hero__cta.ui-btn { min-height: 44px; padding-inline: 22px; font-weight: 700; border-radius: 999px; box-shadow: var(--shadow-cta), 0 0 0 0 rgb(0 102 214 / 0.35); animation: cta-pulse 2.4s ease-in-out infinite; }
+  .hero__ask .hero__cta.ui-btn:hover { box-shadow: var(--shadow-cta-hover); animation: none; }
+  @keyframes cta-pulse { 50% { box-shadow: var(--shadow-cta), 0 0 0 6px rgb(0 102 214 / 0); } }
 
   @media (min-width: 768px) {
     .hero__title span { white-space: nowrap; }
-    .hero { --pad-bot: clamp(52px, 7svh, 76px); --lead-h: 60px; --below: 254px; }
+    .hero { --pad-bot: clamp(52px, 7svh, 76px); }
   }
-  /* Very short screens: a smaller board, and on phones no lead, so the headline, the stream and the action still fit. */
-  @media (max-width: 767px) and (max-height: 780px) { .hero { --lead-h: 0px; --intro-gap: 0px; } .hero__lead { display: none; } }
+  /* Very short phones: only the readiness button under the headline, so the headline, the cards and the action still fit. */
+  @media (max-width: 767px) and (max-height: 780px) { .hero { --intro-gap: 0px; } .hero__ask > span, .hero__proof { display: none; } }
 
-  .stream { --board-min: 281px; --board: max(var(--board-min), min(100%, 460px, calc(var(--fit-h) * 320 / 280))); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "board" "caption" "aside"; }
-  .stream__board { grid-area: board; position: relative; width: var(--board); aspect-ratio: 320 / 250; min-height: 240px; container-type: inline-size; --peek: 14px; }
-  .stream__card { position: absolute; top: 0; left: calc(var(--peek) * 2); right: 0; height: 100%; box-sizing: border-box; margin: 0; padding: clamp(18px, 3.2vw, 26px) clamp(20px, 3.6vw, 30px); display: flex; flex-direction: column; justify-content: space-between; gap: 16px; border: 1px solid rgb(0 102 214 / 0.14); border-radius: 20px; background: var(--white); box-shadow: 0 18px 36px -22px rgb(0 70 160 / 0.45); transform-origin: 0 50%; translate: calc(var(--d) * var(--peek) * -1) 0; scale: calc(1 - var(--d) * 0.04); opacity: calc(1 - var(--d) * 0.25); z-index: calc(3 - var(--d)); transition: translate 600ms cubic-bezier(0.22, 0.8, 0.3, 1), scale 600ms ease, opacity 450ms ease; }
-  .stream__card[data-state="leaving"] { translate: 120% 0; opacity: 0; z-index: 4; }
-  .stream__card[data-state="hidden"] { opacity: 0; }
-  .stream__card[data-state="parked"] { opacity: 0; transition: none; }
-  .stream__card { flex-direction: row; align-items: center; justify-content: flex-start; gap: clamp(14px, 2.4vw, 20px); }
-  .stream__icon { flex: none; display: grid; place-items: center; width: 48px; height: 48px; box-sizing: border-box; border: 1px solid rgb(0 102 214 / 0.14); border-radius: 50%; }
-  .stream__icon svg { width: 22px; height: 22px; fill: none; stroke: var(--hero-blue); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-  .stream__text { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; }
-  .stream__title { margin: 0; font-family: var(--font-display); font-size: clamp(1rem, 0.96rem + 0.3vw, 1.25rem); line-height: 1.25; color: var(--hero-ink); }
-  .stream__desc { margin: 0; font-size: 0.9375rem; line-height: 1.45; color: var(--hero-muted); text-wrap: pretty; }
-  .stream__link { margin-top: 4px; font-size: 0.875rem; font-weight: 600; color: var(--hero-blue); text-decoration: none; }
-  .stream__link:hover { text-decoration: underline; }
-  .stream__link:focus-visible { outline: 2px solid var(--hero-blue); outline-offset: 2px; border-radius: 4px; }
-  .stream__card:not([data-state="front"]) .stream__text { visibility: hidden; }
-  .stream__card[data-state="front"] .stream__text { transition: visibility 0s linear 350ms; }
-  @container (max-width: 300px) { .stream__icon { display: none; } .stream__desc { font-size: 0.875rem; } .stream__card { padding-inline: 18px; } }
-  .stream__caption { grid-area: caption; width: var(--board); margin: 12px 0 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-  .stream__label { margin: 0; font-family: var(--font-display); font-size: 1.125rem; line-height: 1.3; color: var(--hero-ink); }
-  .stream__controls { width: 100%; display: flex; align-items: center; gap: 12px; }
-  .stream__play { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--hero-line); border-radius: 50%; background: none; color: var(--hero-muted); cursor: pointer; transition: color var(--duration-base) ease, border-color var(--duration-base) ease; }
-  .stream__play:hover { color: var(--hero-ink); border-color: var(--hero-blue); }
-  .stream__play svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
-  .stream__dots { display: flex; flex-wrap: nowrap; align-items: center; gap: 0; margin-left: auto; }
-  .stream__dot { position: relative; width: 22px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; }
-  .stream__dot::after { content: ""; position: absolute; top: 50%; left: 50%; width: 7px; height: 7px; border-radius: var(--radius-full); translate: -50% -50%; background: var(--hero-line); transition: width 300ms ease, background-color 300ms ease; }
-  .stream__dot:hover::after { background: var(--hero-muted); }
-  .stream__dot[aria-current="true"]::after { width: 18px; background: var(--hero-blue); }
-  .stream__play:focus-visible, .stream__dot:focus-visible { outline: 2px solid var(--hero-blue); outline-offset: 2px; border-radius: var(--radius-full); }
-  .stream__aside { grid-area: aside; margin-top: 32px; }
+  .stream { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-areas: "aside" "offers"; gap: 28px; }
+  .stream__aside { grid-area: aside; }
+  .offers { grid-area: offers; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+  .offers__title { margin: 0; font-family: var(--font-display); font-size: 1.125rem; font-weight: 400; line-height: 1.3; color: var(--hero-ink); }
+  .offers__list { margin: 0; padding: 0; list-style: none; flex: 1; display: grid; grid-auto-rows: 1fr; gap: 8px; }
+  .offers__item { display: flex; align-items: center; gap: 14px; box-sizing: border-box; padding: 10px 16px; border: 1px solid rgb(0 102 214 / 0.14); border-radius: 16px; background: var(--white); box-shadow: 0 14px 28px -22px rgb(0 70 160 / 0.45); }
+  .offers__icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; box-sizing: border-box; border: 1px solid rgb(0 102 214 / 0.14); border-radius: 50%; }
+  .offers__icon svg { width: 20px; height: 20px; fill: none; stroke: var(--hero-blue); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+  .offers__text { flex: 1; min-width: 0; }
+  .offers__name { margin: 0; font-family: var(--font-display); font-size: 1rem; line-height: 1.25; color: var(--hero-ink); }
+  .offers__desc { margin: 2px 0 0; font-size: 0.875rem; line-height: 1.35; color: var(--hero-muted); }
+  .offers__link { flex: none; font-size: 0.875rem; font-weight: 600; color: var(--hero-blue); text-decoration: none; white-space: nowrap; }
+  .offers__link:hover { text-decoration: underline; }
+  .offers__link:focus-visible { outline: 2px solid var(--hero-blue); outline-offset: 2px; border-radius: 4px; }
   .hero__stats { width: 100%; max-width: 40rem; margin: 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(12px, 2svh, 20px) 24px; text-align: center; }
   .hero__stat { margin: 0; display: flex; flex-direction: column-reverse; align-items: center; justify-content: center; gap: 6px; }
   .hero__stat dt { font-size: 0.875rem; line-height: 1.25rem; color: var(--hero-muted); }
@@ -201,16 +183,12 @@ p {
   @media (min-width: 1024px) { .hero__logos { gap: 20px; } .hero__logos img { height: 40px; } }
 
   @media (min-width: 768px) {
-    .stream { --board: max(var(--board-min), min(clamp(300px, 36vw, 540px), calc(var(--fit-h) * 340 / 200))); grid-template-columns: minmax(0, min(28.8rem, 100%)) var(--board); justify-content: center; grid-template-areas: "aside caption" "aside board"; column-gap: clamp(56px, 6.5vw, 120px); }
-    .stream__board { aspect-ratio: 340 / 200; min-height: 200px; }
-    .stream__caption { margin: 0 0 8px; justify-self: start; }
-    .stream__aside { width: 100%; margin: 0; justify-self: start; align-self: stretch; }
+    .stream { grid-template-columns: repeat(2, minmax(0, min(28.8rem, 100%))); justify-content: center; grid-template-areas: "aside offers"; column-gap: clamp(32px, 4vw, 72px); }
     .stream__aside .preview { height: 100%; display: flex; flex-direction: column; zoom: 0.8; }
     .stream__aside .preview__body { flex: 1; }
   }
 
-  @media (max-height: 680px) { .stream { --board-min: 262px; } }
-  @media (min-width: 768px) and (min-height: 681px) and (max-height: 800px) { .hero { --stack-gap: clamp(16px, 2.4svh, 24px); } .stream { --board-min: 256px; } }
+  @media (min-width: 768px) and (min-height: 681px) and (max-height: 800px) { .hero { --stack-gap: clamp(16px, 2.4svh, 24px); } }
   @media (min-width: 900px) and (max-height: 800px) {
     .hero { --pad-top: 84px; --stack-gap: 12px; }
     .hero__title { line-height: 1; }
@@ -223,17 +201,15 @@ p {
   @keyframes hero-move { from { transform: translateY(24px); } }
   @keyframes hero-rise { from { transform: translateY(24px); } }
   .hero__title { animation: hero-move 500ms ease-out both; }
-  .hero__lead, .stream__board, .stream__aside, .stream__caption, .hero__stats { animation: hero-rise 500ms ease-out both; }
+  .hero__lead, .stream__aside, .offers, .hero__stats { animation: hero-rise 500ms ease-out both; }
   .hero__lead { animation-delay: 120ms; }
-  .stream__board, .stream__aside { animation-delay: 240ms; }
-  .stream__caption { animation-delay: 360ms; }
+  .stream__aside { animation-delay: 240ms; }
+  .offers { animation-delay: 360ms; }
   .hero__stats { animation-delay: 540ms; }
-  @media (max-width: 767px) { .stream__aside { animation-delay: 540ms; } }
   @media (prefers-reduced-motion: reduce) {
     .hero__cue svg { animation: none !important; }
-    .hero__title, .hero__lead, .stream__board, .stream__aside, .stream__caption, .hero__stats { animation: none !important; }
-    .hero__pill.ui-btn { animation: none !important; }
-    .stream__card, .stream__dot::after { transition: none !important; }
+    .hero__title, .hero__lead, .stream__aside, .offers, .hero__stats { animation: none !important; }
+    .hero__ask .hero__cta.ui-btn { animation: none !important; }
   }
 
   /* Starting points: one card per situation, in the visitor's words. On wide screens the section pins and the
