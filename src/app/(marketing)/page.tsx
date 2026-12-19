@@ -3,7 +3,6 @@ import dynamic from "next/dynamic";
 import { Hero } from "@/components/Hero";
 import { StartingPoints } from "@/components/StartingPoints";
 
-const Statistics = dynamic(() => import("@/components/Statistics").then((mod) => mod.Statistics));
 const ExecutionGap = dynamic(() => import("@/components/ExecutionGap").then((mod) => mod.ExecutionGap));
 const Comparison = dynamic(() => import("@/components/Comparison").then((mod) => mod.Comparison));
 const AIProductivity = dynamic(() => import("@/components/AIProductivity").then((mod) => mod.AIProductivity));
@@ -52,7 +51,6 @@ export default function Page() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(homeLd) }} />
       <Hero />
       <StartingPoints />
-      <Statistics />
       <ExecutionGap />
       <Comparison />
       <AIProductivity />

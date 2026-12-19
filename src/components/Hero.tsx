@@ -1,9 +1,17 @@
 import { Button } from "./ui";
+import { CountUp } from "./CountUp";
 import { ProblemStream } from "./hero/ProblemStream";
 import { Preview } from "./ReadinessPreview";
 import { ScanCta } from "./hero/ScanCta";
 import { ScrollCue } from "./hero/ScrollCue";
 import { ONBOARD } from "@/lib/onboard";
+
+const stats = [
+  { value: "25+", label: "Years of experience" },
+  { value: "50%", label: "Productivity gain" },
+  { value: "500+", label: "Target organisations" },
+  { value: "12+", label: "Global projects" },
+];
 
 // Hero: 60% mist field, 30% navy type, stones and lines, 10% brand blue for the stream and the action.
 // The h1 below is fixed copy and markup. Do not change it.
@@ -33,6 +41,16 @@ export function Hero() {
             </>
           }
         />
+        <dl className="hero__stats" aria-label="PineBrook in numbers">
+          {stats.map((stat) => (
+            <div key={stat.label} className="hero__stat">
+              <dt>{stat.label}</dt>
+              <dd>
+                <CountUp value={stat.value} />
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
       <ScrollCue href="#starting-points" />
     </section>
