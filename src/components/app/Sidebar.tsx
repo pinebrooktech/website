@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { leave, switchRole } from "@/app/(app)/id/(workspace)/account/actions";
 import { ACCOUNT_NAME, SWITCH_ROLES, ROLE_NAME, can, type AccountType, type ModuleState, type Permission, type Role } from "@/lib/access";
 import { appPath } from "@/lib/paths";
+import { GUIDE_EVENT, GUIDE_TARGET } from "./Tour";
 
 type Item = { href: string; label: string; icon: string; permission?: Permission };
 
@@ -285,6 +286,19 @@ export function Sidebar({
               <span>{email}</span>
             </span>
           </Link>
+          <button
+            type="button"
+            className="shell__link shell__guide"
+            data-tour={GUIDE_TARGET}
+            title={collapsed ? "Guide" : undefined}
+            onClick={() => {
+              setOpen(false);
+              window.dispatchEvent(new Event(GUIDE_EVENT));
+            }}
+          >
+            <Icon d="M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20z M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3 M12 17h.01" size={18} />
+            <span className="shell__hide">Guide</span>
+          </button>
           <form action={leave}>
             <button type="submit" className="shell__link shell__signout" title={collapsed ? "Sign Out" : undefined}>
               <Icon d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4 M16 17l5-5-5-5 M21 12H9" size={18} />

@@ -10,7 +10,7 @@ test("the hero h1 keeps its exact markup and wording", () => {
   const normalised = match[0].replace(/\s+/g, " ");
   assert.equal(
     normalised,
-    '<h1 id="hero-title" className="hero__title"> <span>One Partner for Compliance,</span> <span>Automation and Modern IT.</span> </h1>',
+    '<h1 id="hero-title" className="hero__title"> <span>One Partner for Compliance,</span> <span>Automation and Modern IT</span> </h1>',
   );
 });
 

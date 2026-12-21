@@ -8,6 +8,10 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
   const { id } = await params;
   const access = await scanAccess(`/api/dpdpa/scans/${id}/report`, id);
   if (access instanceof Response) return access;
+  if (access.viewer.tier !== "team") {
+    await record({ email: access.viewer.email, role: access.viewer.role }, "access.denied", `/api/dpdpa/scans/${id}/report`, { kind: "download", permission: "dpdpa.all" });
+    return new Response("Not allowed", { status: 403 });
+  }
   try {
     const view = await getScan(access.viewer.caller, id);
     await record({ email: access.viewer.email, role: access.viewer.role }, "dpdpa.report_downloaded", id, { site: view.site, format: "json" });

@@ -56,7 +56,7 @@ export const REQUIREMENTS: Requirement[] = [
 
 export const OLD_SITE: Snapshot = {
   key: "old",
-  label: "Old website",
+  label: "Before",
   score: 27,
   band: "Low Compliance",
   trackingTools: 3,
@@ -71,7 +71,7 @@ export const OLD_SITE: Snapshot = {
 
 export const NEW_SITE: Snapshot = {
   key: "now",
-  label: "New website",
+  label: "After",
   score: 91,
   band: "Largely Compliant",
   trackingTools: 0,

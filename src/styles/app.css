@@ -70,7 +70,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .shell__link > span { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .shell__link:hover { background: rgb(255 255 255 / 0.09); color: var(--ink); }
 .shell__link[aria-current="page"] { color: var(--white); background: linear-gradient(145deg, rgb(0 102 214 / 0.62), rgb(0 102 214 / 0.3)); box-shadow: inset 3px 3px 8px rgb(2 6 23 / 0.55), inset -2px -2px 6px rgb(255 255 255 / 0.08), 0 0 0 1px rgb(90 200 250 / 0.35); }
-.shell__signout { width: 100%; background: transparent; border: 0; cursor: pointer; text-align: left; }
+.shell__signout, .shell__guide { width: 100%; background: transparent; border: 0; cursor: pointer; text-align: left; }
 .shell__roles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; flex: none; padding: 4px; background: var(--field); border-radius: var(--radius-xl); box-shadow: var(--neu-inset); }
 .shell__role { min-height: 36px; min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; background: transparent; border: 0; border-radius: var(--radius-lg); color: var(--text); font: 400 13px/16px var(--font-sans); cursor: pointer; }
 .shell__role:hover { color: var(--ink); }

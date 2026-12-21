@@ -1231,6 +1231,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(full, /Trackers seen|Trackers, third parties and screenshots/);
   assert.equal(await team.getByRole("button", { name: "Print Results" }).count(), 1);
   assert.equal(await team.getByRole("link", { name: "Gap Report (PDF)" }).count(), 1);
+  assert.equal(await team.getByRole("link", { name: "Full Report (PDF)" }).count(), 1);
   assert.equal(await team.getByRole("link", { name: "Download JSON" }).count(), 1);
   const json = await team.request.get(`${base}/api/dpdpa/scans/scan-doon/report`);
   assert.equal(json.status(), 200);
@@ -1308,8 +1309,10 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   await client.goto(`${base}${APP_BASE}/dpdpa/scans/scan-doon`);
   assert.match(await text(client.locator('article[data-control="C-01"]')), /What to do Load analytics only after the visitor accepts\./);
   assert.equal(await client.getByRole("link", { name: "Download JSON" }).count(), 0, "a client is offered the JSON download");
-  assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/report`)).status(), 200);
+  assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/report`)).status(), 403, "a client downloaded the JSON");
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf`)).status(), 200);
+  assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf?report=gap`)).status(), 200);
+  assert.equal(await client.getByRole("link", { name: "Gap Report (PDF)" }).count(), 1);
   assert.equal(await client.locator("[data-compare-score]").count(), 0);
   await client.getByRole("button", { name: "Ask PineBrook to Help" }).click();
   await client.waitForURL(/saved=/);
@@ -1463,13 +1466,13 @@ test("a guest runs three free scans with the gap report, asks for full access an
   await guest.context().close();
 });
 
-test("Check Web Readiness on the landing page opens the workspace scan page for a signed-in visitor", async () => {
+test("the hero preview scan button opens the workspace scan page for a signed-in visitor", async () => {
   const page = await signIn(ACCOUNTS.partner);
   await page.goto(`${base}/`);
-  const link = page.getByRole("link", { name: "Check My DPDPA Readiness" });
+  const link = page.getByRole("link", { name: "Check your DPDPA compliance score" });
   await link.waitFor();
   assert.equal(await link.getAttribute("href"), appPath("/dpdpa/new"));
-  assert.equal(await page.getByRole("button", { name: "Check My DPDPA Readiness" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Check your DPDPA compliance score" }).count(), 0);
   await page.context().close();
 });
 
@@ -1478,7 +1481,7 @@ test("a signed-out visitor scans from the landing hero, and the scan becomes the
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const page = await context.newPage();
   await page.goto(`${base}/`);
-  await page.getByRole("button", { name: "Check My DPDPA Readiness" }).click();
+  await page.getByRole("button", { name: "Check your DPDPA compliance score" }).click();
   const dialog = page.getByRole("dialog");
   await dialog.locator("input[name=url]").fill("hero-shop.example");
   await dialog.locator("input[name=attest]").check({ force: true });
@@ -2123,5 +2126,14 @@ test("a first sign-in gets the workspace tour, which moves with Prev and Next, a
   await page.reload();
   await page.waitForLoadState("networkidle");
   assert.equal(await page.getByRole("dialog").count(), 0, "the tour came back after Escape");
+  await page.getByRole("button", { name: "Guide" }).click();
+  await tour.waitFor();
+  assert.match(await text(tour), /Step 1 of \d+/);
+  const steps = Number((await text(tour)).match(/Step 1 of (\d+)/)[1]);
+  for (let n = 1; n < steps; n++) await tour.getByRole("button", { name: "Next" }).click();
+  assert.match(await text(tour), /Guide/);
+  assert.equal(await page.locator(".tour__hole").count(), 1, "the last step does not spotlight Guide");
+  await tour.getByRole("button", { name: "Finish" }).click();
+  await tour.waitFor({ state: "detached" });
   await page.close();
 });
