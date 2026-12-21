@@ -18,9 +18,9 @@ import {
 } from "@/lib/dpdpa/uttaracare-reports";
 
 const path = "/dpdpa/uttaracare";
-const title = "Uttara Care Hospital DPDPA scan: old and new website";
+const title = "Uttara Care Hospital DPDPA scan: before and after";
 const description =
-  "Uttara Care Hospital's old website scored 27 out of 100 in a DPDPA scan and its new website scored 91. Drag to compare the two reports.";
+  "Uttara Care Hospital's website scored 27 out of 100 in a DPDPA scan before its changes and 91 after. Drag to compare the two reports.";
 
 export const metadata = dpdpaMetadata({ title, description, path });
 
@@ -51,12 +51,12 @@ export default function UttaraCare() {
       <Page>
         <section className="px-(--band-x) pt-28 md:pt-32 pb-10 md:pb-14 min-h-svh flex flex-col">
           <div className={`${wrap} w-full flex flex-1 flex-col gap-5`}>
-            <SectionHeading as="h1" size="section" title="Uttara Care Hospital’s website," accent="old and new." />
+            <SectionHeading as="h1" size="section" title="Uttara Care Hospital’s website," accent="before and after." />
             <p className="m-0 text-base text-text-muted">
               Two DPDPA scans of the public website, taken on {ASSESSED_LABEL}. Drag the handle to compare them.
             </p>
             <ReportCompare
-              label="Compare the old and new website reports"
+              label="Compare the before and after reports"
               old={<ReportSummary snapshot={OLD_SITE} />}
               now={<ReportSummary snapshot={NEW_SITE} />}
             />
@@ -70,7 +70,7 @@ export default function UttaraCare() {
           <SectionHeading as="h2" title="What changed," accent="and why the score rose." />
           <p className={`${body} max-w-3xl`}>
             {changed} of the {REQUIREMENTS.length} requirements changed result. {FIXED.length} were fixed. {NO_LONGER_APPLY.length} cookie-consent
-            requirements no longer apply, because the new website runs no tracking tools. They apply again as soon as analytics or advertising is added.
+            requirements no longer apply, because the website no longer runs tracking tools. They apply again as soon as analytics or advertising is added.
           </p>
           <div className="grid gap-6 md:grid-cols-3">
             <Card className="flex flex-col gap-5">

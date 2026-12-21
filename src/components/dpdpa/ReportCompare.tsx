@@ -10,8 +10,8 @@ export function ReportCompare({ old, now, label }: { old: ReactNode; now: ReactN
     <div ref={frame} className="rc">
       <div className="rc__layer rc__layer--now">{now}</div>
       <div className="rc__layer rc__layer--old">{old}</div>
-      <span className="rc__tag rc__tag--old" aria-hidden="true">Old website</span>
-      <span className="rc__tag rc__tag--now" aria-hidden="true">New website</span>
+      <span className="rc__tag rc__tag--old" aria-hidden="true">Before</span>
+      <span className="rc__tag rc__tag--now" aria-hidden="true">After</span>
       <span className="rc__handle" aria-hidden="true"></span>
       <span className="rc__knob" aria-hidden="true">
         <MoveHorizontal className="h-5 w-5" strokeWidth={2} />

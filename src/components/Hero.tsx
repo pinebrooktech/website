@@ -2,7 +2,6 @@ import { CountUp } from "./CountUp";
 import { ProblemStream } from "./hero/ProblemStream";
 import { ScanCount } from "./hero/ScanCount";
 import { Preview } from "./ReadinessPreview";
-import { ScanCta } from "./hero/ScanCta";
 import { ScrollCue } from "./hero/ScrollCue";
 
 const clients = [
@@ -36,14 +35,12 @@ export function Hero() {
       <div className="hero__inner">
         <div className="hero__intro">
           <h1 id="hero-title" className="hero__title">
-            <span>One Partner for Compliance,</span> <span>Automation and Modern IT.</span>
+            <span>One Partner for Compliance,</span> <span>Automation and Modern IT</span>
           </h1>
           <div className="hero__lead">
             <div className="hero__ask">
               <span>Get your free DPDPA score in 60 seconds.</span>
-              <ScanCta />
             </div>
-            <span className="hero__proof">We find the cause, build the fix and keep it running.</span>
           </div>
         </div>
         <ProblemStream aside={<Preview />} />
