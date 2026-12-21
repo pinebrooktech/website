@@ -48,6 +48,22 @@
   --report-info-bg: #e9ebf7;
   --report-mute: #475066;
   --report-mute-bg: #edf0f5;
+  --gr-bg: #f6f7f9;
+  --gr-ink: #16203a;
+  --gr-muted: #eceef3;
+  --gr-muted-ink: #535d70;
+  --gr-rule: #dde1e8;
+  --gr-primary: #2f3a8f;
+  --gr-gap: #b42318;
+  --gr-gap-bg: #fdeceb;
+  --gr-caution: #854d0e;
+  --gr-caution-bg: #fef9c3;
+  --gr-caution-fill: #eab308;
+  --gr-pass: #1a6e44;
+  --gr-pass-bg: #e6f3eb;
+  --gr-neutral: #555e6d;
+  --gr-info: #2f3a8f;
+  --gr-info-bg: #e8eaf6;
 
   --ws-0066d6: #0066d6;
   --ws-15803d: #15803d;

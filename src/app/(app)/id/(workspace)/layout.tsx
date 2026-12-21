@@ -56,7 +56,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
         />
       </div>
       {children}
-      {user.tourDoneAt ? null : <Tour />}
+      <Tour auto={!user.tourDoneAt} />
     </div>
   );
 }

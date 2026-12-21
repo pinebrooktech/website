@@ -8,14 +8,14 @@ import { appPath } from "@/lib/paths";
 
 const ScanDialog = dynamic(() => import("./ScanDialog"), { ssr: false });
 
-export function ScanCta() {
+export function ScanCta({ label, className }: { label: string; className: string }) {
   const [open, setOpen] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const { signedIn } = useSessionHint();
   if (signedIn) {
     return (
-      <Button href={appPath("/dpdpa/new")} size="md" variant="primary" className="hero__cta">
-        Check My DPDPA Readiness
+      <Button href={appPath("/dpdpa/new")} size="md" variant="primary" className={className}>
+        {label}
       </Button>
     );
   }
@@ -25,14 +25,14 @@ export function ScanCta() {
         type="button"
         size="md"
         variant="primary"
-        className="hero__cta"
+        className={className}
         aria-haspopup="dialog"
         onClick={() => {
           setLoaded(true);
           setOpen(true);
         }}
       >
-        Check My DPDPA Readiness
+        {label}
       </Button>
       {loaded ? <ScanDialog open={open} onClose={() => setOpen(false)} /> : null}
     </>

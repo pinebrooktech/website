@@ -34,7 +34,7 @@ const PATHS: Path[] = [
     proof: {
       text: `“${hospital.quote}”`,
       by: `${hospital.name}, ${hospital.place}`,
-      link: { label: "See their scan, old and new", href: "/dpdpa/uttaracare" },
+      link: { label: "See their scan, before and after", href: "/dpdpa/uttaracare" },
     },
     action: { label: "Start the Readiness Check", href: ONBOARD.readiness },
     more: { label: "DPDPA services", href: "/dpdpa" },

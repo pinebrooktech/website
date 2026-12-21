@@ -2,10 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useRef, type CSSProperties } from "react";
-import { appPath } from "@/lib/paths";
+import { ScanCta } from "./hero/ScanCta";
 import "./ReadinessPreview.css";
 
-const SITE = "yourwebsite.in";
 const SCORE = 92;
 const INITIAL = 68;
 const START = 60;
@@ -20,7 +19,6 @@ const AREAS = [
 
 const RADIUS = 42;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const SCAN = appPath("/dpdpa");
 const REDUCED = "(prefers-reduced-motion: reduce)";
 const MARK_READY = `if(!matchMedia("${REDUCED}").matches){document.currentScript.parentElement.setAttribute("data-js","")}`;
 
@@ -52,31 +50,9 @@ export function Preview() {
   return (
     <div className="preview" ref={ref}>
       <script dangerouslySetInnerHTML={{ __html: MARK_READY }} />
-      <form className="preview__bar" action={SCAN} method="get">
-        <span className="preview__dots" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </span>
-        <span className="preview__url">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m20 20-3.5-3.5" />
-          </svg>
-          <span className="preview__field">
-            <input className="preview__input" type="text" name="site" placeholder=" " aria-label="Website address" autoComplete="off" autoCapitalize="none" spellCheck={false} inputMode="url" required />
-            <span className="preview__typed" aria-hidden="true">
-              {SITE}
-            </span>
-          </span>
-        </span>
-        <button className="preview__go" type="submit">
-          <span className="preview__go-idle">Scan</span>
-          <span className="preview__go-busy" aria-hidden="true">
-            ···
-          </span>
-        </button>
-      </form>
+      <div className="preview__bar">
+        <ScanCta label="Check your DPDPA compliance score" className="preview__cta" />
+      </div>
       <p className="preview__note">
         Handled as per our{" "}
         <Link href="/privacy" target="_blank" rel="noopener noreferrer">
