@@ -3,7 +3,7 @@
   .preview__bar { position: relative; display: flex; align-items: center; margin: 0; padding: 12px 14px; background: linear-gradient(var(--ws-f6f9ff), var(--ws-eaf2ff)); border-bottom: 1px solid rgb(0 102 214 / 0.1); }
   .preview__bar .preview__cta.ui-btn { width: 100%; min-height: 44px; justify-content: center; font-weight: 700; border-radius: 999px; box-shadow: var(--shadow-cta), 0 0 0 0 rgb(0 102 214 / 0.35); animation: cta-pulse 2.4s ease-in-out infinite; }
   .preview__bar .preview__cta.ui-btn:hover { box-shadow: var(--shadow-cta-hover); animation: none; }
-  .preview__note { margin: 0; padding: 6px 16px 0; font: 400 11px/16px var(--font-sans); color: var(--lt-muted); }
+  .preview__note { margin: 0; padding: 0; align-self: center; font: 400 11px/16px var(--font-sans); color: var(--lt-muted); }
   .preview__note a { color: var(--lt-link); text-decoration: underline; text-underline-offset: 2px; }
   .preview__title { margin: 0; padding: 12px clamp(16px, 3vw, 26px) 0; font: 700 16px/22px var(--font-sans); color: var(--lt-ink); }
   .preview__title span { color: var(--lt-link); }
