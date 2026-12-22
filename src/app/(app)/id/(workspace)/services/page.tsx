@@ -40,15 +40,6 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
         </p>
       ) : null}
 
-      <section aria-label="Services">
-        <ServiceTiles chosen={search.request} />
-      </section>
-
-      <RequestDialog open={Boolean(search.request || search.pack || search.error)}>
-        <Flash error={search.error} />
-        <RequestForm chosen={search.request} pack={search.pack} organisation={user!.account === "customer" ? (user!.organisationName ?? "") : null} />
-      </RequestDialog>
-
       <Card as="section" className="stack" id="requests"  aria-labelledby="requests-title">
         <div style={cardHead}>
           <h2 id="requests-title" style={h2}>
@@ -63,6 +54,15 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
           <p style={{ margin: 0, ...muted }}>No requests yet.</p>
         )}
       </Card>
+
+      <section aria-label="Services">
+        <ServiceTiles chosen={search.request} />
+      </section>
+
+      <RequestDialog open={Boolean(search.request || search.pack || search.error)}>
+        <Flash error={search.error} />
+        <RequestForm chosen={search.request} pack={search.pack} organisation={user!.account === "customer" ? (user!.organisationName ?? "") : null} />
+      </RequestDialog>
     </Page>
   );
 }
