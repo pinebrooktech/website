@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { askForHelp } from "@/app/(app)/id/(workspace)/dpdpa/actions";
 import { Button, Card } from "@/components/ui";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { h2, muted } from "@/components/app/parts";
@@ -16,8 +17,6 @@ import { bookExpertCall } from "./actions";
 export const metadata = { title: "Connect with expert" };
 export const dynamic = "force-dynamic";
 
-const SUPPORT = "it@pinebrooktechnologies.com";
-
 function byDay(slots: Interval[]) {
   const days = new Map<string, Interval[]>();
   for (const slot of slots) days.set(dayOf(slot), [...(days.get(dayOf(slot)) ?? []), slot]);
@@ -30,7 +29,7 @@ export default async function ExpertPage({ params, searchParams }: { params: Pro
   const { user, allowed } = await pageAccess("dpdpa.scan", path);
   if (!allowed) return <Denied title="DPDPA" accent="Report" />;
   const viewer = dpdpaViewer(user!);
-  if (viewer.tier !== "client" || !(await mayOpenScan(viewer, id))) redirect(path);
+  if (viewer.tier !== "client" || !(await mayOpenScan(viewer, id)) || !calendarConfigured) redirect(path);
 
   let view;
   try {
@@ -44,14 +43,12 @@ export default async function ExpertPage({ params, searchParams }: { params: Pro
 
   const now = new Date();
   let slots: Interval[] = [];
-  let unavailable = !calendarConfigured;
-  if (calendarConfigured) {
-    try {
-      slots = bookableSlots(now, await busyTimes(bookingWindow(now)));
-    } catch (failure) {
-      console.error("Expert call free times not loaded", failure);
-      unavailable = true;
-    }
+  let unavailable = false;
+  try {
+    slots = bookableSlots(now, await busyTimes(bookingWindow(now)));
+  } catch (failure) {
+    console.error("Expert call free times not loaded", failure);
+    unavailable = true;
   }
 
   return (
@@ -72,7 +69,7 @@ export default async function ExpertPage({ params, searchParams }: { params: Pro
             <h2 id="expert-times" style={h2}>
               {unavailable ? "Booking is not available right now" : "No free times in the next two weeks"}
             </h2>
-            <p style={{ margin: 0, ...muted }}>Email {SUPPORT} and the team will arrange a time with you.</p>
+            <p style={{ margin: 0, ...muted }}>Send a request below and the team will arrange a time with you.</p>
           </Card>
         ) : (
           <Card as="form" className="stack" action={bookExpertCall} aria-labelledby="expert-times" style={{ gap: 20 }}>
@@ -98,6 +95,18 @@ export default async function ExpertPage({ params, searchParams }: { params: Pro
             </div>
           </Card>
         )}
+        <Card as="section" className="stack" aria-labelledby="ask-help">
+          <h2 id="ask-help" style={h2}>
+            Prefer to write?
+          </h2>
+          <p style={{ margin: 0, ...muted }}>Send your question about this report. The PineBrook team replies in your requests.</p>
+          <form action={askForHelp}>
+            <input type="hidden" name="id" value={id} />
+            <Button type="submit" variant="secondary">
+              Ask PineBrook to Help
+            </Button>
+          </form>
+        </Card>
         <Disclaimer />
       </div>
     </Page>
