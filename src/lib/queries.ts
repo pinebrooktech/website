@@ -321,3 +321,11 @@ export async function trackedQuery(ref: string, track: string) {
   if (!query?.track || query.track.length !== track.length) return null;
   return timingSafeEqual(Buffer.from(query.track), Buffer.from(track)) ? query : null;
 }
+
+export async function websiteEnquiriesSince(email: string, hours: number) {
+  const [row] = await db.query<{ n: number }>(
+    "select count(*)::int as n from queries where source = 'website' and email = $1 and created_at > now() - make_interval(hours => $2)",
+    [email.toLowerCase(), hours],
+  );
+  return row.n;
+}

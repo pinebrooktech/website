@@ -30,20 +30,36 @@ test("acknowledgement carries the reference number and the enquirer's first name
 
 const enquiry = { ref: "Q-0007", topic: "DPDPA Compliance", name: "Asha", email: "asha@example.com", organisation: "Doon Retail", phone: "", message: "Upgrade the privacy pack." };
 
+const everything = { notify: true, acknowledge: true, greetByName: true };
+
 test("an enquiry sends the acknowledgement to the enquirer and the notification to the inbox", async () => {
   const sent = [];
-  await mailEnquiry(async (mail) => sent.push(mail), enquiry, true);
+  await mailEnquiry(async (mail) => sent.push(mail), enquiry, everything);
   assert.deepEqual(sent.map((mail) => mail.to), ["asha@example.com", DPDPA_INBOX]);
   assert.deepEqual(sent.map((mail) => mail.replyTo), [DPDPA_INBOX, "asha@example.com"]);
   assert.deepEqual([...new Set(sent.map((mail) => mail.from))], [DPDPA_FROM]);
+  assert.match(sent[0].text, /^Hello Asha,\n/);
   assert.match(sent[0].text, /Your reference number is Q-0007\./);
   assert.doesNotMatch(sent[0].text, /Upgrade the privacy pack/);
 });
 
 test("an enquiry without notification sends only the acknowledgement", async () => {
   const sent = [];
-  await mailEnquiry(async (mail) => sent.push(mail), enquiry, false);
+  await mailEnquiry(async (mail) => sent.push(mail), enquiry, { ...everything, notify: false });
   assert.deepEqual(sent.map((mail) => mail.to), ["asha@example.com"]);
+});
+
+test("an enquiry over the acknowledgement cap still notifies the inbox", async () => {
+  const sent = [];
+  await mailEnquiry(async (mail) => sent.push(mail), enquiry, { ...everything, acknowledge: false });
+  assert.deepEqual(sent.map((mail) => mail.to), [DPDPA_INBOX]);
+});
+
+test("a public enquiry is acknowledged with a plain greeting, not the typed first name", async () => {
+  const sent = [];
+  await mailEnquiry(async (mail) => sent.push(mail), { ...enquiry, name: "Asha <a href=x>" }, { ...everything, greetByName: false });
+  assert.match(sent[0].text, /^Hello,\n/);
+  assert.doesNotMatch(sent[0].text, /Asha/);
 });
 
 test("a failed mail is logged and does not stop the others or throw", async (t) => {
@@ -53,7 +69,7 @@ test("a failed mail is logged and does not stop the others or throw", async (t) 
     mailEnquiry(async (mail) => {
       if (mail.to === DPDPA_INBOX) throw new Error("Mail service answered 500");
       sent.push(mail);
-    }, enquiry, true),
+    }, enquiry, everything),
   );
   assert.deepEqual(sent.map((mail) => mail.to), ["asha@example.com"]);
 });

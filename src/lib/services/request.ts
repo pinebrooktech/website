@@ -8,6 +8,7 @@ import { GENERAL, SOLUTIONS, slugOf } from "./catalogue";
 import { mailEnquiry, routesToDpdpaInbox } from "./inbox";
 import { sendMail } from "@/lib/mail";
 import { appPath } from "@/lib/paths";
+import { after } from "next/server";
 
 const DAILY_LIMIT = 10;
 
@@ -41,11 +42,8 @@ export async function submitServiceRequest(
     submittedRole: user.role,
   });
   await record(actorOf(user), "queries.sent", query.ref, { topic });
-  await mailEnquiry(
-    sendMail,
-    { ref: query.ref, topic, name: user.name, email: user.email, organisation: organisation || user.organisationName || "", phone, message },
-    routesToDpdpaInbox(request),
-  );
+  const enquiry = { ref: query.ref, topic, name: user.name, email: user.email, organisation: organisation || user.organisationName || "", phone, message };
+  after(() => mailEnquiry(sendMail, enquiry, { notify: routesToDpdpaInbox(request), acknowledge: true, greetByName: true }));
   revalidatePath(appPath("/queries"));
   return { ok: true, ref: query.ref, topic };
 }

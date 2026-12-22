@@ -1,15 +1,17 @@
 import { record } from "@/lib/audit";
-import { addQuery, purgeIfDue } from "@/lib/queries";
+import { addQuery, purgeIfDue, websiteEnquiriesSince } from "@/lib/queries";
 import { limited } from "@/lib/ratelimit";
 import { fromOwnSite } from "@/lib/origin";
 import { sendMail } from "@/lib/mail";
 import { mailEnquiry } from "@/lib/services/inbox";
+import { after } from "next/server";
 
 export const dynamic = "force-dynamic";
 
 const FORMS = ["contact", "inquiry", "readiness-booking", "dpdpa-lead", "solution"];
 const MAX_BYTES = 64 * 1024;
 const PER_MINUTE = 10;
+const ACKS_PER_ADDRESS_PER_DAY = 3;
 
 const text = (value: unknown, max: number) => (typeof value === "string" ? value.trim().slice(0, max) : "");
 
@@ -106,19 +108,22 @@ export async function POST(request: Request) {
       data,
     });
     await record(null, "queries.received", query.ref, { source: "website", form, topic: query.topic });
-    await mailEnquiry(
-      sendMail,
-      {
-        ref: query.ref,
-        topic: query.topic,
-        name: query.name,
-        email,
-        organisation: companyName,
-        phone,
-        message: [`Form: ${form}`, `Sector: ${sector || "-"}`, `Location: ${location || "-"}`, `Page: ${page || "-"}`].join("\n"),
-      },
-      true,
-    );
+    const enquiry = {
+      ref: query.ref,
+      topic: query.topic,
+      name: query.name,
+      email,
+      organisation: companyName,
+      phone,
+      message: [`Form: ${form}`, `Sector: ${sector || "-"}`, `Location: ${location || "-"}`, `Page: ${page || "-"}`].join("\n"),
+    };
+    after(async () => {
+      const recent = await websiteEnquiriesSince(email, 24).catch((error: unknown) => {
+        console.error("Enquiry count failed:", error instanceof Error ? error.message : error);
+        return Number.POSITIVE_INFINITY;
+      });
+      await mailEnquiry(sendMail, enquiry, { notify: true, acknowledge: recent <= ACKS_PER_ADDRESS_PER_DAY, greetByName: false });
+    });
     const expired = await purgeIfDue();
     if (expired) await record(null, "queries.expired", null, { deleted: expired, olderThanDays: 90 });
     return Response.json({ success: true, ref: query.ref, track: query.track });
