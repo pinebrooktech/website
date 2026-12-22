@@ -1236,9 +1236,9 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(await text(team.locator("#plan-met")), /Met \(1\)/);
   assert.match(full, /Declared: doesn't collect children's data/);
   assert.match(full, /Trackers seen|Trackers, third parties and screenshots/);
-  assert.equal(await team.getByRole("button", { name: "Print Results" }).count(), 1);
-  assert.equal(await team.getByRole("link", { name: "Gap Report (PDF)" }).count(), 1);
-  assert.equal(await team.getByRole("link", { name: "Full Report (PDF)" }).count(), 1);
+  assert.equal(await team.getByRole("button", { name: "Print Results" }).count(), 0);
+  assert.equal(await team.getByRole("button", { name: "Download gap report" }).count(), 1);
+  assert.equal(await team.getByRole("button", { name: "Download full report" }).count(), 1);
   assert.equal(await team.getByRole("link", { name: "Download JSON" }).count(), 1);
   const json = await team.request.get(`${base}/api/dpdpa/scans/scan-doon/report`);
   assert.equal(json.status(), 200);
@@ -1246,7 +1246,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.equal((await json.json()).report.overall_score, 55);
 
   await team.emulateMedia({ media: "print" });
-  assert.equal(await team.getByRole("button", { name: "Print Results" }).isVisible(), false);
+  assert.equal(await team.getByRole("button", { name: "Download gap report" }).isVisible(), false);
   assert.equal(await team.locator(".rp-summary").isVisible(), true);
   assert.equal(await team.locator("#plan-gaps").isVisible(), true);
   assert.equal(await team.locator("#detail").isVisible(), false, "screen-only detail was printed");
@@ -1319,9 +1319,9 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/report`)).status(), 403, "a client downloaded the JSON");
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf`)).status(), 200);
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf?report=gap`)).status(), 200);
-  assert.equal(await client.getByRole("link", { name: "Gap Report (PDF)" }).count(), 1);
+  assert.equal(await client.getByRole("button", { name: "Download gap report" }).count(), 1);
   assert.equal(await client.locator("[data-compare-score]").count(), 0);
-  await client.getByRole("button", { name: "Ask PineBrook to Help" }).click();
+  await client.getByRole("button", { name: "Connect with expert" }).click();
   await client.waitForURL(/saved=/);
   assert.match(await text(client.locator("[aria-labelledby=help-scan] [data-help]")), /Q-\d+ New/);
   await client.goto(`${base}${APP_BASE}/dpdpa/law`);
@@ -1410,7 +1410,7 @@ test("a guest runs three free scans with the gap report, asks for full access an
   for (const gone of ["[data-control-row]", "article[data-control]", "#plan-gaps", "[data-found]", "[data-tile]"]) {
     assert.equal(await guest.locator(gone).count(), 0, `the gap report shows ${gone}`);
   }
-  assert.doesNotMatch(partial, /C-01|Google Analytics|Download JSON|Ask PineBrook to Help|Get Full Access|Connect with Us|Fix these first|Scan Again|Load analytics only after/);
+  assert.doesNotMatch(partial, /C-01|Google Analytics|Download JSON|Connect with expert|Get Full Access|Connect with Us|Fix these first|Scan Again|Load analytics only after/);
   assert.deepEqual(
     await guest.locator(".page-actions").first().locator("a, button").allTextContents().then((labels) => labels.map((label) => label.trim())),
     ["Gap Report (PDF)", "Explore Packs"],
