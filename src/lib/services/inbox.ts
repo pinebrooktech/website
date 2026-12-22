@@ -1,5 +1,7 @@
 export const DPDPA_INBOX = "dpdpa@pinebrooktechnologies.com";
 
+export const DPDPA_FROM = "Pinebrook DPDPA Enquiries <dpdpa@pinebrooktechnologies.com>";
+
 export const routesToDpdpaInbox = (request: string) => request === "dpdpa-compliance" || request === "something-else";
 
 export function inboxMail(input: { ref: string; topic: string; name: string; email: string; organisation: string; phone: string; message: string }) {
