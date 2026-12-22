@@ -239,11 +239,6 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
           <Button href={appPath("/dpdpa")} variant="secondary" className="no-print">
             {viewer.tier === "team" ? "All Scans" : "Your Scans"}
           </Button>
-          {viewer.tier === "team" ? (
-            <a href={`/api/dpdpa/scans/${encodeURIComponent(id)}/report`} className="ui-btn ui-btn--secondary ui-btn--md no-print">
-              Download JSON
-            </a>
-          ) : null}
           <a href={`/api/dpdpa/scans/${encodeURIComponent(id)}/pdf?report=gap`} className="ui-btn ui-btn--secondary ui-btn--md no-print">
             Gap Report (PDF)
           </a>
