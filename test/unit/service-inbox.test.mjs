@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DPDPA_INBOX, inboxMail, routesToDpdpaInbox } from "../../src/lib/services/inbox.ts";
+import { DPDPA_FROM, DPDPA_INBOX, inboxMail, routesToDpdpaInbox } from "../../src/lib/services/inbox.ts";
 
 test("DPDPA and beyond-catalogue requests route to the DPDPA inbox", () => {
   assert.equal(DPDPA_INBOX, "dpdpa@pinebrooktechnologies.com");
+  assert.equal(DPDPA_FROM, "Pinebrook DPDPA Enquiries <dpdpa@pinebrooktechnologies.com>");
   assert.equal(routesToDpdpaInbox("dpdpa-compliance"), true);
   assert.equal(routesToDpdpaInbox("something-else"), true);
 });
