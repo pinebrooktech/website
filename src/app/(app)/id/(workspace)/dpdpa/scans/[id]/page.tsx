@@ -5,7 +5,7 @@ import { Disclaimer } from "@/components/app/dpdpa";
 import { HelpAction, HelpRequest, RequestStatus } from "@/components/app/HelpRequest";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { h2, muted, row } from "@/components/app/parts";
-import { PrintButton } from "@/components/app/PrintButton";
+import { ReportDownload } from "@/components/app/ReportDownload";
 import { record } from "@/lib/audit";
 import { scoreModel } from "@/lib/dpdpa/attest";
 import { bandLabel } from "@/lib/dpdpa/band";
@@ -239,17 +239,14 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
           <Button href={appPath("/dpdpa")} variant="secondary" className="no-print">
             {viewer.tier === "team" ? "All Scans" : "Your Scans"}
           </Button>
-          <a href={`/api/dpdpa/scans/${encodeURIComponent(id)}/pdf?report=gap`} className="ui-btn ui-btn--secondary ui-btn--md no-print">
-            Gap Report (PDF)
-          </a>
-          <a href={`/api/dpdpa/scans/${encodeURIComponent(id)}/pdf`} className="ui-btn ui-btn--secondary ui-btn--md no-print">
-            Full Report (PDF)
-          </a>
-          <PrintButton />
-          {viewer.tier === "team" ? null : <HelpAction id={id} query={help} />}
           <Button href={scanAgain} className="no-print">
             Scan Again
           </Button>
+          <div className="no-print" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginLeft: "auto" }}>
+            <ReportDownload href={`/api/dpdpa/scans/${encodeURIComponent(id)}/pdf?report=gap`} label="Download gap report" />
+            <ReportDownload href={`/api/dpdpa/scans/${encodeURIComponent(id)}/pdf`} label="Download full report" />
+            {viewer.tier === "team" ? null : <HelpAction id={id} query={help} />}
+          </div>
         </>
       }
     >

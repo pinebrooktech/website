@@ -72,7 +72,7 @@ export function HelpAction({ id, query }: { id: string; query: Query | null }) {
   return (
     <form action={askForHelp}>
       <input type="hidden" name="id" value={id} />
-      <Button type="submit">Ask PineBrook to Help</Button>
+      <Button type="submit">Connect with expert</Button>
     </form>
   );
 }
