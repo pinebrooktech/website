@@ -53,13 +53,6 @@ export function Preview() {
       <div className="preview__bar">
         <ScanCta label="Check your DPDPA compliance score" className="preview__cta" />
       </div>
-      <p className="preview__note">
-        Handled as per our{" "}
-        <Link href="/privacy" target="_blank" rel="noopener noreferrer">
-          Privacy Policy
-        </Link>
-        .
-      </p>
       <p className="preview__title">
         Your <span>DPDPA</span> Compliance Score
       </p>
@@ -118,15 +111,22 @@ export function Preview() {
         <span>Implement readiness?</span>
         <span className="preview__yes">Yes</span>
       </div>
-      <div className="preview__foot" aria-hidden="true">
-        <span className="preview__gain">+{SCORE - INITIAL} pts</span>
-        <span className="preview__chip">
+      <div className="preview__foot">
+        <span className="preview__gain" aria-hidden="true">+{SCORE - INITIAL} pts</span>
+        <span className="preview__chip" aria-hidden="true">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
             <path d="m5 12 5 5L20 7" />
           </svg>
           Report ready
         </span>
-        <span className="preview__chip preview__chip--ghost">Get it fixed</span>
+        <span className="preview__chip preview__chip--ghost" aria-hidden="true">Get it fixed</span>
+        <p className="preview__note">
+          Handled as per our{" "}
+          <Link href="/privacy" target="_blank" rel="noopener noreferrer">
+            Privacy Policy
+          </Link>
+          .
+        </p>
       </div>
     </div>
   );
