@@ -2,7 +2,7 @@ import { Button, Card } from "@/components/ui";
 import Link from "next/link";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { RequestForm, RequestList, ServiceTiles } from "@/components/app/Services";
-import { ScrollTo } from "@/components/app/ScrollTo";
+import { RequestDialog } from "@/components/app/RequestDialog";
 import { cardHead, h2, muted } from "@/components/app/parts";
 import { dpdpaViewer } from "@/lib/dpdpa/access";
 import { countQueries, listMine } from "@/lib/queries";
@@ -17,7 +17,7 @@ type Search = { request?: string; pack?: string; sent?: string; error?: string }
 
 export default async function ServicesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [{ user, allowed }, search] = await Promise.all([pageAccess("services", appPath("/services")), searchParams]);
-  if (!allowed) return <Denied title="Our" accent="services." />;
+  if (!allowed) return <Denied title="Our" accent="Services" />;
   const tier = dpdpaViewer(user!).tier;
   const team = allows(user, "queries");
   const [mine, counts] = await Promise.all([listMine(user!.email, 50), team ? countQueries() : Promise.resolve(null)]);
@@ -26,7 +26,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
   return (
     <Page
       title="Our"
-      accent="services."
+      accent="Services"
       lead="Ten ways PineBrook helps."
       actions={
         <Button href={appPath("/services?request=something-else#request")}>
@@ -44,16 +44,10 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
         <ServiceTiles chosen={search.request} />
       </section>
 
-      <Card as="section" className="stack" id="request"  aria-labelledby="request-title">
-        <div style={cardHead}>
-          <h2 id="request-title" style={h2}>
-            Send a request
-          </h2>
-        </div>
+      <RequestDialog open={Boolean(search.request || search.pack || search.error)}>
         <Flash error={search.error} />
         <RequestForm chosen={search.request} pack={search.pack} organisation={user!.account === "customer" ? (user!.organisationName ?? "") : null} />
-      </Card>
-      {search.request ? <ScrollTo id="request" /> : null}
+      </RequestDialog>
 
       <Card as="section" className="stack" id="requests"  aria-labelledby="requests-title">
         <div style={cardHead}>

@@ -8,7 +8,7 @@ import { AREAS, CATEGORY, type ControlDefinition, type LawExcerpt } from "@/lib/
 import { pageAccess } from "@/lib/session";
 import { appPath } from "@/lib/paths";
 
-export const metadata = { title: "What we check" };
+export const metadata = { title: "What We Check" };
 export const dynamic = "force-dynamic";
 
 const SEVERITY = { high: "High", medium: "Medium", low: "Low" } as const;
@@ -16,7 +16,7 @@ const date = (iso: string) => new Intl.DateTimeFormat("en-GB", { day: "numeric",
 
 export default async function LawPage() {
   const { user, allowed } = await pageAccess("dpdpa.scan", appPath("/dpdpa/law"));
-  if (!allowed) return <Denied title="What we" accent="check." />;
+  if (!allowed) return <Denied title="What We" accent="Check" />;
   const viewer = dpdpaViewer(user!);
   let controls: ControlDefinition[];
   let law: Map<string, LawExcerpt>;
@@ -25,15 +25,15 @@ export default async function LawPage() {
     law = await getLaw(viewer.caller, controls.flatMap((control) => control.references)).catch(() => new Map());
   } catch (failure) {
     if (!(failure instanceof ScannerError)) throw failure;
-    return <Page title="What we" accent="check." lead={failure.message} />;
+    return <Page title="What We" accent="Check" lead={failure.message} />;
   }
   const order = [...AREAS.map((area) => area.key), ...new Set(controls.map((control) => control.category))];
   const categories = [...new Set(order)].filter((category) => controls.some((control) => control.category === category));
 
   return (
     <Page
-      title="What we"
-      accent="check."
+      title="What We"
+      accent="Check"
       lead="Each control and the law behind it."
       actions={
         <Button href={appPath("/dpdpa")} variant="secondary">

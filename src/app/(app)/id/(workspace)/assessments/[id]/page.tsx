@@ -140,7 +140,7 @@ export default async function AssessmentPage({
   const assessment = await getAssessment(id);
   if (!assessment || (!team && (!assessment.sharedAt || assessment.organisationId !== user!.organisationId))) {
     await record(actorOf(user), "access.denied", path, { kind: "page", permission: "assessments.view" });
-    return <Page title="DPDPA" accent="assessment." lead="There is no assessment with that id." />;
+    return <Page title="DPDPA" accent="Assessment" lead="There is no assessment with that id." />;
   }
   const answers = await readAnswers(assessment.id);
   const { overall, areas, gaps } = scoreAssessment(assessment.scope, answers);
@@ -235,7 +235,7 @@ export default async function AssessmentPage({
   return (
     <Page
       title={assessment.organisationName}
-      accent="assessment."
+      accent="Assessment"
       actions={
         <>
           <Button href={appPath("/assessments")} variant="secondary">

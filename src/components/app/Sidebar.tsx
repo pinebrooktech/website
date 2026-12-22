@@ -45,7 +45,7 @@ const GROUPS: { label: string; items: Item[] }[] = [
     label: "Explore",
     items: [
       { href: appPath("/packs"), label: "Packs", icon: "M21 8 12 3 3 8v8l9 5 9-5z M3 8l9 5 9-5 M12 13v8", permission: "packs" },
-      { href: appPath("/learn"), label: "About the DPDPA", icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z", permission: "learn" },
+      { href: appPath("/learn"), label: "About The DPDPA", icon: "M4 19.5A2.5 2.5 0 0 1 6.5 17H20 M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z", permission: "learn" },
     ],
   },
   {
@@ -71,13 +71,13 @@ const GROUPS: { label: string; items: Item[] }[] = [
     items: [
       {
         href: appPath("/members"),
-        label: "People and access",
+        label: "People And Access",
         icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",
         permission: "members",
       },
       {
         href: appPath("/audit"),
-        label: "Audit log",
+        label: "Audit Log",
         icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8",
         permission: "audit",
       },

@@ -33,6 +33,7 @@ export const NAV: NavEntry[] = [
         links: [
           { label: "Readiness check", href: "/dpdpa/readiness", note: "Score your gaps in minutes", icon: Gauge },
           { label: "Scan your website", href: appPath("/dpdpa/new"), icon: ScanSearch },
+          { label: "FAQ and glossary", href: "/dpdpa/resources", note: "Your questions, answered", icon: HelpCircle },
         ],
       },
       {
@@ -49,7 +50,6 @@ export const NAV: NavEntry[] = [
           { label: "By sector", href: "/dpdpa/industries", note: "Sector by sector", icon: Building2 },
           { label: "For organisations", href: "/dpdpa/organisations", note: "By size", icon: Users },
           { label: "For professionals", href: "/dpdpa/professionals", note: "By role", icon: UserRound },
-          { label: "FAQ and glossary", href: "/dpdpa/resources", note: "Your questions, answered", icon: HelpCircle },
         ],
       },
     ],

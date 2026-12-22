@@ -162,7 +162,7 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
   return (
     <Page
       title="Website"
-      accent="scans."
+      accent="Scans"
       actions={
         <>
         <Button href={appPath("/dpdpa/law")} variant="secondary">

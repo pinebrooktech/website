@@ -6,7 +6,7 @@ import { AUDIT_GROUPS, AUDIT_RETENTION_DAYS, readAudit, type AuditEntry } from "
 import { pageAccess } from "@/lib/session";
 import { appPath } from "@/lib/paths";
 
-export const metadata = { title: "Audit log" };
+export const metadata = { title: "Audit Log" };
 export const dynamic = "force-dynamic";
 
 const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
@@ -101,7 +101,7 @@ function Entry({ entry }: { entry: AuditEntry }) {
 
 export default async function AuditPage({ searchParams }: { searchParams: Promise<{ group?: string; q?: string; before?: string }> }) {
   const [access, { group = "", q = "", before }] = await Promise.all([pageAccess("audit", appPath("/audit")), searchParams]);
-  if (!access.allowed) return <Denied title="Audit" accent="log." />;
+  if (!access.allowed) return <Denied title="Audit" accent="Log" />;
   const actor = q.trim().slice(0, 120);
   const { entries, more } = await readAudit({ group, actor, before: Number(before) || undefined });
   const query = (extra: Record<string, string>) =>
@@ -110,7 +110,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   return (
     <Page
       title="Audit"
-      accent="log."
+      accent="Log"
       lead={`Every sign-in, access change and edit, with who did it and their role at the time. Entries are kept ${AUDIT_RETENTION_DAYS} days.`}
       actions={
         <a href={`/api/audit/export?${new URLSearchParams({ group, q: actor })}`} className="ui-btn ui-btn--secondary ui-btn--md">

@@ -13,7 +13,7 @@ import { actorOf, pageAccess } from "@/lib/session";
 import { cancelDpdpaScan } from "../../actions";
 import { appPath } from "@/lib/paths";
 
-export const metadata = { title: "DPDPA scan" };
+export const metadata = { title: "DPDPA Scan" };
 export const dynamic = "force-dynamic";
 
 const STAGES: [string, string][] = [
@@ -38,12 +38,12 @@ export default async function JobPage({ params, searchParams }: { params: Promis
   const { id } = await params;
   const path = appPath(`/dpdpa/jobs/${id}`);
   const [{ user, allowed }, { error }] = await Promise.all([pageAccess("dpdpa.scan", path), searchParams]);
-  if (!allowed) return <Denied title="DPDPA" accent="scan." />;
+  if (!allowed) return <Denied title="DPDPA" accent="Scan" />;
   const viewer = dpdpaViewer(user!);
   const run = await runByJob(id);
   if (viewer.tier !== "team" && !owns(viewer, run)) {
     await record(actorOf(user), "access.denied", path, { kind: "page", permission: "dpdpa.scan" });
-    return <Page title="DPDPA" accent="scan." lead="That scan is not known to the scanner." />;
+    return <Page title="DPDPA" accent="Scan" lead="That scan is not known to the scanner." />;
   }
   const [synced, fetched] = await Promise.allSettled([run ? syncRuns(viewer.caller, [run]) : null, getJob(viewer.caller, id)]);
   if (synced.status === "rejected") throw synced.reason;
@@ -53,7 +53,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
     job = fetched.value;
   } catch (failure) {
     if (!(failure instanceof ScannerError)) throw failure;
-    return <Page title="DPDPA" accent="scan." lead={failure.status === 404 ? "That scan is not known to the scanner." : failure.message} />;
+    return <Page title="DPDPA" accent="Scan" lead={failure.status === 404 ? "That scan is not known to the scanner." : failure.message} />;
   }
   if (job.status === "complete" && job.scan_id) redirect(appPath(`/dpdpa/scans/${encodeURIComponent(job.scan_id)}`));
 
@@ -81,7 +81,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
   return (
     <Page
       title="Scanning"
-      accent={`${new URL(job.url).hostname}.`}
+      accent={new URL(job.url).hostname}
       lead={`Started ${when(job.created_at)}${run?.organisationName ? ` for ${run.organisationName}` : ""}.`}
       actions={<Button href={appPath("/dpdpa")} variant="secondary">{viewer.tier === "team" ? "All Scans" : "Your Scans"}</Button>}
     >

@@ -696,8 +696,12 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   assert.equal(new URL(page.url()).pathname, appPath("/services"));
   assert.equal(await page.locator(`nav a[href="${APP_BASE}/services"][aria-current="page"]`).count(), 1);
   assert.equal(await page.locator("section[aria-label=Services] .svc-tile").count(), 10);
+  await page.keyboard.press("Escape");
+  await page.waitForFunction(() => !document.querySelector("dialog.ui-dialog")?.open);
   await page.locator(".svc-tile", { hasText: "Manual Processes" }).locator("summary").click();
   assert.match(await text(page.locator(".svc-tile", { hasText: "Manual Processes" })), /secure local LLM pipelines/);
+  await page.getByRole("link", { name: "Request Manual Processes" }).click();
+  await page.waitForFunction(() => document.querySelector("dialog.ui-dialog")?.open);
   assert.equal(await page.inputValue("#request-form select[name=service]"), "manual-processes");
   await page.getByRole("button", { name: "Send Request" }).click();
   assert.equal(await page.locator("#request-form textarea[name=message]").evaluate((element) => element.validity.valueMissing), true);
@@ -733,7 +737,7 @@ test("a new address signs in as a guest and sees nothing but their account", asy
     const response = await page.goto(`${base}${path}`);
     if (path === appPath("/settings")) {
       assert.equal(response.status(), 404);
-      assert.match(await text(page.locator("main")), /Page not found/);
+      assert.match(await text(page.locator("main")), /Page Not Found/);
     } else {
       assert.match(await text(page.locator("main")), /Your role does not include this screen/, `guest reached ${path}`);
     }
@@ -743,7 +747,7 @@ test("a new address signs in as a guest and sees nothing but their account", asy
   await page.context().close();
 });
 
-test("queries: the team works on requests, the website sends its forms, nothing leaves", async () => {
+test("queries: the team works on requests, the website sends its forms, only Something else and DPDPA requests leave", async () => {
   const intake = (body) => fetch(`${base}/api/inquire`, { method: "POST", headers: { "content-type": "application/json", origin: base }, body: JSON.stringify(body) });
   const form = (extra) => ({ firstname: "Test", companyName: "Test Co", phoneExtension: "+91", phoneNumber: "90000 00000", consent: true, ...extra });
   assert.equal((await fetch(`${base}/api/inquire`)).status, 405);
@@ -859,7 +863,10 @@ test("queries: the team works on requests, the website sends its forms, nothing 
   const { rows } = await db.query("select action from audit_log where action like 'queries.%' order by id");
   assert.deepEqual([...new Set(rows.map((row) => row.action))], ["queries.sent", "queries.received", "queries.expired", "queries.updated", "queries.archived", "queries.deleted"]);
   const outbound = JSON.stringify(mail);
-  for (const words of ["invoices are keyed", "warehouse app", "three schools", "Hillside"]) assert.ok(!outbound.includes(words), `"${words}" left the app`);
+  for (const words of ["invoices are keyed", "three schools", "Hillside"]) assert.ok(!outbound.includes(words), `"${words}" left the app`);
+  const inbox = mail.filter((entry) => JSON.stringify(entry).includes("warehouse app"));
+  assert.ok(inbox.length >= 1, "a Something else request was not emailed to the DPDPA inbox");
+  assert.ok(inbox.every((entry) => entry.to?.[0] === "dpdpa@pinebrooktechnologies.com"), "a Something else request left for another address");
 });
 
 test("an admin adds organisations, and people from their domains become clients", async () => {
@@ -1554,7 +1561,7 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   const unknown = await admin.goto(`${base}${APP_BASE}/no-such-page`);
   assert.equal(unknown.status(), 404);
   assert.deepEqual({ title: await admin.title(), page: await text(admin.locator("body")) }, asked, `${appPath("/settings")} is told apart from an unknown address`);
-  assert.match(asked.page, /Page not found/);
+  assert.match(asked.page, /Page Not Found/);
   assert.doesNotMatch(`${asked.title} ${asked.page}`, /Modules|Settings|super/i);
   await admin.context().close();
   const { rows: seen } = await db.query("select detail from audit_log where action = 'access.denied' and target = $2 and actor_email = $1", [ACCOUNTS.staff.email, appPath("/settings")]);

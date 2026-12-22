@@ -63,11 +63,11 @@ function PackCard({ pack }: { pack: Pack }) {
 
 export default async function PacksPage() {
   const { allowed } = await pageAccess("packs", appPath("/packs"));
-  if (!allowed) return <Denied title="DPDPA" accent="packs." />;
+  if (!allowed) return <Denied title="DPDPA" accent="Packs" />;
   const core = PACKS.filter((pack) => pack.group === "core");
   const addons = PACKS.filter((pack) => pack.group === "addon");
   return (
-    <Page title="DPDPA" accent="packs." lead="Start free with the readiness check and a website scan. Then pick the pack that fits, and we scope it with you.">
+    <Page title="DPDPA" accent="Packs" lead="Start free with the readiness check and a website scan. Then pick the pack that fits, and we scope it with you.">
       <p className="pk__intro">
         Not sure yet? <Link href={SCAN}>Run the free readiness check</Link>.
       </p>

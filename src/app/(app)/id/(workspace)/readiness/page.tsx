@@ -17,7 +17,7 @@ import { SavePending } from "@/components/dpdpa/SavePending";
 import { startReadinessCheck } from "./actions";
 import { appPath } from "@/lib/paths";
 
-export const metadata = { title: "DPDPA readiness" };
+export const metadata = { title: "DPDPA Readiness" };
 export const dynamic = "force-dynamic";
 
 type Search = { error?: string; saved?: string; check?: string; new?: string; save?: string };
@@ -86,7 +86,7 @@ async function Preview({ run, level, help, access }: { run: Run; level: Level; h
 
 export default async function ReadinessPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [{ user, allowed }, search] = await Promise.all([pageAccess("readiness", appPath("/readiness")), searchParams]);
-  if (!allowed) return <Denied title="DPDPA" accent="readiness." />;
+  if (!allowed) return <Denied title="DPDPA" accent="Readiness" />;
   const viewer = dpdpaViewer(user!);
   const [runs, lookup] = await Promise.all([
     listRuns({ kind: "preview", email: viewer.email, limit: 10 }),
@@ -106,7 +106,7 @@ export default async function ReadinessPage({ searchParams }: { searchParams: Pr
   return (
     <Page
       title="DPDPA"
-      accent="readiness."
+      accent="Readiness"
       lead="Answer for how things stand today."
       actions={
         showing ? (
