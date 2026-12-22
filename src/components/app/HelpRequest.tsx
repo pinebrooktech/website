@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { askForHelp } from "@/app/(app)/id/(workspace)/dpdpa/actions";
 import { connectReadiness } from "@/app/(app)/id/(workspace)/readiness/actions";
 import { Button, Card } from "@/components/ui";
 import { STATUS_TONE } from "@/components/app/Services";
@@ -69,10 +68,5 @@ export function HelpRequest({ id, query }: { id: string; query: Query | null }) 
 
 export function HelpAction({ id, query }: { id: string; query: Query | null }) {
   if (query?.requestedAt) return null;
-  return (
-    <form action={askForHelp}>
-      <input type="hidden" name="id" value={id} />
-      <Button type="submit">Ask PineBrook to Help</Button>
-    </form>
-  );
+  return <Button href={appPath(`/dpdpa/scans/${encodeURIComponent(id)}/expert`)}>Connect with expert</Button>;
 }

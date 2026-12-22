@@ -1321,9 +1321,8 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf?report=gap`)).status(), 200);
   assert.equal(await client.getByRole("link", { name: "Gap Report (PDF)" }).count(), 1);
   assert.equal(await client.locator("[data-compare-score]").count(), 0);
-  await client.getByRole("button", { name: "Ask PineBrook to Help" }).click();
-  await client.waitForURL(/saved=/);
-  assert.match(await text(client.locator("[aria-labelledby=help-scan] [data-help]")), /Q-\d+ New/);
+  await client.getByRole("link", { name: "Connect with expert" }).click();
+  await client.waitForURL(/\/dpdpa\/scans\/scan-doon\/expert$/);
   await client.goto(`${base}${APP_BASE}/dpdpa/law`);
   assert.match(await text(client.locator('[data-control="N-01"]')), /Privacy notice is published/);
   await client.goto(`${base}${APP_BASE}/dpdpa/scans/scan-doon`);
@@ -1410,7 +1409,7 @@ test("a guest runs three free scans with the gap report, asks for full access an
   for (const gone of ["[data-control-row]", "article[data-control]", "#plan-gaps", "[data-found]", "[data-tile]"]) {
     assert.equal(await guest.locator(gone).count(), 0, `the gap report shows ${gone}`);
   }
-  assert.doesNotMatch(partial, /C-01|Google Analytics|Download JSON|Ask PineBrook to Help|Get Full Access|Connect with Us|Fix these first|Scan Again|Load analytics only after/);
+  assert.doesNotMatch(partial, /C-01|Google Analytics|Download JSON|Connect with expert|Get Full Access|Connect with Us|Fix these first|Scan Again|Load analytics only after/);
   assert.deepEqual(
     await guest.locator(".page-actions").first().locator("a, button").allTextContents().then((labels) => labels.map((label) => label.trim())),
     ["Gap Report (PDF)", "Explore Packs"],

@@ -92,43 +92,6 @@ export async function cancelDpdpaScan(form: FormData) {
   redirect(path);
 }
 
-export async function askForHelp(form: FormData) {
-  const id = String(form.get("id") ?? "");
-  const path = appPath(`/dpdpa/scans/${encodeURIComponent(id)}`);
-  const user = await permitted(path, "Only customers on the Full plan and the PineBrook team can ask about a report.");
-  const viewer = dpdpaViewer(user);
-  if (!(await mayOpenScan(viewer, id))) back(appPath("/dpdpa"), { error: "There is no report with that id." });
-  let view;
-  try {
-    view = await getScan(viewer.caller, id);
-  } catch (error) {
-    if (error instanceof ScannerError) back(path, { error: error.message });
-    throw error;
-  }
-  const gaps = view!.report.results.filter((result) => result.status === "GAP");
-  const { query, created } = await requestHelp({
-    source: "report",
-    link: scanLink(id),
-    topic: `Help fixing DPDPA gaps: ${view!.site}`,
-    message: `Asked for help from the report. ${gaps.length} ${gaps.length === 1 ? "control needs" : "controls need"} action; score ${view!.report.overall_score ?? "n/a"} / 100.`,
-    name: user.name,
-    email: user.email,
-    organisation: user.organisationName ?? "",
-    data: {
-      website: view!.report.url,
-      score: view!.report.overall_score,
-      band: view!.band,
-      actionRequired: gaps.map((result) => `${view!.controls[result.control_id]?.title ?? result.control_id} (${result.control_id})`),
-      scan: id,
-    },
-    submittedBy: user.email,
-    submittedRole: user.role,
-  });
-  await record(actorOf(user), "queries.help_requested", query.ref, { scan: id, site: view!.site, created });
-  revalidatePath(appPath("/queries"));
-  back(path, { saved: `Sent. ${query.ref} is with the PineBrook team.` });
-}
-
 export async function saveAttestations(id: string, controls: string[]) {
   const path = appPath(`/dpdpa/scans/${encodeURIComponent(id)}`);
   const user = await permitted(path, "Only customers on the Full plan and the PineBrook team can confirm checks.");
