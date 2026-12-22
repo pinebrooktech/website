@@ -19,7 +19,7 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
   const team = allows(user, "assessments.edit");
   if (!team && !user!.organisationId)
     return (
-      <Page title="DPDPA" accent="assessments." lead="Assessments PineBrook runs for your organisation appear here once they are shared with you.">
+      <Page title="DPDPA" accent="Assessments" lead="Assessments PineBrook runs for your organisation appear here once they are shared with you.">
         <Card as="section">
           <p style={{ margin: 0, ...muted }}>Your account is not linked to an organisation yet.</p>
         </Card>
@@ -41,7 +41,7 @@ export default async function AssessmentsPage({ searchParams }: { searchParams: 
   return (
     <Page
       title="DPDPA"
-      accent="assessments."
+      accent="Assessments"
       actions={team ? <Button href="#start">Start an Assessment</Button> : null}
       lead={
         team

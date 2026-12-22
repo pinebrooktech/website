@@ -9,7 +9,7 @@ import { pageAccess } from "@/lib/session";
 import { deleteCard, restoreCard } from "../actions";
 import { appPath } from "@/lib/paths";
 
-export const metadata = { title: "Archived cards" };
+export const metadata = { title: "Archived Cards" };
 export const dynamic = "force-dynamic";
 
 const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
@@ -18,14 +18,14 @@ const COLUMN_NAME = Object.fromEntries(COLUMNS.map((column) => [column.key, colu
 
 export default async function ArchivedCardsPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { user, allowed } = await pageAccess("workflow", appPath("/workflow/archived"));
-  if (!allowed) return <Denied title="Archived" accent="cards." />;
+  if (!allowed) return <Denied title="Archived" accent="Cards" />;
   const [{ saved, error }, cards] = await Promise.all([searchParams, listArchivedCards()]);
   const canDelete = can(user!.role, "delete");
 
   return (
     <Page
       title="Archived"
-      accent="cards."
+      accent="Cards"
       lead={`Cards taken off the board. Restoring puts a card back in the column it left.${canDelete ? " Deleting removes it for good." : " Only admins can delete."}`}
       actions={<Button href={appPath("/workflow")} variant="secondary">Back to Board</Button>}
     >

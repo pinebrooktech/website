@@ -200,7 +200,7 @@ export default async function QueriesPage({ searchParams }: { searchParams: Prom
   return (
     <Page
       title="Queries"
-      accent="and requests."
+      accent="And Requests"
       lead="Every form that reaches PineBrook: requests from Services, DPDPA readiness forms and one-click help requests from checks and reports, and the website's forms. A reply you write here is what the requester sees. The whole submission is kept here and never shared with a third party. New ones appear on their own."
     >
       <Refresh every={20000} />

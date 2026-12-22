@@ -217,7 +217,7 @@ export function Board({
         <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
           <span style={{ font: "400 13px/20px var(--font-mono)", color: "var(--text-muted)" }}>Workspace</span>
           <h1 style={{ margin: 0, font: "var(--text-h3)", color: "var(--ink)" }}>
-            Delivery <span style={{ color: "var(--accent-text)" }}>workflow.</span>
+            Delivery <span style={{ color: "var(--accent-text)" }}>Workflow</span>
           </h1>
         </div>
         <SiteLinks />

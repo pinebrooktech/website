@@ -7,7 +7,7 @@ import { pageAccess } from "@/lib/session";
 import { addPerson, changeAccess, removePerson, setSuspended } from "./actions";
 import { appPath } from "@/lib/paths";
 
-export const metadata = { title: "People and access" };
+export const metadata = { title: "People And Access" };
 export const dynamic = "force-dynamic";
 
 const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
@@ -98,14 +98,14 @@ function Person({ user, me, organisations }: { user: User; me: User; organisatio
 
 export default async function MembersPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
   const { user, allowed } = await pageAccess("members", appPath("/members"));
-  if (!allowed) return <Denied title="People and" accent="access." />;
+  if (!allowed) return <Denied title="People And" accent="Access" />;
   const [{ saved, error }, people, organisations] = await Promise.all([searchParams, listUsers(), listOrganisations()]);
   const waiting = people.filter((person) => person.role === "guest" && !person.suspended).length;
 
   return (
     <Page
-      title="People and"
-      accent="access."
+      title="People And"
+      accent="Access"
       actions={
         <Button href="#add">
           Add Person

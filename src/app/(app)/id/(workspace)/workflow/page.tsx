@@ -9,12 +9,12 @@ import { Board } from "./Board";
 import { LiveBoard } from "./LiveBoard";
 import { appPath } from "@/lib/paths";
 
-export const metadata = { title: "Delivery workflow" };
+export const metadata = { title: "Delivery Workflow" };
 export const dynamic = "force-dynamic";
 
 export default async function WorkflowPage() {
   const { user, allowed } = await pageAccess("workflow", appPath("/workflow"));
-  if (!allowed) return <Denied title="Delivery" accent="workflow." />;
+  if (!allowed) return <Denied title="Delivery" accent="Workflow" />;
   const email = user!.email;
   const cutoff = doneCutoff(DONE_WINDOW_DAYS);
 

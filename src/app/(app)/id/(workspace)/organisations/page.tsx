@@ -54,7 +54,7 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
   return (
     <Page
       title="Client"
-      accent="organisations."
+      accent="Organisations"
       actions={
         editable ? (
           <Button href="#add">
