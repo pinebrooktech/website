@@ -2,6 +2,8 @@ import { record } from "@/lib/audit";
 import { addQuery, purgeIfDue } from "@/lib/queries";
 import { limited } from "@/lib/ratelimit";
 import { fromOwnSite } from "@/lib/origin";
+import { sendMail } from "@/lib/mail";
+import { mailEnquiry } from "@/lib/services/inbox";
 
 export const dynamic = "force-dynamic";
 
@@ -104,6 +106,19 @@ export async function POST(request: Request) {
       data,
     });
     await record(null, "queries.received", query.ref, { source: "website", form, topic: query.topic });
+    await mailEnquiry(
+      sendMail,
+      {
+        ref: query.ref,
+        topic: query.topic,
+        name: query.name,
+        email,
+        organisation: companyName,
+        phone,
+        message: [`Form: ${form}`, `Sector: ${sector || "-"}`, `Location: ${location || "-"}`, `Page: ${page || "-"}`].join("\n"),
+      },
+      true,
+    );
     const expired = await purgeIfDue();
     if (expired) await record(null, "queries.expired", null, { deleted: expired, olderThanDays: 90 });
     return Response.json({ success: true, ref: query.ref, track: query.track });
