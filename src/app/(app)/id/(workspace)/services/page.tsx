@@ -17,7 +17,7 @@ type Search = { request?: string; pack?: string; sent?: string; error?: string }
 
 export default async function ServicesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [{ user, allowed }, search] = await Promise.all([pageAccess("services", appPath("/services")), searchParams]);
-  if (!allowed) return <Denied title="Our" accent="services." />;
+  if (!allowed) return <Denied title="Our" accent="Services" />;
   const tier = dpdpaViewer(user!).tier;
   const team = allows(user, "queries");
   const [mine, counts] = await Promise.all([listMine(user!.email, 50), team ? countQueries() : Promise.resolve(null)]);
@@ -26,7 +26,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
   return (
     <Page
       title="Our"
-      accent="services."
+      accent="Services"
       lead="Ten ways PineBrook helps."
       actions={
         <Button href={appPath("/services?request=something-else#request")}>

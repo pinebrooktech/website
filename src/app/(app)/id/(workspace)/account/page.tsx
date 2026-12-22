@@ -5,7 +5,7 @@ import { ROLE_NAME, ROLE_NOTE } from "@/lib/access";
 import { currentUser } from "@/lib/session";
 import { leave, rename } from "./actions";
 
-export const metadata = { title: "Your account" };
+export const metadata = { title: "Your Account" };
 export const dynamic = "force-dynamic";
 
 const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
@@ -19,7 +19,7 @@ export default async function AccountPage({ searchParams }: { searchParams: Prom
   return (
     <Page
       title="Your"
-      accent="account."
+      accent="Account"
       actions={
         <form action={leave}>
           <Button type="submit" variant="secondary">

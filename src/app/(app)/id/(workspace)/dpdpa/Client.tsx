@@ -61,7 +61,7 @@ export function ClientScans({ viewer, search }: { viewer: DpdpaViewer; search: D
   return (
     <Page
       title="Website"
-      accent="scans."
+      accent="Scans"
       lead={<span style={kicker}>{viewer.organisationName ?? "Your organisation"}</span>}
       actions={
         <>

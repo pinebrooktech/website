@@ -23,7 +23,7 @@ import { AttestProvider, AttestedScore } from "./Attest";
 import { About, ActionPlan, ChangeSince, FoundOnSite, Index, Scorecard, Summary, evidenceLink, Icon } from "./Report";
 import { appPath } from "@/lib/paths";
 
-export const metadata = { title: "DPDPA report" };
+export const metadata = { title: "DPDPA Report" };
 export const dynamic = "force-dynamic";
 
 const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
@@ -165,18 +165,18 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   const [{ id }, search] = await Promise.all([params, searchParams]);
   const path = appPath(`/dpdpa/scans/${id}`);
   const { user, allowed } = await pageAccess("dpdpa.scan", path);
-  if (!allowed) return <Denied title="DPDPA" accent="report." />;
+  if (!allowed) return <Denied title="DPDPA" accent="Report" />;
   const viewer = dpdpaViewer(user!);
 
   if (!(await mayOpenScan(viewer, id))) {
     await record(actorOf(user), "access.denied", path, { kind: "page", permission: "dpdpa.scan" });
-    return <Page title="DPDPA" accent="report." lead="There is no report with that id." />;
+    return <Page title="DPDPA" accent="Report" lead="There is no report with that id." />;
   }
 
   if (viewer.tier === "guest") {
     const own = (await runsByScan([id])).get(id);
     await record(actorOf(user), "dpdpa.report_viewed", id, { site: own?.site, tier: "guest" });
-    return own ? <GuestReport viewer={viewer} run={own} scanId={id} search={search} /> : <Page title="DPDPA" accent="report." lead="There is no report with that id." />;
+    return own ? <GuestReport viewer={viewer} run={own} scanId={id} search={search} /> : <Page title="DPDPA" accent="Report" lead="There is no report with that id." />;
   }
 
   const loaded = await Promise.all([
@@ -188,7 +188,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
     return failure;
   });
   if (loaded instanceof ScannerError) {
-    return <Page title="DPDPA" accent="report." lead={loaded.status === 404 ? "There is no report with that id." : loaded.message} />;
+    return <Page title="DPDPA" accent="Report" lead={loaded.status === 404 ? "There is no report with that id." : loaded.message} />;
   }
   const [[view, trackers], run, help] = loaded;
   const allRefs = Object.values(view.controls).flatMap((control) => control.references);

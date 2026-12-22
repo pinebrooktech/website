@@ -733,7 +733,7 @@ test("a new address signs in as a guest and sees nothing but their account", asy
     const response = await page.goto(`${base}${path}`);
     if (path === appPath("/settings")) {
       assert.equal(response.status(), 404);
-      assert.match(await text(page.locator("main")), /Page not found/);
+      assert.match(await text(page.locator("main")), /Page Not Found/);
     } else {
       assert.match(await text(page.locator("main")), /Your role does not include this screen/, `guest reached ${path}`);
     }
@@ -1554,7 +1554,7 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   const unknown = await admin.goto(`${base}${APP_BASE}/no-such-page`);
   assert.equal(unknown.status(), 404);
   assert.deepEqual({ title: await admin.title(), page: await text(admin.locator("body")) }, asked, `${appPath("/settings")} is told apart from an unknown address`);
-  assert.match(asked.page, /Page not found/);
+  assert.match(asked.page, /Page Not Found/);
   assert.doesNotMatch(`${asked.title} ${asked.page}`, /Modules|Settings|super/i);
   await admin.context().close();
   const { rows: seen } = await db.query("select detail from audit_log where action = 'access.denied' and target = $2 and actor_email = $1", [ACCOUNTS.staff.email, appPath("/settings")]);

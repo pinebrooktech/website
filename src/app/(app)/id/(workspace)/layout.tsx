@@ -28,7 +28,7 @@ export default async function WorkspaceLayout({ children }: { children: React.Re
       <div className="shell">
         <Page
           title="Access"
-          accent="suspended."
+          accent="Suspended"
           lead={`${user?.email ?? "This account"} can no longer use PineBrook Accounts. If you think that is a mistake, email it@pinebrooktechnologies.com.`}
         >
           <form action={leave}>

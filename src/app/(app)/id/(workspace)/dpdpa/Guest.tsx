@@ -67,7 +67,7 @@ export async function GuestScans({ viewer, search }: { viewer: DpdpaViewer; sear
   return (
     <Page
       title="Free"
-      accent="scans."
+      accent="Scans"
       lead={
         <span style={{ display: "inline-flex", alignItems: "center", gap: 12 }}>
           <Pips used={used} />

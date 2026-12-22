@@ -14,14 +14,14 @@ import { allows, currentUser, pageAccess } from "@/lib/session";
 import { startDpdpaScan } from "../actions";
 import { appPath } from "@/lib/paths";
 
-export const metadata = { title: "New DPDPA scan" };
+export const metadata = { title: "New DPDPA Scan" };
 export const dynamic = "force-dynamic";
 
 export default async function NewScanPage({ searchParams }: { searchParams: Promise<{ error?: string; url?: string; organisation?: string }> }) {
   const [person, { error, url = "", organisation = "" }] = await Promise.all([currentUser(), searchParams]);
   if (person && !allows(person, "dpdpa.scan") && allows(person, "readiness")) redirect(appPath("/readiness"));
   const { user, allowed } = await pageAccess("dpdpa.scan", appPath("/dpdpa/new"));
-  if (!allowed) return <Denied title="Scan a" accent="website." />;
+  if (!allowed) return <Denied title="Scan A" accent="Website" />;
   const viewer = dpdpaViewer(user!);
   const team = viewer.tier === "team";
   const guest = viewer.tier === "guest";
@@ -37,8 +37,8 @@ export default async function NewScanPage({ searchParams }: { searchParams: Prom
 
   return (
     <Page
-      title="Scan a"
-      accent="website."
+      title="Scan A"
+      accent="Website"
       actions={
         <Button href={appPath("/dpdpa")} variant="secondary">
           {team ? "All Scans" : guest ? "Free Scans" : "Your Scans"}
