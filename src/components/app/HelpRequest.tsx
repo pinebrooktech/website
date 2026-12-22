@@ -5,6 +5,7 @@ import { Button, Card } from "@/components/ui";
 import { STATUS_TONE } from "@/components/app/Services";
 import { StatusDot, h2, muted } from "@/components/app/parts";
 import { statusLabel, type Query } from "@/lib/queries";
+import { calendarConfigured } from "@/lib/google-calendar";
 import { appPath } from "@/lib/paths";
 
 const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
@@ -69,6 +70,7 @@ export function HelpRequest({ id, query }: { id: string; query: Query | null }) 
 
 export function HelpAction({ id, query }: { id: string; query: Query | null }) {
   if (query?.requestedAt) return null;
+  if (calendarConfigured) return <Button href={appPath(`/dpdpa/scans/${encodeURIComponent(id)}/expert`)}>Connect with expert</Button>;
   return (
     <form action={askForHelp}>
       <input type="hidden" name="id" value={id} />
