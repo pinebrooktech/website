@@ -3,14 +3,14 @@ import { QUESTIONS, SOURCES, TERMS } from "@/lib/dpdpa/guest-content";
 import { appPath } from "@/lib/paths";
 import { pageAccess } from "@/lib/session";
 
-export const metadata = { title: "About the DPDPA" };
+export const metadata = { title: "About The DPDPA" };
 export const dynamic = "force-dynamic";
 
 export default async function LearnPage() {
   const { allowed } = await pageAccess("learn", appPath("/learn"));
-  if (!allowed) return <Denied title="About the" accent="DPDPA." />;
+  if (!allowed) return <Denied title="About The" accent="DPDPA" />;
   return (
-    <Page title="About the" accent="DPDPA." lead="Plain answers, the terms you will hear and where the law is published.">
+    <Page title="About The" accent="DPDPA" lead="Plain answers, the terms you will hear and where the law is published.">
       <nav className="xp__tabs" aria-label="On this page">
         <a href="#questions">Questions</a>
         <a href="#terms">Terms</a>
