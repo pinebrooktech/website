@@ -5,9 +5,10 @@ import { addQuery, sentToday } from "@/lib/queries";
 import type { Viewer } from "@/lib/session";
 import { actorOf } from "@/lib/session";
 import { GENERAL, SOLUTIONS, slugOf } from "./catalogue";
-import { DPDPA_FROM, DPDPA_INBOX, inboxMail, routesToDpdpaInbox } from "./inbox";
+import { mailEnquiry, routesToDpdpaInbox } from "./inbox";
 import { sendMail } from "@/lib/mail";
 import { appPath } from "@/lib/paths";
+import { after } from "next/server";
 
 const DAILY_LIMIT = 10;
 
@@ -41,18 +42,8 @@ export async function submitServiceRequest(
     submittedRole: user.role,
   });
   await record(actorOf(user), "queries.sent", query.ref, { topic });
-  if (routesToDpdpaInbox(request)) {
-    try {
-      await sendMail({
-        from: DPDPA_FROM,
-        to: DPDPA_INBOX,
-        replyTo: user.email,
-        ...inboxMail({ ref: query.ref, topic, name: user.name, email: user.email, organisation: organisation || user.organisationName || "", phone, message }),
-      });
-    } catch (error) {
-      console.error("Service request not emailed to the DPDPA inbox:", error instanceof Error ? error.message : error);
-    }
-  }
+  const enquiry = { ref: query.ref, topic, name: user.name, email: user.email, organisation: organisation || user.organisationName || "", phone, message };
+  after(() => mailEnquiry(sendMail, enquiry, { notify: routesToDpdpaInbox(request), acknowledge: true, greetByName: true }));
   revalidatePath(appPath("/queries"));
   return { ok: true, ref: query.ref, topic };
 }
