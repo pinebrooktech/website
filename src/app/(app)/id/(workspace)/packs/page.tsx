@@ -38,9 +38,15 @@ function PackCard({ pack }: { pack: Pack }) {
         <p className="pk__price">{pack.kind}</p>
         <p className="pk__scope">{pack.scope}</p>
       </div>
-      <Link href={requestPath(pack.slug)} className="pk__btn">
-        Request {pack.name}
-      </Link>
+      {pack.slug === "schools" ? (
+        <Link href={requestPath(pack.slug)} className="pk__btn" aria-label={`Unlock Access for ${pack.name}`}>
+          Unlock Access
+        </Link>
+      ) : (
+        <Link href={requestPath(pack.slug)} className="pk__btn">
+          Request {pack.name}
+        </Link>
+      )}
       <p className="pk__label">{pack.includes ? `Everything in ${pack.includes}, and:` : "What's included"}</p>
       <ul className="pk__list">
         {shown.map((point) => (
