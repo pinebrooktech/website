@@ -5,7 +5,7 @@ import { addQuery, sentToday } from "@/lib/queries";
 import type { Viewer } from "@/lib/session";
 import { actorOf } from "@/lib/session";
 import { GENERAL, SOLUTIONS, slugOf } from "./catalogue";
-import { DPDPA_INBOX, inboxMail, routesToDpdpaInbox } from "./inbox";
+import { DPDPA_FROM, DPDPA_INBOX, inboxMail, routesToDpdpaInbox } from "./inbox";
 import { sendMail } from "@/lib/mail";
 import { appPath } from "@/lib/paths";
 
@@ -44,6 +44,7 @@ export async function submitServiceRequest(
   if (routesToDpdpaInbox(request)) {
     try {
       await sendMail({
+        from: DPDPA_FROM,
         to: DPDPA_INBOX,
         replyTo: user.email,
         ...inboxMail({ ref: query.ref, topic, name: user.name, email: user.email, organisation: organisation || user.organisationName || "", phone, message }),
