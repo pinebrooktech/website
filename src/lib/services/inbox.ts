@@ -37,9 +37,13 @@ export type Mailer = (message: { from: string; to: string; replyTo: string; subj
 
 type Enquiry = { ref: string; topic: string; name: string; email: string; organisation: string; phone: string; message: string };
 
-export async function mailEnquiry(send: Mailer, enquiry: Enquiry, notify: boolean) {
-  const mails = [{ from: DPDPA_FROM, to: enquiry.email, replyTo: DPDPA_INBOX, ...acknowledgementMail({ ref: enquiry.ref, name: enquiry.name }) }];
-  if (notify) mails.push({ from: DPDPA_FROM, to: DPDPA_INBOX, replyTo: enquiry.email, ...inboxMail(enquiry) });
+type Delivery = { notify: boolean; acknowledge: boolean; greetByName: boolean };
+
+export async function mailEnquiry(send: Mailer, enquiry: Enquiry, delivery: Delivery) {
+  const mails: Parameters<Mailer>[0][] = [];
+  if (delivery.acknowledge)
+    mails.push({ from: DPDPA_FROM, to: enquiry.email, replyTo: DPDPA_INBOX, ...acknowledgementMail({ ref: enquiry.ref, name: delivery.greetByName ? enquiry.name : "" }) });
+  if (delivery.notify) mails.push({ from: DPDPA_FROM, to: DPDPA_INBOX, replyTo: enquiry.email, ...inboxMail(enquiry) });
   const results = await Promise.allSettled(mails.map((mail) => send(mail)));
   for (const result of results) {
     if (result.status === "rejected") console.error(`Enquiry ${enquiry.ref} mail not sent:`, result.reason instanceof Error ? result.reason.message : result.reason);
