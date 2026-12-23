@@ -2,7 +2,8 @@ import { Button, Card } from "@/components/ui";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Disclaimer, runResult, scanHref, scoreColour, scoreTone, when } from "@/components/app/dpdpa";
-import { FullAccess, FullAccessAction } from "@/components/app/FullAccess";
+import { FullAccess, FullAccessAction, LockIcon } from "@/components/app/FullAccess";
+import { ReportDownload } from "@/components/app/ReportDownload";
 import { Flash, Page } from "@/components/app/Page";
 import { StatusDot, h2, muted, row } from "@/components/app/parts";
 import { Refresh } from "@/components/app/Refresh";
@@ -127,15 +128,15 @@ function Ring({ score }: { score: number | null }) {
 export async function GuestReport({ viewer, run, scanId, search }: { viewer: DpdpaViewer; run: Run; scanId: string; search: DpdpaSearch }) {
   const [, gap] = await Promise.all([syncRuns(viewer.caller, [run]), getGapReport(viewer.caller, scanId)]);
   const met = gap.counts.PASS ?? 0;
+  const pdf = `/api/dpdpa/scans/${encodeURIComponent(scanId)}/pdf`;
   return (
     <Page
       title={run.site}
       lead={<span style={kicker}>Gap report · {when(run.createdAt)}</span>}
       actions={
         <>
-          <a href={`/api/dpdpa/scans/${encodeURIComponent(scanId)}/pdf?report=gap`} className="ui-btn ui-btn--secondary ui-btn--md no-print">
-            Gap Report (PDF)
-          </a>
+          <ReportDownload href={`${pdf}?report=gap`} label="Download gap report" />
+          {viewer.fullReport ? <ReportDownload href={pdf} label="Download full report" /> : null}
           <Button href={appPath("/packs")}>Explore Packs</Button>
         </>
       }
@@ -156,7 +157,22 @@ export async function GuestReport({ viewer, run, scanId, search }: { viewer: Dpd
           </div>
         </div>
       </Card>
-      <FullAccess query={null} from={appPath("/dpdpa")} title="Unlock the full report" link={{ href: appPath("/packs"), label: "Unlock Full Report" }} />
+      {viewer.fullReport ? null : (
+        <FullAccess
+          query={null}
+          from={appPath("/dpdpa")}
+          title="Unlock the full report"
+          link={{
+            href: appPath(`/services?${new URLSearchParams({ request: "dpdpa-compliance", site: run.site })}#request`),
+            label: (
+              <>
+                <LockIcon />
+                Access Full Report
+              </>
+            ),
+          }}
+        />
+      )}
       <Disclaimer />
     </Page>
   );

@@ -1,4 +1,5 @@
-import { Button, Card, Input, Select, Textarea } from "@/components/ui";
+import { Button, Card, Checkbox, Input, Select, Textarea } from "@/components/ui";
+import { PACKS } from "@/lib/dpdpa/guest-content";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { h2, label, muted, row } from "@/components/app/parts";
 import { PLANS, PLAN_NAME, can } from "@/lib/access";
@@ -24,6 +25,12 @@ function Fields({ organisation }: { organisation?: Organisation }) {
           </option>
         ))}
       </Select>
+      <fieldset className="span-all org-packs">
+        <legend>Enabled packs</legend>
+        {PACKS.map((pack) => (
+          <Checkbox key={pack.slug} name="packs" value={pack.slug} label={pack.name} defaultChecked={organisation?.packs.includes(pack.slug)} />
+        ))}
+      </fieldset>
       <Textarea label="Notes" fieldClassName="span-all" name="notes" rows={2} maxLength={2000} defaultValue={organisation?.notes} />
     </>
   );
@@ -88,6 +95,11 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
               <span style={muted}>
                 <span style={label}>Plan</span> {PLAN_NAME[organisation.plan]}
               </span>
+              {organisation.packs.length ? (
+                <span style={muted}>
+                  <span style={label}>Packs</span> {PACKS.filter((pack) => organisation.packs.includes(pack.slug)).map((pack) => pack.name).join(", ")}
+                </span>
+              ) : null}
               {organisation.contactEmail ? (
                 <span style={muted}>
                   <span style={label}>Contact</span> {organisation.contactEmail}

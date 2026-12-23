@@ -1,6 +1,7 @@
 "use server";
 
 import { randomBytes } from "node:crypto";
+import { PACKS } from "@/lib/dpdpa/guest-content";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { PLAN_NAME, domainOf, isPlan, staffDomain, type Plan } from "@/lib/access";
@@ -60,7 +61,9 @@ async function details(form: FormData, except?: string) {
     .slice(0, 2000);
   const chosen = form.get("plan");
   const plan: Plan = isPlan(chosen) ? chosen : "full";
-  return { name, domain, contactEmail, notes, plan };
+  const ticked = form.getAll("packs");
+  const packs = PACKS.filter((pack) => ticked.includes(pack.slug)).map((pack) => pack.slug);
+  return { name, domain, contactEmail, notes, plan, packs };
 }
 
 async function linkCustomers(id: string, domain: string | null, by: string) {
@@ -96,8 +99,8 @@ export async function editOrganisation(form: FormData) {
     const input = await details(form, id);
     await updateOrganisation(id, input);
     const changed = Object.fromEntries(
-      (["name", "domain", "contactEmail", "notes", "plan"] as const)
-        .filter((key) => (before[key] ?? null) !== (input[key] ?? null))
+      (["name", "domain", "contactEmail", "notes", "plan", "packs"] as const)
+        .filter((key) => String(before[key] ?? "") !== String(input[key] ?? ""))
         .map((key) => [key, { from: before[key], to: input[key] }]),
     );
     await record(actorOf(me), "org.updated", id, changed);

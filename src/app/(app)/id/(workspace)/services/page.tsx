@@ -13,7 +13,7 @@ import { appPath } from "@/lib/paths";
 export const metadata = { title: "Services" };
 export const dynamic = "force-dynamic";
 
-type Search = { request?: string; pack?: string | string[]; sent?: string; error?: string };
+type Search = { request?: string; pack?: string | string[]; site?: string; sent?: string; error?: string };
 
 export default async function ServicesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [{ user, allowed }, search] = await Promise.all([pageAccess("services", appPath("/services")), searchParams]);
@@ -61,7 +61,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
 
       <RequestDialog open={Boolean(search.request || search.pack || search.error)}>
         <Flash error={search.error} />
-        <RequestForm chosen={search.request} pack={search.pack} organisation={user!.account === "customer" ? (user!.organisationName ?? "") : null} />
+        <RequestForm chosen={search.request} pack={search.pack} site={search.site} organisation={user!.account === "customer" ? (user!.organisationName ?? "") : null} />
       </RequestDialog>
     </Page>
   );

@@ -11,6 +11,7 @@ import { ANSWERS, SECTORS, SIZES, areasFor, bandsOf, collectAnswers, previewSumm
 import { addRun, runByJob, saveAreas } from "@/lib/dpdpa/runs";
 import type { ChildrenData } from "@/lib/dpdpa/types";
 import { addQuery, requestHelp } from "@/lib/queries";
+import { acknowledgeQuery } from "@/lib/services/request";
 import { checkLink } from "@/lib/queries-links";
 import { READINESS_AREAS } from "@/lib/services/catalogue";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
@@ -94,7 +95,7 @@ export async function connectReadiness(form: FormData) {
   const run = await runByJob(id);
   if (!ownsCheck(user.email, run)) back({ error: "That check is not one of yours." });
   const bands = bandsOf(run!);
-  const { query, created } = await requestHelp({
+  const { query, created, acknowledge } = await requestHelp({
     source: "readiness",
     link: checkLink(id),
     topic: `DPDPA readiness: ${run!.site}`,
@@ -111,6 +112,7 @@ export async function connectReadiness(form: FormData) {
     submittedBy: user.email,
     submittedRole: user.role,
   });
+  if (acknowledge) acknowledgeQuery(query);
   await record(actorOf(user), "queries.help_requested", query.ref, { check: id, site: run!.site, created });
   revalidatePath(appPath("/queries"));
   back({ check: id, saved: `Sent. ${query.ref} is with the PineBrook team.` });

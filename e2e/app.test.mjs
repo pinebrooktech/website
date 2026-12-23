@@ -193,11 +193,6 @@ function dpdpApi(request, response, path) {
       to_confirm: 0,
     });
   }
-  if ((match = url.pathname.match(/^\/api\/scans\/([^/]+)\/pdf$/))) {
-    if (!SCANS[match[1]]) return send(404, { error: { code: "scan_not_found", message: "No such scan" } });
-    response.writeHead(200, { "content-type": "application/pdf", "content-disposition": `attachment; filename="report-${match[1]}.pdf"` });
-    return response.end("%PDF-1.4 stand-in");
-  }
   if (url.pathname === "/api/jobs" && request.method === "POST") {
     let body = "";
     request.on("data", (chunk) => (body += chunk));
@@ -240,7 +235,7 @@ async function startTarget() {
 async function startApp(env) {
   const port = await freePort();
   const child = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(port)], {
-    env: { ...process.env, ...env, PORT: String(port), AUTH_URL: `http://localhost:${port}` },
+    env: { ...process.env, CHROMIUM_PATH: chromium.executablePath(), ...env, PORT: String(port), AUTH_URL: `http://localhost:${port}` },
     stdio: ["ignore", "pipe", "pipe"],
   });
   let log = "";
@@ -1265,7 +1260,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   const pdf = await team.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf`);
   assert.equal(pdf.status(), 200);
   assert.equal(pdf.headers()["content-type"], "application/pdf");
-  assert.match(pdf.headers()["content-disposition"], /report-scan-doon\.pdf/);
+  assert.match(pdf.headers()["content-disposition"], /filename="DPDPA-Compliance-Gap-Assessment-Report-[^"]+\.pdf"/);
   assert.match((await pdf.body()).toString(), /^%PDF/);
   assert.equal((await team.request.get(`${base}/api/dpdpa/scans/nothing/pdf`)).status(), 404);
   await team.goto(`${base}${APP_BASE}/dpdpa/law`);
@@ -1413,7 +1408,7 @@ test("a guest runs three free scans with the gap report, asks for full access an
   assert.doesNotMatch(partial, /C-01|Google Analytics|Download JSON|Connect with expert|Get Full Access|Connect with Us|Fix these first|Scan Again|Load analytics only after/);
   assert.deepEqual(
     await guest.locator(".page-actions").first().locator("a, button").allTextContents().then((labels) => labels.map((label) => label.trim())),
-    ["Gap Report (PDF)", "Explore Packs"],
+    ["Download gap report", "Explore Packs"],
     "a guest sees other calls to action than the gap report and the packs",
   );
   for (const path of ["report", "pdf", "evidence?path=S1/screenshot.png"]) {
@@ -1421,7 +1416,11 @@ test("a guest runs three free scans with the gap report, asks for full access an
   }
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-guest/pdf?report=gap`)).status(), 200, "a guest cannot download the gap report");
   assert.equal((await guest.request.get(`${base}/api/dpdpa/scans/scan-doon/pdf?report=gap`)).status(), 403, "a guest downloaded another person's gap report");
-  assert.equal(await guest.getByRole("link", { name: "Unlock Full Report" }).getAttribute("href"), appPath("/packs"));
+  assert.equal(await guest.getByRole("link", { name: "Access Full Report" }).getAttribute("href"), appPath("/services?request=dpdpa-compliance&site=visitor-shop.example#request"));
+  await guest.getByRole("link", { name: "Access Full Report" }).click();
+  await guest.waitForURL((url) => url.pathname === appPath("/services"));
+  assert.equal(await guest.locator("textarea[name=message]").inputValue(), "I would like access to the full DPDPA report for visitor-shop.example.");
+  await guest.goBack();
   await guest.getByRole("link", { name: "Explore Packs" }).click();
   await guest.waitForURL((url) => url.pathname === appPath("/packs"));
   assert.equal((await db.query("select count(*)::int as n from queries where source = 'report' and submitted_by = $1", [ACCOUNTS.visitor.email])).rows[0].n, 0);

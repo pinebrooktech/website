@@ -1,5 +1,5 @@
 import "server-only";
-import { isAdmin } from "@/lib/access";
+import { hasFullReport, isAdmin } from "@/lib/access";
 import type { Viewer } from "@/lib/session";
 import { allows } from "@/lib/session";
 import type { Caller } from "./client";
@@ -14,6 +14,7 @@ export type DpdpaViewer = {
   role: Viewer["role"];
   organisationId: string | null;
   organisationName: string | null;
+  fullReport: boolean;
 };
 
 export function dpdpaViewer(user: Viewer): DpdpaViewer {
@@ -25,6 +26,7 @@ export function dpdpaViewer(user: Viewer): DpdpaViewer {
     role: user.role,
     organisationId: tier === "client" ? user.organisationId : null,
     organisationName: tier === "client" ? user.organisationName : null,
+    fullReport: hasFullReport(user.role, user.organisationPacks),
   };
 }
 

@@ -304,14 +304,15 @@ export async function queriesForLinks(links: string[]) {
 
 export async function requestHelp(input: NewQuery & { link: string; submittedBy: string }) {
   const [existing] = await db.query<Row>("select * from queries where link = $1 and submitted_by = $2 order by id desc limit 1", [input.link, input.submittedBy]);
-  if (!existing) return { query: await addQuery({ ...input, requested: true }), created: true };
+  if (!existing) return { query: await addQuery({ ...input, requested: true }), created: true, acknowledge: true };
+  const acknowledge = !existing.requested_at || Date.now() - new Date(existing.requested_at).getTime() > 86_400_000;
   const data = { ...(existing.data ?? {}), ...(input.data ?? {}) };
   const [row] = await db.query<Row>(
     `update queries set requested_at = now(), status = 'new', topic = $2, message = $3, data = $4, archived_at = null, updated_at = now(), updated_by = $5
      where id = $1 returning *`,
     [existing.id, clip(input.topic, 200), clip(input.message, 5000), JSON.stringify(data), input.submittedBy],
   );
-  return { query: fromRow(row), created: false };
+  return { query: fromRow(row), created: false, acknowledge };
 }
 
 export async function trackedQuery(ref: string, track: string) {

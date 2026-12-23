@@ -53,7 +53,7 @@ const PERMISSIONS = {
   "assessments.view": ["client", "employee", "admin"],
   "assessments.edit": ["employee", "admin"],
   services: ["guest", "client", "employee", "admin"],
-  packs: ["guest", "client"],
+  packs: ["guest", "client", "employee", "admin"],
   learn: ["guest"],
   queries: ["employee", "admin"],
   delete: ["admin"],
@@ -126,6 +126,8 @@ export function moduleOn(modules: ModuleState | null | undefined, permission: Pe
   const setting = modules[id];
   return setting.enabled && setting.roles.includes(inherited(role));
 }
+
+export const hasFullReport = (role: Role, packs: readonly string[]) => role !== "guest" || packs.length > 0;
 
 export function can(role: Role | null | undefined, permission: Permission, modules?: ModuleState | null) {
   if (!role) return false;

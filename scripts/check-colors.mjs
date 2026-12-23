@@ -3,7 +3,7 @@ import { join, relative, sep } from "node:path";
 
 const root = process.cwd();
 const BASELINE = join(root, "scripts", "colors-baseline.json");
-const ALLOW = new Set(["src/styles/tokens.css", "src/lib/signin-email.ts", "src/lib/boot.ts"]);
+const ALLOW = new Set(["src/styles/tokens.css", "src/lib/signin-email.ts", "src/lib/boot.ts", "src/lib/dpdpa/report-html.ts"]);
 const STRICT = [/^src\/components\/ui\//, /^src\/styles\/(?!tokens\.css$)/];
 const EXT = /\.(tsx?|jsx?|css)$/;
 
