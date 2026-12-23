@@ -48,6 +48,7 @@ const db = database([
   ${addColumn("organisations", "archived_at", "timestamptz")}
   ${addColumn("iam_users", "tour_done_at", "timestamptz")}
   ${addColumn("organisations", "plan", "text not null default 'full'")}
+  ${addColumn("organisations", "packs", "text[] not null default '{}'")}
   update iam_users set role = 'customer' where role in ('guest', 'client');
 `,
 ]);
@@ -59,6 +60,7 @@ export type User = {
   account: AccountType;
   organisationId: string | null;
   organisationName: string | null;
+  organisationPacks: string[];
   suspended: boolean;
   createdAt: Date;
   lastSeenAt: Date | null;
@@ -76,6 +78,7 @@ export type Organisation = {
   members: number;
   archivedAt: Date | null;
   plan: Plan;
+  packs: string[];
 };
 
 type UserRow = {
@@ -85,6 +88,7 @@ type UserRow = {
   organisation_id: string | null;
   organisation_name: string | null;
   organisation_plan: string | null;
+  organisation_packs: string[] | null;
   suspended: boolean;
   created_at: Date;
   last_seen_at: Date | null;
@@ -92,7 +96,7 @@ type UserRow = {
 };
 
 const USER_SELECT = `
-  select u.email, u.name, u.role, u.organisation_id, o.name as organisation_name, o.plan as organisation_plan, u.suspended, u.created_at, u.last_seen_at, u.tour_done_at
+  select u.email, u.name, u.role, u.organisation_id, o.name as organisation_name, o.plan as organisation_plan, o.packs as organisation_packs, u.suspended, u.created_at, u.last_seen_at, u.tour_done_at
   from iam_users u left join organisations o on o.id = u.organisation_id`;
 
 function customerLevel(row: UserRow): Role {
@@ -111,6 +115,7 @@ function toUser(row: UserRow): User {
     account,
     organisationId: row.organisation_id,
     organisationName: row.organisation_name,
+    organisationPacks: row.organisation_packs ?? [],
     suspended: fixed ? false : row.suspended,
     createdAt: row.created_at,
     lastSeenAt: row.last_seen_at,
@@ -214,6 +219,7 @@ type OrgRow = {
   members: string;
   archived_at: Date | null;
   plan: string;
+  packs: string[];
 };
 
 const toOrganisation = (row: OrgRow): Organisation => ({
@@ -226,10 +232,11 @@ const toOrganisation = (row: OrgRow): Organisation => ({
   members: Number(row.members),
   archivedAt: row.archived_at,
   plan: isPlan(row.plan) ? row.plan : "full",
+  packs: row.packs,
 });
 
 const ORG_SELECT = `
-  select o.id, o.name, o.domain, o.contact_email, o.notes, o.created_at, o.archived_at, o.plan,
+  select o.id, o.name, o.domain, o.contact_email, o.notes, o.created_at, o.archived_at, o.plan, o.packs,
          (select count(*) from iam_users u where u.organisation_id = o.id) as members
   from organisations o`;
 
@@ -250,8 +257,8 @@ export async function findOrganisationByDomain(domain: string, except?: string) 
   return rows[0] ?? null;
 }
 
-export async function createOrganisation(input: { id: string; name: string; domain: string | null; contactEmail: string; notes: string; plan: Plan; by: string }) {
-  await db.query("insert into organisations (id, name, domain, contact_email, notes, plan, created_by) values ($1, $2, $3, $4, $5, $6, $7)", [
+export async function createOrganisation(input: { id: string; name: string; domain: string | null; contactEmail: string; notes: string; plan: Plan; packs: string[]; by: string }) {
+  await db.query("insert into organisations (id, name, domain, contact_email, notes, plan, created_by, packs) values ($1, $2, $3, $4, $5, $6, $7, $8)", [
     input.id,
     input.name,
     input.domain,
@@ -259,13 +266,14 @@ export async function createOrganisation(input: { id: string; name: string; doma
     input.notes,
     input.plan,
     input.by,
+    input.packs,
   ]);
 }
 
-export async function updateOrganisation(id: string, input: { name: string; domain: string | null; contactEmail: string; notes: string; plan: Plan }) {
+export async function updateOrganisation(id: string, input: { name: string; domain: string | null; contactEmail: string; notes: string; plan: Plan; packs: string[] }) {
   const rows = await db.query<{ id: string }>(
-    "update organisations set name = $2, domain = $3, contact_email = $4, notes = $5, plan = $6 where id = $1 returning id",
-    [id, input.name, input.domain, input.contactEmail, input.notes, input.plan],
+    "update organisations set name = $2, domain = $3, contact_email = $4, notes = $5, plan = $6, packs = $7 where id = $1 returning id",
+    [id, input.name, input.domain, input.contactEmail, input.notes, input.plan, input.packs],
   );
   return rows.length === 1;
 }

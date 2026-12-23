@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { requestFullAccess } from "@/app/(app)/id/(workspace)/dpdpa/actions";
 import { Button, Card } from "@/components/ui";
 import { RequestStatus } from "@/components/app/HelpRequest";
@@ -14,7 +15,16 @@ function Check() {
   );
 }
 
-export function FullAccess({ query, from, title = "Get full access", teaser, action = true, link }: { query: Query | null; from: string; title?: string; teaser?: string[]; action?: boolean; link?: { href: string; label: string } }) {
+export function LockIcon() {
+  return (
+    <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  );
+}
+
+export function FullAccess({ query, from, title = "Get full access", teaser, action = true, link }: { query: Query | null; from: string; title?: string; teaser?: string[]; action?: boolean; link?: { href: string; label: ReactNode } }) {
   const asked = query?.requestedAt ? query : null;
   return (
     <Card as="section" className="stack card--selected no-print full-access" aria-labelledby="full-access">
@@ -30,10 +40,7 @@ export function FullAccess({ query, from, title = "Get full access", teaser, act
             </div>
           ))}
           <span className="locked__lock">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-              <rect x="4" y="11" width="16" height="10" rx="2" />
-              <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-            </svg>
+            <LockIcon />
             Full result
           </span>
         </div>

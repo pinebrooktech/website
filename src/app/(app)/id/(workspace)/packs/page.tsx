@@ -1,7 +1,9 @@
 import { Check } from "lucide-react";
 import Link from "next/link";
 import { Denied, Page } from "@/components/app/Page";
+import { isTeam } from "@/lib/access";
 import { PACKS, type Pack } from "@/lib/dpdpa/guest-content";
+import { enabledPacks } from "@/lib/dpdpa/pack-request";
 import { appPath } from "@/lib/paths";
 import { pageAccess } from "@/lib/session";
 
@@ -24,7 +26,7 @@ function Point({ point }: { point: Pack["points"][number] }) {
   );
 }
 
-function PackCard({ pack }: { pack: Pack }) {
+function PackCard({ pack, enabled }: { pack: Pack; enabled: boolean }) {
   const shown = pack.points.slice(0, FIRST_POINTS);
   const more = pack.points.slice(FIRST_POINTS);
   return (
@@ -38,13 +40,22 @@ function PackCard({ pack }: { pack: Pack }) {
         <p className="pk__price">{pack.kind}</p>
         <p className="pk__scope">{pack.scope}</p>
       </div>
-      <Link href={requestPath(pack.slug)} className="pk__btn" aria-label={`Unlock Access for ${pack.name}`}>
-        Unlock Access
-      </Link>
-      <label className="pk__pick">
-        <input type="checkbox" name="pack" value={pack.slug} />
-        Add to request
-      </label>
+      {enabled ? (
+        <p className="pk__enabled">
+          <Check aria-hidden="true" />
+          Enabled
+        </p>
+      ) : (
+        <>
+          <Link href={requestPath(pack.slug)} className="pk__btn" aria-label={`Unlock Access for ${pack.name}`}>
+            Unlock Access
+          </Link>
+          <label className="pk__pick">
+            <input type="checkbox" name="pack" value={pack.slug} />
+            Add to request
+          </label>
+        </>
+      )}
       <p className="pk__label">{pack.includes ? `Everything in ${pack.includes}, and:` : "What's included"}</p>
       <ul className="pk__list">
         {shown.map((point) => (
@@ -66,8 +77,9 @@ function PackCard({ pack }: { pack: Pack }) {
 }
 
 export default async function PacksPage() {
-  const { allowed } = await pageAccess("packs", appPath("/packs"));
+  const { user, allowed } = await pageAccess("packs", appPath("/packs"));
   if (!allowed) return <Denied title="DPDPA" accent="Packs" />;
+  const enabled = isTeam(user!.role) ? new Set(PACKS.map((pack) => pack.slug)) : enabledPacks(user!.organisationPacks);
   const core = PACKS.filter((pack) => pack.group === "core");
   const addons = PACKS.filter((pack) => pack.group === "addon");
   return (
@@ -79,7 +91,7 @@ export default async function PacksPage() {
         <input type="hidden" name="request" value="dpdpa-compliance" />
         <section className="pk" aria-label="Core packs">
           {core.map((pack) => (
-            <PackCard key={pack.slug} pack={pack} />
+            <PackCard key={pack.slug} pack={pack} enabled={enabled.has(pack.slug)} />
           ))}
         </section>
         <section className="pk__addons" aria-labelledby="pk-addons">
@@ -88,13 +100,15 @@ export default async function PacksPage() {
           </h2>
           <div className="pk">
             {addons.map((pack) => (
-              <PackCard key={pack.slug} pack={pack} />
+              <PackCard key={pack.slug} pack={pack} enabled={enabled.has(pack.slug)} />
             ))}
           </div>
         </section>
-        <button type="submit" className="pk__send">
-          Request selected packs
-        </button>
+        {enabled.size < PACKS.length ? (
+          <button type="submit" className="pk__send">
+            Request selected packs
+          </button>
+        ) : null}
       </form>
     </Page>
   );

@@ -120,11 +120,6 @@ export async function getLaw(caller: Caller, refs: string[]): Promise<Map<string
   });
 }
 
-export function scanPdf(caller: Caller, id: string, report: "full" | "gap" = "full") {
-  const origin = process.env.DPDP_REPORT_ORIGIN;
-  return call(caller, `/api/scans/${encodeURIComponent(id)}/pdf${report === "gap" ? "?report=gap" : ""}`, origin ? { headers: { "X-Frontend-Origin": origin } } : {}, 58_000);
-}
-
 export function startScan(caller: Caller, url: string, attest: boolean, childrenData: ChildrenData) {
   return json<JobView>(caller, "/api/jobs", {
     method: "POST",

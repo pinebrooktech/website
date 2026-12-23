@@ -29,6 +29,13 @@ const nextConfig: NextConfig = {
   pageExtensions: dev ? ["dev.tsx", "tsx", "ts", "jsx", "js"] : ["tsx", "ts", "jsx", "js"],
   env: { NEXT_PUBLIC_BUILD_ID: process.env.VERCEL_DEPLOYMENT_ID || process.env.VERCEL_GIT_COMMIT_SHA || process.env.GITHUB_SHA || process.env.BUILD_ID || "local" },
   poweredByHeader: false,
+  outputFileTracingIncludes: {
+    "/api/dpdpa/scans/\\[id\\]/pdf": [
+      "./node_modules/@sparticuz/chromium/bin/**/*",
+      "./node_modules/@fontsource/inter/files/inter-latin-[4567]00-normal.woff2",
+      "./node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-[67]00-normal.woff2",
+    ],
+  },
   images: { unoptimized: true },
   turbopack: { root: process.cwd() },
   experimental: {

@@ -1,7 +1,7 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import { record } from "@/lib/audit";
-import { addQuery, sentToday } from "@/lib/queries";
+import { addQuery, sentToday, type Query } from "@/lib/queries";
 import type { Viewer } from "@/lib/session";
 import { actorOf } from "@/lib/session";
 import { GENERAL, SOLUTIONS, slugOf } from "./catalogue";
@@ -13,6 +13,10 @@ import { after } from "next/server";
 const DAILY_LIMIT = 10;
 
 type RequestResult = { ok: true; ref: string; topic: string } | { ok: false; request: string; error: string };
+
+export function acknowledgeQuery(query: Query) {
+  after(() => mailEnquiry(sendMail, query, { notify: false, acknowledge: true, greetByName: true }));
+}
 
 export async function submitServiceRequest(
   user: Viewer,
