@@ -1,10 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Badge, Button, Card, Input, Select } from "@/components/ui";
+import { Badge, Button, Card } from "@/components/ui";
 import { Disclaimer, Strip, runResult, scanHref, scoreColour, when } from "@/components/app/dpdpa";
 import { Flash, Page } from "@/components/app/Page";
 import { StatusDot, cardHead, h2, label, row } from "@/components/app/parts";
 import { Refresh } from "@/components/app/Refresh";
+import { ScanFilters } from "./ScanFilters";
 import type { DpdpaViewer } from "@/lib/dpdpa/access";
 import { ScannerError, dpdpaConfigured, listScans } from "@/lib/dpdpa/client";
 import { isRunning, listRuns, monthCounts, runsByScan, syncRuns, type Run } from "@/lib/dpdpa/runs";
@@ -182,29 +183,14 @@ export async function TeamScans({ viewer, search }: { viewer: DpdpaViewer; searc
         <Stat title="Team scans" value={counts.team} note={`Run by the team in ${month}`} href={appPath("/dpdpa")} />
       </section>
 
-      <form method="get" action={appPath("/dpdpa")} className="inline-form" role="search" aria-label="Filter scans">
-        <Select name="organisation" defaultValue={organisation} aria-label="Organisation"  style={{ flex: "0 1 228px" }}>
-          <option value="">All organisations</option>
-          {organisations.map((entry) => (
-            <option key={entry.id} value={entry.id}>
-              {entry.name}
-            </option>
-          ))}
-          <option value="none">No organisation</option>
-        </Select>
-        <Select name="result" defaultValue={result} aria-label="Result"  style={{ flex: "0 1 228px" }}>
-          {RESULTS.map(([value, text]) => (
-            <option key={value} value={value}>
-              {text}
-            </option>
-          ))}
-        </Select>
-        <Input name="site" defaultValue={site} placeholder="Website" aria-label="Website"  style={{ flex: "1 1 240px" }} />
-        <Button type="submit" variant="secondary">
-          Filter
-        </Button>
-        {organisation || result || site ? <Link href={appPath("/dpdpa")}>Clear</Link> : null}
-      </form>
+      <ScanFilters
+        organisation={organisation}
+        organisations={organisations.map(({ id, name }) => ({ id, name }))}
+        result={result}
+        results={RESULTS}
+        site={site}
+        active={Boolean(organisation || result || site)}
+      />
 
       {entries.some((entry) => entry.run && isRunning(entry.run)) ? <Refresh every={8000} /> : null}
       <Card as="section" className="stack" aria-labelledby="archive">
