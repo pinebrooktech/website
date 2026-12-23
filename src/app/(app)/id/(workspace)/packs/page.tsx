@@ -71,21 +71,23 @@ export default async function PacksPage() {
       <p className="pk__intro">
         Not sure yet? <Link href={SCAN}>Run the free readiness check</Link>.
       </p>
-      <section className="pk" aria-label="Core packs">
-        {core.map((pack) => (
-          <PackCard key={pack.slug} pack={pack} />
-        ))}
-      </section>
-      <section className="pk__addons" aria-labelledby="pk-addons">
-        <h2 id="pk-addons" className="pk__heading">
-          Add-ons for specific organisations
-        </h2>
-        <div className="pk">
-          {addons.map((pack) => (
+      <div className="pk-layout">
+        <section className="pk" aria-label="Core packs">
+          {core.map((pack) => (
             <PackCard key={pack.slug} pack={pack} />
           ))}
-        </div>
-      </section>
+        </section>
+        <section className="pk__addons" aria-labelledby="pk-addons">
+          <h2 id="pk-addons" className="pk__heading">
+            Add-ons for specific organisations
+          </h2>
+          <div className="pk">
+            {addons.map((pack) => (
+              <PackCard key={pack.slug} pack={pack} />
+            ))}
+          </div>
+        </section>
+      </div>
     </Page>
   );
 }
