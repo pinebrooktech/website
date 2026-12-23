@@ -126,7 +126,7 @@ ${stat(m.open.length, "#FFB454", "checks awaiting confirmation")}
 ${stat(m.days, "#8DB8FF", `days to ${m.deadline}, when the DPDP Rules obligations assessed here apply`)}
 </div>
 <div style="position:absolute;left:64px;right:64px;bottom:56px;border-top:1px solid #3A5384;padding-top:18px">
-<div style="display:flex;gap:32px;font-size:13px;line-height:1.5;color:#D3DEF2">${fact("SCAN DATE", m.scanned)}${fact("VANTAGE POINT", "Visited from India")}${fact("REPORT DATE", m.today)}${fact("PREPARED FOR", m.site)}</div>
+<div style="display:flex;gap:32px;font-size:13px;line-height:1.5;color:#D3DEF2">${fact("SCAN DATE", m.scanned)}${fact("REPORT DATE", m.today)}${fact("PREPARED FOR", m.site)}</div>
 <div style="font-size:12px;line-height:1.5;color:#AFC0DD;margin-top:16px">Reflects information publicly visible on the website at the time of the assessment. Not legal advice or a certification of compliance. Report ID ${esc(m.id)}.</div>
 <div style="font-size:12px;line-height:1.5;color:#AFC0DD">${note}</div>
 </div></section>`;
@@ -210,7 +210,7 @@ function summary(m: Model): Sheet {
     eyebrow: "EXECUTIVE SUMMARY",
     heading: headline(m),
     entry: ["Executive summary", "The result, five findings and the bottom line"],
-    body: `${lead(`On ${formatLongDate(m.scannedOn)} we visited ${esc(m.site)} as a first-time visitor from India and read the pages it links to. Of the ${m.all.length} checks, ${m.scored} returned a clear result and ${m.met.length} of those are met. ${many(m.open.length, "check")} could not be settled from the website, and ${m.info.length} are reported but not scored.`)}
+    body: `${lead(`On ${formatLongDate(m.scannedOn)} we visited ${esc(m.site)} as a first-time visitor and read the pages it links to. Of the ${m.all.length} checks, ${m.scored} returned a clear result and ${m.met.length} of those are met. ${many(m.open.length, "check")} could not be settled from the website, and ${m.info.length} are reported but not scored.`)}
 <div style="margin-top:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">${tile(`background:${INK};color:#FFFFFF`, "SCORE", "#8DB8FF", m.score ?? "–", esc(m.band))}${tile("background:#E3F4EA", "MET", "#0F6232", m.met.length, "In place on the site")}${tile(PANEL, "ACTION REQUIRED", "#8F1D17", m.gaps.length, "Known gaps")}${tile("background:#FFF1DC", "TO CONFIRM", "#8A4A00", m.open.length, "Not scored yet")}</div>
 ${h2("Five findings that matter")}<div style="margin-top:10px">${join(points(m), ([name, text], i) => `<div style="display:flex;gap:14px;padding:9px 0;border-top:1px solid ${RULE}"><div style="flex:none;width:28px;height:28px;border-radius:14px;background:${INK};color:#FFFFFF;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">${i + 1}</div><div><div style="font-size:15px;font-weight:600;color:${INK}">${esc(name)}</div><div style="font-size:13.5px;line-height:1.5;color:${BODY};margin-top:3px;${clamp(3)}">${esc(text)}</div></div></div>`)}</div>
 <div style="margin-top:16px;background:${INK};color:#FFFFFF;border-radius:12px;padding:14px 22px;display:flex;gap:20px;align-items:center"><div style="flex:none;text-align:center;padding-right:20px;border-right:1px solid #3A5384"><div style="font-weight:700;font-size:38px;line-height:1;color:#8DB8FF">${m.days}</div><div style="font-size:12px;color:#D3DEF2;margin-top:4px">days left</div></div><div style="font-size:14px;line-height:1.55;color:#E6EDFA"><strong style="color:#FFFFFF">Bottom line.</strong> ${bottom}</div></div>`,
