@@ -13,7 +13,7 @@ import { appPath } from "@/lib/paths";
 export const metadata = { title: "Services" };
 export const dynamic = "force-dynamic";
 
-type Search = { request?: string; pack?: string; sent?: string; error?: string };
+type Search = { request?: string; pack?: string | string[]; sent?: string; error?: string };
 
 export default async function ServicesPage({ searchParams }: { searchParams: Promise<Search> }) {
   const [{ user, allowed }, search] = await Promise.all([pageAccess("services", appPath("/services")), searchParams]);

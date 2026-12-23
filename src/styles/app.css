@@ -714,6 +714,11 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .pk__btn { display: grid; place-items: center; min-height: 48px; padding: 0 24px; border-radius: 999px; background: var(--primary-fill); color: var(--on-primary); font: 700 16px/20px var(--font-sans); text-decoration: none; box-shadow: var(--shadow-cta); transition: filter var(--duration-base) ease, box-shadow var(--duration-base) ease; }
 .pk__btn:hover { filter: brightness(1.08); box-shadow: var(--shadow-cta-hover); }
 .pk__btn:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.pk__pick { display: flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; font: 700 14px/20px var(--font-sans); color: var(--accent-text); }
+.pk__pick input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); }
+.pk__form { margin: 0; }
+.pk__send { justify-self: start; min-height: 48px; margin-top: 24px; padding: 0 24px; border: 0; border-radius: 999px; background: var(--primary-fill); color: var(--on-primary); font: 700 16px/20px var(--font-sans); cursor: pointer; box-shadow: var(--shadow-cta); }
+.pk__send:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .pk__label { margin: 8px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); font: 700 14px/20px var(--font-sans); color: var(--ink); }
 .pk__list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font: 400 14px/20px var(--font-sans); color: var(--text-muted); }
 .pk__list li { display: flex; gap: 8px; align-items: flex-start; }
