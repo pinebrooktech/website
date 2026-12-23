@@ -12,6 +12,7 @@ import { addRun, listRuns, runByJob, runsByScan, scansUsed } from "@/lib/dpdpa/r
 import type { ChildrenData } from "@/lib/dpdpa/types";
 import { getOrganisation } from "@/lib/iam";
 import { requestHelp } from "@/lib/queries";
+import { acknowledgeQuery } from "@/lib/services/request";
 import { ACCESS_LINK, scanLink } from "@/lib/queries-links";
 import { actorOf, requirePermission, Refusal } from "@/lib/session";
 import { appPath, safeAppPath } from "@/lib/paths";
@@ -106,7 +107,7 @@ export async function askForHelp(form: FormData) {
     throw error;
   }
   const gaps = view!.report.results.filter((result) => result.status === "GAP");
-  const { query, created } = await requestHelp({
+  const { query, created, acknowledge } = await requestHelp({
     source: "report",
     link: scanLink(id),
     topic: `Help fixing DPDPA gaps: ${view!.site}`,
@@ -124,6 +125,7 @@ export async function askForHelp(form: FormData) {
     submittedBy: user.email,
     submittedRole: user.role,
   });
+  if (acknowledge) acknowledgeQuery(query);
   await record(actorOf(user), "queries.help_requested", query.ref, { scan: id, site: view!.site, created });
   revalidatePath(appPath("/queries"));
   back(path, { saved: `Sent. ${query.ref} is with the PineBrook team.` });
@@ -148,7 +150,7 @@ export async function requestFullAccess(form: FormData) {
   const user = await permitted(path, "You cannot ask for full access.");
   if (user.role !== "guest") back(path, { error: "Your account already has full access." });
   const [used, scans] = await Promise.all([scansUsed(user.email), listRuns({ kind: "scan", email: user.email, limit: GUEST_FREE_SCANS })]);
-  const { query, created } = await requestHelp({
+  const { query, created, acknowledge } = await requestHelp({
     source: "access",
     link: ACCESS_LINK,
     topic: `Full access: ${user.email}`,
@@ -160,6 +162,7 @@ export async function requestFullAccess(form: FormData) {
     submittedBy: user.email,
     submittedRole: user.role,
   });
+  if (acknowledge) acknowledgeQuery(query);
   await record(actorOf(user), "queries.help_requested", query.ref, { access: true, created });
   revalidatePath(appPath("/queries"));
   back(path, { saved: `Sent. ${query.ref} is with the PineBrook team, who will open full access for you.` });

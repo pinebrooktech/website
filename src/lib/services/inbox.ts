@@ -1,6 +1,6 @@
 export const DPDPA_INBOX = "dpdpa@pinebrooktechnologies.com";
 
-export const DPDPA_FROM = "Pinebrook DPDPA Enquiries <dpdpa@pinebrooktechnologies.com>";
+export const DPDPA_FROM = "DPDPA Enquiries <dpdpa@pinebrooktechnologies.com>";
 
 export const routesToDpdpaInbox = (request: string) => request === "dpdpa-compliance" || request === "something-else";
 
@@ -24,11 +24,11 @@ export function acknowledgementMail(input: { ref: string; name: string }) {
     text: [
       input.name ? `Hello ${input.name},` : "Hello,",
       "",
-      "Thank you for contacting Pinebrook DPDPA Enquiries. We have received your enquiry, and our team will reply to this email address.",
+      "Thank you for contacting DPDPA Enquiries. We have received your enquiry, and our team will reply to this email address.",
       "",
       `Your reference number is ${input.ref}. Please quote it in any follow-up.`,
       "",
-      "Pinebrook DPDPA Enquiries",
+      "DPDPA Enquiries",
     ].join("\n"),
   };
 }

@@ -1,27 +1,55 @@
 import { record } from "@/lib/audit";
-import { ScannerError, scanPdf } from "@/lib/dpdpa/client";
+import { ScannerError, getScan, getTrackers, listScans } from "@/lib/dpdpa/client";
+import { fontCss, htmlToPdf } from "@/lib/dpdpa/pdf";
+import { contactDetails, reportId } from "@/lib/dpdpa/report-copy";
+import { reportHtml } from "@/lib/dpdpa/report-html";
 import { scanAccess } from "@/lib/dpdpa/route";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
+const NAMES = { gap: "DPDPA-Compliance-Gap-Report", full: "DPDPA-Compliance-Gap-Assessment-Report" };
+
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const report = new URL(request.url).searchParams.get("report") === "gap" ? "gap" : "full";
-  const access = await scanAccess(`/api/dpdpa/scans/${id}/pdf`, id, report === "gap");
+  const path = `/api/dpdpa/scans/${id}/pdf`;
+  const access = await scanAccess(path, id, true);
   if (access instanceof Response) return access;
+  const who = { email: access.viewer.email, role: access.viewer.role };
+  if (report === "full" && !access.viewer.fullReport) {
+    await record(who, "access.denied", path);
+    return new Response("Not allowed", { status: 403 });
+  }
   try {
-    const response = await scanPdf(access.viewer.caller, id, report);
-    if (!response.ok) {
-      const status = response.status === 404 ? 404 : 502;
-      return new Response(status === 404 ? "There is no report with that id." : "The scanner could not make the PDF just now. Try again in a minute.", { status });
-    }
-    await record({ email: access.viewer.email, role: access.viewer.role }, "dpdpa.report_downloaded", id, { format: "pdf", report });
-    const headers = new Headers({ "content-type": "application/pdf", "cache-control": "private, no-store" });
-    headers.set("content-disposition", response.headers.get("content-disposition") ?? `attachment; filename="dpdpa-report-${id}.pdf"`);
-    return new Response(response.body, { headers });
+    const { caller } = access.viewer;
+    const view = await getScan(caller, id);
+    const [grid, history] = await Promise.all([
+      report === "full" ? getTrackers(caller, id).catch(() => null) : null,
+      report === "full"
+        ? listScans(caller, { site: view.site, limit: 50 })
+            .then((page) => page.items)
+            .catch(() => [])
+        : [],
+    ]);
+    const contact = contactDetails();
+    const html = reportHtml(
+      { view, grid, history, now: new Date(), fontCss: await fontCss(), contact: contact.placeholder ? "" : ` ${contact.email} · ${contact.phone}` },
+      report,
+    );
+    const pdf = await htmlToPdf(html);
+    await record(who, "dpdpa.report_downloaded", id, { format: "pdf", report });
+    const site = view.site.replace(/[^a-zA-Z0-9.-]/g, "");
+    return new Response(new Uint8Array(pdf), {
+      headers: {
+        "content-type": "application/pdf",
+        "content-disposition": `attachment; filename="${NAMES[report]}-${site}-${reportId(view.report.scan_id)}.pdf"`,
+        "cache-control": "private, no-store",
+      },
+    });
   } catch (error) {
-    if (error instanceof ScannerError) return new Response(error.message, { status: 503 });
-    throw error;
+    if (error instanceof ScannerError) return new Response(error.status === 404 ? "There is no report with that id." : error.message, { status: error.status === 404 ? 404 : 503 });
+    console.error("Report PDF not made", error);
+    return new Response("The report PDF could not be made just now. Try again in a minute.", { status: 502 });
   }
 }

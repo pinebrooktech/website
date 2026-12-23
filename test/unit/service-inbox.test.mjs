@@ -4,7 +4,7 @@ import { DPDPA_FROM, DPDPA_INBOX, acknowledgementMail, inboxMail, mailEnquiry, r
 
 test("DPDPA and beyond-catalogue requests route to the DPDPA inbox", () => {
   assert.equal(DPDPA_INBOX, "dpdpa@pinebrooktechnologies.com");
-  assert.equal(DPDPA_FROM, "Pinebrook DPDPA Enquiries <dpdpa@pinebrooktechnologies.com>");
+  assert.equal(DPDPA_FROM, "DPDPA Enquiries <dpdpa@pinebrooktechnologies.com>");
   assert.equal(routesToDpdpaInbox("dpdpa-compliance"), true);
   assert.equal(routesToDpdpaInbox("something-else"), true);
 });
@@ -24,7 +24,7 @@ test("inbox mail carries the reference, service, sender and message", () => {
 test("acknowledgement carries the reference number and the enquirer's first name", () => {
   const mail = acknowledgementMail({ ref: "Q-0009", name: "Asha" });
   assert.equal(mail.subject, "We have received your enquiry Q-0009");
-  assert.equal(mail.text, "Hello Asha,\n\nThank you for contacting Pinebrook DPDPA Enquiries. We have received your enquiry, and our team will reply to this email address.\n\nYour reference number is Q-0009. Please quote it in any follow-up.\n\nPinebrook DPDPA Enquiries");
+  assert.equal(mail.text, "Hello Asha,\n\nThank you for contacting DPDPA Enquiries. We have received your enquiry, and our team will reply to this email address.\n\nYour reference number is Q-0009. Please quote it in any follow-up.\n\nDPDPA Enquiries");
   assert.match(acknowledgementMail({ ref: "Q-0009", name: "" }).text, /^Hello,\n/);
 });
 
