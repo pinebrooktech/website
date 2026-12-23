@@ -41,6 +41,10 @@ function PackCard({ pack }: { pack: Pack }) {
       <Link href={requestPath(pack.slug)} className="pk__btn" aria-label={`Unlock Access for ${pack.name}`}>
         Unlock Access
       </Link>
+      <label className="pk__pick">
+        <input type="checkbox" name="pack" value={pack.slug} />
+        Add to request
+      </label>
       <p className="pk__label">{pack.includes ? `Everything in ${pack.includes}, and:` : "What's included"}</p>
       <ul className="pk__list">
         {shown.map((point) => (
@@ -71,21 +75,27 @@ export default async function PacksPage() {
       <p className="pk__intro">
         Not sure yet? <Link href={SCAN}>Run the free readiness check</Link>.
       </p>
-      <section className="pk" aria-label="Core packs">
-        {core.map((pack) => (
-          <PackCard key={pack.slug} pack={pack} />
-        ))}
-      </section>
-      <section className="pk__addons" aria-labelledby="pk-addons">
-        <h2 id="pk-addons" className="pk__heading">
-          Add-ons for specific organisations
-        </h2>
-        <div className="pk">
-          {addons.map((pack) => (
+      <form action={appPath("/services")} method="get" className="pk__form">
+        <input type="hidden" name="request" value="dpdpa-compliance" />
+        <section className="pk" aria-label="Core packs">
+          {core.map((pack) => (
             <PackCard key={pack.slug} pack={pack} />
           ))}
-        </div>
-      </section>
+        </section>
+        <section className="pk__addons" aria-labelledby="pk-addons">
+          <h2 id="pk-addons" className="pk__heading">
+            Add-ons for specific organisations
+          </h2>
+          <div className="pk">
+            {addons.map((pack) => (
+              <PackCard key={pack.slug} pack={pack} />
+            ))}
+          </div>
+        </section>
+        <button type="submit" className="pk__send">
+          Request selected packs
+        </button>
+      </form>
     </Page>
   );
 }

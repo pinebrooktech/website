@@ -4,7 +4,7 @@ import { StatusDot, muted, row, type Tone } from "@/components/app/parts";
 import { sendRequest } from "@/app/(app)/id/(workspace)/services/actions";
 import { statusLabel, type Query } from "@/lib/queries";
 import { GENERAL, SOLUTIONS, slugOf } from "@/lib/services/catalogue";
-import { PACKS } from "@/lib/dpdpa/guest-content";
+import { packRequestText, requestedPacks } from "@/lib/dpdpa/pack-request";
 import { appPath } from "@/lib/paths";
 
 const ZONE = process.env.APP_TIMEZONE ?? "Asia/Kolkata";
@@ -55,9 +55,9 @@ export function ServiceTiles({ chosen, compact = false, limit }: { chosen?: stri
   );
 }
 
-export function RequestForm({ chosen, pack, organisation }: { chosen?: string; pack?: string; organisation: string | null }) {
+export function RequestForm({ chosen, pack, organisation }: { chosen?: string; pack?: string | string[]; organisation: string | null }) {
   const service = SOLUTIONS.find((item) => slugOf(item.title) === chosen);
-  const packName = PACKS.find((item) => item.slug === pack)?.name;
+  const packs = requestedPacks(typeof pack === "string" ? [pack] : (pack ?? []));
   return (
     <form action={sendRequest} className="form-grid" id="request-form">
       <Select label="Service" name="service" defaultValue={service ? slugOf(service.title) : GENERAL}>
@@ -70,7 +70,7 @@ export function RequestForm({ chosen, pack, organisation }: { chosen?: string; p
         </Select>
       {organisation === null ? null : <Input label="Organisation" name="organisation" maxLength={160} defaultValue={organisation} autoComplete="organization" />}
       <Input label="Phone, optional" name="phone" type="tel" maxLength={40} autoComplete="tel" />
-      <Textarea label="What do you need?" fieldClassName="span-all" name="message" rows={4} maxLength={5000} required defaultValue={packName ? `I would like to talk about the ${packName} pack.` : undefined} placeholder="The problem, the systems involved and when you need it solved." />
+      <Textarea label="What do you need?" fieldClassName="span-all" name="message" rows={4} maxLength={5000} required defaultValue={packs.length ? packRequestText(packs) : undefined} placeholder="The problem, the systems involved and when you need it solved." />
       <div style={{ gridColumn: "1 / -1", display: "flex", flexWrap: "wrap", alignItems: "center", gap: "8px 16px" }}>
         <Button type="submit">Send Request</Button>
       </div>
