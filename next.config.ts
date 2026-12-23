@@ -32,6 +32,7 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/api/dpdpa/scans/\\[id\\]/pdf": [
       "./node_modules/@sparticuz/chromium/bin/**/*",
+      "./node_modules/playwright-core/browsers.json",
       "./node_modules/@fontsource/inter/files/inter-latin-[4567]00-normal.woff2",
       "./node_modules/@fontsource/source-serif-4/files/source-serif-4-latin-[67]00-normal.woff2",
     ],
