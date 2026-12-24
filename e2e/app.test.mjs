@@ -2226,7 +2226,7 @@ test("a client books a DPDPA Enquiries call from the report", async () => {
     const [event] = calendar.events;
     assert.equal(event.summary, "DPDPA Enquiries: www.doonretail.example");
     assert.equal(event.start.dateTime, start);
-    assert.deepEqual(event.attendees.map((guest) => guest.email), ["bharats@pinebrooktechnologies.com", "yashvardhan.singh@pinebrooktechnologies.com", email]);
+    assert.deepEqual(event.attendees, [{ email: "bharats@pinebrooktechnologies.com" }, { email: "sales@pinebrooktechnologies.com" }, { email }, { email: "yashvardhan.singh@pinebrooktechnologies.com", optional: true }]);
 
     await modal.getByRole("button", { name: "Done" }).click();
     assert.match(await text(client.locator("[data-call]")), /IST Open Google Meet link/);
