@@ -278,6 +278,14 @@ export async function updateOrganisation(id: string, input: { name: string; doma
   return rows.length === 1;
 }
 
+export async function setOrganisationPlanPacks(id: string, plan: Plan, packs: string[]) {
+  const rows = await db.query<{ id: string }>(
+    "update organisations set plan = $2, packs = $3 where id = $1 and archived_at is null returning id",
+    [id, plan, packs],
+  );
+  return rows.length === 1;
+}
+
 export async function setOrganisationArchived(id: string, archived: boolean) {
   const rows = await db.query<{ id: string }>(
     `update organisations set archived_at = case when $2 then now() else null end
