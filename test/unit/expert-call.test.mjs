@@ -11,6 +11,7 @@ const { bookableStarts, bookingWindow, callLabel, dayKey, endOf, timeOf, upcomin
 const { CalendarError, busyTimes, createCallEvent } = await import("../../src/lib/google-calendar.ts");
 
 const BHARAT = "bharats@pinebrooktechnologies.com";
+const SALES = "sales@pinebrooktechnologies.com";
 const YASHVARDHAN = "yashvardhan.singh@pinebrooktechnologies.com";
 const HOUR_MS = 3_600_000;
 const plain = (value) => value.replace(/\s/g, " ");
@@ -77,37 +78,37 @@ function google(answers) {
 const window = bookingWindow(new Date("2026-12-24T14:00:00Z"));
 const event = { start: new Date("2026-12-28T05:15:00Z"), summary: "DPDPA Enquiries: example.com", description: "d", clientEmail: "client@example.com", requestId: "req-1" };
 
-test("free time is read from the host and both experts, and the token is reused", async () => {
+test("free time is read from the host and the lead expert, not from the optional one, and the token is reused", async () => {
   const calls = google({
     freeBusy: () =>
-      Response.json({ calendars: { primary: { busy: [] }, [BHARAT]: { busy: [{ start: "2026-12-28T04:30:00Z", end: "2026-12-28T05:00:00Z" }] }, [YASHVARDHAN]: { busy: [{ start: "2026-12-28T06:00:00Z", end: "2026-12-28T06:30:00Z" }] } } }),
+      Response.json({ calendars: { primary: { busy: [] }, [BHARAT]: { busy: [{ start: "2026-12-28T04:30:00Z", end: "2026-12-28T05:00:00Z" }] } } }),
   });
-  assert.equal((await busyTimes(window)).length, 2);
+  assert.equal((await busyTimes(window)).length, 1);
   await busyTimes(window);
   assert.deepEqual(calls.map((call) => call.kind), ["token", "freeBusy", "freeBusy"]);
   assert.match(calls[0].form, /grant_type=refresh_token/);
   assert.equal(calls[1].authorization, "Bearer token-1");
-  assert.deepEqual(calls[1].body.items, [{ id: "primary" }, { id: BHARAT }, { id: YASHVARDHAN }]);
+  assert.deepEqual(calls[1].body.items, [{ id: "primary" }, { id: BHARAT }]);
 });
 
 test("an unreadable host calendar stops booking, an unreadable expert calendar does not", async (t) => {
   const logged = t.mock.method(console, "error", () => {});
   const errors = [{ reason: "notFound" }];
-  google({ freeBusy: () => Response.json({ calendars: { primary: { errors }, [BHARAT]: { busy: [] }, [YASHVARDHAN]: { busy: [] } } }) });
+  google({ freeBusy: () => Response.json({ calendars: { primary: { errors }, [BHARAT]: { busy: [] } } }) });
   await assert.rejects(busyTimes(window), CalendarError);
-  google({ freeBusy: () => Response.json({ calendars: { primary: { busy: [] }, [BHARAT]: { errors }, [YASHVARDHAN]: { busy: [] } } }) });
+  google({ freeBusy: () => Response.json({ calendars: { primary: { busy: [] }, [BHARAT]: { errors } } }) });
   assert.deepEqual(await busyTimes(window), []);
   assert.equal(logged.mock.callCount(), 1);
   google({ freeBusy: () => new Response("denied", { status: 403 }) });
   await assert.rejects(busyTimes(window), CalendarError);
 });
 
-test("the event invites both experts and the client to a 30-minute Google Meet call", async () => {
+test("the event invites the experts, sales and the client to a 30-minute Google Meet call", async () => {
   const calls = google({ event: () => Response.json({ id: "event-1", hangoutLink: "https://meet.google.com/abc" }) });
   assert.deepEqual(await createCallEvent(event), { eventId: "event-1", meetLink: "https://meet.google.com/abc" });
   const { href, body } = calls.at(-1);
   assert.match(href, /calendars\/primary\/events\?conferenceDataVersion=1&sendUpdates=all$/);
-  assert.deepEqual(body.attendees.map((guest) => guest.email), [BHARAT, YASHVARDHAN, "client@example.com"]);
+  assert.deepEqual(body.attendees, [{ email: BHARAT }, { email: SALES }, { email: "client@example.com" }, { email: YASHVARDHAN, optional: true }]);
   assert.equal(body.end.dateTime, "2026-12-28T05:45:00.000Z");
   assert.equal(body.conferenceData.createRequest.conferenceSolutionKey.type, "hangoutsMeet");
 });
