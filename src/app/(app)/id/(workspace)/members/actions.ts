@@ -2,9 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { ACCOUNT_NAME, ROLE_NAME, fixedRole, isAccountType, isAdmin, type AccountType } from "@/lib/access";
+import { PACKS } from "@/lib/dpdpa/guest-content";
+import { ACCOUNT_NAME, PLAN_NAME, ROLE_NAME, fixedRole, isAccountType, isAdmin, isPlan, type AccountType } from "@/lib/access";
 import { record } from "@/lib/audit";
-import { addUser, countActiveAdmins, countActiveSupers, getOrganisation, getUser, removeUser, updateUser, type User } from "@/lib/iam";
+import { addUser, countActiveAdmins, countActiveSupers, getOrganisation, getUser, removeUser, setOrganisationPlanPacks, updateUser, type User } from "@/lib/iam";
 import { Refusal, actorOf, requirePermission } from "@/lib/session";
 import { nameFromEmail, normaliseEmail } from "@/lib/signin";
 import { appPath } from "@/lib/paths";
@@ -124,5 +125,26 @@ export async function removePerson(form: FormData) {
     await removeUser(target.email);
     await record(actorOf(me), "iam.user_removed", target.email, { role: target.role });
     return `Removed ${target.email}. If they sign in again they start over with the default role.`;
+  });
+}
+
+export async function changePlan(form: FormData) {
+  await run(async () => {
+    const me = await admin();
+    const id = String(form.get("organisation") ?? "");
+    const before = await getOrganisation(id);
+    if (!before) throw new Refusal("That organisation no longer exists.");
+    if (before.archivedAt) throw new Refusal("Restore the organisation before changing its plan.");
+    const chosen = form.get("plan");
+    if (!isPlan(chosen)) throw new Refusal("Choose a plan.");
+    const ticked = form.getAll("packs");
+    const packs = PACKS.filter((pack) => ticked.includes(pack.slug)).map((pack) => pack.slug);
+    if (before.plan === chosen && before.packs.join() === packs.join()) return `No change for ${before.name}.`;
+    await setOrganisationPlanPacks(id, chosen, packs);
+    await record(actorOf(me), "org.updated", id, {
+      plan: { from: before.plan, to: chosen },
+      packs: { from: before.packs, to: packs },
+    });
+    return `Saved the plan for ${before.name}: ${PLAN_NAME[chosen]}.`;
   });
 }
