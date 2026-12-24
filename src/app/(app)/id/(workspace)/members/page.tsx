@@ -1,10 +1,11 @@
-import { Badge, Button, Card, Input, Select } from "@/components/ui";
+import { Badge, Button, Card, Checkbox, Input, Select } from "@/components/ui";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { h2, muted } from "@/components/app/parts";
-import { ACCOUNT_NAME, ACCOUNT_TYPES, ROLES, ROLE_NAME, ROLE_NOTE, fixedRole, staffDomain, type Role } from "@/lib/access";
+import { ACCOUNT_NAME, ACCOUNT_TYPES, PLANS, PLAN_NAME, ROLES, ROLE_NAME, ROLE_NOTE, fixedRole, staffDomain, type Role } from "@/lib/access";
+import { PACKS } from "@/lib/dpdpa/guest-content";
 import { listOrganisations, listUsers, type Organisation, type User } from "@/lib/iam";
 import { pageAccess } from "@/lib/session";
-import { addPerson, changeAccess, removePerson, setSuspended } from "./actions";
+import { addPerson, changePlan, changeAccess, removePerson, setSuspended } from "./actions";
 import { appPath } from "@/lib/paths";
 
 export const metadata = { title: "People And Access" };
@@ -39,6 +40,40 @@ function RoleFields({ user, organisations, viewer }: { user?: User; organisation
   );
 }
 
+function CustomerPlan({ user, organisations }: { user: User; organisations: Organisation[] }) {
+  const organisation = organisations.find((item) => item.id === user.organisationId);
+  if (!organisation) return <p style={{ margin: 0, ...muted }}>No organisation, so no plan. Choose one above.</p>;
+  if (organisation.archivedAt) return <p style={{ margin: 0, ...muted }}>{organisation.name} is archived. Restore it on Organisations to change its plan.</p>;
+  return (
+    <details>
+      <summary className="link-action" style={{ cursor: "pointer", color: "var(--link)" }}>
+        Plan · {PLAN_NAME[organisation.plan]}
+      </summary>
+      <form action={changePlan} className="form-grid" style={{ marginTop: 12 }}>
+        <input type="hidden" name="organisation" value={organisation.id} />
+        <Select label="Plan" name="plan" defaultValue={organisation.plan} hint="Full opens full scan reports and shared assessments to its customers.">
+          {PLANS.map((plan) => (
+            <option key={plan} value={plan}>
+              {PLAN_NAME[plan]}
+            </option>
+          ))}
+        </Select>
+        <fieldset className="span-all org-packs">
+          <legend>Enabled packs</legend>
+          {PACKS.map((pack) => (
+            <Checkbox key={pack.slug} name="packs" value={pack.slug} label={pack.name} defaultChecked={organisation.packs.includes(pack.slug)} />
+          ))}
+        </fieldset>
+        <div className="inline-form">
+          <Button type="submit" variant="secondary">
+            Save plan
+          </Button>
+        </div>
+      </form>
+    </details>
+  );
+}
+
 function Person({ user, me, organisations }: { user: User; me: User; organisations: Organisation[] }) {
   const locked = user.fixed || (user.role === "super" && me.role !== "super");
   const pinned = fixedRole(user.email);
@@ -66,6 +101,7 @@ function Person({ user, me, organisations }: { user: User; me: User; organisatio
             </Button>
           </form>
         )}
+        {user.account === "customer" ? <CustomerPlan user={user} organisations={organisations} /> : null}
       </td>
       <td data-label="Status">
         {user.suspended ? <Badge tone="bad">Suspended</Badge> : <Badge>Active</Badge>}
