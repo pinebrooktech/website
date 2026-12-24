@@ -26,6 +26,7 @@ const ACCOUNTS = {
   deputy: { email: "deputy@pinebrooktechnologies.com" },
   retired: { email: "cloud@pinebrooktechnologies.com" },
   legacy: { email: "legacy.admin@old.example" },
+  booker: { email: "meera@hillretail.example" },
   newcomer: { email: "newcomer@elsewhere.example", tour: true },
 };
 
@@ -56,6 +57,7 @@ const LEGACY_IAM_SCHEMA = `
 
 let target;
 let app;
+let appEnv;
 let base;
 let browser;
 let db;
@@ -209,9 +211,30 @@ function dpdpApi(request, response, path) {
   send(404, { error: { code: "not_found", message: path } });
 }
 
+const calendar = { busy: [], events: [], down: false };
+
+function googleApi(request, response) {
+  let body = "";
+  request.on("data", (chunk) => (body += chunk));
+  request.on("end", () => {
+    const send = (status, answer) => {
+      response.writeHead(status, { "content-type": "application/json" });
+      response.end(JSON.stringify(answer));
+    };
+    if (request.url === "/google/token") return send(200, { access_token: "e2e-token", expires_in: 3600 });
+    if (calendar.down) return send(503, {});
+    if (request.url.endsWith("/freeBusy")) return send(200, { calendars: { primary: { busy: calendar.busy } } });
+    const event = JSON.parse(body);
+    calendar.events.push(event);
+    calendar.busy.push({ start: event.start.dateTime, end: event.end.dateTime });
+    send(200, { id: `event-${calendar.events.length}`, hangoutLink: "https://meet.google.com/abc-defg-hij" });
+  });
+}
+
 async function startTarget() {
   const server = createServer((request, response) => {
     if (request.url.startsWith("/dpdp/")) return dpdpApi(request, response, request.url.slice("/dpdp".length));
+    if (request.url.startsWith("/google/")) return googleApi(request, response);
     if (request.url === "/mail") {
       let body = "";
       request.on("data", (chunk) => (body += chunk));
@@ -267,7 +290,7 @@ async function codeLogin(page, account) {
   assert.ok(message, `no code was emailed to ${account.email}`);
   assert.equal(message.subject, "PineBrook Accounts sign-in code");
   await page.fill("input[name=code]", codeOf(message));
-  await page.getByRole("button", { name: "Sign In" }).click();
+  await page.getByRole("button", { name: "Sign In", exact: true }).click();
   await page.waitForURL((url) => url.pathname !== appPath("/signin"));
   await page.waitForLoadState("networkidle");
   if (!account.tour) {
@@ -335,7 +358,7 @@ before(async () => {
   await db.query("insert into iam_users (email, name, role, organisation_id) values ('buyer@legacy.example', 'Legacy Client', 'client', 'legacy-co')");
 
   target = await startTarget();
-  app = await startApp({
+  appEnv = {
     NODE_ENV: "production",
     DATABASE_URL,
     AUTH_SECRET: randomBytes(32).toString("base64"),
@@ -348,7 +371,8 @@ before(async () => {
     RESEND_API_KEY: "e2e-resend-key",
     RESEND_API_URL: `${target.url}/mail`,
     MAIL_FROM: "PineBrook SignIn <sso@pinebrooktechnologies.com>",
-  });
+  };
+  app = await startApp(appEnv);
   base = app.url;
   browser = await chromium.launch();
   const revealed = (page) =>
@@ -2142,4 +2166,77 @@ test("a first sign-in gets the workspace tour, which moves with Prev and Next, a
   await tour.getByRole("button", { name: "Finish" }).click();
   await tour.waitFor({ state: "detached" });
   await page.close();
+});
+
+test("a client books a DPDPA Enquiries call from the report", async () => {
+  const booking = await startApp({
+    ...appEnv,
+    NODE_OPTIONS: "--import ./e2e/google-mock.mjs",
+    E2E_GOOGLE_URL: `${target.url}/google`,
+    AUTH_GOOGLE_ID: "e2e-id",
+    AUTH_GOOGLE_SECRET: "e2e-secret",
+    GOOGLE_CALENDAR_REFRESH_TOKEN: "e2e-refresh",
+  });
+  const mainBase = base;
+  base = booking.url;
+  try {
+    const { email } = ACCOUNTS.booker;
+    await (await signIn(ACCOUNTS.booker)).context().close();
+    await db.query("insert into organisations (id, name, plan) values ('hill-retail', 'Hill Retail', 'full')");
+    await db.query("update iam_users set role = 'customer', organisation_id = 'hill-retail' where email = $1", [email]);
+    const client = await signIn(ACCOUNTS.booker);
+    await client.goto(`${base}${APP_BASE}/dpdpa`);
+    await db.query(
+      "insert into dpdpa_runs (job_id, scan_id, kind, url, site, started_by, started_role, status) values ('job-booking', 'scan-doon', 'scan', 'https://www.doonretail.example/', 'www.doonretail.example', $1, 'client', 'succeeded')",
+      [email],
+    );
+    const report = `${base}${APP_BASE}/dpdpa/scans/scan-doon`;
+    assert.equal((await client.request.get(`${base}/api/dpdpa/scans/scan-other/slots`)).status(), 403, "a client read free times for someone else's report");
+    await client.goto(report);
+    const modal = client.getByRole("dialog", { name: "DPDPA Enquiries" });
+    const connect = client.getByRole("button", { name: "Connect with expert" });
+
+    calendar.down = true;
+    await connect.click();
+    await modal.getByText("No times can be booked right now.").waitFor();
+    assert.equal(await modal.getByRole("button", { name: "Send a written request" }).count(), 1);
+    await modal.getByRole("button", { name: "Close" }).click();
+    calendar.down = false;
+
+    await connect.click();
+    await modal.getByRole("button", { name: "Next month" }).waitFor();
+    const { slots } = await (await client.request.get(`${base}/api/dpdpa/scans/scan-doon/slots`)).json();
+    assert.ok(Date.parse(slots[0]) - Date.now() >= 12 * 3_600_000 - 60_000, "a call is offered with less than 12 hours of notice");
+    const confirm = modal.getByRole("button", { name: "Confirm booking" });
+    assert.equal(await confirm.isDisabled(), true);
+
+    calendar.busy.push({ start: slots[0], end: new Date(Date.parse(slots[0]) + 1_800_000).toISOString() });
+    await modal.locator(`input[value="${slots[0]}"]`).check({ force: true });
+    await confirm.click();
+    await modal.getByRole("alert").filter({ hasText: "That time was just taken" }).waitFor();
+    assert.equal(calendar.events.length, 0);
+    assert.equal(await modal.locator(`input[value="${slots[0]}"]`).count(), 0, "a taken time is still offered");
+
+    const open = modal.locator("input[name=slot]").first();
+    const start = await open.getAttribute("value");
+    await open.check({ force: true });
+    await confirm.click();
+    await modal.getByText("Your call is booked for").waitFor();
+    assert.equal(calendar.events.length, 1);
+    const [event] = calendar.events;
+    assert.equal(event.summary, "DPDPA Enquiries: www.doonretail.example");
+    assert.equal(event.start.dateTime, start);
+    assert.deepEqual(event.attendees.map((guest) => guest.email), ["bharats@pinebrooktechnologies.com", "yashvardhan.singh@pinebrooktechnologies.com", email]);
+
+    await modal.getByRole("button", { name: "Done" }).click();
+    assert.match(await text(client.locator("[data-call]")), /IST Open Google Meet link/);
+    assert.equal(await connect.count(), 0, "a second call can be booked for the same report");
+    const [saved] = (await db.query("select topic, data from queries where link = 'scan:scan-doon' and submitted_by = $1", [email])).rows;
+    assert.equal(saved.topic, "DPDPA Enquiries call: www.doonretail.example");
+    assert.equal(saved.data.callStart, start);
+    await client.context().close();
+  } finally {
+    base = mainBase;
+    booking.child.kill();
+  }
 });

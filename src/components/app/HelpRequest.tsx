@@ -2,9 +2,11 @@ import Link from "next/link";
 import { askForHelp } from "@/app/(app)/id/(workspace)/dpdpa/actions";
 import { connectReadiness } from "@/app/(app)/id/(workspace)/readiness/actions";
 import { Button, Card } from "@/components/ui";
+import { BookCall } from "@/components/app/BookCall";
 import { STATUS_TONE } from "@/components/app/Services";
 import { StatusDot, h2, muted } from "@/components/app/parts";
 import { statusLabel, type Query } from "@/lib/queries";
+import { callLabel, upcomingCall } from "@/lib/expert-slots";
 import { calendarConfigured } from "@/lib/google-calendar";
 import { appPath } from "@/lib/paths";
 
@@ -58,19 +60,30 @@ export function ConnectAction({ id, query }: { id: string; query: Query | null }
 
 export function HelpRequest({ id, query }: { id: string; query: Query | null }) {
   if (!query?.requestedAt) return null;
+  const call = upcomingCall(query.data, new Date());
   return (
     <Card as="section" className="stack card--selected no-print" aria-labelledby="help-scan">
       <h2 id="help-scan" style={h2}>
-        Need help fixing these?
+        {call ? "Your DPDPA Enquiries call" : "Need help fixing these?"}
       </h2>
+      {call ? (
+        <p style={{ margin: 0 }} data-call>
+          {callLabel(call.start)}{" "}
+          {call.meetLink ? (
+            <a href={call.meetLink} target="_blank" rel="noopener noreferrer">
+              Open Google Meet link
+            </a>
+          ) : null}
+        </p>
+      ) : null}
       <RequestStatus query={query} />
     </Card>
   );
 }
 
-export function HelpAction({ id, query }: { id: string; query: Query | null }) {
+export function HelpAction({ id, query, site, email }: { id: string; query: Query | null; site: string; email: string }) {
+  if (calendarConfigured) return upcomingCall(query?.data, new Date()) ? null : <BookCall id={id} site={site} email={email} />;
   if (query?.requestedAt) return null;
-  if (calendarConfigured) return <Button href={appPath(`/dpdpa/scans/${encodeURIComponent(id)}/expert`)}>Connect with expert</Button>;
   return (
     <form action={askForHelp}>
       <input type="hidden" name="id" value={id} />

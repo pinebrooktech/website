@@ -6,94 +6,115 @@ register("./ts-alias-hooks.mjs", import.meta.url);
 process.env.AUTH_GOOGLE_ID = "client-id";
 process.env.AUTH_GOOGLE_SECRET = "client-secret";
 process.env.GOOGLE_CALENDAR_REFRESH_TOKEN = "refresh-token";
-const { EXPERT_EMAIL, CALL_ZONE, bookableSlots, bookingWindow, callEvent, dayOf, timeOf } = await import("../../src/lib/expert-slots.ts");
-const { CalendarError, busyTimes, calendarConfigured, createCallEvent } = await import("../../src/lib/google-calendar.ts");
+delete process.env.GOOGLE_CALENDAR_ID;
+const { bookableStarts, bookingWindow, callLabel, dayKey, endOf, timeOf, upcomingCall } = await import("../../src/lib/expert-slots.ts");
+const { CalendarError, busyTimes, createCallEvent } = await import("../../src/lib/google-calendar.ts");
 
-const IST_MS = 330 * 60_000;
-const ist = (slot) => new Date(slot.start.getTime() + IST_MS);
+const BHARAT = "bharats@pinebrooktechnologies.com";
+const YASHVARDHAN = "yashvardhan.singh@pinebrooktechnologies.com";
+const HOUR_MS = 3_600_000;
+const plain = (value) => value.replace(/\s/g, " ");
+const onDay = (starts, key) => starts.filter((start) => dayKey(start) === key).map((start) => plain(timeOf(start)));
+const FULL_DAY = ["10:00 am", "10:45 am", "11:30 am", "12:15 pm", "1:00 pm", "1:45 pm", "2:30 pm", "3:15 pm", "4:00 pm", "4:45 pm", "5:30 pm"];
+const block = (start, end) => ({ start: new Date(start), end: new Date(end) });
 
-test("slots are 30-minute weekday calls between 10:00 and 17:00 IST, at least 24 hours out", () => {
-  const now = new Date("2026-12-22T10:00:00Z");
-  const slots = bookableSlots(now, []);
-  assert.equal(slots[0].start.toISOString(), "2026-12-23T10:00:00.000Z", "the first slot is 15:30 IST on the day after, 24 hours out");
-  for (const slot of slots) {
-    const local = ist(slot);
-    const minutes = local.getUTCHours() * 60 + local.getUTCMinutes();
-    assert.ok(local.getUTCDay() >= 1 && local.getUTCDay() <= 5, `weekend slot ${slot.start.toISOString()}`);
-    assert.ok(minutes >= 600 && minutes <= 990, `slot outside hours ${slot.start.toISOString()}`);
-    assert.equal(slot.end.getTime() - slot.start.getTime(), 30 * 60_000);
-    assert.ok(slot.start.getTime() - now.getTime() >= 24 * 60 * 60_000);
-  }
-  const days = new Set(slots.map((slot) => ist(slot).toISOString().slice(0, 10)));
-  assert.equal(days.size, 10, "ten working days are offered");
+test("a free weekday offers 30-minute calls 45 minutes apart from 10 am to 6 pm IST", () => {
+  const starts = bookableStarts(new Date("2026-12-24T14:00:00Z"), []);
+  assert.deepEqual(onDay(starts, "2026-12-28"), FULL_DAY);
+  assert.equal(endOf(starts.find((start) => dayKey(start) === "2026-12-28" && plain(timeOf(start)) === "5:30 pm")).toISOString(), "2026-12-28T12:30:00.000Z");
 });
 
-test("busy time removes only the slots it overlaps", () => {
-  const now = new Date("2026-12-22T10:00:00Z");
-  const busy = [{ start: new Date("2026-12-24T04:00:00Z"), end: new Date("2026-12-24T05:00:00Z") }];
-  const starts = bookableSlots(now, busy).map((slot) => slot.start.toISOString());
-  assert.ok(!starts.includes("2026-12-24T04:30:00.000Z"), "the 10:00 IST slot overlaps the busy block");
-  assert.ok(starts.includes("2026-12-24T05:00:00.000Z"), "the 10:30 IST slot starts when the busy block ends");
-});
-
-test("labels are in IST and the window covers every offered slot", () => {
-  const now = new Date("2026-12-22T10:00:00Z");
+test("weekends are never offered and every start sits inside the free-time window", () => {
+  const now = new Date("2026-12-24T18:29:00Z");
   const window = bookingWindow(now);
-  const slots = bookableSlots(now, []);
-  assert.equal(CALL_ZONE, "Asia/Kolkata");
-  assert.match(timeOf(slots.find((slot) => ist(slot).getUTCHours() === 10 && ist(slot).getUTCMinutes() === 0)), /10:00\s*am IST/);
-  assert.ok(dayOf(slots[0]).length > 0);
-  for (const slot of slots) assert.ok(slot.end <= window.end);
+  const starts = bookableStarts(now, []);
+  assert.ok(starts.length > 200);
+  for (const start of starts) {
+    assert.ok(![0, 6].includes(new Date(dayKey(start)).getUTCDay()), start.toISOString());
+    assert.ok(start >= window.start && endOf(start) <= window.end, start.toISOString());
+  }
 });
 
-test("the event invites the expert and the client with a video room", () => {
-  const event = callEvent({
-    start: new Date("2026-12-23T10:00:00Z"),
-    end: new Date("2026-12-23T10:30:00Z"),
-    summary: "PineBrook expert call: example.com",
-    description: "DPDPA readiness call",
-    clientEmail: "client@example.com",
-    requestId: "req-1",
-  });
-  assert.deepEqual(event.attendees, [{ email: EXPERT_EMAIL }, { email: "client@example.com" }]);
-  assert.equal(event.start.timeZone, CALL_ZONE);
-  assert.equal(event.conferenceData.createRequest.conferenceSolutionKey.type, "hangoutsMeet");
-  assert.equal(event.conferenceData.createRequest.requestId, "req-1");
+test("a call needs 12 hours of notice, to the minute", () => {
+  const at = (now) => onDay(bookableStarts(new Date(now), []), "2026-12-28");
+  assert.deepEqual(at("2026-12-27T16:30:00Z"), FULL_DAY);
+  assert.deepEqual(at("2026-12-27T16:31:00Z"), FULL_DAY.slice(1));
+  assert.deepEqual(at("2026-12-27T19:30:00Z"), FULL_DAY.slice(4), "after midnight IST the same day is still offered");
 });
 
-test("the calendar client refreshes its token, reads busy times and creates the event with a video link", async () => {
+test("15 minutes stay clear on both sides of anything on the calendar", () => {
+  const now = new Date("2026-12-24T14:00:00Z");
+  const without = (...gone) => FULL_DAY.filter((time) => !gone.includes(time));
+  const booked = bookableStarts(now, [block("2026-12-28T05:15:00Z", "2026-12-28T05:45:00Z")]);
+  assert.deepEqual(onDay(booked, "2026-12-28"), without("10:45 am"), "a booked call leaves its neighbours free");
+  const overrun = bookableStarts(now, [block("2026-12-28T05:15:00Z", "2026-12-28T05:46:00Z")]);
+  assert.deepEqual(onDay(overrun, "2026-12-28"), without("10:45 am", "11:30 am"), "a meeting that ends 14 minutes before a call blocks it");
+});
+
+test("labels are in IST and a call counts as upcoming until it ends", () => {
+  assert.match(plain(callLabel(new Date("2026-12-28T05:15:00Z"))), /^Mon,? 28 Dec, 10:45 am to 11:15 am IST$/);
+  const data = { callStart: "2026-12-28T05:15:00.000Z", meetLink: "https://meet.google.com/x" };
+  assert.equal(upcomingCall(data, new Date("2026-12-28T05:44:00Z")).meetLink, "https://meet.google.com/x");
+  assert.equal(upcomingCall(data, new Date("2026-12-28T05:45:00Z")), null);
+  assert.equal(upcomingCall({ callStart: "nonsense" }, new Date()), null);
+  assert.equal(upcomingCall(undefined, new Date()), null);
+});
+
+function google(answers) {
   const calls = [];
   globalThis.fetch = async (url, init) => {
     const href = String(url);
-    calls.push({ href, init });
-    if (href === "https://oauth2.googleapis.com/token") return Response.json({ access_token: "token-1", expires_in: 3600 });
-    if (href.endsWith("/freeBusy")) {
-      return Response.json({ calendars: { "host@example.com": { busy: [{ start: "2026-12-23T04:00:00Z", end: "2026-12-23T05:00:00Z" }] } } });
+    if (href.startsWith("https://oauth2.googleapis.com/")) {
+      calls.push({ kind: "token", form: init.body.toString() });
+      return Response.json({ access_token: "token-1", expires_in: 3600 });
     }
-    return Response.json({ id: "event-1", hangoutLink: "https://meet.google.com/abc-defg-hij" });
+    const kind = href.endsWith("/freeBusy") ? "freeBusy" : "event";
+    calls.push({ kind, href, authorization: init.headers.Authorization, body: JSON.parse(init.body) });
+    return answers[kind]();
   };
-  assert.equal(calendarConfigured, true);
-  const busy = await busyTimes({ start: new Date("2026-12-22T10:00:00Z"), end: new Date("2026-12-30T10:00:00Z") });
-  assert.equal(busy[0].start.toISOString(), "2026-12-23T04:00:00.000Z");
-  const created = await createCallEvent(callEvent({ start: new Date("2026-12-23T10:00:00Z"), end: new Date("2026-12-23T10:30:00Z"), summary: "s", description: "d", clientEmail: "client@example.com", requestId: "r" }));
-  assert.deepEqual(created, { eventId: "event-1", meetLink: "https://meet.google.com/abc-defg-hij" });
-  const tokenCalls = calls.filter((call) => call.href.startsWith("https://oauth2.googleapis.com/token"));
-  assert.equal(tokenCalls.length, 1, "the token is reused, not refreshed on every call");
-  assert.match(tokenCalls[0].init.body.toString(), /grant_type=refresh_token/);
-  const freeBusy = calls.find((call) => call.href.endsWith("/freeBusy"));
-  assert.equal(freeBusy.init.headers.Authorization, "Bearer token-1");
-  const insert = calls.find((call) => call.href.includes("/events?"));
-  assert.match(insert.href, /calendars\/primary\/events\?conferenceDataVersion=1&sendUpdates=all$/);
-  assert.equal(JSON.parse(insert.init.body).attendees.length, 2);
+  return calls;
+}
+const window = bookingWindow(new Date("2026-12-24T14:00:00Z"));
+const event = { start: new Date("2026-12-28T05:15:00Z"), summary: "DPDPA Enquiries: example.com", description: "d", clientEmail: "client@example.com", requestId: "req-1" };
+
+test("free time is read from the host and both experts, and the token is reused", async () => {
+  const calls = google({
+    freeBusy: () =>
+      Response.json({ calendars: { primary: { busy: [] }, [BHARAT]: { busy: [{ start: "2026-12-28T04:30:00Z", end: "2026-12-28T05:00:00Z" }] }, [YASHVARDHAN]: { busy: [{ start: "2026-12-28T06:00:00Z", end: "2026-12-28T06:30:00Z" }] } } }),
+  });
+  assert.equal((await busyTimes(window)).length, 2);
+  await busyTimes(window);
+  assert.deepEqual(calls.map((call) => call.kind), ["token", "freeBusy", "freeBusy"]);
+  assert.match(calls[0].form, /grant_type=refresh_token/);
+  assert.equal(calls[1].authorization, "Bearer token-1");
+  assert.deepEqual(calls[1].body.items, [{ id: "primary" }, { id: BHARAT }, { id: YASHVARDHAN }]);
 });
 
-test("a failed calendar call and an event without a video link are both refused", async () => {
-  globalThis.fetch = async () => new Response("denied", { status: 403 });
-  await assert.rejects(busyTimes({ start: new Date(), end: new Date() }), (error) => error instanceof CalendarError);
-  globalThis.fetch = async (url) =>
-    String(url).endsWith("/events?conferenceDataVersion=1&sendUpdates=all") ? Response.json({ id: "event-2" }) : Response.json({ access_token: "t", expires_in: 3600 });
-  await assert.rejects(
-    createCallEvent(callEvent({ start: new Date(), end: new Date(), summary: "s", description: "d", clientEmail: "c@example.com", requestId: "r" })),
-    (error) => error instanceof CalendarError && /video link/.test(error.message),
-  );
+test("an unreadable host calendar stops booking, an unreadable expert calendar does not", async (t) => {
+  const logged = t.mock.method(console, "error", () => {});
+  const errors = [{ reason: "notFound" }];
+  google({ freeBusy: () => Response.json({ calendars: { primary: { errors }, [BHARAT]: { busy: [] }, [YASHVARDHAN]: { busy: [] } } }) });
+  await assert.rejects(busyTimes(window), CalendarError);
+  google({ freeBusy: () => Response.json({ calendars: { primary: { busy: [] }, [BHARAT]: { errors }, [YASHVARDHAN]: { busy: [] } } }) });
+  assert.deepEqual(await busyTimes(window), []);
+  assert.equal(logged.mock.callCount(), 1);
+  google({ freeBusy: () => new Response("denied", { status: 403 }) });
+  await assert.rejects(busyTimes(window), CalendarError);
+});
+
+test("the event invites both experts and the client to a 30-minute Google Meet call", async () => {
+  const calls = google({ event: () => Response.json({ id: "event-1", hangoutLink: "https://meet.google.com/abc" }) });
+  assert.deepEqual(await createCallEvent(event), { eventId: "event-1", meetLink: "https://meet.google.com/abc" });
+  const { href, body } = calls.at(-1);
+  assert.match(href, /calendars\/primary\/events\?conferenceDataVersion=1&sendUpdates=all$/);
+  assert.deepEqual(body.attendees.map((guest) => guest.email), [BHARAT, YASHVARDHAN, "client@example.com"]);
+  assert.equal(body.end.dateTime, "2026-12-28T05:45:00.000Z");
+  assert.equal(body.conferenceData.createRequest.conferenceSolutionKey.type, "hangoutsMeet");
+});
+
+test("an event whose Meet link is still being made counts as booked, one without an id does not", async () => {
+  google({ event: () => Response.json({ id: "event-2", conferenceData: { createRequest: { status: { statusCode: "pending" } } } }) });
+  assert.deepEqual(await createCallEvent(event), { eventId: "event-2", meetLink: null });
+  google({ event: () => Response.json({}) });
+  await assert.rejects(createCallEvent(event), CalendarError);
 });

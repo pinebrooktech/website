@@ -1,9 +1,10 @@
 import "server-only";
-import type { Interval, callEvent } from "@/lib/expert-slots";
+import { endOf, type Interval } from "@/lib/expert-slots";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API = "https://www.googleapis.com/calendar/v3";
 const TIMEOUT_MS = 10_000;
+const EXPERT_EMAILS = ["bharats@pinebrooktechnologies.com", "yashvardhan.singh@pinebrooktechnologies.com"];
 
 export class CalendarError extends Error {}
 
@@ -46,18 +47,30 @@ async function call<T>(path: string, payload: unknown): Promise<T> {
 }
 
 export async function busyTimes(window: Interval): Promise<Interval[]> {
-  const body = await call<{ calendars?: Record<string, { busy?: { start: string; end: string }[]; errors?: unknown[] }> }>("/freeBusy", {
+  const host = calendarId();
+  const experts = EXPERT_EMAILS.filter((email) => email !== host);
+  const { calendars = {} } = await call<{ calendars?: Record<string, { busy?: { start: string; end: string }[]; errors?: { reason?: string }[] }> }>("/freeBusy", {
     timeMin: window.start.toISOString(),
     timeMax: window.end.toISOString(),
-    items: [{ id: calendarId() }],
+    items: [host, ...experts].map((id) => ({ id })),
   });
-  const calendar = Object.values(body.calendars ?? {})[0];
-  if (!calendar || calendar.errors?.length) throw new CalendarError("Google Calendar returned no free and busy times.");
-  return (calendar.busy ?? []).map((block) => ({ start: new Date(block.start), end: new Date(block.end) }));
+  const entries = Object.entries(calendars);
+  if (!entries.some(([id, calendar]) => !experts.includes(id) && !calendar.errors?.length)) throw new CalendarError("Google Calendar returned no free and busy times.");
+  for (const [id, calendar] of entries) {
+    if (calendar.errors?.length) console.error("Expert calendar not readable", id, calendar.errors[0].reason);
+  }
+  return entries.flatMap(([, calendar]) => (calendar.busy ?? []).map((block) => ({ start: new Date(block.start), end: new Date(block.end) })));
 }
 
-export async function createCallEvent(event: ReturnType<typeof callEvent>): Promise<{ eventId: string; meetLink: string }> {
-  const body = await call<{ id?: string; hangoutLink?: string }>(`/calendars/${encodeURIComponent(calendarId())}/events?conferenceDataVersion=1&sendUpdates=all`, event);
-  if (!body.id || !body.hangoutLink) throw new CalendarError("Google Calendar created the event without a video link.");
-  return { eventId: body.id, meetLink: body.hangoutLink };
+export async function createCallEvent(input: { start: Date; summary: string; description: string; clientEmail: string; requestId: string }): Promise<{ eventId: string; meetLink: string | null }> {
+  const body = await call<{ id?: string; hangoutLink?: string }>(`/calendars/${encodeURIComponent(calendarId())}/events?conferenceDataVersion=1&sendUpdates=all`, {
+    summary: input.summary,
+    description: input.description,
+    start: { dateTime: input.start.toISOString(), timeZone: "Asia/Kolkata" },
+    end: { dateTime: endOf(input.start).toISOString(), timeZone: "Asia/Kolkata" },
+    attendees: [...new Set([...EXPERT_EMAILS, input.clientEmail])].map((email) => ({ email })),
+    conferenceData: { createRequest: { requestId: input.requestId, conferenceSolutionKey: { type: "hangoutsMeet" } } },
+  });
+  if (!body.id) throw new CalendarError("Google Calendar did not confirm the event.");
+  return { eventId: body.id, meetLink: body.hangoutLink ?? null };
 }
