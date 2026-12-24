@@ -38,7 +38,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 
 .shell { display: flex; flex-wrap: wrap; min-height: 100dvh; font-family: var(--font-sans); }
 .shell__side { flex: 1 0 240px; }
-.shell__nav { position: relative; display: flex; flex-direction: column; gap: 16px; height: 100%; min-height: 0; padding: 18px 14px; overflow: hidden; background: linear-gradient(160deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.02) 42%), rgb(15 23 42 / 0.84); -webkit-backdrop-filter: var(--glass-filter); backdrop-filter: var(--glass-filter); border-radius: var(--radius-3xl); box-shadow: var(--shadow-glass); color: var(--text); }
+.shell__nav { position: relative; display: flex; flex-direction: column; gap: 16px; height: 100%; min-height: 0; padding: 18px 14px; overflow: hidden; background: linear-gradient(160deg, rgb(255 255 255 / 0.14), rgb(255 255 255 / 0.02) 42%), rgb(15 23 42 / 0.84); color: var(--text); }
 .shell__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex: none; }
 .shell__brand { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 0 6px; text-decoration: none; }
 .shell__brand img { flex: none; border-radius: var(--radius-lg); }
@@ -83,7 +83,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 
 @media (min-width: 801px) {
   .shell { flex-wrap: nowrap; }
-  .shell__side { flex: 0 0 252px; max-width: 252px; position: sticky; top: 0; align-self: flex-start; height: 100dvh; z-index: 30; padding: 12px 0 12px 12px; }
+  .shell__side { flex: 0 0 252px; max-width: 252px; position: sticky; top: 0; align-self: flex-start; height: 100dvh; z-index: 30; padding: 0; }
   .shell__collapse { display: inline-flex; }
   html[data-sidebar="collapsed"] .shell__side { flex-basis: 88px; max-width: 88px; }
   html[data-sidebar="collapsed"] .shell__nav { width: 76px; transition: width 160ms ease, box-shadow 160ms ease; }
@@ -95,8 +95,8 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 }
 @media (max-width: 800px) {
   .shell { display: block; }
-  .shell__side { padding: 8px 8px 0; }
-  .shell__nav { height: auto; gap: 10px; padding: 10px 12px; border-radius: var(--radius-2xl); }
+  .shell__side { padding: 0; }
+  .shell__nav { height: auto; gap: 10px; padding: 10px 12px; }
   .shell__toggle { display: inline-flex; }
   .shell__body { max-height: calc(100dvh - 96px); }
   .shell__body[data-open="false"] { display: none; }
