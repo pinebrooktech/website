@@ -73,64 +73,80 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
     >
       <Flash saved={saved} error={error} />
 
-      <Card as="section" className="stack" aria-labelledby="list">
-        <h2 id="list" style={h2}>
-          {organisations.length} {organisations.length === 1 ? "organisation" : "organisations"}
-        </h2>
-        {organisations.length === 0 ? (
-          <p style={{ margin: 0, ...row, ...muted }}>None yet. Add the first one below.</p>
-        ) : null}
-        {organisations.map((organisation) => (
-          <article key={organisation.id} style={{ ...row, display: "flex", flexDirection: "column", gap: 8 }} aria-label={organisation.name}>
-            <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 16px" }}>
-              <span style={{ font: "700 16px/24px var(--font-sans)", color: "var(--ink)" }}>{organisation.name}</span>
-              <span style={muted}>
-                {organisation.members} {organisation.members === 1 ? "person" : "people"}
-              </span>
-            </div>
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 24px" }}>
-              <span style={muted}>
-                <span style={label}>Domain</span> <span style={{ fontFamily: "var(--font-mono)" }}>{organisation.domain ?? "none"}</span>
-              </span>
-              <span style={muted}>
-                <span style={label}>Plan</span> {PLAN_NAME[organisation.plan]}
-              </span>
-              {organisation.packs.length ? (
+      <div className="org-pair">
+        <Card as="section" className="stack" aria-labelledby="list">
+          <h2 id="list" style={h2}>
+            {organisations.length} {organisations.length === 1 ? "organisation" : "organisations"}
+          </h2>
+          {organisations.length === 0 ? (
+            <p style={{ margin: 0, ...row, ...muted }}>None yet. Add the first one below.</p>
+          ) : null}
+          {organisations.map((organisation) => (
+            <article key={organisation.id} style={{ ...row, display: "flex", flexDirection: "column", gap: 8 }} aria-label={organisation.name}>
+              <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", gap: "4px 16px" }}>
+                <span style={{ font: "700 16px/24px var(--font-sans)", color: "var(--ink)" }}>{organisation.name}</span>
                 <span style={muted}>
-                  <span style={label}>Packs</span> {PACKS.filter((pack) => organisation.packs.includes(pack.slug)).map((pack) => pack.name).join(", ")}
+                  {organisation.members} {organisation.members === 1 ? "person" : "people"}
                 </span>
-              ) : null}
-              {organisation.contactEmail ? (
+              </div>
+              <div style={{ display: "flex", flexWrap: "wrap", gap: "4px 24px" }}>
                 <span style={muted}>
-                  <span style={label}>Contact</span> {organisation.contactEmail}
+                  <span style={label}>Domain</span> <span style={{ fontFamily: "var(--font-mono)" }}>{organisation.domain ?? "none"}</span>
                 </span>
-              ) : null}
-            </div>
-            {organisation.notes ? <p style={{ margin: 0, ...muted, whiteSpace: "pre-wrap" }}>{organisation.notes}</p> : null}
-            {editable ? (
-              <details>
-                <summary className="link-action" style={{ cursor: "pointer", color: "var(--link)" }}>Edit</summary>
-                <form action={editOrganisation} className="form-grid" style={{ marginTop: 12 }}>
-                  <input type="hidden" name="id" value={organisation.id} />
-                  <Fields organisation={organisation} />
-                  <div className="inline-form">
-                    <Button type="submit">Save</Button>
-                  </div>
-                </form>
-                <div className="inline-form" style={{ marginTop: 12 }}>
-                  <form action={archiveOrganisation}>
+                <span style={muted}>
+                  <span style={label}>Plan</span> {PLAN_NAME[organisation.plan]}
+                </span>
+                {organisation.packs.length ? (
+                  <span style={muted}>
+                    <span style={label}>Packs</span> {PACKS.filter((pack) => organisation.packs.includes(pack.slug)).map((pack) => pack.name).join(", ")}
+                  </span>
+                ) : null}
+                {organisation.contactEmail ? (
+                  <span style={muted}>
+                    <span style={label}>Contact</span> {organisation.contactEmail}
+                  </span>
+                ) : null}
+              </div>
+              {organisation.notes ? <p style={{ margin: 0, ...muted, whiteSpace: "pre-wrap" }}>{organisation.notes}</p> : null}
+              {editable ? (
+                <details>
+                  <summary className="link-action" style={{ cursor: "pointer", color: "var(--link)" }}>Edit</summary>
+                  <form action={editOrganisation} className="form-grid" style={{ marginTop: 12 }}>
                     <input type="hidden" name="id" value={organisation.id} />
-                    <Button type="submit" variant="secondary">
-                      Archive {organisation.name}
-                    </Button>
+                    <Fields organisation={organisation} />
+                    <div className="inline-form">
+                      <Button type="submit">Save</Button>
+                    </div>
                   </form>
-                  {canDelete ? <DeleteOrganisation organisation={organisation} /> : null}
-                </div>
-              </details>
-            ) : null}
-          </article>
-        ))}
-      </Card>
+                  <div className="inline-form" style={{ marginTop: 12 }}>
+                    <form action={archiveOrganisation}>
+                      <input type="hidden" name="id" value={organisation.id} />
+                      <Button type="submit" variant="secondary">
+                        Archive {organisation.name}
+                      </Button>
+                    </form>
+                    {canDelete ? <DeleteOrganisation organisation={organisation} /> : null}
+                  </div>
+                </details>
+              ) : null}
+            </article>
+          ))}
+        </Card>
+
+        {editable ? (
+          <Card as="section" className="stack" aria-labelledby="add">
+            <h2 id="add" style={h2}>
+              Add an organisation
+            </h2>
+            <form action={addOrganisation} className="form-grid">
+              <Fields />
+              <div>
+                <Button type="submit">Add Organisation</Button>
+              </div>
+            </form>
+          </Card>
+        ) : null}
+      </div>
 
       {archived.length ? (
         <Card as="section" className="stack" aria-labelledby="archived">
@@ -165,20 +181,6 @@ export default async function OrganisationsPage({ searchParams }: { searchParams
               ) : null}
             </div>
           ))}
-        </Card>
-      ) : null}
-
-      {editable ? (
-        <Card as="section" className="stack" aria-labelledby="add">
-          <h2 id="add" style={h2}>
-            Add an organisation
-          </h2>
-          <form action={addOrganisation} className="form-grid">
-            <Fields />
-            <div>
-              <Button type="submit">Add Organisation</Button>
-            </div>
-          </form>
         </Card>
       ) : null}
     </Page>
