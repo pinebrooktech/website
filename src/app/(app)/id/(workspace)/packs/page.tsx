@@ -1,4 +1,4 @@
-import { Check } from "lucide-react";
+import { Check, Headset } from "lucide-react";
 import Link from "next/link";
 import { Denied, Page } from "@/components/app/Page";
 import { isTeam } from "@/lib/access";
@@ -104,6 +104,13 @@ export default async function PacksPage() {
             ))}
           </div>
         </section>
+        <div className="pk__support">
+          <Headset aria-hidden="true" />
+          <div>
+            <p className="pk__support-title">Priority support</p>
+            <p className="pk__support-text">Book a call with a PineBrook expert about one of your scan reports. Available to customers on the Full plan.</p>
+          </div>
+        </div>
         {enabled.size < PACKS.length ? (
           <button type="submit" className="pk__send">
             Request selected packs

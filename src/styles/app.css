@@ -763,6 +763,10 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .pk__list { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font: 400 14px/20px var(--font-sans); color: var(--text-muted); }
 .pk__list li { display: flex; gap: 8px; align-items: flex-start; }
 .pk__list strong { color: var(--ink); font-weight: 700; }
-.pk__tick { flex: none; box-sizing: border-box; width: 20px; height: 20px; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--primary); }
+.pk__tick { flex: none; width: 16px; height: 16px; margin-top: 2px; color: var(--ink); }
+.pk__support { display: flex; align-items: flex-start; gap: 12px; margin-top: 24px; padding: 20px 24px; max-width: 1080px; border: 1px solid var(--rule); border-radius: var(--radius-2xl); color: var(--ink); }
+.pk__support > svg { flex: none; width: 24px; height: 24px; margin-top: 2px; color: var(--ink); }
+.pk__support-title { margin: 0; font: 700 17px/24px var(--font-sans); color: var(--ink); }
+.pk__support-text { margin: 4px 0 0; font: 400 14px/20px var(--font-sans); color: var(--text-muted); }
 @media (max-width: 640px) { .pk__line { min-height: 0; } }
 @media (prefers-reduced-motion: reduce) { .pk__btn, .pk__card, .pk__more summary::after { transition: none; } .pk__card:hover { transform: none; } }
