@@ -4,7 +4,9 @@ import { endOf, type Interval } from "@/lib/expert-slots";
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API = "https://www.googleapis.com/calendar/v3";
 const TIMEOUT_MS = 10_000;
-const EXPERT_EMAILS = ["bharats@pinebrooktechnologies.com", "yashvardhan.singh@pinebrooktechnologies.com"];
+const LEAD_EXPERT = "bharats@pinebrooktechnologies.com";
+const SALES = "sales@pinebrooktechnologies.com";
+const OPTIONAL_EXPERT = "yashvardhan.singh@pinebrooktechnologies.com";
 
 export class CalendarError extends Error {}
 
@@ -48,7 +50,7 @@ async function call<T>(path: string, payload: unknown): Promise<T> {
 
 export async function busyTimes(window: Interval): Promise<Interval[]> {
   const host = calendarId();
-  const experts = EXPERT_EMAILS.filter((email) => email !== host);
+  const experts = [LEAD_EXPERT].filter((email) => email !== host);
   const { calendars = {} } = await call<{ calendars?: Record<string, { busy?: { start: string; end: string }[]; errors?: { reason?: string }[] }> }>("/freeBusy", {
     timeMin: window.start.toISOString(),
     timeMax: window.end.toISOString(),
@@ -68,7 +70,7 @@ export async function createCallEvent(input: { start: Date; summary: string; des
     description: input.description,
     start: { dateTime: input.start.toISOString(), timeZone: "Asia/Kolkata" },
     end: { dateTime: endOf(input.start).toISOString(), timeZone: "Asia/Kolkata" },
-    attendees: [...new Set([...EXPERT_EMAILS, input.clientEmail])].map((email) => ({ email })),
+    attendees: [...new Set([LEAD_EXPERT, SALES, input.clientEmail, OPTIONAL_EXPERT])].map((email) => ({ email, ...(email === OPTIONAL_EXPERT && { optional: true }) })),
     conferenceData: { createRequest: { requestId: input.requestId, conferenceSolutionKey: { type: "hangoutsMeet" } } },
   });
   if (!body.id) throw new CalendarError("Google Calendar did not confirm the event.");
