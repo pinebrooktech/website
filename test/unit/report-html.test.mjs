@@ -83,3 +83,17 @@ test("the notice finding names only the parts the scan found missing", () => {
   const all = say("Notice omits how to withdraw consent; how to exercise Data Principal rights; the right to complain to the Data Protection Board of India");
   assert.match(all, /Notice explains how to withdraw consent, use rights and complain/);
 });
+
+test("the flyer is one page with a call button and a mail button, and keeps the fixes back", () => {
+  const flyer = render("flyer");
+  assert.equal(flyer.split('class="page"').length - 1, 1);
+  const links = [...flyer.matchAll(/<a href="([^"]+)"/g)].map(([, href]) => new URL(href.replace(/&#(\d+);/g, (_, code) => String.fromCharCode(code))));
+  assert.equal(links.length, 2);
+  assert.equal(links[0].hostname, "calendar.google.com");
+  assert.equal(links[0].searchParams.get("add"), "dpdpa@pinebrooktechnologies.com");
+  assert.equal(links[1].protocol + links[1].pathname, "mailto:dpdpa@pinebrooktechnologies.com");
+  assert.match(links[1].searchParams.get("subject"), /shop\.example/);
+  assert.match(flyer, /Connect with experts/);
+  for (const paid of ["ACTION PLAN", "ROADMAP", "REMEDIATION DETAIL", "Decisions to make now"]) assert.ok(!flyer.includes(paid));
+  assert.match(render("flyer", { PINEBROOK_BOOKING_URL: "https://book.example/dpdp" }), /href="https:&#47;&#47;book\.example|href="https:\/\/book\.example/);
+});

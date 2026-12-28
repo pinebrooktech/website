@@ -2,22 +2,23 @@ import { record } from "@/lib/audit";
 import { ScannerError, getScan, getTrackers, listScans } from "@/lib/dpdpa/client";
 import { fontCss, htmlToPdf } from "@/lib/dpdpa/pdf";
 import { contactDetails, reportId } from "@/lib/dpdpa/report-copy";
-import { reportHtml } from "@/lib/dpdpa/report-html";
+import { reportHtml, type Edition } from "@/lib/dpdpa/report-html";
 import { scanAccess } from "@/lib/dpdpa/route";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
-const NAMES = { gap: "DPDPA-Compliance-Gap-Report", full: "DPDPA-Compliance-Gap-Assessment-Report" };
+const NAMES: Record<Edition, string> = { gap: "DPDPA-Compliance-Gap-Report", flyer: "DPDPA-Gap-Flyer", full: "DPDPA-Compliance-Gap-Assessment-Report" };
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const report = new URL(request.url).searchParams.get("report") === "gap" ? "gap" : "full";
+  const asked = new URL(request.url).searchParams.get("report");
+  const report: Edition = asked === "gap" || asked === "flyer" ? asked : "full";
   const path = `/api/dpdpa/scans/${id}/pdf`;
   const access = await scanAccess(path, id, true);
   if (access instanceof Response) return access;
   const who = { email: access.viewer.email, role: access.viewer.role };
-  if (report === "full" && !access.viewer.fullReport) {
+  if ((report === "full" && !access.viewer.fullReport) || (report === "flyer" && access.viewer.tier !== "team")) {
     await record(who, "access.denied", path);
     return new Response("Not allowed", { status: 403 });
   }
@@ -25,7 +26,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const { caller } = access.viewer;
     const view = await getScan(caller, id);
     const [grid, history] = await Promise.all([
-      report === "full" ? getTrackers(caller, id).catch(() => null) : null,
+      getTrackers(caller, id).catch(() => null),
       report === "full"
         ? listScans(caller, { site: view.site, limit: 50 })
             .then((page) => page.items)

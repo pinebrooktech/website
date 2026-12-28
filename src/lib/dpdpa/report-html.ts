@@ -1,10 +1,11 @@
+import { DPDPA_INBOX } from "@/lib/services/inbox";
 import { bandLabel } from "./band";
 import { findings, formatLongDate, plural, priorityOrder, type Finding } from "./format";
 import { assessmentDate, checkCopy, type Contact, DOMAIN, plainFinding, reportId, shortFinding } from "./report-copy";
 import type { EvidenceRef, ReportView, ScanSummary, Severity, Status, TrackerGrid } from "./types";
 
 export type ReportData = { view: ReportView; grid: TrackerGrid | null; history: ScanSummary[]; contact: Contact; now: Date; fontCss: string };
-export type Edition = "gap" | "full";
+export type Edition = "gap" | "full" | "flyer";
 
 const DEADLINE = "2027-05-13";
 const INK = "#0B1730";
@@ -734,14 +735,36 @@ ${h2("What the full report adds", 34)}<div style="margin-top:12px;border-top:2px
   };
 }
 
+function flyer(m: Model) {
+  const gaps = m.gaps.length;
+  const help = [gaps ? `the fix for ${gaps === 1 ? "the gap" : `each of the ${gaps} gaps`}` : "", gaps > 1 ? "what to tackle first" : "", m.open.length ? `how to settle ${m.open.length === 1 ? "the open check" : `the ${m.open.length} open checks`}` : ""].filter(Boolean);
+  const subject = `DPDP gap check for ${m.site} (${m.id})`;
+  const call = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`DPDP call: ${m.site} and PineBrook Technologies`)}&details=${encodeURIComponent(`Google Meet call about the DPDP gap check for ${m.site}. Report ID ${m.id}.`)}&add=${encodeURIComponent(DPDPA_INBOX)}`;
+  const mail = `mailto:${DPDPA_INBOX}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(`Hello PineBrook team,\r\n\r\nPlease connect me with an expert about the DPDP gap check for ${m.site}, report ID ${m.id}.\r\n\r\nName:\r\nPhone:\r\nA good time to talk:\r\n`)}`;
+  const button = (href: string, text: string, style: string) => `<a href="${esc(href)}" style="flex:1;text-align:center;border-radius:8px;padding:14px 12px;font-size:16px;font-weight:700;text-decoration:none;${style}">${text}</a>`;
+  const stat = (value: number, colour: string, label: string) => `<div style="border-top:1px solid #3A5384;padding-top:10px"><div style="font-weight:700;font-size:32px;line-height:1;color:${colour}">${value}</div><div style="font-size:13px;line-height:1.4;color:#D3DEF2;margin-top:6px">${label}</div></div>`;
+  const ceiling = (items: Finding[] = []) => {
+    const most = Math.max(0, ...items.map(penalty));
+    return most ? `<span style="flex:none;font-size:12px;font-weight:600;color:#8F1D17">Penalty up to ₹${most} crore</span>` : "";
+  };
+  return `<section class="page">
+<div style="background:${INK};color:#FFFFFF;padding:36px 56px 32px">
+<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-family:${SERIF};font-weight:600;font-size:20px">PineBrook Technologies</span><span style="font-size:12px;letter-spacing:.16em;font-weight:600;color:#8DB8FF">DPDP GAP CHECK</span></div>
+<div style="display:flex;gap:32px;align-items:center;margin-top:30px"><div style="flex:1;min-width:0"><div style="font-size:17px;font-weight:500;color:#8DB8FF;overflow-wrap:anywhere">${esc(m.site)}</div><h1 style="margin:10px 0 0;font-family:${SERIF};font-weight:600;font-size:34px;line-height:1.14;letter-spacing:-.01em;text-wrap:balance">${esc(headline(m))}</h1><p style="margin:14px 0 0;font-size:14px;line-height:1.55;color:#D3DEF2">On ${formatLongDate(m.scannedOn)} we visited the website as a first-time visitor and compared what we saw with India’s Digital Personal Data Protection Act and Rules.</p></div>
+<div style="flex:none;position:relative;width:200px;height:200px">${ring(m, 200, INK)}${centred(`<div style="font-weight:700;font-size:50px;line-height:1">${m.score ?? "–"}</div><div style="font-size:12px;color:#C2CFE6;margin-top:4px">out of 100</div><div style="font-size:12px;font-weight:600;color:${bandColour(m.band)};margin-top:3px">${esc(m.band)}</div>`)}</div></div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:26px">${stat(m.met.length, "#5CD08A", "requirements met")}${stat(gaps, "#FF8A8A", "need action")}${stat(m.open.length, "#FFB454", "to confirm")}${stat(m.days, "#8DB8FF", `days to ${m.deadline}`)}</div></div>
+<div style="padding:26px 56px 0">${h2("What stood out", 0)}<div style="margin-top:12px">${join(points(m).slice(0, 3), ([name, text, about]) => `<div style="padding:12px 0;border-top:1px solid ${RULE}"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:16px;font-weight:600;color:${INK}">${esc(name)}${ceiling(about)}</div><div style="font-size:13.5px;line-height:1.5;color:${BODY};margin-top:4px">${esc(text)}</div></div>`)}</div>
+<div style="margin-top:14px;background:${INK};color:#FFFFFF;border-radius:12px;padding:24px 28px"><div style="font-family:${SERIF};font-weight:600;font-size:23px">${gaps ? "See how to close the gaps." : "Talk to our experts."}</div><p style="margin:8px 0 18px;font-size:14px;line-height:1.55;color:#D3DEF2">In one call we can walk you through ${help.length ? listed(help) : "how to keep this position after a site change"}.</p><div style="display:flex;gap:14px">${button(m.contact.booking || call, "Book a Google Meet call", `background:#8DB8FF;color:${INK};border:1px solid #8DB8FF`)}${button(mail, "Connect with experts", "color:#FFFFFF;border:1px solid #8DB8FF")}</div><div style="margin-top:14px;font-size:13px;color:#D3DEF2">${DPDPA_INBOX}${m.contact.phone ? ` · ${esc(m.contact.phone)}` : ""}</div></div></div>
+<div style="position:absolute;left:56px;right:56px;bottom:30px;border-top:1px solid ${RULE};padding-top:10px;font-size:12px;line-height:1.5;color:${QUIET}">Based on what was publicly visible on ${m.scanned}. ${m.exposure ? "Penalties are the most the Act allows, not a forecast. " : ""}Not legal advice or a certification of compliance. Report ID ${esc(m.id)}.</div></section>`;
+}
 export function reportHtml(data: ReportData, edition: Edition) {
   const m = model(data, edition === "gap");
-  let pages = cover(m, edition);
+  let pages = edition === "flyer" ? flyer(m) : cover(m, edition);
   if (edition === "full") {
     const sheets = [summary(m), ...planPages(m), scorePage(m), domainPage(m), ...openPages(m), evidencePage(m), roadmapPage(m), ...fixPages(m), ...registerPages(m), methodPage(m)];
     const all = [contents(m, sheets), ...sheets];
     pages += join(all, (s, i) => sheet(m, s, i + 2));
-  } else pages += join([summary(m), domainPage(m), evidencePage(m), methodPage(m), closingPage(m)], (s, i) => sheet(m, s, i + 2));
+  } else if (edition === "gap") pages += join([summary(m), domainPage(m), evidencePage(m), methodPage(m), closingPage(m)], (s, i) => sheet(m, s, i + 2));
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(m.site)} · ${esc(m.id)}</title><style>${m.fontCss}
 @page{size:794px 1123px;margin:0}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
