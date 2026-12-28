@@ -108,8 +108,14 @@ const PARENT_FORM = {
   why: "Consent must be verifiable even when the parent fills in the form (Rule 10).",
   todo: "Ask the parent for consent on this form and check they are an identifiable adult. A mobile OTP alone does not do that.",
 };
-const adviceFor = (f: Finding) => {
+const REPLAY = {
+  action: "Hold back analytics, advertising and session replay tools until visitors agree, and check replay masking",
+  todo: "Pause session replay first, and check that it masks what visitors type before it returns. Set up your tag manager or consent tool so analytics, advertising and session replay tags stay off until the visitor clicks Accept.",
+};
+const replayVendors = (grid: TrackerGrid | null) => grid?.rows.filter((r) => r.category === "session_replay" && r.cells.S1?.seen).map((r) => r.vendor) ?? [];
+const adviceFor = (f: Finding, grid: TrackerGrid | null) => {
   const copy = checkCopy(f.control.id, f.control.title);
+  if (f.control.id === "C-01" && replayVendors(grid).length) return { ...copy, ...REPLAY };
   return asksParent(f) ? { ...copy, ...PARENT_FORM } : copy;
 };
 function working(view: ReportView, met: Finding[], gaps: Finding[]) {
@@ -279,7 +285,8 @@ function points(m: Model): [string, string][] {
   const children = inArea("children");
   const notice = inArea("notice");
   const rights = inArea("rights", "contact_grievance");
-  const covered = new Set([...consent, ...children, ...notice, ...rights]);
+  const kept = notice.length ? inArea("retention") : [];
+  const covered = new Set([...consent, ...children, ...notice, ...rights, ...kept]);
   const other = m.gaps.filter((f) => !covered.has(f));
   const early = m.grid?.rows.filter((r) => r.cells.S1?.seen) ?? [];
   const tracked = consent.some((f) => f.control.id === "C-01") && early.length > 0;
@@ -290,11 +297,11 @@ function points(m: Model): [string, string][] {
   const out: [string, string][] = [];
   if (tracked) out.push(["Tracking starts before visitors agree", `${many(early.length, "tracking vendor")} loaded before any choice was made${m.banner === false ? ", and no consent banner was seen" : ""}.`]);
   else if (consent.length) out.push(["Consent controls need work", titles(consent)]);
-  const replay = early.filter((r) => r.category === "session_replay").map((r) => r.vendor);
+  const replay = replayVendors(m.grid);
   if (replay.length) out.push(["Session replay loads before visitors agree", `${listed(replay)} can record page content and, unless masked, what visitors type.${children.some(asksParent) ? " A form on the homepage asks for a child’s details, so check masking first." : ""}`]);
   if (children.length) out.push(["Children’s data needs urgent attention", `${titles(children)} The Act requires a parent’s verifiable consent and bars tracking and targeted ads aimed at children.`]);
   if (!m.view.discovered_pages.policy && m.open.some((f) => f.control.id === "N-01")) out.push(["No privacy notice was found", "The scan could not find a privacy notice, so the notice checks could not be tested."]);
-  if (notice.length) out.push(["The privacy notice is incomplete", titles(notice)]);
+  if (notice.length) out.push(["The privacy notice is incomplete", `${titles(notice)}${kept.length ? " It also keeps personal data without giving a legal reason." : ""}`]);
   if (rights.length) out.push(["Rights and complaint handling have gaps", titles(rights)]);
   if (other.length) out.push(other.length === 1 ? [`${DOMAIN[other[0].control.category]?.name ?? "One other area"} needs attention`, found(other[0])] : [`${many(other.length, "other requirement")} to action`, titles(other)]);
   if (!m.gaps.length) out.push(["The foundations are in place", perfect.length ? `${listed(perfect)} ${perfect.length === 1 ? "scores" : "each score"} 100. None of the scored checks needs action.` : "None of the scored checks needs action."]);
@@ -318,7 +325,7 @@ function summary(m: Model): Sheet {
   const failing = (test: (f: Finding) => boolean) => m.gaps.some(test);
   const decisions = [
     m.gaps.length || m.open.length ? "Name one person accountable for the plan and its dates." : "",
-    failing((f) => f.control.id === "C-01") ? `Pause non-essential tags${m.grid?.rows.some((r) => r.category === "session_replay" && r.cells.S1?.seen) ? ", session replay first," : ""} until a consent banner is live.` : "",
+    failing((f) => f.control.id === "C-01") ? `Pause non-essential tags${replayVendors(m.grid).length ? ", session replay first," : ""} until a consent banner is live.` : "",
     failing((f) => f.control.id === "K-02") ? "Take advertising tools off pages aimed at children, unless counsel confirms an exemption." : "",
     m.gaps.filter((f) => /^(N-0[3-7]|G|R|E)/.test(f.control.id)).length > 1 ? "Approve one rewrite of the privacy notice that closes all of its gaps together." : "",
   ].filter(Boolean);
@@ -565,7 +572,7 @@ function planPages(m: Model): Sheet[] {
     ? `Priority is the label the score uses, so ${raised.length === 1 ? "gap" : "gaps"} ${listed(raised.map((r) => String(r.at)))} ${raised.length === 1 ? "stays" : "stay"} ${cap(raised[0].severity)}, but ${raised.length === 1 ? "it comes" : "they come"} first because the penalty ceiling is ₹200 crore. `
     : later ? "High-priority gaps come first. " : "";
   const rows = m.gaps.map((f, i) => {
-    const copy = adviceFor(f);
+    const copy = adviceFor(f, m.grid);
     const action = (copy.action ?? (copy.todo || f.control.fix)).replace(/\.$/, "");
     const max = penalty(f);
     return {
@@ -584,7 +591,7 @@ function planPages(m: Model): Sheet[] {
 function fixPages(m: Model): Sheet[] {
   const norm = (text: string) => text.toLowerCase().replace(/[^a-z0-9 ]/g, "");
   const rows = m.gaps.map((f, i) => {
-    const copy = adviceFor(f);
+    const copy = adviceFor(f, m.grid);
     const seen = (copy.hideFinding ? copy.issue : found(f) || copy.issue).replace(/; s\.8\(7\)\(a\) requires[^.]*\./, ".");
     const said = quote(f);
     const saw = said && !norm(seen).includes(norm(said)) ? `${seen} The notice says: “${said}”` : seen;
