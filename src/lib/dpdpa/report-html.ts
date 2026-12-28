@@ -158,13 +158,13 @@ function contents(m: Model, sheets: Sheet[]): Sheet {
   sheets.forEach((s, i) => {
     if (s.entry) rows.push(row(i + 3, s.entry[0], s.entry[1]));
   });
-  const control = (label: string, value: string | null) =>
-    `<div style="display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;padding:3px 0;border-bottom:1px solid ${RULE};align-items:center;font-size:12.5px"><div style="color:${QUIET}">${label}</div><div style="font-weight:600">${value === null ? `<span style="display:inline-block;color:#8A4A00;border:1.2px dashed #A85A00;border-radius:4px;padding:1px 8px">To be completed</span>` : esc(value)}</div></div>`;
+  const control = (label: string, value: string) =>
+    `<div style="display:grid;grid-template-columns:180px minmax(0,1fr);gap:14px;padding:3px 0;border-bottom:1px solid ${RULE};align-items:center;font-size:12.5px"><div style="color:${QUIET}">${label}</div><div style="font-weight:600">${esc(value)}</div></div>`;
   const scans = m.earlier.length + 1;
   return {
     eyebrow: "CONTENTS AND DOCUMENT CONTROL",
     heading: `This report runs to ${sheets.length + 2} pages, and its document control is on this page.`,
-    body: `<div style="margin-top:20px;border-top:2px solid ${INK}">${rows.join("")}</div>${h2("Document control", 18)}<div style="margin-top:10px;border-top:2px solid ${INK}">${control("Document", "DPDP Website Compliance Assessment")}${control("Site assessed", m.site)}${control("Report ID", m.id)}${control("Scans on record", scans === 1 ? `One, on ${m.scanned}` : `${scans}, from ${shortDate(dayOf(m.earlier[0]))} to ${m.scanned}`)}${control("Report date", m.today)}${join(["Version", "Status", "Prepared by", "Reviewed by", "Approved by", "Distribution", "Next review"], (label) => control(label, null))}</div>${source("Fields marked “To be completed” are for the report owner. The scan does not fill them in.")}`,
+    body: `<div style="margin-top:20px;border-top:2px solid ${INK}">${rows.join("")}</div>${h2("Document control", 18)}<div style="margin-top:10px;border-top:2px solid ${INK}">${control("Document", "DPDP Website Compliance Assessment")}${control("Site assessed", m.site)}${control("Report ID", m.id)}${control("Scans on record", scans === 1 ? `One, on ${m.scanned}` : `${scans}, from ${shortDate(dayOf(m.earlier[0]))} to ${m.scanned}`)}${control("Report date", m.today)}${control("Prepared by", "PineBrook Technologies")}</div>`,
   };
 }
 
