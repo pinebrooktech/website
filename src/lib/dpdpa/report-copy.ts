@@ -379,10 +379,9 @@ export const CHECK: Record<string, CheckCopy> = {
     "N-06": {
         title: "Privacy notice in an Indian language",
         issue: "The privacy notice is available in English, but not in any Indian language listed in the Constitution.",
-        why: "Users may need to read the notice in a language other than English.",
+        why: "The Act requires the option to read it in English or an Eighth Schedule language. Confirm which with counsel.",
         todo: "Publish a translated version of the notice and add a language selector on the notice page.",
         lead: "Legal Team",
-        recommendation: "We recommend offering the privacy notice in at least one Indian language (e.g. Hindi), chosen by the regions you serve. Please confirm with your legal counsel.",
         confirm: "We could not confirm which languages your privacy notice is offered in. Our team will check this with you and advise on an Indian-language version that suits your users.",
         strength: "Your privacy notice is offered in English and in an Indian language.",
         hideFinding: true,

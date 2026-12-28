@@ -84,17 +84,14 @@ const pack = (rows: { html: string; height: number }[], limit: number) => {
   return parts;
 };
 const POINTS: Record<Severity, number> = { high: 3, medium: 2, low: 1 };
-function scoreOf(view: ReportView, met: Finding[], gaps: Finding[]) {
-  let earned = 0;
-  let total = 0;
-  for (const [category, weight] of Object.entries(view.category_weights)) {
-    const sum = (items: Finding[]) => items.filter((f) => f.control.category === category).reduce((points, f) => points + POINTS[f.control.severity], 0);
-    const [have, lack] = [sum(met), sum(gaps)];
-    if (!have && !lack) continue;
-    earned += (weight * have) / (have + lack);
-    total += weight;
-  }
-  return total ? Math.round((100 * earned) / total) : null;
+function working(view: ReportView, met: Finding[], gaps: Finding[]) {
+  const sum = (items: Finding[], category: string) => items.filter((f) => f.control.category === category).reduce((points, f) => points + POINTS[f.control.severity], 0);
+  const rows = Object.entries(view.category_weights)
+    .map(([category, weight]) => ({ category, weight, met: sum(met, category), assessed: sum(met, category) + sum(gaps, category) }))
+    .filter((row) => row.assessed);
+  const weight = rows.reduce((total, row) => total + row.weight, 0);
+  const adds = rows.map((row) => (100 * row.weight * row.met) / row.assessed / weight);
+  return { rows, weight, adds, total: adds.reduce((x, y) => x + y, 0) };
 }
 const theRest = (count: number) => (count === 1 ? "the last one" : `the other ${count}`);
 const quote = (f: Finding) => f.result.evidence.find((e) => e.kind === "text_quote" && e.excerpt && e.excerpt.length <= 180 && /^[A-Z].*[.!?]$/s.test(e.excerpt.trim()))?.excerpt?.trim();
@@ -107,6 +104,9 @@ function model({ view, grid, history, now, contact, fontCss }: ReportData) {
   const met = of("PASS");
   const gaps = of("GAP").sort((a, b) => Number(comesFirst(b)) - Number(comesFirst(a)) || order(a, b));
   const urgent = gaps.filter(comesFirst).length || gaps.length;
+  const today = working(view, met, gaps);
+  const next = working(view, [...met, ...gaps.slice(0, urgent)], gaps.slice(urgent));
+  const checkable = report.overall_score !== null && Math.round(today.total) === report.overall_score;
   const span = Math.max(0, Date.parse(DEADLINE) - now.getTime());
   const phaseStart = (phase: number) => now.getTime() + (span * PHASES.slice(0, phase).reduce((a, b) => a + b, 0)) / 143;
   const open = of("UNCLEAR", "NOT_ASSESSABLE").sort(order);
@@ -125,7 +125,8 @@ function model({ view, grid, history, now, contact, fontCss }: ReportData) {
     met,
     gaps,
     urgent,
-    projected: score !== null && urgent < gaps.length && scoreOf(view, met, gaps) === score ? scoreOf(view, [...met, ...gaps.slice(0, urgent)], gaps.slice(urgent)) : null,
+    working: { today, next, checkable },
+    projected: checkable && urgent < gaps.length ? Math.round(next.total) : null,
     phaseStart,
     exposure: Math.max(0, ...gaps.map(penalty)),
     open,
@@ -322,7 +323,7 @@ function scorePage(m: Model): Sheet {
 <div style="margin-top:22px;display:flex;gap:34px;align-items:center"><div style="position:relative;flex:none;width:300px;height:300px">${ring(m, 300, "#FFFFFF")}${centred(`<div style="font-weight:700;font-size:76px;line-height:1;color:${INK}">${m.score ?? "–"}</div><div style="font-size:12px;color:${QUIET};margin-top:6px">out of 100</div><div style="font-size:14px;font-weight:700;margin-top:3px">${esc(m.band)}</div>`)}</div>
 <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:14px">${key("PASS", "The requirement is in place on the website.")}${key("GAP", "The requirement is not met on the website yet.")}${key("UNCLEAR", "Could not be seen on the website, so it is not scored.")}${key("NOT_ASSESSABLE", "Depends on internal processes or pages we could not see.")}${key("INFO", "For your information. It is not scored.")}</div></div>
 ${h2(`From ${m.all.length} checks to the score`, 28)}<div style="margin-top:14px;display:flex;flex-direction:column;gap:10px">${bar("All checks", "across the domains", m.all.length, INK)}${bar("Assessable", `${many(m.info.length, "observation")} set aside`, assessable, "#1B3A6B")}${bar("Clear result", "met or to action", m.scored, "#137A3F")}</div>
-${source(`${m.score === null ? "" : "The score weights checks and domains by importance, so it is not the share of checks met. "}${m.gaps.some((f) => f.control.category === "retention") ? "How long data is kept is reported but does not affect the score. " : ""}Evidence coverage of assessable checks: ${m.scored} of ${assessable}. Source: website scan, ${m.scanned}.`)}
+${source(`${m.score === null ? "" : "The score weights checks and domains by importance, so it is not the share of checks met. "}${m.working.checkable ? "The domain scorecard shows the working. " : ""}${m.gaps.some((f) => f.control.category === "retention") ? "How long data is kept is reported but does not affect the score. " : ""}Evidence coverage of assessable checks: ${m.scored} of ${assessable}. Source: website scan, ${m.scanned}.`)}
 ${scale}`,
   };
 }
@@ -357,6 +358,16 @@ function domainPage(m: Model): Sheet {
   const zero = scored.filter((d) => d.score === 0).map((d) => nameOf(d.key));
   const weakest = [...scored].sort((a, b) => a.score! - b.score!)[0];
   const legend = keyed((Object.keys(LOOK) as Status[]).filter((status) => m.all.some((f) => f.result.status === status)).map((status) => [LOOK[status].icon, LOOK[status].label]));
+  const { today, next, checkable } = m.working;
+  const later = m.projected !== null;
+  const sums = checkable
+    ? `${h2("How the score adds up", 18)}<div class="dense">${table(
+        [["DOMAIN", later ? 28 : 40], ["WEIGHT", later ? 12 : 20], ["POINTS MET", later ? 18 : 20], [later ? "ADDS TODAY" : "ADDS", later ? 16 : 20], ...(later ? ([[`AFTER GAPS ${range(1, m.urgent)}`, 26]] as [string, number][]) : [])],
+        `${join(today.rows, (row, i) => `<tr><th scope="row">${esc(nameOf(row.category))}</th><td>${row.weight}</td><td>${row.met} of ${row.assessed}</td><td>${today.adds[i].toFixed(2)}</td>${later ? `<td>${next.rows[i].met} of ${row.assessed}, adds ${next.adds[i].toFixed(2)}</td>` : ""}</tr>`)}<tr><th scope="row">Score, rounded</th><td>${today.weight}</td><td></td><td><strong>${m.score} (${today.total.toFixed(2)})</strong></td>${later ? `<td><strong>${m.projected} (${next.total.toFixed(2)})</strong></td>` : ""}</tr>`,
+      )}</div>${source(`A High check is worth 3 points, Medium 2 and Low 1. Each domain adds its weight × points met ÷ points with a clear result${today.weight === 100 ? "" : `, scaled up from ${today.weight} to 100 because the other domains gave no clear result`}. Open checks and observations are left out${m.all.some((f) => f.control.category === "retention" && ["PASS", "GAP"].includes(f.result.status)) ? ", and data retention carries no weight" : ""}. The weights are ours; the Act sets no scoring method.${today.weight === 100 ? ` Source: website scan of ${m.scanned}.` : ""}`)}`
+    : m.score === null && today.rows.length
+      ? source(`No overall score is given because the domains with a clear result carry ${today.weight} of 100 in weight, and at least 50 is needed.`)
+      : "";
   return {
     eyebrow: "DOMAIN SCORECARD",
     heading: !scored.length
@@ -366,11 +377,11 @@ function domainPage(m: Model): Sheet {
         : full === scored.length
           ? "Every scored domain scores 100."
           : `${nameOf(weakest.key)} is the weakest domain, at ${Math.round(weakest.score!)}.`,
-    entry: ["Domain scorecard", "Each domain’s status, check by check"],
+    entry: ["Domain scorecard", "Each domain’s status and how the score adds up"],
     body: `${lead("High-priority items carry more weight in a domain’s score. Each icon is one check, in ID order.")}
 ${legend}
 <div style="margin-top:10px;border-top:2px solid ${INK}">${join(rows, (d) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 156px 112px;gap:18px;padding:9px 0;border-bottom:1px solid ${RULE};align-items:center"><div><div style="font-size:15px;font-weight:600;color:${INK}">${esc(DOMAIN[d.key]?.name ?? d.key)}</div><div style="font-size:12px;font-weight:600;color:${BODY};margin-top:2px">${tally(d.items)}</div><div style="font-size:12.5px;line-height:1.45;color:${QUIET};margin-top:4px">${esc(DOMAIN[d.key]?.covers ?? "")}</div></div><div style="display:flex;gap:4px;flex-wrap:wrap">${join(d.items, (f) => icon(LOOK[f.result.status].icon, `${f.control.id}: ${LOOK[f.result.status].label}`))}</div><div>${measure(d)}</div></div>`)}</div>
-${source(`Source: website scan of ${m.scanned}. Scores are per domain, from the scan’s check results.`)}`,
+${checkable ? "" : source(`Source: website scan of ${m.scanned}. Scores are per domain, from the scan’s check results.`)}${sums}`,
   };
 }
 
@@ -527,7 +538,7 @@ function fixPages(m: Model): Sheet[] {
   const norm = (text: string) => text.toLowerCase().replace(/[^a-z0-9 ]/g, "");
   const rows = m.gaps.map((f, i) => {
     const copy = checkCopy(f.control.id, f.control.title);
-    const seen = copy.hideFinding ? copy.issue : found(f) || copy.issue;
+    const seen = (copy.hideFinding ? copy.issue : found(f) || copy.issue).replace(/; s\.8\(7\)\(a\) requires[^.]*\./, ".");
     const said = quote(f);
     const saw = said && !norm(seen).includes(norm(said)) ? `${seen} The notice says: “${said}”` : seen;
     const fix = copy.todo || f.control.fix;
@@ -548,9 +559,9 @@ function fixPages(m: Model): Sheet[] {
 }
 
 function registerPages(m: Model): Sheet[] {
-  const parts = chunk(m.met, 11);
+  const parts = chunk(m.met, 9);
   if (!parts.length) parts.push([]);
-  if (m.info.length && parts.at(-1)!.length > 7) parts.push([]);
+  if (m.info.length && parts.at(-1)!.length > 6) parts.push([]);
   const observed = m.info.length
     ? `${h2("Observations, reported but not scored", 24)}${table(
         [["ID", 11], ["OBSERVATION", 24], ["WHAT WE SAW", 65]],
@@ -563,10 +574,10 @@ function registerPages(m: Model): Sheet[] {
     entry: i ? undefined : ["Appendix A: evidence register", "Requirements met and observations, with what we saw"],
     body: `${
       items.length
-        ? `${table(
-            [["ID", 11], ["REQUIREMENT", 23], ["WHAT WE FOUND", 47], ["LAW", 19]],
-            join(items, (f) => `<tr><th scope="row" style="color:#0F6232">${beside("ok", f.control.id, "Met")}</th><td style="font-weight:600">${esc(title(f))}</td><td style="overflow-wrap:anywhere">${esc(found(f))}</td><td>${esc(law(f.control.references))}</td></tr>`),
-          )}${source(`Findings are condensed from the scan’s evidence notes. Source: website scan of ${m.scanned}.`)}`
+        ? `<div class="dense">${table(
+            [["ID", 11], ["REQUIREMENT", 22], ["PRIORITY", 12], ["WHAT WE FOUND", 38], ["LAW", 17]],
+            join(items, (f) => `<tr><th scope="row" style="color:#0F6232">${beside("ok", f.control.id, "Met")}</th><td style="font-weight:600">${esc(title(f))}</td><td>${chip(f.control.severity)}</td><td style="overflow-wrap:anywhere">${esc(found(f))}</td><td>${esc(law(f.control.references))}</td></tr>`),
+          )}</div>${source(`Findings are condensed from the scan’s evidence notes. Source: website scan of ${m.scanned}.`)}`
         : i
           ? ""
           : lead("No requirement was confirmed as met on this scan.")
