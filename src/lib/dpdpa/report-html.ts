@@ -724,14 +724,16 @@ function closingPage(m: Model): Sheet {
     ["Roadmap", `The work in phases up to ${m.deadline}, ending with a new scan to confirm it.`],
     ["Evidence register", "Each requirement already met, what we found and the law it rests on."],
   ].filter((row) => row.length);
-  const link = (href: string, text: string) => `<a href="${esc(href)}" style="color:#8DB8FF;text-decoration:none">${esc(text)}</a>`;
-  const line = (label: string, value: string) => `<div style="display:flex;gap:16px;padding:9px 0;border-top:1px solid #3A5384"><div style="flex:none;width:110px;color:#C2CFE6">${label}</div><div style="font-weight:600;overflow-wrap:anywhere">${value}</div></div>`;
+  const mail = `mailto:${email}?subject=${encodeURIComponent(`DPDP action plan for ${m.site} (${m.id})`)}`;
+  const call = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(`DPDP call: ${m.site} and PineBrook Technologies`)}&details=${encodeURIComponent(`Google Meet call about the DPDP gap check for ${m.site}. Report ID ${m.id}.`)}&add=${encodeURIComponent(DPDPA_INBOX)}`;
+  const cta = (href: string, text: string, style: string) => `<a href="${esc(href)}" style="flex:1;text-align:center;border-radius:8px;padding:14px 12px;font-size:16px;font-weight:700;text-decoration:none;${style}">${text}</a>`;
+  const line =(label: string, value: string) => `<div style="display:flex;gap:16px;padding:9px 0;border-top:1px solid #3A5384"><div style="flex:none;width:110px;color:#C2CFE6">${label}</div><div style="font-weight:600;overflow-wrap:anywhere">${value}</div></div>`;
   return {
     eyebrow: "NEXT STEP",
     heading: gaps ? "Get your action plan." : open ? "Settle your open checks." : "Keep your position current.",
     body: `<p style="margin:16px 0 0;font-size:18px;line-height:1.55;color:${BODY}">Our team can walk you through ${listed(help)}.</p>
 ${h2("What the full report adds", 34)}<div style="margin-top:12px;border-top:2px solid ${INK}">${join(adds, ([what, about]) => `<div style="display:flex;gap:20px;padding:14px 0;border-bottom:1px solid ${RULE}"><div style="flex:none;width:150px;font-size:15px;font-weight:600;color:${INK}">${what}</div><div style="font-size:14px;line-height:1.5;color:${BODY}">${about}</div></div>`)}</div>
-<div style="margin-top:36px;background:${INK};color:#FFFFFF;border-radius:12px;padding:24px 28px"><div style="font-family:${SERIF};font-weight:600;font-size:22px">Talk to PineBrook Technologies</div><div style="margin:8px 0 16px;font-size:14px;line-height:1.55;color:#D3DEF2">Quote report ID ${esc(m.id)} so we can open your results before we speak.</div><div style="font-size:14px;line-height:1.5">${name ? line("Contact", esc(name)) : ""}${line("Email", link(`mailto:${email}?subject=${encodeURIComponent(`DPDP action plan for ${m.site} (${m.id})`)}`, email))}${phone ? line("Phone", esc(phone)) : ""}${booking ? line("Book a call", link(booking, booking.replace(/^https:\/\//, ""))) : ""}</div></div>`,
+<div style="margin-top:36px;background:${INK};color:#FFFFFF;border-radius:12px;padding:24px 28px"><div style="font-family:${SERIF};font-weight:600;font-size:22px">Talk to PineBrook Technologies</div><div style="margin:8px 0 16px;font-size:14px;line-height:1.55;color:#D3DEF2">Quote report ID ${esc(m.id)} so we can open your results before we speak.</div><div style="font-size:14px;line-height:1.5">${name ? line("Contact", esc(name)) : ""}${phone ? line("Phone", esc(phone)) : ""}</div><div style="display:flex;gap:14px;margin-top:20px">${cta(booking || call, "Book a call", `background:#8DB8FF;color:${INK};border:1px solid #8DB8FF`)}${cta(mail, "Email our team", "color:#FFFFFF;border:1px solid #8DB8FF")}</div><div style="margin-top:12px;font-size:13px;color:#D3DEF2">${esc(email)}</div></div>`,
   };
 }
 
