@@ -1,7 +1,7 @@
 import { bandLabel } from "./band";
 import { findings, formatLongDate, plural, priorityOrder, type Finding } from "./format";
 import { assessmentDate, checkCopy, DOMAIN, plainFinding, reportId, shortFinding } from "./report-copy";
-import type { ReportView, ScanSummary, Severity, Status, TrackerGrid } from "./types";
+import type { EvidenceRef, ReportView, ScanSummary, Severity, Status, TrackerGrid } from "./types";
 
 export type ReportData = { view: ReportView; grid: TrackerGrid | null; history: ScanSummary[]; contact: string; now: Date; fontCss: string };
 export type Edition = "gap" | "full";
@@ -45,6 +45,40 @@ const LOOK: Record<Status, { label: string; fill: string; square: string }> = {
 };
 const PRIORITY_CHIP: Record<Severity, string> = { high: "background:#FBE4E2;color:#8F1D17", medium: "background:#E9EDF4;color:#2B3752", low: "background:#E9EDF4;color:#2B3752" };
 const SEVERITIES: Severity[] = ["high", "medium", "low"];
+const PHASES = [41, 43, 31, 28];
+const penalty = (f: Finding) => (checkCopy(f.control.id, f.control.title).recommendation ? 0 : f.control.references.some((r) => /\bs\.9\(/.test(r) && r.includes("Act")) ? 200 : 50);
+const comesFirst = (f: Finding) => f.control.severity === "high" || penalty(f) > 50;
+const range = (from: number, to: number) => (from === to ? `${from}` : `${from}–${to}`);
+const PROOF: Partial<Record<EvidenceRef["kind"], string>> = { request: "network log", har: "network log", cookie: "cookies", text_quote: "notice text", dom_excerpt: "page code", screenshot: "screenshot", declaration: "client declaration" };
+const proof = (f: Finding) => [...new Set(f.result.evidence.map((e) => (e.kind === "absence" ? `searched ${(e.scope ?? "the page").replace("DOM", "code")}` : PROOF[e.kind] ?? e.kind)))].join(", ");
+const pack = (rows: { html: string; height: number }[], limit: number) => {
+  const parts: string[] = [];
+  let used = 0;
+  for (const { html, height } of rows) {
+    if (!parts.length || used + height > limit) {
+      parts.push("");
+      used = 0;
+    }
+    parts[parts.length - 1] += html;
+    used += height;
+  }
+  return parts;
+};
+const POINTS: Record<Severity, number> = { high: 3, medium: 2, low: 1 };
+function scoreOf(view: ReportView, met: Finding[], gaps: Finding[]) {
+  let earned = 0;
+  let total = 0;
+  for (const [category, weight] of Object.entries(view.category_weights)) {
+    const sum = (items: Finding[]) => items.filter((f) => f.control.category === category).reduce((points, f) => points + POINTS[f.control.severity], 0);
+    const [have, lack] = [sum(met), sum(gaps)];
+    if (!have && !lack) continue;
+    earned += (weight * have) / (have + lack);
+    total += weight;
+  }
+  return total ? Math.round((100 * earned) / total) : null;
+}
+const theRest = (count: number) => (count === 1 ? "the last one" : `the other ${count}`);
+const quote = (f: Finding) => f.result.evidence.find((e) => e.kind === "text_quote" && e.excerpt && e.excerpt.length <= 180 && /^[A-Z].*[.!?]$/s.test(e.excerpt.trim()))?.excerpt?.trim();
 
 function model({ view, grid, history, now, contact, fontCss }: ReportData) {
   const { report } = view;
@@ -52,7 +86,10 @@ function model({ view, grid, history, now, contact, fontCss }: ReportData) {
   const order = priorityOrder(view);
   const of = (...statuses: Status[]) => all.filter((f) => statuses.includes(f.result.status));
   const met = of("PASS");
-  const gaps = of("GAP").sort(order);
+  const gaps = of("GAP").sort((a, b) => Number(comesFirst(b)) - Number(comesFirst(a)) || order(a, b));
+  const urgent = gaps.filter(comesFirst).length || gaps.length;
+  const span = Math.max(0, Date.parse(DEADLINE) - now.getTime());
+  const phaseStart = (phase: number) => now.getTime() + (span * PHASES.slice(0, phase).reduce((a, b) => a + b, 0)) / 143;
   const open = of("UNCLEAR", "NOT_ASSESSABLE").sort(order);
   const info = of("INFO");
   const score = report.overall_score;
@@ -68,6 +105,10 @@ function model({ view, grid, history, now, contact, fontCss }: ReportData) {
     all,
     met,
     gaps,
+    urgent,
+    projected: score !== null && urgent < gaps.length && scoreOf(view, met, gaps) === score ? scoreOf(view, [...met, ...gaps.slice(0, urgent)], gaps.slice(urgent)) : null,
+    phaseStart,
+    exposure: Math.max(0, ...gaps.map(penalty)),
     open,
     info,
     score,
@@ -201,10 +242,10 @@ function points(m: Model): [string, string][] {
   if (!m.view.discovered_pages.policy && m.open.some((f) => f.control.id === "N-01")) out.push(["No privacy notice was found", "The scan could not find a privacy notice, so the notice checks could not be tested."]);
   if (notice.length) out.push(["The privacy notice is incomplete", titles(notice)]);
   if (rights.length) out.push(["Rights and complaint handling have gaps", titles(rights)]);
-  if (other.length) out.push([`${many(other.length, "other requirement")} to action`, titles(other)]);
+  if (other.length) out.push(other.length === 1 ? [`${DOMAIN[other[0].control.category]?.name ?? "One other area"} needs attention`, found(other[0])] : [`${many(other.length, "other requirement")} to action`, titles(other)]);
   if (!m.gaps.length) out.push(["The foundations are in place", perfect.length ? `${listed(perfect)} ${perfect.length === 1 ? "scores" : "each score"} 100. None of the scored checks needs action.` : "None of the scored checks needs action."]);
-  out.push(["The score is only as wide as the evidence", `It is calculated on the ${many(m.scored, "check")} with a clear result. ${m.open.length ? `${many(m.open.length, "check")} ${m.open.length === 1 ? "is" : "are"} left out until confirmed, ${high} of them high priority.` : "No check is waiting to be confirmed."}`]);
-  if (!tracked) out.push(m.vendors ? [`${many(m.vendors, "tracking vendor")} loaded`, `${listed(m.grid!.rows.slice(0, 5).map((r) => r.vendor))}. Page 07 shows what loaded on each visit.`] : ["No known tracking vendor was seen", `${m.banner === false ? "No consent banner appeared either. " : ""}First-party analytics endpoints cannot be detected by this check.`]);
+  out.push([m.score === null ? "There is not enough evidence for a score" : "The score is only as wide as the evidence", `${m.score === null ? `Only ${many(m.scored, "check")} gave a clear result, too few for an overall score.` : `It is calculated on checks with a clear result: ${m.scored} of ${m.all.length - m.info.length}.`} ${m.open.length ? `${many(m.open.length, "check")} ${m.open.length === 1 ? "is" : "are"} left out until confirmed, ${high} of them high priority.` : "No check is waiting to be confirmed."}`]);
+  if (!tracked) out.push(m.vendors ? [`${many(m.vendors, "tracking vendor")} loaded`, `${listed(m.grid!.rows.slice(0, 5).map((r) => r.vendor))}. The site evidence page shows what loaded on each visit.`] : ["No known tracking vendor was seen", `${m.banner === false ? "No consent banner appeared either. " : ""}First-party analytics endpoints cannot be detected by this check.`]);
   if (first && m.score !== null && first.overall_score !== null) out.push([m.score === first.overall_score ? "The score has not moved" : "The score has changed", `${first.overall_score} on ${shortDate(dayOf(first))}, ${m.score} now.`]);
   if (declared) out.push(["Children’s data results rest on a declaration", "It was declared when the scan started that the site does not collect children’s data. If that changes, those checks need re-assessing."]);
   out.push(["Time to act is limited", `${m.days} days remain until the obligations assessed here apply.`]);
@@ -214,23 +255,29 @@ function points(m: Model): [string, string][] {
 function summary(m: Model): Sheet {
   const tile = (style: string, label: string, colour: string, value: string | number, note: string) =>
     `<div style="${style};border-radius:10px;padding:14px 16px"><div style="font-size:12px;letter-spacing:.08em;color:${colour};font-weight:600">${label}</div><div style="font-weight:700;font-size:38px;line-height:1.1;margin-top:4px">${value}</div><div style="font-size:12px;margin-top:2px">${note}</div></div>`;
-  const urgent = m.gaps.filter((f) => f.control.severity === "high").length;
+  const later = m.gaps.length - m.urgent;
   const bottom = m.gaps.length
-    ? urgent && urgent < m.gaps.length
-      ? `Fix the ${many(urgent, "high-priority item")} first, then the rest, before ${m.deadline}.`
-      : `Close the ${many(m.gaps.length, "gap")} before ${m.deadline}.`
+    ? `Close ${m.urgent === 1 ? "gap 1" : `gaps ${range(1, m.urgent)}`} by ${dayMonth(m.phaseStart(1))}${later ? ` and ${theRest(later)} by ${dayMonth(m.phaseStart(2))}` : ""}.${m.projected === null ? "" : ` Closing the first ${m.urgent} would lift the score from ${m.score} to ${m.projected}.`}${m.exposure ? ` The Act sets penalties of up to ₹${m.exposure} crore for the kinds of duty involved.` : ""}`
     : m.open.length
       ? `Settle the ${many(m.open.length, "open check")} before ${m.deadline}.`
       : `Keep the position current before ${m.deadline}, and scan again after any site change.`;
+  const failing = (test: (f: Finding) => boolean) => m.gaps.some(test);
+  const decisions = [
+    m.gaps.length || m.open.length ? "Name one person accountable for the plan and its dates." : "",
+    failing((f) => f.control.id === "C-01") ? "Pause non-essential tags until a consent banner is live." : "",
+    failing((f) => f.control.id === "K-02") ? "Take advertising tools off pages aimed at children, unless counsel confirms an exemption." : "",
+    m.gaps.filter((f) => /^(N-0[3-7]|G|R|E)/.test(f.control.id)).length > 1 ? "Approve one rewrite of the privacy notice that closes all of its gaps together." : "",
+  ].filter(Boolean);
   const key = points(m);
   return {
     eyebrow: "EXECUTIVE SUMMARY",
     heading: headline(m),
-    entry: ["Executive summary", "The result, the findings that matter and the bottom line"],
+    entry: ["Executive summary", "The result, the findings that matter and the decisions to make"],
     body: `${lead(`On ${formatLongDate(m.scannedOn)} we visited ${esc(m.site)} as a first-time visitor and read the pages it links to. Of the ${m.all.length} checks, ${m.scored} returned a clear result and ${m.met.length ? `${m.met.length} of those ${m.met.length === 1 ? "is" : "are"}` : "none of those is"} met. ${many(m.open.length, "check")} could not be settled from the website, and ${m.info.length} are reported but not scored.`)}
 <div style="margin-top:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">${tile(`background:${INK};color:#FFFFFF`, "SCORE", "#8DB8FF", m.score ?? "–", esc(m.band))}${tile("background:#E3F4EA", "MET", "#0F6232", m.met.length, "In place on the site")}${tile(PANEL, "TO ACTION", "#8F1D17", m.gaps.length, "Known gaps")}${tile("background:#FFF1DC", "TO CONFIRM", "#8A4A00", m.open.length, "Not scored yet")}</div>
-${h2(`${["One finding", "Two findings", "Three findings", "Four findings", "Five findings"][key.length - 1]} that ${key.length === 1 ? "matters" : "matter"}`)}<div style="margin-top:10px">${join(key, ([name, text], i) => `<div style="display:flex;gap:14px;padding:9px 0;border-top:1px solid ${RULE}"><div style="flex:none;width:28px;height:28px;border-radius:14px;background:${INK};color:#FFFFFF;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">${i + 1}</div><div><div style="font-size:15px;font-weight:600;color:${INK}">${esc(name)}</div><div style="font-size:13.5px;line-height:1.5;color:${BODY};margin-top:3px;${clamp(3)}">${esc(text)}</div></div></div>`)}</div>
-<div style="margin-top:16px;background:${INK};color:#FFFFFF;border-radius:12px;padding:14px 22px;display:flex;gap:20px;align-items:center"><div style="flex:none;text-align:center;padding-right:20px;border-right:1px solid #3A5384"><div style="font-weight:700;font-size:38px;line-height:1;color:#8DB8FF">${m.days}</div><div style="font-size:12px;color:#D3DEF2;margin-top:4px">days left</div></div><div style="font-size:14px;line-height:1.55;color:#E6EDFA"><strong style="color:#FFFFFF">Bottom line.</strong> ${bottom}</div></div>`,
+${h2(`${["One finding", "Two findings", "Three findings", "Four findings", "Five findings"][key.length - 1]} that ${key.length === 1 ? "matters" : "matter"}`)}<div style="margin-top:10px">${join(key, ([name, text], i) => `<div style="display:flex;gap:14px;padding:7px 0;border-top:1px solid ${RULE}"><div style="flex:none;width:28px;height:28px;border-radius:14px;background:${INK};color:#FFFFFF;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">${i + 1}</div><div><div style="font-size:15px;font-weight:600;color:${INK}">${esc(name)}</div><div style="font-size:13px;line-height:1.45;color:${BODY};margin-top:2px;${clamp(3)}">${esc(text)}</div></div></div>`)}</div>
+${decisions.length ? `${h2("Decisions to make now", 14)}<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55;color:${BODY}">${join(decisions, (d) => `<li>${d}</li>`)}</ul>` : ""}
+<div style="margin-top:14px;background:${INK};color:#FFFFFF;border-radius:12px;padding:14px 22px;display:flex;gap:20px;align-items:center"><div style="flex:none;text-align:center;padding-right:20px;border-right:1px solid #3A5384"><div style="font-weight:700;font-size:38px;line-height:1;color:#8DB8FF">${m.days}</div><div style="font-size:12px;color:#D3DEF2;margin-top:4px">days left</div></div><div style="font-size:14px;line-height:1.55;color:#E6EDFA"><strong style="color:#FFFFFF">Bottom line.</strong> ${bottom}</div></div>`,
   };
 }
 
@@ -241,18 +288,24 @@ function scorePage(m: Model): Sheet {
   const assessable = m.all.length - m.info.length;
   const bar = (name: string, note: string, value: number, colour: string) =>
     `<div style="display:flex;align-items:center;gap:14px"><div style="flex:none;width:168px;font-size:13px;line-height:1.35;color:${BODY}"><strong>${name}</strong><br>${note}</div><div style="flex:1"><div style="width:${Math.max(8, Math.round((100 * value) / Math.max(1, m.all.length)))}%;height:34px;background:${colour};border-radius:6px;display:flex;align-items:center;padding-left:12px;box-sizing:border-box;color:#FFFFFF;font-weight:700;font-size:18px">${value}</div></div></div>`;
-  const box = (style: string, colour: string, name: string, text: string) =>
-    `<div style="${style};border-radius:10px;padding:14px 16px"><div style="font-size:12px;letter-spacing:.08em;font-weight:700;color:${colour}">${name}</div><div style="font-size:13px;line-height:1.5;margin-top:6px">${text}</div></div>`;
+  const bands = [
+    ["Low Compliance", "0–40", 40.5, "#B3261E"],
+    ["Partially Compliant", "41–75", 35, "#A85A00"],
+    ["Largely Compliant", "76–99, full at 100", 24.5, "#137A3F"],
+  ] as const;
+  const mark = (value: number, label: string) => `<div style="position:absolute;left:${value}%;top:-23px;transform:translateX(-50%);font-size:12px;font-weight:700;color:${INK};text-align:center;white-space:nowrap">${label}<div style="width:0;height:0;margin:1px auto 0;border:4px solid transparent;border-top-color:${INK};border-bottom:0"></div></div>`;
+  const target = m.projected !== null && m.score !== null && m.projected - m.score >= 15 ? m.projected : null;
+  const scale = m.score === null ? "" : `${h2("What the score means", 24)}<div style="position:relative;margin-top:34px">${mark(m.score, `${m.score} today`)}${target === null ? "" : mark(target, `${target} after gaps ${range(1, m.urgent)}`)}<div style="display:flex;gap:3px">${join(bands, ([name, limits, width, colour]) => `<div style="flex:${width} 1 0%"><div style="height:12px;border-radius:3px;background:${colour}"></div><div style="margin-top:6px;font-size:12px;font-weight:600">${name}</div><div style="font-size:12px;color:${QUIET}">${limits}</div></div>`)}</div></div>${target === null ? "" : source(`The later score assumes gaps ${range(1, m.urgent)} are closed and every other result stays the same. Open checks can move it once they are confirmed.`)}`;
   return {
     eyebrow: "SCORE AT A GLANCE",
-    heading: `${m.scored} of the ${assessable} assessable checks are scored, and ${m.met.length ? `${m.met.length} ${m.met.length === 1 ? "is" : "are"}` : "none is"} met.`,
+    heading: `${m.scored} of the ${assessable} assessable checks gave a clear result, and ${m.met.length ? `${m.met.length} ${m.met.length === 1 ? "is" : "are"}` : "none is"} met.`,
     entry: ["Score at a glance", `How the ${m.all.length} checks split into met, open and observation`],
     body: `${lead("Each segment of the ring is one requirement, grouped by domain and read clockwise from the top.")}
 <div style="margin-top:22px;display:flex;gap:34px;align-items:center"><div style="position:relative;flex:none;width:300px;height:300px">${ring(m, 300, "#FFFFFF")}${centred(`<div style="font-weight:700;font-size:76px;line-height:1;color:${INK}">${m.score ?? "–"}</div><div style="font-size:12px;color:${QUIET};margin-top:6px">out of 100</div><div style="font-size:14px;font-weight:700;margin-top:3px">${esc(m.band)}</div>`)}</div>
 <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:14px">${key("PASS", "The requirement is in place on the website.")}${key("GAP", "The requirement is not met on the website yet.")}${key("UNCLEAR", "Could not be seen on the website, so it is not scored.")}${key("NOT_ASSESSABLE", "Depends on internal processes or pages we could not see.")}${key("INFO", "For your information. It is not scored.")}</div></div>
-${h2(`From ${m.all.length} checks to the score`, 28)}<div style="margin-top:14px;display:flex;flex-direction:column;gap:10px">${bar("All checks", "across the domains", m.all.length, INK)}${bar("Assessable", `${many(m.info.length, "observation")} set aside`, assessable, "#1B3A6B")}${bar("Scored", "clear result", m.scored, "#137A3F")}</div>
-${source(`${m.score === null ? "" : "The score weights checks and domains by importance, so it is not the share of checks met. "}Evidence coverage of assessable checks: ${m.scored} of ${assessable}. Source: website scan, ${m.scanned}.`)}
-<div style="margin-top:20px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${box("background:#E3F4EA", "#0F6232", "SCORED", `${many(m.scored, "check")} with a clear result: ${m.met.length} met, ${m.gaps.length} to action.`)}${box("background:#FFF1DC", "#8A4A00", "LEFT OUT UNTIL CHECKED", `${many(m.open.length, "check")} we could not settle. They count once confirmed.`)}${box("background:#ECEAFB", "#3A2E92", "REPORTED ONLY", `${many(m.info.length, "observation")}, shared for information.`)}</div>`,
+${h2(`From ${m.all.length} checks to the score`, 28)}<div style="margin-top:14px;display:flex;flex-direction:column;gap:10px">${bar("All checks", "across the domains", m.all.length, INK)}${bar("Assessable", `${many(m.info.length, "observation")} set aside`, assessable, "#1B3A6B")}${bar("Clear result", "met or to action", m.scored, "#137A3F")}</div>
+${source(`${m.score === null ? "" : "The score weights checks and domains by importance, so it is not the share of checks met. "}${m.gaps.some((f) => f.control.category === "retention") ? "How long data is kept is reported but does not affect the score. " : ""}Evidence coverage of assessable checks: ${m.scored} of ${assessable}. Source: website scan, ${m.scanned}.`)}
+${scale}`,
   };
 }
 
@@ -390,65 +443,85 @@ function roadmapPage(m: Model): Sheet {
   const rest = unverified(["medium", "low"]);
   const tile = (style: string, colour: string, n: number, name: string, note: string) =>
     `<div style="${style};border-radius:10px;padding:12px 16px"><div style="font-weight:700;font-size:32px;line-height:1;color:${colour}">${n}</div><div style="font-size:13px;font-weight:600;margin-top:6px">${name}</div><div style="font-size:12px;line-height:1.4;margin-top:2px">${note}</div></div>`;
-  const span = Math.max(0, Date.parse(DEADLINE) - m.now.getTime());
-  const weights = [41, 43, 31, 28];
-  const at = (share: number) => m.now.getTime() + (span * share) / 143;
+  const later = m.gaps.length - m.urgent;
   const phases = [
-    ["Confirm", m.gaps.some((f) => f.control.id === "C-01") ? ["Stop non-essential tags loading before consent.", "Agree an owner for each gap.", "Confirm the open checks."] : m.gaps.length ? ["Agree an owner for each gap.", "Confirm the open checks.", "List every tag, pixel and form that asks for consent."] : ["List every tag, pixel and analytics tool.", "List each form that asks for optional consent.", "Confirm the open checks."]],
-    ["Implement", m.gaps.length ? ["Fix the high-priority gaps first.", "Then close the rest.", "Update the privacy notice where needed."] : ["Make any change the confirmations call for.", "Add a persistent way to withdraw consent.", "Record decisions and their evidence."]],
+    m.gaps.length
+      ? ["Fix first", [`Close ${m.urgent === 1 ? "gap 1" : `gaps ${range(1, m.urgent)}`} in the action plan.`, "Name one accountable owner.", high.length ? `Confirm the ${many(high.length, "high-priority open check")}.` : "Record each decision."]]
+      : ["Confirm", ["List every tag, pixel and analytics tool.", "List each form that asks for optional consent.", "Confirm the open checks."]],
+    m.gaps.length
+      ? ["Fix the rest", [later ? `Close ${later === 1 ? `gap ${m.gaps.length}` : `gaps ${range(m.urgent + 1, m.gaps.length)}`}.` : "Finish any late fixes.", rest.length ? "Confirm the remaining open checks." : "Keep evidence of each fix.", "Update the privacy notice once, with every change."]]
+      : ["Implement", ["Make any change the confirmations call for.", "Add a persistent way to withdraw consent.", "Record decisions and their evidence."]],
     ["Verify", ["Scan the site again.", "Record each confirmed check.", "Review findings with legal counsel."]],
     ["Sustain", ["Keep a buffer for late fixes.", "Scan after every site or tag change.", "Keep declarations current."]],
-  ] as const;
-  const starts = weights.map((_, i) => weights.slice(0, i).reduce((a, b) => a + b, 0));
+  ] as [string, string[]][];
+  const areas = [...new Set(m.gaps.map((f) => f.control.category))]
+    .map((key) => ({ key, items: m.gaps.filter((f) => f.control.category === key) }))
+    .sort((x, y) => Math.max(...y.items.map(penalty)) - Math.max(...x.items.map(penalty)) || y.items.length - x.items.length);
+  const exposure = areas.length
+    ? `${h2("Penalty exposure by area", 22)}${table(
+        [["AREA", 30], ["GAPS", 34], ["MAXIMUM PENALTY", 36]],
+        join(areas, ({ key, items }) => {
+          const top = Math.max(...items.map(penalty));
+          return `<tr><th scope="row">${esc(DOMAIN[key]?.name ?? cap(key))}</th><td>${items.length} (${join(items, (f, i) => `${i ? ", " : ""}${m.gaps.indexOf(f) + 1}`)})</td><td>${top ? `<strong>Up to ₹${top} crore</strong> · Schedule, item ${top === 200 ? 3 : 7}` : "Good practice"}</td></tr>`;
+        }),
+      )}${source("Numbers in brackets match the action plan. These are ceilings in the Act’s Schedule, not forecasts. The Board can impose a penalty only for a significant breach, after an inquiry, and weighs its nature, gravity and duration (s.33).")}`
+    : "";
   return {
     eyebrow: "RISK VIEW AND ROADMAP",
     heading: m.gaps.length
       ? `${many(m.gaps.length, "known gap")} to close before ${m.deadline}.`
       : `No known gaps${m.open.length ? `, and ${many(m.open.length, "check")} to confirm` : ""} before ${m.deadline}.`,
-    entry: ["Risk view and roadmap", `Known gaps and the path to ${m.deadline}`],
-    body: `<div style="margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${tile(PANEL, m.gaps.length ? "#8F1D17" : "#0F6232", m.gaps.length, "Known gaps", "Confirmed failures on scored checks")}${tile("background:#FBE4E2", "#8F1D17", high.length, "Unverified, high priority", high.map((f) => f.control.id).join(", ") || "None")}${tile("background:#FFF1DC", "#8A4A00", rest.length, "Unverified, other", rest.map((f) => f.control.id).join(", ") || "None")}</div>
-${h2(`Suggested path to ${m.deadline}`, 24)}<div style="margin-top:14px;display:flex;justify-content:space-between;font-size:12px;font-weight:600"><span>Today · ${m.today}</span><span>DPDP Rules obligations apply · ${m.deadline}</span></div>
-<div style="margin-top:6px;display:flex;gap:3px;height:40px">${join(phases, ([name], i) => `<div style="flex:${weights[i]} 1 0%;background:${[INK, "#1B3A6B", "#2F5597", "#3E65AE"][i]};display:flex;align-items:center;padding-left:12px;color:#FFFFFF;font-size:13px;font-weight:700">${i + 1} ${name}</div>`)}</div>
-<div style="margin-top:6px;display:flex;gap:3px;font-size:12px;color:${QUIET}">${join(weights, (weight, i) => `<div style="flex:${weight} 1 0%">${dayMonth(at(starts[i]))} – ${dayMonth(at(starts[i] + weight))}</div>`)}</div>
+    entry: ["Risk view and roadmap", `Penalty exposure and the path to ${m.deadline}`],
+    body: `<div style="margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${tile(PANEL, m.gaps.length ? "#8F1D17" : "#0F6232", m.gaps.length, "Known gaps", "Requirements not met on the website")}${tile("background:#FBE4E2", "#8F1D17", high.length, "Unverified, high priority", high.map((f) => f.control.id).join(", ") || "None")}${tile("background:#FFF1DC", "#8A4A00", rest.length, "Unverified, other", rest.map((f) => f.control.id).join(", ") || "None")}</div>
+${exposure}
+${h2(`Suggested path to ${m.deadline}`, 22)}<div style="margin-top:14px;display:flex;justify-content:space-between;font-size:12px;font-weight:600"><span>Today · ${m.today}</span><span>DPDP Rules obligations apply · ${m.deadline}</span></div>
+<div style="margin-top:6px;display:flex;gap:3px;height:40px">${join(phases, ([name], i) => `<div style="flex:${PHASES[i]} 1 0%;background:${[INK, "#1B3A6B", "#2F5597", "#3E65AE"][i]};display:flex;align-items:center;padding-left:12px;color:#FFFFFF;font-size:13px;font-weight:700">${i + 1} ${name}</div>`)}</div>
+<div style="margin-top:6px;display:flex;gap:3px;font-size:12px;color:${QUIET}">${join(PHASES, (weight, i) => `<div style="flex:${weight} 1 0%">${dayMonth(m.phaseStart(i))} – ${dayMonth(m.phaseStart(i + 1))}</div>`)}</div>
 <div style="margin-top:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px">${join(phases, ([name, steps], i) => `<div style="border:1px solid ${RULE};border-radius:10px;padding:11px 16px"><div style="font-size:15px;font-weight:700;color:${INK}"><span style="color:#1A5FD0;margin-right:6px">${i + 1}</span>${name}</div><ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.45;color:${BODY}">${join(steps, (step) => `<li>${step}</li>`)}</ul></div>`)}</div>
 ${source(`Phase dates are suggested sequencing over the ${m.days} days left. The only fixed date is ${m.deadline}.`)}`,
   };
 }
 
+function planPages(m: Model): Sheet[] {
+  const later = m.gaps.length - m.urgent;
+  const rows = m.gaps.map((f, i) => {
+    const copy = checkCopy(f.control.id, f.control.title);
+    const action = (copy.action ?? (copy.todo || f.control.fix)).replace(/\.$/, "");
+    const max = penalty(f);
+    return {
+      height: 16 + 17.4 * Math.ceil(action.length / 36),
+      html: `<tr><th scope="row">${i + 1}</th><td style="font-weight:600">${esc(action)}</td><td>${esc(copy.lead.replace(/ Team$/, ""))}</td><td style="white-space:nowrap;font-weight:600">${dayMonth(m.phaseStart(i < m.urgent ? 1 : 2))}</td><td>${chip(f.control.severity)}</td><td style="white-space:nowrap">${max ? `₹${max} crore` : "Advisory"}</td><td>${cap(f.result.confidence)}</td></tr>`,
+    };
+  });
+  return pack(rows, 780).map((body, page) => ({
+    eyebrow: "ACTION PLAN",
+    heading: page ? "Action plan, continued." : `Close ${many(m.urgent, "gap")} by ${dayMonth(m.phaseStart(1))}${later ? `, then ${theRest(later)} by ${dayMonth(m.phaseStart(2))}` : ""}.`,
+    entry: page ? undefined : ["Action plan", "Every gap with an owner, a target date and its exposure"],
+    body: `${page ? "" : lead(`${later ? "Gaps come first when they are high priority or carry the higher penalty. " : ""}Owners and dates are suggestions to confirm with your teams.`)}${table([["#", 4], ["ACTION", 43], ["OWNER", 10], ["BY", 9], ["PRIORITY", 11], ["PENALTY", 11], ["CONFIDENCE", 12]], body)}${source(`Penalty is the most the Act allows for that kind of duty (Schedule, items 3 and 7), not a forecast. ${m.gaps.some((f) => !penalty(f)) ? "Advisory items are good practice we recommend. " : ""}Confidence is how certain the scan is: recheck Medium and Low items before acting. A gap is closed when its check passes on a new scan.`)}`,
+  }));
+}
+
 function fixPages(m: Model): Sheet[] {
   const norm = (text: string) => text.toLowerCase().replace(/[^a-z0-9 ]/g, "");
-  const blocks = m.gaps.map((f, i) => {
+  const rows = m.gaps.map((f, i) => {
     const copy = checkCopy(f.control.id, f.control.title);
-    const issue = copy.issue || found(f);
-    const seen = copy.hideFinding || !copy.issue ? "" : found(f);
-    const lines = (
-      [
-        ["Issue", issue],
-        ["Observed", norm(issue).includes(norm(seen)) || norm(seen).includes(norm(issue)) ? "" : seen],
-        ["Why it matters", copy.why ?? ""],
-        ["Fix", copy.todo || f.control.fix],
-        ["Sample wording", copy.sample ?? ""],
-      ] as const
-    ).filter(([, text]) => text);
-    const height = 85 + lines.reduce((sum, [label, text]) => sum + 6 + 18.2 * Math.ceil((label.length + text.length + 2) / 104), 0);
-    const html = `<div style="margin-top:14px;border:1px solid ${RULE};border-radius:10px;padding:12px 16px"><div style="display:flex;justify-content:space-between;gap:12px"><div style="font-size:15px;font-weight:700;color:${INK}">${i + 1}. ${esc(copy.title)}</div><div style="flex:none;font-size:12px">${chip(f.control.severity)}</div></div>${join(lines, ([label, text]) => `<div style="margin-top:6px;font-size:12.5px;line-height:1.45;color:${BODY};overflow-wrap:anywhere"><strong>${label}:</strong> ${esc(text)}</div>`)}<div style="margin-top:6px;font-size:12px;color:${QUIET}">${esc(f.control.id)} · ${esc(law(f.control.references))}</div></div>`;
-    return { html, height };
+    const seen = copy.hideFinding ? copy.issue : found(f) || copy.issue;
+    const said = quote(f);
+    const saw = said && !norm(seen).includes(norm(said)) ? `${seen} The notice says: “${said}”` : seen;
+    const fix = copy.todo || f.control.fix;
+    const why = copy.why ?? (f.control.category === "retention" ? "The Act requires data to be erased once its purpose ends or consent is withdrawn, unless a law says to keep it." : "");
+    const cite = `${f.control.id} · ${law(f.control.references)}`;
+    const lines = Math.max(Math.ceil((copy.title.length + 4) / 19) + Math.ceil(cite.length / 22), Math.ceil(saw.length / 35) + Math.ceil((proof(f).length + 10) / 38), Math.ceil(why.length / 16), Math.ceil(fix.length / 24));
+    return {
+      height: 17 + 16.2 * lines,
+      html: `<tr><th scope="row" style="white-space:normal">${i + 1}. ${esc(copy.title)}<div style="margin-top:3px;font-weight:400;color:${QUIET}">${esc(cite)}</div></th><td style="overflow-wrap:anywhere">${esc(saw)}<div style="margin-top:3px;color:${QUIET}">Evidence: ${esc(proof(f))}</div></td><td>${esc(why)}</td><td>${esc(fix)}</td></tr>`,
+    };
   });
-  const parts: string[] = [];
-  let used = 0;
-  for (const block of blocks) {
-    if (!parts.length || used + block.height > 885) {
-      parts.push("");
-      used = 0;
-    }
-    parts[parts.length - 1] += block.html;
-    used += block.height;
-  }
-  return parts.map((body, page) => ({
-    eyebrow: "REMEDIATION PLAN",
-    heading: page ? "Remediation plan, continued." : `How to close the ${many(m.gaps.length, "gap")}, highest priority first.`,
-    entry: page ? undefined : ["Remediation plan", "Each gap with what we found and how to fix it"],
-    body,
+  return pack(rows, 855).map((body, page) => ({
+    eyebrow: "REMEDIATION DETAIL",
+    heading: page ? "Remediation detail, continued." : "What we saw for each gap, and how to close it.",
+    entry: page ? undefined : ["Remediation detail", "What we saw, the evidence and the fix for each gap"],
+    body: `<div class="dense">${table([["GAP", 21], ["WHAT WE SAW", 36], ["WHY", 18], ["FIX", 25]], body)}</div>`,
   }));
 }
 
@@ -464,7 +537,7 @@ function registerPages(m: Model): Sheet[] {
     : "";
   return parts.map((items, i) => ({
     eyebrow: "APPENDIX A",
-    heading: i ? "Evidence register, continued." : !m.scored ? "No requirement could be scored." : m.met.length ? `${m.met.length} of ${many(m.scored, "scored requirement")} ${m.met.length === 1 ? "is" : "are"} met.` : `None of the ${many(m.scored, "scored requirement")} is met yet.`,
+    heading: i ? "Evidence register, continued." : !m.scored ? "No requirement gave a clear result." : m.met.length ? `${m.met.length} of ${many(m.scored, "requirement")} with a clear result ${m.met.length === 1 ? "is" : "are"} met.` : `None of the ${many(m.scored, "requirement")} with a clear result is met yet.`,
     entry: i ? undefined : ["Appendix A: evidence register", "Requirements met and observations, with what we saw"],
     body: `${
       items.length
@@ -503,7 +576,7 @@ export function reportHtml(data: ReportData, edition: Edition) {
   const m = model(data);
   let pages = cover(m, edition);
   if (edition === "full") {
-    const sheets = [summary(m), scorePage(m), domainPage(m), ...openPages(m), evidencePage(m), roadmapPage(m), ...fixPages(m), ...registerPages(m), methodPage(m)];
+    const sheets = [summary(m), ...planPages(m), scorePage(m), domainPage(m), ...openPages(m), evidencePage(m), roadmapPage(m), ...fixPages(m), ...registerPages(m), methodPage(m)];
     const all = [contents(m, sheets), ...sheets];
     pages += join(all, (s, i) => sheet(m, s, i + 2, all.length + 1));
   }
@@ -518,6 +591,7 @@ body{margin:0;font-family:'Inter',sans-serif;color:#14213D}
 .t td,.t tbody th{padding:7px 8px;font-size:12px;line-height:1.45;vertical-align:top;border-bottom:1px solid ${RULE};text-align:left}
 .t tbody th{white-space:nowrap;font-weight:700}
 .t tbody td{font-weight:400}
+.dense .t td,.dense .t tbody th{line-height:1.35}
 .t tbody tr:last-child td,.t tbody tr:last-child th{border-bottom:2px solid ${INK}}
 </style></head><body>${pages}</body></html>`;
 }

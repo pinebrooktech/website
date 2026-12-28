@@ -5,17 +5,18 @@ import chromium from "@sparticuz/chromium";
 import { chromium as browsers } from "playwright-core";
 
 const FACES = [
-  { family: "Inter", slug: "inter", weights: [400, 500, 600, 700] },
-  { family: "Source Serif 4", slug: "source-serif-4", weights: [600, 700] },
+  { family: "Inter", folder: "inter", file: "inter-latin", weights: [400, 500, 600, 700], range: "U+0-10FFFF" },
+  { family: "Inter", folder: "inter", file: "inter-latin-ext", weights: [400, 600, 700], range: "U+20B9" },
+  { family: "Source Serif 4", folder: "source-serif-4", file: "source-serif-4-latin", weights: [600, 700], range: "U+0-10FFFF" },
 ];
 
 let fonts: Promise<string> | undefined;
 
 async function readFonts() {
-  const faces = FACES.flatMap(({ family, slug, weights }) =>
+  const faces = FACES.flatMap(({ family, folder, file: name, weights, range }) =>
     weights.map(async (weight) => {
-      const file = await readFile(join(process.cwd(), "node_modules", "@fontsource", slug, "files", `${slug}-latin-${weight}-normal.woff2`));
-      return `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:font/woff2;base64,${file.toString("base64")}) format('woff2')}`;
+      const file = await readFile(join(process.cwd(), "node_modules", "@fontsource", folder, "files", `${name}-${weight}-normal.woff2`));
+      return `@font-face{font-family:'${family}';font-weight:${weight};src:url(data:font/woff2;base64,${file.toString("base64")}) format('woff2');unicode-range:${range}}`;
     }),
   );
   return (await Promise.all(faces)).join("");
