@@ -352,7 +352,7 @@ function scorePage(m: Model): Sheet {
 <div style="margin-top:22px;display:flex;gap:34px;align-items:center"><div style="position:relative;flex:none;width:300px;height:300px">${ring(m, 300, "#FFFFFF")}${centred(`<div style="font-weight:700;font-size:76px;line-height:1;color:${INK}">${m.score ?? "–"}</div><div style="font-size:12px;color:${QUIET};margin-top:6px">out of 100</div><div style="font-size:14px;font-weight:700;margin-top:3px">${esc(m.band)}</div>`)}</div>
 <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:14px">${key("PASS", "The requirement is in place on the website.")}${key("GAP", "The requirement is not met on the website yet.")}${key("UNCLEAR", "Could not be seen on the website, so it is not scored.")}${key("NOT_ASSESSABLE", "Depends on internal processes or pages we could not see.")}${key("INFO", "For your information. It is not scored.")}</div></div>
 ${h2(`From ${m.all.length} checks to the score`, 28)}<div style="margin-top:14px;display:flex;flex-direction:column;gap:10px">${bar("All checks", "across the domains", m.all.length, INK)}${bar("Assessable", `${many(m.info.length, "observation")} set aside`, assessable, "#1B3A6B")}${bar("Clear result", "met or to action", m.scored, "#137A3F")}</div>
-${source(`${m.score === null ? "" : "The score weights checks and domains by importance, so it is not the share of checks met. "}${m.working.checkable ? "The domain scorecard shows the working. " : ""}${m.gaps.some((f) => f.control.category === "retention") ? "How long data is kept is reported but does not affect the score. " : ""}Evidence coverage of assessable checks: ${m.scored} of ${assessable}. Source: website scan, ${m.scanned}.`)}
+${source(`${m.score === null ? "" : "The score weights checks and domains by importance, so it is not the share of checks met. "}${m.working.checkable ? "The domain scorecard shows the working. " : ""}${m.gaps.some((f) => f.control.category === "retention") ? "How long data is kept is reported but not yet scored. " : ""}Evidence coverage of assessable checks: ${m.scored} of ${assessable}. Source: website scan, ${m.scanned}.`)}
 ${scale}`,
   };
 }
@@ -366,7 +366,7 @@ function domainPage(m: Model): Sheet {
   const tag = (style: string, text: string) => `<div style="display:inline-block;${style};font-size:12px;font-weight:600;border-radius:12px;padding:4px 10px">${text}</div>`;
   const measure = (d: (typeof rows)[number]) => {
     if (d.items.every((f) => f.result.status === "INFO")) return tag("background:#ECEAFB;color:#3A2E92", "Reported only");
-    if (d.key === "retention") return tag("background:#E9EDF4;color:#2B3752", "No weight");
+    if (d.key === "retention") return tag("background:#E9EDF4;color:#2B3752", "Not scored");
     if (notApplicable.has(d.key)) return tag("background:#E9EDF4;color:#2B3752", "Not applicable");
     if (d.score === null) return tag("background:#E9EDF4;color:#2B3752", "Not scored");
     const score = Math.round(d.score);
@@ -395,7 +395,7 @@ function domainPage(m: Model): Sheet {
     ? `${h2("How the score adds up", 18)}<div class="dense">${table(
         [["DOMAIN", later ? 28 : 40], ["WEIGHT", later ? 12 : 20], ["POINTS MET", later ? 18 : 20], [later ? "ADDS TODAY" : "ADDS", later ? 16 : 20], ...(later ? ([[`AFTER GAPS ${range(1, m.urgent)}`, 26]] as [string, number][]) : [])],
         `${join(today.rows, (row, i) => `<tr><th scope="row">${esc(nameOf(row.category))}</th><td>${row.weight}</td><td>${row.met} of ${row.assessed}</td><td>${today.adds[i].toFixed(2)}</td>${later ? `<td>${next.rows[i].met} of ${row.assessed}, adds ${next.adds[i].toFixed(2)}</td>` : ""}</tr>`)}${join(today.unweighted, (row, i) => `<tr><th scope="row">${esc(nameOf(row.category))}</th><td>0</td><td>${row.met} of ${row.assessed}</td><td>0.00</td>${later ? `<td>${next.unweighted[i].met} of ${row.assessed}, adds 0.00</td>` : ""}</tr>`)}<tr><th scope="row">Score, rounded</th><td>${today.weight}</td><td></td><td><strong>${m.score} (${today.total.toFixed(2)})</strong></td>${later ? `<td><strong>${m.projected} (${next.total.toFixed(2)})</strong></td>` : ""}</tr>`,
-      )}</div>${source(`A High check is worth 3 points, Medium 2, Low 1. A domain adds weight × points met ÷ points with a clear result${today.weight === 100 ? "" : `, scaled up from ${today.weight} to 100 as the other domains gave no clear result`}. Open checks and observations are left out.${today.unweighted.length ? " Data Retention carries no weight while we measure how accurate that new check is." : ""}`)}${source(`<strong style="color:${INK}">Weights are ours, not the Act’s, and do not measure penalty risk.</strong>${m.gaps.some((f) => f.control.category === "children") ? ` Children’s Data has a low weight but the highest penalty ceiling (₹200 crore), so its gaps go in the first group of the action plan.` : ""}${today.rows.length > 1 ? ` With every weighted domain counted equally, the score would be ${today.level} today${later ? ` and ${next.level} after gaps ${range(1, m.urgent)}` : ""}.` : ""}`)}`
+      )}</div>${source(`A High check is worth 3 points, Medium 2, Low 1. A domain adds weight × points met ÷ points with a clear result${today.weight === 100 ? "" : `, scaled up from ${today.weight} to 100 as the other domains gave no clear result`}. Open checks and observations are left out.${today.unweighted.length ? " Data Retention is reported but not yet scored." : ""}`)}${source(`<strong style="color:${INK}">Weights are ours, not the Act’s, and do not measure penalty risk.</strong>${m.gaps.some((f) => f.control.category === "children") ? ` Children’s Data has a low weight but the highest penalty ceiling (₹200 crore), so its gaps go in the first group of the action plan.` : ""}${today.rows.length > 1 ? ` With every weighted domain counted equally, the score would be ${today.level} today${later ? ` and ${next.level} after gaps ${range(1, m.urgent)}` : ""}.` : ""}`)}`
     : m.score === null && today.rows.length
       ? source(`No overall score is given because the domains with a clear result carry ${today.weight} of 100 in weight, and at least 50 is needed.`)
       : "";
@@ -554,20 +554,24 @@ ${source(`Phase dates are suggested sequencing over the ${m.days} days left. The
 
 function planPages(m: Model): Sheet[] {
   const later = m.gaps.length - m.urgent;
+  const raised = m.gaps.flatMap((f, i) => (penalty(f) > 50 && f.control.severity !== "high" ? [{ at: i + 1, severity: f.control.severity }] : []));
+  const why = raised.length
+    ? `Priority is the label the score uses, so ${raised.length === 1 ? "gap" : "gaps"} ${listed(raised.map((r) => String(r.at)))} ${raised.length === 1 ? "stays" : "stay"} ${cap(raised[0].severity)}, but ${raised.length === 1 ? "it comes" : "they come"} first because the penalty ceiling is ₹200 crore. `
+    : later ? "High-priority gaps come first. " : "";
   const rows = m.gaps.map((f, i) => {
     const copy = adviceFor(f);
     const action = (copy.action ?? (copy.todo || f.control.fix)).replace(/\.$/, "");
     const max = penalty(f);
     return {
       height: 16 + 17.4 * Math.ceil(action.length / 36),
-      html: `<tr><th scope="row">${i + 1}</th><td style="font-weight:600">${esc(action)}</td><td>${esc(copy.lead.replace(/ Team$/, ""))}</td><td style="white-space:nowrap;font-weight:600">${dayMonth(m.phaseStart(i < m.urgent ? 1 : 2))}</td><td>${chip(f.control.severity)}</td><td style="white-space:nowrap">${max ? `₹${max} crore` : "Advisory"}</td><td>${level(f.result.confidence)}</td></tr>`,
+      html: `<tr><th scope="row">${i + 1}</th><td style="font-weight:600">${esc(action)}</td><td>${f.control.id === "C-03" ? "Website, Legal" : esc(copy.lead.replace(/ Team$/, ""))}</td><td style="white-space:nowrap;font-weight:600">${dayMonth(m.phaseStart(i < m.urgent ? 1 : 2))}</td><td>${chip(f.control.severity)}</td><td style="white-space:nowrap">${max ? `₹${max} crore` : "Advisory"}</td><td>${level(f.result.confidence)}</td></tr>`,
     };
   });
   return pack(rows, 780).map((body, page) => ({
     eyebrow: "ACTION PLAN",
     heading: page ? "Action plan, continued." : `Close ${many(m.urgent, "gap")} by ${dayMonth(m.phaseStart(1))}${later ? `, then ${theRest(later)} by ${dayMonth(m.phaseStart(2))}` : ""}.`,
     entry: page ? undefined : ["Action plan", "Every gap with an owner, a target date and its exposure"],
-    body: `${page ? "" : lead(`${later ? "Gaps come first when they are high priority or carry the higher penalty. " : ""}Owners and dates are suggestions to confirm with your teams.`)}${table([["#", 4], ["ACTION", 43], ["OWNER", 10], ["BY", 9], ["PRIORITY", 11], ["PENALTY", 11], ["CONFIDENCE", 12]], body)}${source(`Penalty is the most the Act allows for that kind of duty (Schedule, items 3 and 7), not a forecast. ${m.gaps.some((f) => !penalty(f)) ? "Advisory items are good practice we recommend. " : ""}Confidence is how certain the scan is: recheck Medium and Low items before acting. A gap is closed when its check passes on a new scan.`)}`,
+    body: `${page ? "" : lead(`${why}Owners and dates are suggestions to confirm with your teams.`)}${table([["#", 4], ["ACTION", 43], ["OWNER", 10], ["BY", 9], ["PRIORITY", 11], ["PENALTY", 11], ["CONFIDENCE", 12]], body)}${source(`Penalty is the most the Act allows for that kind of duty (Schedule, items 3 and 7), not a forecast. ${m.gaps.some((f) => !penalty(f)) ? "Advisory items are good practice we recommend. " : ""}Confidence is how certain the scan is: recheck Medium and Low items before acting. A gap is closed when its check passes on a new scan.`)}`,
   }));
 }
 

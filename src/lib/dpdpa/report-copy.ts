@@ -381,7 +381,7 @@ export const CHECK: Record<string, CheckCopy> = {
         title: "Privacy notice in an Indian language",
         issue: "The notice is in English only. The Act lets the user choose English or any of 22 Eighth Schedule languages, so one language offers no choice.",
         why: "The choice is the user’s, so English alone does not meet it.",
-        todo: "Add at least one Eighth Schedule language your users read, with a selector. That closes this check; all 22 is the most cautious reading.",
+        todo: "Add an Eighth Schedule language your users read. One passes our scan, but counsel must confirm it meets s.5(3).",
         lead: "Legal Team",
         confirm: "We could not confirm which languages your privacy notice is offered in. Our team will check this with you and advise on an Indian-language version that suits your users.",
         strength: "Your privacy notice is offered in English and in an Indian language.",
