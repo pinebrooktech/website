@@ -36,12 +36,31 @@ const found = (f: Finding) =>
     .replace(/\s*\(\d+ more in the full list\)/g, "");
 const listed = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
 
-const LOOK: Record<Status, { label: string; fill: string; square: string }> = {
-  PASS: { label: "Met", fill: "#5CD08A", square: "background:#137A3F" },
-  GAP: { label: "Action required", fill: "#FF8A8A", square: "background:repeating-linear-gradient(45deg,#B3261E 0 2px,#FFFFFF 2px 5px);border:1.6px solid #B3261E" },
-  UNCLEAR: { label: "Not evident on website", fill: "#FFB454", square: "background:#FFFFFF;border:1.6px solid #A85A00" },
-  NOT_ASSESSABLE: { label: "Needs your confirmation", fill: "#FFB454", square: "background:radial-gradient(#A85A00 1px,transparent 1.2px) 0 0/5px 5px,#FFF1DC;border:1.6px solid #A85A00" },
-  INFO: { label: "Observation", fill: "#A9A3F5", square: "background:#ECEAFB;border:1.6px solid #4338A0" },
+const ICONS = {
+  ok: ["#137A3F", '<path d="M4.6 8.4l2.3 2.3 4.6-5"/>'],
+  bad: ["#B3261E", '<path d="M5.4 5.4l5.2 5.2M10.6 5.4l-5.2 5.2"/>'],
+  alert: ["#B3261E", '<path d="M8 4v4.8M8 11.6v.1"/>'],
+  open: ["#A85A00", '<path d="M6.1 6.3a1.9 1.9 0 1 1 2.7 1.7c-.6.3-.8.6-.8 1.1M8 11.7v.1"/>'],
+  ask: ["#A85A00", '<path d="M4.8 8v.1M8 8v.1M11.2 8v.1"/>'],
+  info: ["#4338A0", '<path d="M8 7.4v4.2M8 4.6v.1"/>'],
+  none: ["#7A869B", '<path d="M5 8h6"/>'],
+} as const;
+type Icon = keyof typeof ICONS;
+const icon = (name: Icon, label = "", size = 16) =>
+  `<svg ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'} width="${size}" height="${size}" viewBox="0 0 16 16" style="flex:none;vertical-align:-3px"><circle cx="8" cy="8" r="8" fill="${ICONS[name][0]}"/><g fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICONS[name][1]}</g></svg>`;
+const beside = (name: Icon, text: string, label = "") => `${icon(name, label, 14)}<span style="margin-left:5px">${text}</span>`;
+const keyed = (items: [Icon, string][]) =>
+  `<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:${BODY}">${join(items, ([name, label]) => `<span style="display:inline-flex;align-items:center;gap:6px">${icon(name, "", 14)}${label}</span>`)}</div>`;
+const level = (confidence: Finding["result"]["confidence"]) => {
+  const filled = { low: 1, medium: 2, high: 3 }[confidence];
+  return `<span style="white-space:nowrap"><svg aria-hidden="true" width="14" height="12" viewBox="0 0 14 12" style="vertical-align:-1px;margin-right:5px">${join([4, 8, 12], (height, i) => `<rect x="${i * 5}" y="${12 - height}" width="4" height="${height}" rx="1" fill="${i < filled ? "#1B3A6B" : "#D5DCE8"}"/>`)}</svg>${cap(confidence)}</span>`;
+};
+const LOOK: Record<Status, { label: string; fill: string; icon: Icon }> = {
+  PASS: { label: "Met", fill: "#5CD08A", icon: "ok" },
+  GAP: { label: "Action required", fill: "#FF8A8A", icon: "bad" },
+  UNCLEAR: { label: "Not evident on website", fill: "#FFB454", icon: "open" },
+  NOT_ASSESSABLE: { label: "Needs your confirmation", fill: "#FFB454", icon: "ask" },
+  INFO: { label: "Observation", fill: "#A9A3F5", icon: "info" },
 };
 const PRIORITY_CHIP: Record<Severity, string> = { high: "background:#FBE4E2;color:#8F1D17", medium: "background:#E9EDF4;color:#2B3752", low: "background:#E9EDF4;color:#2B3752" };
 const SEVERITIES: Severity[] = ["high", "medium", "low"];
@@ -180,14 +199,13 @@ ${stat(m.days, "#8DB8FF", `days to ${m.deadline}, when the DPDP Rules obligation
 
 type Sheet = { eyebrow: string; heading: string; body: string; entry?: [string, string] };
 
-function sheet(m: Model, s: Sheet, page: number, total: number) {
-  const two = (n: number) => String(n).padStart(2, "0");
+function sheet(m: Model, s: Sheet, page: number) {
   return `<section class="page" style="padding:40px 64px 0">
 <div style="display:flex;justify-content:space-between;font-size:12px;color:#5B6678;border-bottom:1px solid ${RULE};padding-bottom:10px"><span>DPDP Website Compliance Assessment</span><span>${esc(m.site)}</span></div>
 <div style="margin-top:30px;font-size:12px;letter-spacing:.16em;font-weight:700;color:#1A5FD0">${s.eyebrow}</div>
 <h1 style="margin:10px 0 0;font-family:${SERIF};font-weight:600;font-size:28px;line-height:1.18;letter-spacing:-.01em;color:${INK};text-wrap:balance">${esc(s.heading)}</h1>
 ${s.body}
-<div style="position:absolute;left:64px;right:64px;bottom:36px;display:flex;justify-content:space-between;font-size:12px;color:#5B6678;border-top:1px solid ${RULE};padding-top:10px"><span>Scan of ${m.scanned} · Not legal advice or a certification of compliance</span><span style="font-weight:600;color:${INK}">${two(page)} / ${two(total)}</span></div></section>`;
+<div style="position:absolute;left:64px;right:64px;bottom:36px;display:flex;justify-content:space-between;font-size:12px;color:#5B6678;border-top:1px solid ${RULE};padding-top:10px"><span>Scan of ${m.scanned} · Not legal advice or a certification of compliance</span><span style="font-weight:600;color:${INK}">${String(page).padStart(2, "0")}</span></div></section>`;
 }
 
 const h2 = (text: string, top = 20) => `<h2 style="margin:${top}px 0 0;font-weight:600;font-size:17px;color:${INK}">${text}</h2>`;
@@ -274,7 +292,7 @@ function summary(m: Model): Sheet {
     heading: headline(m),
     entry: ["Executive summary", "The result, the findings that matter and the decisions to make"],
     body: `${lead(`On ${formatLongDate(m.scannedOn)} we visited ${esc(m.site)} as a first-time visitor and read the pages it links to. Of the ${m.all.length} checks, ${m.scored} returned a clear result and ${m.met.length ? `${m.met.length} of those ${m.met.length === 1 ? "is" : "are"}` : "none of those is"} met. ${many(m.open.length, "check")} could not be settled from the website, and ${m.info.length} are reported but not scored.`)}
-<div style="margin-top:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">${tile(`background:${INK};color:#FFFFFF`, "SCORE", "#8DB8FF", m.score ?? "–", esc(m.band))}${tile("background:#E3F4EA", "MET", "#0F6232", m.met.length, "In place on the site")}${tile(PANEL, "TO ACTION", "#8F1D17", m.gaps.length, "Known gaps")}${tile("background:#FFF1DC", "TO CONFIRM", "#8A4A00", m.open.length, "Not scored yet")}</div>
+<div style="margin-top:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">${tile(`background:${INK};color:#FFFFFF`, "SCORE", "#8DB8FF", m.score ?? "–", esc(m.band))}${tile("background:#E3F4EA", beside("ok", "MET"), "#0F6232", m.met.length, "In place on the site")}${tile(PANEL, beside("bad", "TO ACTION"), "#8F1D17", m.gaps.length, "Known gaps")}${tile("background:#FFF1DC", beside("open", "TO CONFIRM"), "#8A4A00", m.open.length, "Not scored yet")}</div>
 ${h2(`${["One finding", "Two findings", "Three findings", "Four findings", "Five findings"][key.length - 1]} that ${key.length === 1 ? "matters" : "matter"}`)}<div style="margin-top:10px">${join(key, ([name, text], i) => `<div style="display:flex;gap:14px;padding:7px 0;border-top:1px solid ${RULE}"><div style="flex:none;width:28px;height:28px;border-radius:14px;background:${INK};color:#FFFFFF;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">${i + 1}</div><div><div style="font-size:15px;font-weight:600;color:${INK}">${esc(name)}</div><div style="font-size:13px;line-height:1.45;color:${BODY};margin-top:2px;${clamp(3)}">${esc(text)}</div></div></div>`)}</div>
 ${decisions.length ? `${h2("Decisions to make now", 14)}<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55;color:${BODY}">${join(decisions, (d) => `<li>${d}</li>`)}</ul>` : ""}
 <div style="margin-top:14px;background:${INK};color:#FFFFFF;border-radius:12px;padding:14px 22px;display:flex;gap:20px;align-items:center"><div style="flex:none;text-align:center;padding-right:20px;border-right:1px solid #3A5384"><div style="font-weight:700;font-size:38px;line-height:1;color:#8DB8FF">${m.days}</div><div style="font-size:12px;color:#D3DEF2;margin-top:4px">days left</div></div><div style="font-size:14px;line-height:1.55;color:#E6EDFA"><strong style="color:#FFFFFF">Bottom line.</strong> ${bottom}</div></div>`,
@@ -284,7 +302,7 @@ ${decisions.length ? `${h2("Decisions to make now", 14)}<ul style="margin:6px 0 
 function scorePage(m: Model): Sheet {
   const counted = (status: Status) => m.all.filter((f) => f.result.status === status).length;
   const key = (status: Status, about: string) =>
-    !counted(status) ? "" : `<div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:none;width:22px;height:22px;border-radius:5px;box-sizing:border-box;margin-top:2px;${LOOK[status].square}"></div><div><div style="font-size:14px;font-weight:600"><span style="font-size:20px;font-weight:700;margin-right:6px">${counted(status)}</span>${LOOK[status].label}</div><div style="font-size:12.5px;line-height:1.45;color:${QUIET}">${about}</div></div></div>`;
+    !counted(status) ? "" : `<div style="display:flex;gap:12px;align-items:flex-start"><div style="flex:none;margin-top:2px">${icon(LOOK[status].icon, "", 22)}</div><div><div style="font-size:14px;font-weight:600"><span style="font-size:20px;font-weight:700;margin-right:6px">${counted(status)}</span>${LOOK[status].label}</div><div style="font-size:12.5px;line-height:1.45;color:${QUIET}">${about}</div></div></div>`;
   const assessable = m.all.length - m.info.length;
   const bar = (name: string, note: string, value: number, colour: string) =>
     `<div style="display:flex;align-items:center;gap:14px"><div style="flex:none;width:168px;font-size:13px;line-height:1.35;color:${BODY}"><strong>${name}</strong><br>${note}</div><div style="flex:1"><div style="width:${Math.max(8, Math.round((100 * value) / Math.max(1, m.all.length)))}%;height:34px;background:${colour};border-radius:6px;display:flex;align-items:center;padding-left:12px;box-sizing:border-box;color:#FFFFFF;font-weight:700;font-size:18px">${value}</div></div></div>`;
@@ -338,7 +356,7 @@ function domainPage(m: Model): Sheet {
   const nameOf = (key: string) => DOMAIN[key]?.name ?? key;
   const zero = scored.filter((d) => d.score === 0).map((d) => nameOf(d.key));
   const weakest = [...scored].sort((a, b) => a.score! - b.score!)[0];
-  const legend = join((Object.keys(LOOK) as Status[]).filter((status) => m.all.some((f) => f.result.status === status)), (status) => `<span style="display:inline-flex;align-items:center;gap:6px"><span style="width:12px;height:12px;border-radius:3px;box-sizing:border-box;${LOOK[status].square}"></span>${LOOK[status].label}</span>`);
+  const legend = keyed((Object.keys(LOOK) as Status[]).filter((status) => m.all.some((f) => f.result.status === status)).map((status) => [LOOK[status].icon, LOOK[status].label]));
   return {
     eyebrow: "DOMAIN SCORECARD",
     heading: !scored.length
@@ -349,9 +367,9 @@ function domainPage(m: Model): Sheet {
           ? "Every scored domain scores 100."
           : `${nameOf(weakest.key)} is the weakest domain, at ${Math.round(weakest.score!)}.`,
     entry: ["Domain scorecard", "Each domain’s status, check by check"],
-    body: `${lead("High-priority items carry more weight in a domain’s score. Each square is one check, in ID order.")}
-<div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:16px;font-size:12px;color:${BODY}">${legend}</div>
-<div style="margin-top:10px;border-top:2px solid ${INK}">${join(rows, (d) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 156px 112px;gap:18px;padding:9px 0;border-bottom:1px solid ${RULE};align-items:center"><div><div style="font-size:15px;font-weight:600;color:${INK}">${esc(DOMAIN[d.key]?.name ?? d.key)}</div><div style="font-size:12px;font-weight:600;color:${BODY};margin-top:2px">${tally(d.items)}</div><div style="font-size:12.5px;line-height:1.45;color:${QUIET};margin-top:4px">${esc(DOMAIN[d.key]?.covers ?? "")}</div></div><div style="display:flex;gap:3px;flex-wrap:wrap">${join(d.items, (f) => `<div style="width:16px;height:16px;border-radius:3px;box-sizing:border-box;${LOOK[f.result.status].square}"></div>`)}</div><div>${measure(d)}</div></div>`)}</div>
+    body: `${lead("High-priority items carry more weight in a domain’s score. Each icon is one check, in ID order.")}
+${legend}
+<div style="margin-top:10px;border-top:2px solid ${INK}">${join(rows, (d) => `<div style="display:grid;grid-template-columns:minmax(0,1fr) 156px 112px;gap:18px;padding:9px 0;border-bottom:1px solid ${RULE};align-items:center"><div><div style="font-size:15px;font-weight:600;color:${INK}">${esc(DOMAIN[d.key]?.name ?? d.key)}</div><div style="font-size:12px;font-weight:600;color:${BODY};margin-top:2px">${tally(d.items)}</div><div style="font-size:12.5px;line-height:1.45;color:${QUIET};margin-top:4px">${esc(DOMAIN[d.key]?.covers ?? "")}</div></div><div style="display:flex;gap:4px;flex-wrap:wrap">${join(d.items, (f) => icon(LOOK[f.result.status].icon, `${f.control.id}: ${LOOK[f.result.status].label}`))}</div><div>${measure(d)}</div></div>`)}</div>
 ${source(`Source: website scan of ${m.scanned}. Scores are per domain, from the scan’s check results.`)}`,
   };
 }
@@ -363,17 +381,17 @@ function openPages(m: Model): Sheet[] {
   const cell = (items: Finding[]) =>
     `<div style="${PANEL};border-radius:8px;padding:8px 10px;display:flex;flex-wrap:wrap;gap:6px;align-items:center"><span style="font-weight:700;font-size:22px;color:${INK};margin-right:6px">${items.length}</span>${join(items, (f) => `<span style="background:#FFFFFF;border:1.4px solid #A85A00;border-radius:5px;font-size:12px;font-weight:600;padding:2px 6px">${f.control.id}</span>`)}</div>`;
   const grid = matrix.length
-    ? `<div style="margin-top:18px;display:grid;grid-template-columns:90px repeat(${columns.length},minmax(0,1fr));gap:8px"><div></div>${join(columns, (status) => `<div style="font-size:12px;font-weight:600;color:${QUIET}">${LOOK[status].label}</div>`)}${join(matrix, (r) => `<div style="display:flex;align-items:center;font-size:12px">${chip(r.severity)}&nbsp;· ${r.items.length}</div>${join(columns, (status) => cell(r.items.filter((f) => f.result.status === status)))}`)}</div>`
+    ? `<div style="margin-top:18px;display:grid;grid-template-columns:90px repeat(${columns.length},minmax(0,1fr));gap:8px"><div></div>${join(columns, (status) => `<div style="font-size:12px;font-weight:600;color:${QUIET}">${beside(LOOK[status].icon, LOOK[status].label)}</div>`)}${join(matrix, (r) => `<div style="display:flex;align-items:center;font-size:12px">${chip(r.severity)}&nbsp;· ${r.items.length}</div>${join(columns, (status) => cell(r.items.filter((f) => f.result.status === status)))}`)}</div>`
     : "";
   const rows = (items: Finding[]) =>
-    table(
-      [["ID", 8], ["CHECK", 24], ["PRIORITY", 17], ["WHAT GOOD LOOKS LIKE", 34], ["LAW", 17]],
-      join(items, (f) => `<tr><th scope="row">${f.control.id}</th><td style="font-weight:600"><div style="${clamp(3)}">${esc(title(f))}</div></td><td>${chip(f.control.severity)}<div style="margin-top:4px">${LOOK[f.result.status].label}</div></td><td>${esc(checkCopy(f.control.id, f.control.title).todo || f.control.fix)}</td><td>${esc(law(f.control.references))}</td></tr>`),
-    );
+    `<div class="dense">${table(
+      [["ID", 8], ["CHECK", 24], ["PRIORITY", 15], ["WHAT GOOD LOOKS LIKE", 36], ["LAW", 17]],
+      join(items, (f) => `<tr><th scope="row">${f.control.id}</th><td style="font-weight:600"><div style="${clamp(3)}">${esc(title(f))}</div></td><td style="white-space:nowrap">${beside(LOOK[f.result.status].icon, chip(f.control.severity), LOOK[f.result.status].label)}</td><td>${esc(checkCopy(f.control.id, f.control.title).todo || f.control.fix)}</td><td>${esc(law(f.control.references))}</td></tr>`),
+    )}</div>`;
   const name = consentOnly && m.open.length ? "consent check" : "check";
   const heading = m.open.length ? `${many(m.open.length, name)} could not be tested and ${m.open.length === 1 ? "needs" : "need"} your confirmation.` : "No check is waiting for your confirmation.";
   const intro = lead(!m.open.length ? "Every assessable check returned a clear result on this scan." : consentOnly && m.banner === false ? "No consent banner was found, so there was nothing to test these checks against. They are open, not failed." : "These checks are open because they could not be tested from the website, not because they failed.");
-  const parts = chunk(m.open, matrix.length > 2 ? 6 : 7, 10);
+  const parts = chunk(m.open, matrix.length > 2 ? 7 : 8, 13);
   return (parts.length ? parts : [[]]).map((items, i) => ({
     eyebrow: "CHECKS TO CONFIRM",
     heading: i ? "Checks to confirm, continued." : heading,
@@ -389,14 +407,12 @@ function evidencePage(m: Model): Sheet {
     ["S3", "VISIT 3 · REJECT", m.banner ? "After rejecting the banner." : "There was no banner to reject."],
   ] as const;
   const card = ([scenario, name, about]: (typeof visits)[number]) => {
-    const seen = m.grid?.rows.filter((r) => r.cells[scenario]?.seen).length;
-    const recorded = Boolean(seen) || m.view.scenarios.some((s) => s.scenario === scenario && s.banner_found !== null);
-    const n = recorded ? seen : undefined;
-    const note = m.grid && !recorded ? "This visit was not recorded." : about;
-    return `<div style="${PANEL};padding:14px 16px"><div style="font-size:12px;letter-spacing:.08em;font-weight:700;color:#1A5FD0">${name}</div><div style="font-weight:700;font-size:44px;line-height:1.05;color:${n === undefined ? QUIET : n ? "#8F1D17" : "#0F6232"};margin-top:8px">${n ?? "–"}</div><div style="font-size:12px;font-weight:600">vendors</div><div style="font-size:12.5px;line-height:1.45;color:${QUIET};margin-top:6px">${note}</div></div>`;
+    const n = recorded(scenario) ? m.grid?.rows.filter((r) => r.cells[scenario]?.seen).length : undefined;
+    const note = m.grid && !recorded(scenario) ? "This visit was not recorded." : about;
+    return `<div style="${PANEL};padding:14px 16px"><div style="font-size:12px;letter-spacing:.08em;font-weight:700;color:#1A5FD0">${name}</div><div style="font-weight:700;font-size:44px;line-height:1.05;color:${n === undefined ? QUIET : n && scenario === "S2" && m.banner ? INK : n ? "#8F1D17" : "#0F6232"};margin-top:8px">${n ?? "–"}</div><div style="font-size:12px;font-weight:600">vendors</div><div style="font-size:12.5px;line-height:1.45;color:${QUIET};margin-top:6px">${note}</div></div>`;
   };
-  const fact = (name: string, value: string, note: string) =>
-    `<div style="border:1px solid ${RULE};border-radius:10px;padding:11px 14px"><div style="font-size:12px;color:${QUIET}">${name}</div><div style="font-size:15px;font-weight:700;margin-top:2px">${value}</div><div style="font-size:12px;color:${QUIET};margin-top:2px">${note}</div></div>`;
+  const fact = (name: string, value: string, note: string, look: Icon) =>
+    `<div style="border:1px solid ${RULE};border-radius:10px;padding:11px 14px"><div style="font-size:12px;color:${QUIET}">${name}</div><div style="font-size:15px;font-weight:700;margin-top:2px">${beside(look, value)}</div><div style="font-size:12px;color:${QUIET};margin-top:2px">${note}</div></div>`;
   const pages = m.view.discovered_pages;
   const runs = [...m.earlier.slice(-5).map((h) => ({ score: h.overall_score, label: dayMonth(dayOf(h)), now: false })), { score: m.score, label: "This scan", now: true }];
   const bars = join(runs, (r) => `<div style="width:44px;display:flex;flex-direction:column;align-items:center;gap:4px"><div style="font-size:13px;font-weight:700">${r.score ?? "–"}</div><div style="width:44px;height:${Math.round((r.score ?? 0) * 1.2)}px;background:${r.now ? INK : "#6F86B8"};border-radius:4px 4px 0 0"></div></div>`);
@@ -414,6 +430,9 @@ function evidencePage(m: Model): Sheet {
         ),
       )}`
     : "";
+  const recorded = (scenario: string) => Boolean(m.grid?.rows.some((r) => r.cells[scenario as "S1"]?.seen)) || m.view.scenarios.some((s) => s.scenario === scenario && s.banner_found !== null);
+  const state = (visit: "S1" | "S2" | "S3", seen: boolean | undefined): [Icon, string] =>
+    !recorded(visit) ? ["ask", "Visit not recorded"] : !seen ? ["none", "Did not load"] : visit === "S2" && m.banner ? ["ok", "Loaded after consent"] : visit === "S2" && m.banner === null ? ["open", "Loaded, consent unclear"] : ["alert", "Loaded without consent"];
   const names = m.grid?.rows.map((r) => r.vendor) ?? [];
   const early = m.grid?.rows.filter((r) => r.cells.S1?.seen).length ?? 0;
   const contact = m.all.find((f) => f.control.id === "G-01")?.result.status;
@@ -422,8 +441,11 @@ function evidencePage(m: Model): Sheet {
   const vendorTable = listing.length
     ? `${h2("What loaded, vendor by vendor", 22)}${table(
         [["VENDOR", 30], ["CATEGORY", 25], ["NO CHOICE", 15], ["ACCEPT", 15], ["REJECT", 15]],
-        join(listing, (r) => `<tr><th scope="row">${esc(r.vendor)}</th><td>${esc(cap(r.category.replace(/[-_]/g, " ")))}</td>${join(["S1", "S2", "S3"] as const, (visit) => `<td>${r.cells[visit]?.seen ? "Loaded" : "–"}</td>`)}</tr>`),
-      )}${source(`${m.vendors > listing.length ? `${m.vendors - listing.length} more not listed. ` : ""}This is the first scan on record, so there is no trend to show yet. Source: website scan of ${m.scanned}.`)}`
+        join(listing, (r) => `<tr><th scope="row">${esc(r.vendor)}</th><td>${esc(cap(r.category.replace(/[-_]/g, " ")))}</td>${join(["S1", "S2", "S3"] as const, (visit) => {
+          const now = state(visit, r.cells[visit]?.seen);
+          return `<td>${icon(now[0], now[1])}</td>`;
+        })}</tr>`),
+      )}${keyed([...new Map(listing.flatMap((r) => (["S1", "S2", "S3"] as const).map((visit) => state(visit, r.cells[visit]?.seen)))).entries()])}${source(`${m.vendors > listing.length ? `${m.vendors - listing.length} more not listed. ` : ""}This is the first scan on record, so there is no trend to show yet. Source: website scan of ${m.scanned}.`)}`
     : source("This is the first scan on record for this site, so there is no trend to show yet.");
   return {
     eyebrow: trend ? "SITE EVIDENCE AND TREND" : "SITE EVIDENCE",
@@ -432,7 +454,7 @@ function evidencePage(m: Model): Sheet {
     body: `${lead("We visit as a first-time visitor three times: once making no choice, once accepting the cookie banner and once rejecting it.")}
 ${h2("Tracking vendors that loaded, by visit", 22)}<div style="margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${join(visits, card)}</div>
 ${trend && names.length ? source(`<span style="${clamp(3)}">Seen: ${esc(names.join(", "))}.</span>`) : ""}
-<div style="margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${fact("Cookie banner", m.banner === null ? "Unknown" : m.banner ? "Seen" : "Not seen", "Across the visits")}${fact("Privacy notice", pages.policy ? "Found" : "Not found", "Read for notice and rights")}${fact("Privacy contact", contact === "PASS" ? "Published" : contact === "GAP" ? "Not published" : "Not confirmed", pages.grievance || pages.contact ? "A contact page was read" : "No separate contact page found")}</div>
+<div style="margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${fact("Cookie banner", m.banner === null ? "Unknown" : m.banner ? "Seen" : "Not seen", "Across the visits", m.banner ? "ok" : m.banner === null ? "open" : m.vendors ? "bad" : "none")}${fact("Privacy notice", pages.policy ? "Found" : "Not found", "Read for notice and rights", pages.policy ? "ok" : "open")}${fact("Privacy contact", contact === "PASS" ? "Published" : contact === "GAP" ? "Not published" : "Not confirmed", pages.grievance || pages.contact ? "A contact page was read" : "No separate contact page found", contact === "PASS" ? "ok" : contact === "GAP" ? "bad" : "open")}</div>
 ${trend ? `<div style="margin-top:22px;display:flex;gap:30px;align-items:flex-start"><div style="flex:none;width:360px">${h2("Score over time", 0)}${runs.every((r) => r.score === null) ? source("No scan of this site has a score to plot yet.") : `<div style="margin-top:14px;border-bottom:2px solid ${INK};height:150px;display:flex;align-items:flex-end;justify-content:space-around">${bars}</div><div style="margin-top:6px;display:flex;justify-content:space-around;font-size:12px;color:${QUIET};text-align:center">${join(runs, (r) => `<div style="width:52px">${r.label}</div>`)}</div>`}</div><div style="flex:1;min-width:0">${h2("Change since last scan", 0)}${change}</div></div>` : vendorTable}`,
   };
 }
@@ -472,7 +494,7 @@ function roadmapPage(m: Model): Sheet {
       ? `${many(m.gaps.length, "known gap")} to close before ${m.deadline}.`
       : `No known gaps${m.open.length ? `, and ${many(m.open.length, "check")} to confirm` : ""} before ${m.deadline}.`,
     entry: ["Risk view and roadmap", `Penalty exposure and the path to ${m.deadline}`],
-    body: `<div style="margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${tile(PANEL, m.gaps.length ? "#8F1D17" : "#0F6232", m.gaps.length, "Known gaps", "Requirements not met on the website")}${tile("background:#FBE4E2", "#8F1D17", high.length, "Unverified, high priority", high.map((f) => f.control.id).join(", ") || "None")}${tile("background:#FFF1DC", "#8A4A00", rest.length, "Unverified, other", rest.map((f) => f.control.id).join(", ") || "None")}</div>
+    body: `<div style="margin-top:16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${tile(PANEL, m.gaps.length ? "#8F1D17" : "#0F6232", m.gaps.length, beside(m.gaps.length ? "bad" : "ok", "Known gaps"), "Requirements not met on the website")}${tile("background:#FBE4E2", "#8F1D17", high.length, beside("open", "Unverified, high priority"), high.map((f) => f.control.id).join(", ") || "None")}${tile("background:#FFF1DC", "#8A4A00", rest.length, beside("open", "Unverified, other"), rest.map((f) => f.control.id).join(", ") || "None")}</div>
 ${exposure}
 ${h2(`Suggested path to ${m.deadline}`, 22)}<div style="margin-top:14px;display:flex;justify-content:space-between;font-size:12px;font-weight:600"><span>Today · ${m.today}</span><span>DPDP Rules obligations apply · ${m.deadline}</span></div>
 <div style="margin-top:6px;display:flex;gap:3px;height:40px">${join(phases, ([name], i) => `<div style="flex:${PHASES[i]} 1 0%;background:${[INK, "#1B3A6B", "#2F5597", "#3E65AE"][i]};display:flex;align-items:center;padding-left:12px;color:#FFFFFF;font-size:13px;font-weight:700">${i + 1} ${name}</div>`)}</div>
@@ -490,7 +512,7 @@ function planPages(m: Model): Sheet[] {
     const max = penalty(f);
     return {
       height: 16 + 17.4 * Math.ceil(action.length / 36),
-      html: `<tr><th scope="row">${i + 1}</th><td style="font-weight:600">${esc(action)}</td><td>${esc(copy.lead.replace(/ Team$/, ""))}</td><td style="white-space:nowrap;font-weight:600">${dayMonth(m.phaseStart(i < m.urgent ? 1 : 2))}</td><td>${chip(f.control.severity)}</td><td style="white-space:nowrap">${max ? `₹${max} crore` : "Advisory"}</td><td>${cap(f.result.confidence)}</td></tr>`,
+      html: `<tr><th scope="row">${i + 1}</th><td style="font-weight:600">${esc(action)}</td><td>${esc(copy.lead.replace(/ Team$/, ""))}</td><td style="white-space:nowrap;font-weight:600">${dayMonth(m.phaseStart(i < m.urgent ? 1 : 2))}</td><td>${chip(f.control.severity)}</td><td style="white-space:nowrap">${max ? `₹${max} crore` : "Advisory"}</td><td>${level(f.result.confidence)}</td></tr>`,
     };
   });
   return pack(rows, 780).map((body, page) => ({
@@ -531,8 +553,8 @@ function registerPages(m: Model): Sheet[] {
   if (m.info.length && parts.at(-1)!.length > 7) parts.push([]);
   const observed = m.info.length
     ? `${h2("Observations, reported but not scored", 24)}${table(
-        [["ID", 8], ["OBSERVATION", 24], ["WHAT WE SAW", 68]],
-        join(m.info, (f) => `<tr><th scope="row" style="color:#3A2E92">${f.control.id}</th><td style="font-weight:600">${esc(title(f))}</td><td style="overflow-wrap:anywhere">${esc(found(f))}</td></tr>`),
+        [["ID", 11], ["OBSERVATION", 24], ["WHAT WE SAW", 65]],
+        join(m.info, (f) => `<tr><th scope="row" style="color:#3A2E92">${beside("info", f.control.id, "Observation")}</th><td style="font-weight:600">${esc(title(f))}</td><td style="overflow-wrap:anywhere">${esc(found(f))}</td></tr>`),
       )}`
     : "";
   return parts.map((items, i) => ({
@@ -542,9 +564,9 @@ function registerPages(m: Model): Sheet[] {
     body: `${
       items.length
         ? `${table(
-            [["ID", 8], ["REQUIREMENT", 24], ["WHAT WE FOUND", 48], ["LAW", 20]],
-            join(items, (f) => `<tr><th scope="row" style="color:#0F6232">${f.control.id}</th><td style="font-weight:600">${esc(title(f))}</td><td style="overflow-wrap:anywhere">${esc(found(f))}</td><td>${esc(law(f.control.references))}</td></tr>`),
-          )}${source(`All rows are Met. Findings are condensed from the scan’s evidence notes. Source: website scan of ${m.scanned}.`)}`
+            [["ID", 11], ["REQUIREMENT", 23], ["WHAT WE FOUND", 47], ["LAW", 19]],
+            join(items, (f) => `<tr><th scope="row" style="color:#0F6232">${beside("ok", f.control.id, "Met")}</th><td style="font-weight:600">${esc(title(f))}</td><td style="overflow-wrap:anywhere">${esc(found(f))}</td><td>${esc(law(f.control.references))}</td></tr>`),
+          )}${source(`Findings are condensed from the scan’s evidence notes. Source: website scan of ${m.scanned}.`)}`
         : i
           ? ""
           : lead("No requirement was confirmed as met on this scan.")
@@ -578,7 +600,7 @@ export function reportHtml(data: ReportData, edition: Edition) {
   if (edition === "full") {
     const sheets = [summary(m), ...planPages(m), scorePage(m), domainPage(m), ...openPages(m), evidencePage(m), roadmapPage(m), ...fixPages(m), ...registerPages(m), methodPage(m)];
     const all = [contents(m, sheets), ...sheets];
-    pages += join(all, (s, i) => sheet(m, s, i + 2, all.length + 1));
+    pages += join(all, (s, i) => sheet(m, s, i + 2));
   }
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(m.site)} · ${esc(m.id)}</title><style>${m.fontCss}
 @page{size:794px 1123px;margin:0}
