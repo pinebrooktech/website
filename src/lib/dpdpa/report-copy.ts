@@ -176,7 +176,7 @@ export const DOMAIN: Record<string, Domain> = {
     contact_grievance: {
         name: "Grievance Redressal",
         reference: "Sections 8(9), 8(10), 13 · Rule 14(3)",
-        covers: "A published contact and a process for handling complaints.",
+        covers: "A published contact, a way to complain and a response time.",
     },
     rights: {
         name: "Your Users' Rights",
@@ -410,15 +410,15 @@ export const CHECK: Record<string, CheckCopy> = {
         caveat: "If your organisation is notified as a Significant Data Fiduciary, it must also appoint a named Data Protection Officer based in India.",
     },
     "G-02": {
-        action: "Publish a complaint-handling process",
-        title: "Complaint-handling process published",
-        issue: "Your website does not describe how complaints about personal data are handled.",
+        action: "Publish how users can raise a complaint",
+        title: "Complaint route published",
+        issue: "Your website does not show a way to raise a complaint about personal data.",
         why: "The Act gives users the right to an accessible way to raise a grievance.",
         todo: "Publish how users can raise a complaint, who handles it, and what happens next.",
         sample: "To raise a complaint about how we handle your personal data, email grievance@yourcompany.com with your name and details of the issue. We will acknowledge it within 2 working days and respond within 30 days.",
         lead: "Legal Team",
         confirm: "We could not find a description of how complaints about personal data are handled on the pages we visited. Our team will review your complaint process with you and help publish it in plain words.",
-        strength: "Your complaint-handling process is published.",
+        strength: "Users have a published way to raise a complaint.",
     },
     "G-03": {
         action: "State how quickly you answer complaints (at most 90 days)",

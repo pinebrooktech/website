@@ -96,8 +96,12 @@ function reconciled(f: Finding, grid: TrackerGrid | null): Finding {
     ? `The form asks a parent for their child's details${label ? ` ('${label}')` : ""}. We saw no request for consent to use the child's data and no check that the person is the parent`
     : f.control.id === "K-02" && ads
       ? f.result.summary.replace(/\d+ advertising or marketing tracker\(s\) run/, `${many(ads, "advertising or marketing vendor")} ${ads === 1 ? "runs" : "run"}`)
-      : f.result.summary.replace(/(\d+) of them known trackers/, "$1 of them used by known tracking services");
-  return { ...f, result: { ...f.result, summary } };
+      : f.result.summary
+          .replace(/(\d+) of them known trackers/, "$1 of them used by known tracking services")
+          .replace(/\brecords page content and what visitors type/g, "can record page content and, unless masked, what visitors type")
+          .replace("giving visitors a means of redressal; no written procedure was found", "so visitors have a route to complain. No written procedure was found. The Act asks for an effective mechanism, not a written procedure");
+  const control = f.control.id === "G-02" ? { ...f.control, references: f.control.references.filter((r) => !r.includes("14(3)")) } : f.control;
+  return { ...f, control, result: { ...f.result, summary } };
 }
 const PARENT_FORM = {
   action: "Get verified parental consent on the form that takes a child's details",
@@ -286,6 +290,8 @@ function points(m: Model): [string, string][] {
   const out: [string, string][] = [];
   if (tracked) out.push(["Tracking starts before visitors agree", `${many(early.length, "tracking vendor")} loaded before any choice was made${m.banner === false ? ", and no consent banner was seen" : ""}.`]);
   else if (consent.length) out.push(["Consent controls need work", titles(consent)]);
+  const replay = early.filter((r) => r.category === "session_replay").map((r) => r.vendor);
+  if (replay.length) out.push(["Session replay loads before visitors agree", `${listed(replay)} can record page content and, unless masked, what visitors type.${children.some(asksParent) ? " A form on the homepage asks for a child’s details, so check masking first." : ""}`]);
   if (children.length) out.push(["Children’s data needs urgent attention", `${titles(children)} The Act requires a parent’s verifiable consent and bars tracking and targeted ads aimed at children.`]);
   if (!m.view.discovered_pages.policy && m.open.some((f) => f.control.id === "N-01")) out.push(["No privacy notice was found", "The scan could not find a privacy notice, so the notice checks could not be tested."]);
   if (notice.length) out.push(["The privacy notice is incomplete", titles(notice)]);
@@ -312,7 +318,7 @@ function summary(m: Model): Sheet {
   const failing = (test: (f: Finding) => boolean) => m.gaps.some(test);
   const decisions = [
     m.gaps.length || m.open.length ? "Name one person accountable for the plan and its dates." : "",
-    failing((f) => f.control.id === "C-01") ? "Pause non-essential tags until a consent banner is live." : "",
+    failing((f) => f.control.id === "C-01") ? `Pause non-essential tags${m.grid?.rows.some((r) => r.category === "session_replay" && r.cells.S1?.seen) ? ", session replay first," : ""} until a consent banner is live.` : "",
     failing((f) => f.control.id === "K-02") ? "Take advertising tools off pages aimed at children, unless counsel confirms an exemption." : "",
     m.gaps.filter((f) => /^(N-0[3-7]|G|R|E)/.test(f.control.id)).length > 1 ? "Approve one rewrite of the privacy notice that closes all of its gaps together." : "",
   ].filter(Boolean);
@@ -600,7 +606,7 @@ function fixPages(m: Model): Sheet[] {
 }
 
 function registerPages(m: Model): Sheet[] {
-  const parts = chunk(m.met, 9);
+  const parts = chunk(m.met, 8);
   if (!parts.length) parts.push([]);
   if (m.info.length && parts.at(-1)!.length > 6) parts.push([]);
   const observed = m.info.length
