@@ -1,9 +1,9 @@
 import { bandLabel } from "./band";
 import { findings, formatLongDate, plural, priorityOrder, type Finding } from "./format";
-import { assessmentDate, checkCopy, DOMAIN, plainFinding, reportId, shortFinding } from "./report-copy";
+import { assessmentDate, checkCopy, type Contact, DOMAIN, plainFinding, reportId, shortFinding } from "./report-copy";
 import type { EvidenceRef, ReportView, ScanSummary, Severity, Status, TrackerGrid } from "./types";
 
-export type ReportData = { view: ReportView; grid: TrackerGrid | null; history: ScanSummary[]; contact: string; now: Date; fontCss: string };
+export type ReportData = { view: ReportView; grid: TrackerGrid | null; history: ScanSummary[]; contact: Contact; now: Date; fontCss: string };
 export type Edition = "gap" | "full";
 
 const DEADLINE = "2027-05-13";
@@ -85,6 +85,15 @@ const pack = (rows: { html: string; height: number }[], limit: number) => {
   }
   return parts;
 };
+const company = (vendor: string) => vendor.split(/[ /]/)[0];
+function tools(grid: TrackerGrid | null): TrackerGrid | null {
+  if (!grid) return null;
+  const visits = ["S1", "S2", "S3"] as const;
+  const covered = (row: TrackerGrid["rows"][number]) =>
+    visits.some((v) => row.cells[v]?.seen) &&
+    visits.every((v) => !row.cells[v]?.seen || (!row.cells[v].requests && grid.rows.some((other) => other !== row && company(other.vendor) === company(row.vendor) && other.cells[v]?.requests)));
+  return { ...grid, rows: grid.rows.filter((row) => !covered(row)) };
+}
 const POINTS: Record<Severity, number> = { high: 3, medium: 2, low: 1 };
 const ADS = ["advertising", "marketing"];
 const adVendors = (grid: TrackerGrid | null) => grid?.rows.filter((r) => r.cells.S1?.seen && ADS.includes(r.category)).length ?? 0;
@@ -95,7 +104,7 @@ function reconciled(f: Finding, grid: TrackerGrid | null): Finding {
   const summary = asksParent(f) && f.result.status === "GAP"
     ? `The form asks a parent for their child's details${label ? ` ('${label}')` : ""}. We saw no request for consent to use the child's data and no check that the person is the parent`
     : f.control.id === "K-02" && ads
-      ? f.result.summary.replace(/\d+ advertising or marketing tracker\(s\) run/, `${many(ads, "advertising or marketing vendor")} ${ads === 1 ? "runs" : "run"}`)
+      ? f.result.summary.replace(/\d+ advertising or marketing tracker\(s\) run/, `${many(ads, "advertising or marketing tool")} ${ads === 1 ? "runs" : "run"}`)
       : f.result.summary
           .replace(/(\d+) of them known trackers/, "$1 of them used by known tracking services")
           .replace(/\brecords page content and what visitors type/g, "can record page content and, unless masked, what visitors type")
@@ -134,8 +143,17 @@ function working(view: ReportView, met: Finding[], gaps: Finding[]) {
 const theRest = (count: number) => (count === 1 ? "the last one" : `the other ${count}`);
 const quote = (f: Finding) => f.result.evidence.find((e) => e.kind === "text_quote" && e.excerpt && e.excerpt.length <= 180 && /^[A-Z].*[.!?]$/s.test(e.excerpt.trim()))?.excerpt?.trim();
 
-function model({ view, grid, history, now, contact, fontCss }: ReportData) {
+function sighting(f: Finding) {
+  const norm = (text: string) => text.toLowerCase().replace(/[^a-z0-9 ]/g, "");
+  const copy = checkCopy(f.control.id, f.control.title);
+  const seen = (copy.hideFinding ? copy.issue : found(f) || copy.issue).replace(/; s\.8\(7\)\(a\) requires[^.]*\./, ".");
+  const said = quote(f);
+  return said && !norm(seen).includes(norm(said)) ? `${seen} The notice says: “${said}”` : seen;
+}
+
+function model({ view, grid: seen, history, now, contact, fontCss }: ReportData, brief: boolean) {
   const { report } = view;
+  const grid = tools(seen);
   const all = findings(view).map((f) => reconciled(f, grid));
   const order = priorityOrder(view);
   const of = (...statuses: Status[]) => all.filter((f) => statuses.includes(f.result.status));
@@ -156,6 +174,7 @@ function model({ view, grid, history, now, contact, fontCss }: ReportData) {
     .sort((a, b) => Date.parse(a.scanned_at) - Date.parse(b.scanned_at));
   return {
     view,
+    brief,
     grid,
     contact,
     fontCss,
@@ -165,7 +184,7 @@ function model({ view, grid, history, now, contact, fontCss }: ReportData) {
     urgent,
     working: { today, next, checkable },
     remaining: listed([urgent < gaps.length ? `${many(gaps.length - urgent, "gap")} still open` : "", open.length ? `${many(open.length, "check")} still untested` : ""].filter(Boolean)),
-    projected: checkable && urgent < gaps.length ? Math.round(next.total) : null,
+    projected: !brief && checkable && urgent < gaps.length ? Math.round(next.total) : null,
     phaseStart,
     exposure: Math.max(0, ...gaps.map(penalty)),
     open,
@@ -211,12 +230,7 @@ function cover(m: Model, edition: Edition) {
   const stat = (value: number, colour: string, label: string) =>
     `<div style="border-top:1px solid #3A5384;padding-top:12px"><div style="font-weight:700;font-size:40px;line-height:1;color:${colour}">${value}</div><div style="font-size:14px;color:#D3DEF2;margin-top:6px">${label}</div></div>`;
   const fact = (label: string, value: string) => `<div><div style="font-size:12px;letter-spacing:.12em;color:#8DB8FF;font-weight:600">${label}</div>${esc(value)}</div>`;
-  const top = m.gaps.slice(0, 3);
-  const more = m.gaps.length - top.length;
-  const note =
-    edition === "full"
-      ? `<div style="margin-top:6px">Contents and document control: page 02</div>`
-      : `${top.length ? `<div style="margin-top:10px;color:#D3DEF2"><strong>Fix first:</strong> ${esc(top.map(title).join("; "))}.</div>` : ""}<div style="margin-top:6px;color:#D3DEF2">${more > 0 ? `${many(more, "more requirement")} to action. ` : ""}The full report from PineBrook Technologies sets out the evidence and the fixes.${esc(m.contact)}</div>`;
+  const note = `<div style="margin-top:6px">${edition === "full" ? "Contents and document control: page 02" : "Next step and contact: page 06"}</div>`;
   return `<section class="page" style="background:${INK};color:#FFFFFF;padding:64px">
 <div style="display:flex;justify-content:space-between;font-size:12px;letter-spacing:.16em;font-weight:600;color:#8DB8FF"><span>WEBSITE COMPLIANCE ASSESSMENT</span><span>DPDP ACT · INDIA</span></div>
 <div style="width:56px;height:4px;background:#5BB4FF;margin-top:18px"></div>
@@ -278,7 +292,7 @@ function headline(m: Model) {
   return m.open.length ? `${cap(m.band.toLowerCase())} on everything we could assess. ${many(m.open.length, "check")} still to confirm.` : `${cap(m.band.toLowerCase())} on every check we scored.`;
 }
 
-function points(m: Model): [string, string][] {
+function points(m: Model): [string, string, Finding[]?][] {
   const inArea = (...areas: string[]) => m.gaps.filter((f) => areas.includes(f.control.category));
   const titles = (items: Finding[]) => `Not met: ${items.slice(0, 3).map(title).join("; ")}${items.length > 3 ? `; and ${items.length - 3} more` : ""}.`;
   const consent = inArea("consent_trackers");
@@ -294,19 +308,19 @@ function points(m: Model): [string, string][] {
   const declared = m.met.some((f) => f.control.category === "children") && m.view.report.children_data === "no";
   const first = m.earlier[0];
   const high = m.open.filter((f) => f.control.severity === "high").length;
-  const out: [string, string][] = [];
-  if (tracked) out.push(["Tracking starts before visitors agree", `${many(early.length, "tracking vendor")} loaded before any choice was made${m.banner === false ? ", and no consent banner was seen" : ""}.`]);
-  else if (consent.length) out.push(["Consent controls need work", titles(consent)]);
+  const out: [string, string, Finding[]?][] = [];
+  if (tracked) out.push(["Tracking starts before visitors agree", `${many(early.length, "tracking tool")} loaded before any choice was made${m.banner === false ? ", and no consent banner was seen" : ""}.`, consent]);
+  else if (consent.length) out.push(["Consent controls need work", titles(consent), consent]);
   const replay = replayVendors(m.grid);
-  if (replay.length) out.push(["Session replay loads before visitors agree", `${listed(replay)} can record page content and, unless masked, what visitors type.${children.some(asksParent) ? " A form on the homepage asks for a child’s details, so check masking first." : ""}`]);
-  if (children.length) out.push(["Children’s data needs urgent attention", `${titles(children)} The Act requires a parent’s verifiable consent and bars tracking and targeted ads aimed at children.`]);
+  if (replay.length) out.push(["Session replay loads before visitors agree", `${listed(replay)} can record page content and, unless masked, what visitors type.${children.some(asksParent) ? ` A form on the homepage asks for a child’s details${m.brief ? "" : ", so check masking first"}.` : ""}`, consent]);
+  if (children.length) out.push(["Children’s data needs urgent attention", `${titles(children)} The Act requires verifiable parental consent and, unless exempt, bars tracking and targeted ads at children.`, children]);
   if (!m.view.discovered_pages.policy && m.open.some((f) => f.control.id === "N-01")) out.push(["No privacy notice was found", "The scan could not find a privacy notice, so the notice checks could not be tested."]);
-  if (notice.length) out.push(["The privacy notice is incomplete", `${titles(notice)}${kept.length ? " It also keeps personal data without giving a legal reason." : ""}`]);
-  if (rights.length) out.push(["Rights and complaint handling have gaps", titles(rights)]);
-  if (other.length) out.push(other.length === 1 ? [`${DOMAIN[other[0].control.category]?.name ?? "One other area"} needs attention`, found(other[0])] : [`${many(other.length, "other requirement")} to action`, titles(other)]);
+  if (notice.length) out.push(["The privacy notice is incomplete", `${titles(notice)}${kept.length ? " It also keeps personal data without giving a legal reason." : ""}`, [...notice, ...kept]]);
+  if (rights.length) out.push(["Rights and complaint handling have gaps", titles(rights), rights]);
+  if (other.length) out.push(other.length === 1 ? [`${DOMAIN[other[0].control.category]?.name ?? "One other area"} needs attention`, found(other[0]), other] : [`${many(other.length, "other requirement")} to action`, titles(other), other]);
   if (!m.gaps.length) out.push(["The foundations are in place", perfect.length ? `${listed(perfect)} ${perfect.length === 1 ? "scores" : "each score"} 100. None of the scored checks needs action.` : "None of the scored checks needs action."]);
   out.push([m.score === null ? "There is not enough evidence for a score" : "The score is only as wide as the evidence", `${m.score === null ? `Only ${many(m.scored, "check")} gave a clear result, too few for an overall score.` : `It is calculated on checks with a clear result: ${m.scored} of ${m.all.length - m.info.length}.`} ${m.open.length ? `${many(m.open.length, "check")} ${m.open.length === 1 ? "is" : "are"} left out until confirmed, ${high} of them high priority.` : "No check is waiting to be confirmed."}`]);
-  if (!tracked) out.push(m.vendors ? [`${many(m.vendors, "tracking vendor")} loaded`, `${listed(m.grid!.rows.slice(0, 5).map((r) => r.vendor))}. The site evidence page shows what loaded on each visit.`] : ["No known tracking vendor was seen", `${m.banner === false ? "No consent banner appeared either. " : ""}First-party analytics endpoints cannot be detected by this check.`]);
+  if (!tracked) out.push(m.vendors ? [`${many(m.vendors, "tracking tool")} loaded`, `${listed(m.grid!.rows.slice(0, 5).map((r) => r.vendor))}. The site evidence page shows what loaded on each visit.`] : ["No known tracking tool was seen", `${m.banner === false ? "No consent banner appeared either. " : ""}First-party analytics endpoints cannot be detected by this check.`]);
   if (first && m.score !== null && first.overall_score !== null) out.push([m.score === first.overall_score ? "The score has not moved" : "The score has changed", `${first.overall_score} on ${shortDate(dayOf(first))}, ${m.score} now.`]);
   if (declared) out.push(["Children’s data results rest on a declaration", "It was declared when the scan started that the site does not collect children’s data. If that changes, those checks need re-assessing."]);
   out.push(["Time to act is limited", `${m.days} days remain until the obligations assessed here apply.`]);
@@ -330,15 +344,26 @@ function summary(m: Model): Sheet {
     m.gaps.filter((f) => /^(N-0[3-7]|G|R|E)/.test(f.control.id)).length > 1 ? "Approve one rewrite of the privacy notice that closes all of its gaps together." : "",
   ].filter(Boolean);
   const key = points(m);
+  const ceiling = (items: Finding[] = []) => {
+    const most = m.brief ? Math.max(0, ...items.map(penalty)) : 0;
+    return most ? `<span style="flex:none;font-size:12px;font-weight:600;color:#8F1D17">Penalty up to ₹${most} crore</span>` : "";
+  };
+  const replay = m.brief ? replayVendors(m.grid) : [];
+  const warning = replay.length
+    ? `<div style="margin-top:16px;background:#FBE4E2;border-left:4px solid #B3261E;border-radius:6px;padding:12px 16px;font-size:13px;line-height:1.5;color:#5E1410"><strong>Check this now: session replay.</strong> Confirm that ${esc(listed(replay))} ${replay.length === 1 ? "masks" : "mask"} what visitors type. If ${m.gaps.some(asksParent) ? "a child’s" : "personal"} details are being captured, pause ${replay.length === 1 ? "it" : "them"} until that is fixed.</div>`
+    : "";
+  const closing = m.brief
+    ? `The obligations assessed here apply from ${m.deadline}.${m.exposure ? ` For the kinds of duty involved, the Act allows penalties of up to ₹${m.exposure} crore (Schedule${m.exposure > 50 ? ", items 3 and 7" : ", item 7"}). That is the most it allows, not a forecast.` : ""}`
+    : `<strong style="color:#FFFFFF">Bottom line.</strong> ${bottom}`;
   return {
     eyebrow: "EXECUTIVE SUMMARY",
     heading: headline(m),
     entry: ["Executive summary", "The result, the findings that matter and the decisions to make"],
     body: `${lead(`On ${formatLongDate(m.scannedOn)} we visited ${esc(m.site)} as a first-time visitor and read the pages it links to. Of the ${m.all.length} checks, ${m.scored} returned a clear result and ${m.met.length ? `${m.met.length} of those ${m.met.length === 1 ? "is" : "are"}` : "none of those is"} met. ${many(m.open.length, "check")} could not be settled from the website, and ${m.info.length} are reported but not scored.`)}
 <div style="margin-top:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">${tile(`background:${INK};color:#FFFFFF`, "SCORE", "#8DB8FF", m.score ?? "–", esc(m.band))}${tile("background:#E3F4EA", beside("ok", "MET"), "#0F6232", m.met.length, "In place on the site")}${tile(PANEL, beside("bad", "TO ACTION"), "#8F1D17", m.gaps.length, "Known gaps")}${tile("background:#FFF1DC", beside("open", "TO CONFIRM"), "#8A4A00", m.open.length, "Not scored yet")}</div>
-${h2(`${["One finding", "Two findings", "Three findings", "Four findings", "Five findings"][key.length - 1]} that ${key.length === 1 ? "matters" : "matter"}`)}<div style="margin-top:10px">${join(key, ([name, text], i) => `<div style="display:flex;gap:14px;padding:7px 0;border-top:1px solid ${RULE}"><div style="flex:none;width:28px;height:28px;border-radius:14px;background:${INK};color:#FFFFFF;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">${i + 1}</div><div><div style="font-size:15px;font-weight:600;color:${INK}">${esc(name)}</div><div style="font-size:13px;line-height:1.45;color:${BODY};margin-top:2px;${clamp(3)}">${esc(text)}</div></div></div>`)}</div>
-${decisions.length ? `${h2("Decisions to make now", 14)}<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55;color:${BODY}">${join(decisions, (d) => `<li>${d}</li>`)}</ul>` : ""}
-<div style="margin-top:14px;background:${INK};color:#FFFFFF;border-radius:12px;padding:14px 22px;display:flex;gap:20px;align-items:center"><div style="flex:none;text-align:center;padding-right:20px;border-right:1px solid #3A5384"><div style="font-weight:700;font-size:38px;line-height:1;color:#8DB8FF">${m.days}</div><div style="font-size:12px;color:#D3DEF2;margin-top:4px">days left</div></div><div style="font-size:14px;line-height:1.55;color:#E6EDFA"><strong style="color:#FFFFFF">Bottom line.</strong> ${bottom}</div></div>`,
+${h2(`${["One finding", "Two findings", "Three findings", "Four findings", "Five findings"][key.length - 1]} that ${key.length === 1 ? "matters" : "matter"}`)}<div style="margin-top:10px">${join(key, ([name, text, about], i) => `<div style="display:flex;gap:14px;padding:7px 0;border-top:1px solid ${RULE}"><div style="flex:none;width:28px;height:28px;border-radius:14px;background:${INK};color:#FFFFFF;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">${i + 1}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;font-weight:600;color:${INK}">${esc(name)}${ceiling(about)}</div><div style="font-size:13px;line-height:1.45;color:${BODY};margin-top:2px;${clamp(3)}">${esc(text)}</div></div></div>`)}</div>
+${m.brief ? warning : decisions.length ? `${h2("Decisions to make now", 14)}<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55;color:${BODY}">${join(decisions, (d) => `<li>${d}</li>`)}</ul>` : ""}
+<div style="margin-top:14px;background:${INK};color:#FFFFFF;border-radius:12px;padding:14px 22px;display:flex;gap:20px;align-items:center"><div style="flex:none;text-align:center;padding-right:20px;border-right:1px solid #3A5384"><div style="font-weight:700;font-size:38px;line-height:1;color:#8DB8FF">${m.days}</div><div style="font-size:12px;color:#D3DEF2;margin-top:4px">days left</div></div><div style="font-size:14px;line-height:1.55;color:#E6EDFA">${closing}</div></div>`,
   };
 }
 
@@ -408,7 +433,7 @@ function domainPage(m: Model): Sheet {
     ? `${h2("How the score adds up", 18)}<div class="dense">${table(
         [["DOMAIN", later ? 28 : 40], ["WEIGHT", later ? 12 : 20], ["POINTS MET", later ? 18 : 20], [later ? "ADDS TODAY" : "ADDS", later ? 16 : 20], ...(later ? ([[`AFTER GAPS ${range(1, m.urgent)}`, 26]] as [string, number][]) : [])],
         `${join(today.rows, (row, i) => `<tr><th scope="row">${esc(nameOf(row.category))}</th><td>${row.weight}</td><td>${row.met} of ${row.assessed}</td><td>${today.adds[i].toFixed(2)}</td>${later ? `<td>${next.rows[i].met} of ${row.assessed}, adds ${next.adds[i].toFixed(2)}</td>` : ""}</tr>`)}${join(today.unweighted, (row, i) => `<tr><th scope="row">${esc(nameOf(row.category))}</th><td>0</td><td>${row.met} of ${row.assessed}</td><td>0.00</td>${later ? `<td>${next.unweighted[i].met} of ${row.assessed}, adds 0.00</td>` : ""}</tr>`)}<tr><th scope="row">Score, rounded</th><td>${today.weight}</td><td></td><td><strong>${m.score} (${today.total.toFixed(2)})</strong></td>${later ? `<td><strong>${m.projected} (${next.total.toFixed(2)})</strong></td>` : ""}</tr>`,
-      )}</div>${source(`A High check is worth 3 points, Medium 2, Low 1. A domain adds weight × points met ÷ points with a clear result${today.weight === 100 ? "" : `, scaled up from ${today.weight} to 100 as the other domains gave no clear result`}. Open checks and observations are left out.${today.unweighted.length ? " Data Retention is reported but not yet scored." : ""}`)}${source(`<strong style="color:${INK}">Weights are ours, not the Act’s, and do not measure penalty risk.</strong>${m.gaps.some((f) => f.control.category === "children") ? ` Children’s Data has a low weight but the highest penalty ceiling (₹200 crore), so its gaps go in the first group of the action plan.` : ""}${today.rows.length > 1 ? ` With every weighted domain counted equally, the score would be ${today.level} today${later ? ` and ${next.level} after gaps ${range(1, m.urgent)}` : ""}.` : ""}`)}`
+      )}</div>${source(`A High check is worth 3 points, Medium 2, Low 1. A domain adds weight × points met ÷ points with a clear result${today.weight === 100 ? "" : `, scaled up from ${today.weight} to 100 as the other domains gave no clear result`}. Open checks and observations are left out.${today.unweighted.length ? " Data Retention is reported but not yet scored." : ""}`)}${source(`<strong style="color:${INK}">Weights are ours, not the Act’s, and do not measure penalty risk.</strong>${m.gaps.some((f) => f.control.category === "children") ? ` Children’s Data has a low weight but the highest penalty ceiling (₹200 crore)${m.brief ? "" : ", so its gaps go in the first group of the action plan"}.` : ""}${today.rows.length > 1 ? ` With every weighted domain counted equally, the score would be ${today.level} today${later ? ` and ${next.level} after gaps ${range(1, m.urgent)}` : ""}.` : ""}`)}`
     : m.score === null && today.rows.length
       ? source(`No overall score is given because the domains with a clear result carry ${today.weight} of 100 in weight, and at least 50 is needed.`)
       : "";
@@ -455,6 +480,15 @@ function openPages(m: Model): Sheet[] {
   }));
 }
 
+function examples(m: Model) {
+  const picked = ["children", "retention", "notice", "rights", "contact_grievance", "consent_trackers"].flatMap((area) => m.gaps.find((f) => f.control.category === area) ?? []).slice(0, 2);
+  if (!picked.length) return "";
+  return `${h2(picked.length === 1 ? "What we saw, one example" : "What we saw, two examples", 18)}<div class="dense">${table(
+    [["REQUIREMENT", 27], ["WHAT WE SAW", 53], ["LAW", 20]],
+    join(picked, (f) => `<tr><th scope="row" style="white-space:normal">${esc(title(f))}</th><td style="overflow-wrap:anywhere"><div style="${clamp(4)}">${esc(sighting(f))}</div><div style="margin-top:3px;color:${QUIET}">Evidence: ${esc(proof(f))}</div></td><td>${esc(law(f.control.references))}</td></tr>`),
+  )}</div>`;
+}
+
 function evidencePage(m: Model): Sheet {
   const visits = [
     ["S1", "VISIT 1 · NO CHOICE MADE", "Before any choice was made."],
@@ -464,7 +498,7 @@ function evidencePage(m: Model): Sheet {
   const card = ([scenario, name, about]: (typeof visits)[number]) => {
     const n = recorded(scenario) ? m.grid?.rows.filter((r) => r.cells[scenario]?.seen).length : undefined;
     const note = m.grid && !recorded(scenario) ? "This visit was not recorded." : about;
-    return `<div style="${PANEL};padding:14px 16px"><div style="font-size:12px;letter-spacing:.08em;font-weight:700;color:#1A5FD0">${name}</div><div style="font-weight:700;font-size:44px;line-height:1.05;color:${n === undefined ? QUIET : n && scenario === "S2" && m.banner ? INK : n ? "#8F1D17" : "#0F6232"};margin-top:8px">${n ?? "–"}</div><div style="font-size:12px;font-weight:600">vendors</div><div style="font-size:12.5px;line-height:1.45;color:${QUIET};margin-top:6px">${note}</div></div>`;
+    return `<div style="${PANEL};padding:14px 16px"><div style="font-size:12px;letter-spacing:.08em;font-weight:700;color:#1A5FD0">${name}</div><div style="font-weight:700;font-size:44px;line-height:1.05;color:${n === undefined ? QUIET : n && scenario === "S2" && m.banner ? INK : n ? "#8F1D17" : "#0F6232"};margin-top:8px">${n ?? "–"}</div><div style="font-size:12px;font-weight:600">tools</div><div style="font-size:12.5px;line-height:1.45;color:${QUIET};margin-top:6px">${note}</div></div>`;
   };
   const fact = (name: string, value: string, note: string, look: Icon) =>
     `<div style="border:1px solid ${RULE};border-radius:10px;padding:11px 14px"><div style="font-size:12px;color:${QUIET}">${name}</div><div style="font-size:15px;font-weight:700;margin-top:2px">${beside(look, value)}</div><div style="font-size:12px;color:${QUIET};margin-top:2px">${note}</div></div>`;
@@ -492,31 +526,31 @@ function evidencePage(m: Model): Sheet {
   const known = domains.filter((d) => d.vendor);
   const loaders = [...new Set(known.filter((d) => d.category === "tag_manager").map((d) => d.vendor))];
   const counts = known.length && m.vendors
-    ? source(`<strong style="color:${INK}">How the counts fit.</strong> This page counts ${many(m.vendors, "vendor")}${adVendors(m.grid) ? `, of which ${adVendors(m.grid)} seen on visit 1 are advertising or marketing (the number used in the children’s check)` : ""}. Appendix A counts ${many(known.length, "web domain")} instead: one vendor can use several, and some vendors were identified by a cookie alone.${loaders.length ? ` Its count includes ${esc(listed(loaders as string[]))}, which loads other tools and is not counted as a vendor here.` : ""}`)
+    ? source(`<strong style="color:${INK}">How the counts fit.</strong> This page counts ${many(m.vendors, "tool")}${adVendors(m.grid) ? `, of which ${adVendors(m.grid)} seen on visit 1 are advertising or marketing (the number used in the children’s check)` : ""}. Appendix A counts ${many(known.length, "web domain")} instead: one tool can use several. A cookie is not counted as another tool when a tool from the same company also loaded.${loaders.length ? ` Its count includes ${esc(listed(loaders as string[]))}, which loads other tools and is not counted as a tracking tool here.` : ""}`)
     : "";
   const names = m.grid?.rows.map((r) => r.vendor) ?? [];
   const early = m.grid?.rows.filter((r) => r.cells.S1?.seen).length ?? 0;
   const contact = m.all.find((f) => f.control.id === "G-01")?.result.status;
-  const trend = m.earlier.length > 0;
-  const listing = (m.grid?.rows ?? []).slice(0, m.vendors > 9 ? 8 : 9);
+  const trend = !m.brief && m.earlier.length > 0;
+  const listing = (m.grid?.rows ?? []).slice(0, m.brief ? (m.vendors > 6 ? 5 : 6) : m.vendors > 9 ? 8 : 9);
   const vendorTable = listing.length
-    ? `${h2("What loaded, vendor by vendor", 22)}${table(
-        [["VENDOR", 30], ["CATEGORY", 25], ["NO CHOICE", 15], ["ACCEPT", 15], ["REJECT", 15]],
+    ? `${h2("What loaded, tool by tool", 22)}${table(
+        [["TOOL", 30], ["CATEGORY", 25], ["NO CHOICE", 15], ["ACCEPT", 15], ["REJECT", 15]],
         join(listing, (r) => `<tr><th scope="row">${esc(r.vendor)}</th><td>${esc(cap(r.category.replace(/[-_]/g, " ")))}</td>${join(["S1", "S2", "S3"] as const, (visit) => {
           const now = state(visit, r.cells[visit]?.seen);
           return `<td>${icon(now[0], now[1])}</td>`;
         })}</tr>`),
-      )}${keyed([...new Map(listing.flatMap((r) => (["S1", "S2", "S3"] as const).map((visit) => state(visit, r.cells[visit]?.seen)))).entries()])}${source(`${m.vendors > listing.length ? `Also loaded: ${esc(m.grid!.rows.slice(listing.length).map((r) => r.vendor).join(", "))}.` : "This is the first scan on record, so there is no trend to show yet."} Source: website scan of ${m.scanned}.`)}`
-    : source("This is the first scan on record for this site, so there is no trend to show yet.");
+      )}${keyed([...new Map(listing.flatMap((r) => (["S1", "S2", "S3"] as const).map((visit) => state(visit, r.cells[visit]?.seen)))).entries()])}${source(`${m.vendors > listing.length ? `Also loaded: ${esc(m.grid!.rows.slice(listing.length).map((r) => r.vendor).join(", "))}.` : m.brief ? "" : "This is the first scan on record, so there is no trend to show yet."} Source: website scan of ${m.scanned}.`)}`
+    : m.brief ? "" : source("This is the first scan on record for this site, so there is no trend to show yet.");
   return {
     eyebrow: trend ? "SITE EVIDENCE AND TREND" : "SITE EVIDENCE",
-    heading: early ? `${many(early, "tracking vendor")} loaded before visitors made any choice.` : m.vendors ? `${many(m.vendors, "tracking vendor")} loaded across the visits.` : "No known tracker loaded on any visit.",
-    entry: trend ? ["Site evidence and trend", "Visits, vendors seen and the score over time"] : ["Site evidence", "Visits and the tracking vendors seen on each"],
+    heading: early ? `${many(early, "tracking tool")} loaded before visitors made any choice.` : m.vendors ? `${many(m.vendors, "tracking tool")} loaded across the visits.` : "No known tracker loaded on any visit.",
+    entry: trend ? ["Site evidence and trend", "Visits, tools seen and the score over time"] : ["Site evidence", "Visits and the tracking tools seen on each"],
     body: `${lead("We visit as a first-time visitor three times: once making no choice, once accepting the cookie banner and once rejecting it.")}
-${h2("Tracking vendors that loaded, by visit", 22)}<div style="margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${join(visits, card)}</div>
+${h2("Tracking tools that loaded, by visit", 22)}<div style="margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${join(visits, card)}</div>
 ${trend && names.length ? source(`<span style="${clamp(3)}">Seen: ${esc(names.join(", "))}.</span>`) : ""}
-<div style="margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${fact("Cookie banner", m.banner === null ? "Unknown" : m.banner ? "Seen" : "Not seen", "Across the visits", m.banner ? "ok" : m.banner === null ? "open" : m.vendors ? "bad" : "none")}${fact("Privacy notice", pages.policy ? "Found" : "Not found", "Read for notice and rights", pages.policy ? "ok" : "open")}${fact("Privacy contact", contact === "PASS" ? "Published" : contact === "GAP" ? "Not published" : "Not confirmed", pages.grievance || pages.contact ? "A contact page was read" : "No separate contact page found", contact === "PASS" ? "ok" : contact === "GAP" ? "bad" : "open")}</div>
-${trend ? `<div style="margin-top:22px;display:flex;gap:30px;align-items:flex-start"><div style="flex:none;width:360px">${h2("Score over time", 0)}${runs.every((r) => r.score === null) ? source("No scan of this site has a score to plot yet.") : `<div style="margin-top:14px;border-bottom:2px solid ${INK};height:150px;display:flex;align-items:flex-end;justify-content:space-around">${bars}</div><div style="margin-top:6px;display:flex;justify-content:space-around;font-size:12px;color:${QUIET};text-align:center">${join(runs, (r) => `<div style="width:52px">${r.label}</div>`)}</div>`}</div><div style="flex:1;min-width:0">${h2("Change since last scan", 0)}${change}</div></div>` : vendorTable}${counts}`,
+${m.brief ? "" : `<div style="margin-top:12px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px">${fact("Cookie banner", m.banner === null ? "Unknown" : m.banner ? "Seen" : "Not seen", "Across the visits", m.banner ? "ok" : m.banner === null ? "open" : m.vendors ? "bad" : "none")}${fact("Privacy notice", pages.policy ? "Found" : "Not found", "Read for notice and rights", pages.policy ? "ok" : "open")}${fact("Privacy contact", contact === "PASS" ? "Published" : contact === "GAP" ? "Not published" : "Not confirmed", pages.grievance || pages.contact ? "A contact page was read" : "No separate contact page found", contact === "PASS" ? "ok" : contact === "GAP" ? "bad" : "open")}</div>`}
+${trend ? `<div style="margin-top:22px;display:flex;gap:30px;align-items:flex-start"><div style="flex:none;width:360px">${h2("Score over time", 0)}${runs.every((r) => r.score === null) ? source("No scan of this site has a score to plot yet.") : `<div style="margin-top:14px;border-bottom:2px solid ${INK};height:150px;display:flex;align-items:flex-end;justify-content:space-around">${bars}</div><div style="margin-top:6px;display:flex;justify-content:space-around;font-size:12px;color:${QUIET};text-align:center">${join(runs, (r) => `<div style="width:52px">${r.label}</div>`)}</div>`}</div><div style="flex:1;min-width:0">${h2("Change since last scan", 0)}${change}</div></div>` : vendorTable}${m.brief ? examples(m) : counts}`,
   };
 }
 
@@ -589,12 +623,9 @@ function planPages(m: Model): Sheet[] {
 }
 
 function fixPages(m: Model): Sheet[] {
-  const norm = (text: string) => text.toLowerCase().replace(/[^a-z0-9 ]/g, "");
   const rows = m.gaps.map((f, i) => {
     const copy = adviceFor(f, m.grid);
-    const seen = (copy.hideFinding ? copy.issue : found(f) || copy.issue).replace(/; s\.8\(7\)\(a\) requires[^.]*\./, ".");
-    const said = quote(f);
-    const saw = said && !norm(seen).includes(norm(said)) ? `${seen} The notice says: “${said}”` : seen;
+    const saw = sighting(f);
     const fix = copy.todo || f.control.fix;
     const why = copy.why ?? (f.control.category === "retention" ? "The Act requires data to be erased once its purpose ends or consent is withdrawn, unless a law says to keep it." : "");
     const cite = `${f.control.id} · ${law(f.control.references)}`;
@@ -649,7 +680,7 @@ function methodPage(m: Model): Sheet {
   const visits = m.view.scenarios.filter((s) => s.banner_found !== null).length || 3;
   const made = `The scan made ${["one visit", "two visits", "three visits"][visits - 1]}`;
   return {
-    eyebrow: "APPENDIX B",
+    eyebrow: m.brief ? "METHOD AND LIMITS" : "APPENDIX B",
     heading: pages.length ? `${made} and read ${many(pages.length, "linked page")}.` : `${made} and found no policy or contact page.`,
     entry: ["Appendix B: method and scope", "How the site was assessed, its limits and the terms used"],
     body: `${h2("How the site was assessed", 14)}<div style="margin-top:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px">${visit(1, "Ignore", "First-time visit; any cookie banner left alone.")}${visit(2, "Accept", "Second visit; the banner accepted if present.")}${visit(3, "Reject", "Third visit; the banner rejected if present.")}${visit(4, "Read", "Linked notice and contact pages read.")}</div>
@@ -660,14 +691,42 @@ ${h2("Terms used", 14)}<div style="margin-top:8px;display:grid;grid-template-col
   };
 }
 
+function closingPage(m: Model): Sheet {
+  const { name, email, phone, booking } = m.contact;
+  const gaps = m.gaps.length;
+  const open = m.open.length;
+  const help = [
+    gaps ? (gaps === 1 ? "the fix for the gap we found" : `the fix for each of the ${gaps} gaps`) : "",
+    gaps > 1 ? "what to tackle first" : "",
+    open ? `how to check the ${open === 1 ? "open item" : `${open} open items`}` : "",
+    gaps || open ? "" : "how to keep this position after a site change",
+  ].filter(Boolean);
+  const adds = [
+    gaps ? ["Action plan", "Every gap in order, each with an owner, a target date and its penalty ceiling."] : [],
+    gaps ? ["Fixes", "What we saw for each gap and what to change on the website or in the notice."] : [],
+    open ? ["Open checks", "What each unconfirmed check needs to show before it can be scored."] : [],
+    ["Roadmap", `The work in phases up to ${m.deadline}, ending with a new scan to confirm it.`],
+    ["Evidence register", "Each requirement already met, what we found and the law it rests on."],
+  ].filter((row) => row.length);
+  const link = (href: string, text: string) => `<a href="${esc(href)}" style="color:#8DB8FF;text-decoration:none">${esc(text)}</a>`;
+  const line = (label: string, value: string) => `<div style="display:flex;gap:16px;padding:9px 0;border-top:1px solid #3A5384"><div style="flex:none;width:110px;color:#C2CFE6">${label}</div><div style="font-weight:600;overflow-wrap:anywhere">${value}</div></div>`;
+  return {
+    eyebrow: "NEXT STEP",
+    heading: gaps ? "Get your action plan." : open ? "Settle your open checks." : "Keep your position current.",
+    body: `<p style="margin:16px 0 0;font-size:18px;line-height:1.55;color:${BODY}">Our team can walk you through ${listed(help)}.</p>
+${h2("What the full report adds", 34)}<div style="margin-top:12px;border-top:2px solid ${INK}">${join(adds, ([what, about]) => `<div style="display:flex;gap:20px;padding:14px 0;border-bottom:1px solid ${RULE}"><div style="flex:none;width:150px;font-size:15px;font-weight:600;color:${INK}">${what}</div><div style="font-size:14px;line-height:1.5;color:${BODY}">${about}</div></div>`)}</div>
+<div style="margin-top:36px;background:${INK};color:#FFFFFF;border-radius:12px;padding:24px 28px"><div style="font-family:${SERIF};font-weight:600;font-size:22px">Talk to PineBrook Technologies</div><div style="margin:8px 0 16px;font-size:14px;line-height:1.55;color:#D3DEF2">Quote report ID ${esc(m.id)} so we can open your results before we speak.</div><div style="font-size:14px;line-height:1.5">${name ? line("Contact", esc(name)) : ""}${line("Email", link(`mailto:${email}?subject=${encodeURIComponent(`DPDP action plan for ${m.site} (${m.id})`)}`, email))}${phone ? line("Phone", esc(phone)) : ""}${booking ? line("Book a call", link(booking, booking.replace(/^https:\/\//, ""))) : ""}</div></div>`,
+  };
+}
+
 export function reportHtml(data: ReportData, edition: Edition) {
-  const m = model(data);
+  const m = model(data, edition === "gap");
   let pages = cover(m, edition);
   if (edition === "full") {
     const sheets = [summary(m), ...planPages(m), scorePage(m), domainPage(m), ...openPages(m), evidencePage(m), roadmapPage(m), ...fixPages(m), ...registerPages(m), methodPage(m)];
     const all = [contents(m, sheets), ...sheets];
     pages += join(all, (s, i) => sheet(m, s, i + 2));
-  }
+  } else pages += join([summary(m), domainPage(m), evidencePage(m), methodPage(m), closingPage(m)], (s, i) => sheet(m, s, i + 2));
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(m.site)} · ${esc(m.id)}</title><style>${m.fontCss}
 @page{size:794px 1123px;margin:0}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}

@@ -7,21 +7,14 @@ export const BRAND = {
     scoreName: "DPDPA Compliance Score",
     scorecard: "DPDPA Compliance Scorecard",
 };
-export const CONTACT_PLACEHOLDER = {
-    email: "[Official email address: to be supplied]",
-    phone: "[Official phone number: to be supplied]",
-};
-export function contactDetails(env: Record<string, string | undefined> = process.env): {
-    email: string;
-    phone: string;
-    placeholder: boolean;
-} {
-    const email = env.PINEBROOK_CONTACT_EMAIL?.trim() || "";
-    const phone = env.PINEBROOK_CONTACT_PHONE?.trim() || "";
+export type Contact = { name: string; email: string; phone: string; booking: string };
+export function contactDetails(env: Record<string, string | undefined> = process.env): Contact {
+    const booking = env.PINEBROOK_BOOKING_URL?.trim() || "";
     return {
-        email: email || CONTACT_PLACEHOLDER.email,
-        phone: phone || CONTACT_PLACEHOLDER.phone,
-        placeholder: !email || !phone,
+        name: env.PINEBROOK_CONTACT_NAME?.trim() || "",
+        email: env.PINEBROOK_CONTACT_EMAIL?.trim() || "sales@pinebrooktechnologies.com",
+        phone: env.PINEBROOK_CONTACT_PHONE?.trim() || "",
+        booking: booking.startsWith("https://") ? booking : "",
     };
 }
 export const CONTACT = {

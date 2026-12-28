@@ -32,9 +32,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
             .catch(() => [])
         : [],
     ]);
-    const contact = contactDetails();
     const html = reportHtml(
-      { view, grid, history, now: new Date(), fontCss: await fontCss(), contact: contact.placeholder ? "" : ` ${contact.email} · ${contact.phone}` },
+      { view, grid, history, now: new Date(), fontCss: await fontCss(), contact: contactDetails() },
       report,
     );
     const pdf = await htmlToPdf(html);
