@@ -246,7 +246,7 @@ function cover(m: Model, edition: Edition) {
   const stat = (value: number, colour: string, label: string) =>
     `<div style="border-top:1px solid #3A5384;padding-top:12px"><div style="font-weight:700;font-size:40px;line-height:1;color:${colour}">${value}</div><div style="font-size:14px;color:#D3DEF2;margin-top:6px">${label}</div></div>`;
   const fact = (label: string, value: string) => `<div><div style="font-size:12px;letter-spacing:.12em;color:#8DB8FF;font-weight:600">${label}</div>${esc(value)}</div>`;
-  const note = `<div style="margin-top:6px">${edition === "full" ? "Contents and document control: page 02" : "Next step and contact: page 06"}</div>`;
+  const note = `<div style="margin-top:6px">${edition === "full" ? "Contents and document control: page 02" : "Next step and contact: page 05"}</div>`;
   return `<section class="page" style="background:${INK};color:#FFFFFF;padding:64px">
 <div style="display:flex;justify-content:space-between;font-size:12px;letter-spacing:.16em;font-weight:600;color:#8DB8FF"><span>WEBSITE COMPLIANCE ASSESSMENT</span><span>DPDP ACT · INDIA</span></div>
 <div style="width:56px;height:4px;background:#5BB4FF;margin-top:18px"></div>
@@ -261,7 +261,7 @@ ${stat(m.open.length, "#FFB454", "checks awaiting confirmation")}
 ${stat(m.days, "#8DB8FF", `days to ${m.deadline}, when the DPDP Rules obligations assessed here apply`)}
 </div>
 <div style="position:absolute;left:64px;right:64px;bottom:56px;border-top:1px solid #3A5384;padding-top:18px">
-<div style="display:flex;gap:32px;font-size:13px;line-height:1.5;color:#D3DEF2">${fact("SCAN DATE", m.scanned)}${fact("REPORT DATE", m.today)}${fact("PREPARED FOR", m.site)}</div>
+<div style="display:flex;gap:32px;font-size:13px;line-height:1.5;color:#D3DEF2">${fact("SCAN DATE", m.scanned)}${fact("REPORT DATE", m.today)}${fact("PREPARED FOR", m.site)}${edition === "gap" ? fact("PREPARED BY", "PineBrook Technologies") : ""}</div>
 <div style="font-size:12px;line-height:1.5;color:#AFC0DD;margin-top:16px">Reflects information publicly visible on the website at the time of the assessment. Not legal advice or a certification of compliance. Report ID ${esc(m.id)}.</div>
 <div style="font-size:12px;line-height:1.5;color:#AFC0DD">${note}</div>
 </div></section>`;
@@ -377,7 +377,7 @@ function summary(m: Model): Sheet {
     entry: ["Executive summary", "The result, the findings that matter and the decisions to make"],
     body: `${lead(`On ${formatLongDate(m.scannedOn)} we visited ${esc(m.site)} as a first-time visitor and read the pages it links to. Of the ${m.all.length} checks, ${m.scored} returned a clear result and ${m.met.length ? `${m.met.length} of those ${m.met.length === 1 ? "is" : "are"}` : "none of those is"} met. ${many(m.open.length, "check")} could not be settled from the website, and ${m.info.length} are reported but not scored.`)}
 <div style="margin-top:20px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px">${tile(`background:${INK};color:#FFFFFF`, "SCORE", "#8DB8FF", m.score ?? "–", esc(m.band))}${tile("background:#E3F4EA", beside("ok", "MET"), "#0F6232", m.met.length, "In place on the site")}${tile(PANEL, beside("bad", "TO ACTION"), "#8F1D17", m.gaps.length, "Known gaps")}${tile("background:#FFF1DC", beside("open", "TO CONFIRM"), "#8A4A00", m.open.length, "Not scored yet")}</div>
-${h2(`${["One finding", "Two findings", "Three findings", "Four findings", "Five findings"][key.length - 1]} that ${key.length === 1 ? "matters" : "matter"}`)}<div style="margin-top:10px">${join(key, ([name, text, about], i) => `<div style="display:flex;gap:14px;padding:7px 0;border-top:1px solid ${RULE}"><div style="flex:none;width:28px;height:28px;border-radius:14px;background:${INK};color:#FFFFFF;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">${i + 1}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;font-weight:600;color:${INK}">${esc(name)}${ceiling(about)}</div><div style="font-size:13px;line-height:1.45;color:${BODY};margin-top:2px;${clamp(3)}">${esc(text)}</div></div></div>`)}</div>
+${h2(`${["One finding", "Two findings", "Three findings", "Four findings", "Five findings"][key.length - 1]} that ${key.length === 1 ? "matters" : "matter"}`)}<div style="margin-top:10px">${join(key, ([name, text, about], i) => `<div style="display:flex;gap:14px;padding:7px 0;border-top:1px solid ${RULE}"><div style="flex:none;width:28px;height:28px;border-radius:14px;background:${INK};color:#FFFFFF;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center">${i + 1}</div><div style="flex:1;min-width:0"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px;font-weight:600;color:${INK}">${esc(name)}${i === 0 ? ceiling(about) : ""}</div><div style="font-size:13px;line-height:1.45;color:${BODY};margin-top:2px;${clamp(3)}">${esc(text)}</div></div></div>`)}</div>
 ${m.brief ? warning : decisions.length ? `${h2("Decisions to make now", 14)}<ul style="margin:6px 0 0;padding-left:20px;font-size:13px;line-height:1.55;color:${BODY}">${join(decisions, (d) => `<li>${d}</li>`)}</ul>` : ""}
 <div style="margin-top:14px;background:${INK};color:#FFFFFF;border-radius:12px;padding:14px 22px;display:flex;gap:20px;align-items:center"><div style="flex:none;text-align:center;padding-right:20px;border-right:1px solid #3A5384"><div style="font-weight:700;font-size:38px;line-height:1;color:#8DB8FF">${m.days}</div><div style="font-size:12px;color:#D3DEF2;margin-top:4px">days left</div></div><div style="font-size:14px;line-height:1.55;color:#E6EDFA">${closing}</div></div>`,
   };
@@ -414,7 +414,7 @@ ${scale}`,
 function domainPage(m: Model): Sheet {
   const notApplicable = new Set(m.view.report.not_applicable_categories ?? []);
   const rows = m.view.category_order
-    .concat(m.view.category_order.includes("retention") ? [] : "retention")
+    .concat(["retention", "informational"].filter((key) => !m.view.category_order.includes(key)))
     .map((key) => ({ key, items: m.all.filter((f) => f.control.category === key), score: m.view.report.category_scores[key] ?? null }))
     .filter((d) => d.items.length);
   const tag = (style: string, text: string) => `<div style="display:inline-block;${style};font-size:12px;font-weight:600;border-radius:12px;padding:4px 10px">${text}</div>`;
@@ -686,6 +686,16 @@ function registerPages(m: Model): Sheet[] {
   }));
 }
 
+function fixesPage(m: Model): Sheet {
+  const count = m.gaps.length;
+  return {
+    eyebrow: "FIXES AT A GLANCE",
+    heading: count ? `${count === 1 ? "One fix" : `${count} fixes`} to make, in priority order.` : "No gaps to fix.",
+    body: `<p style="margin:14px 0 0;font-size:14px;line-height:1.55;color:${BODY}">Each line is the change that closes the gap. The action plan in the full report gives the owner, the target date and the evidence for each one.</p>
+<div style="margin-top:16px;border-top:2px solid ${INK}">${join(m.gaps, (f, i) => `<div style="display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;padding:11px 0;border-bottom:1px solid ${RULE};align-items:baseline"><div style="font-weight:700;font-size:16px;color:#1A5FD0">${String(i + 1).padStart(2, "0")}</div><div><div style="font-size:15px;font-weight:600;color:${INK}">${esc(copyOf(f).action || copyOf(f).todo || title(f))}</div><div style="font-size:12.5px;line-height:1.4;color:${QUIET};margin-top:2px">${esc(title(f))}</div></div></div>`)}</div>`,
+  };
+}
+
 function methodPage(m: Model): Sheet {
   const visit = (n: number, name: string, note: string) =>
     `<div style="${PANEL};padding:12px 14px"><div style="font-weight:700;font-size:26px;line-height:1;color:#1A5FD0">${n}</div><div style="font-size:14px;font-weight:700;margin-top:6px">${name}</div><div style="font-size:12px;line-height:1.45;color:${QUIET};margin-top:2px">${note}</div></div>`;
@@ -766,7 +776,7 @@ export function reportHtml(data: ReportData, edition: Edition) {
     const sheets = [summary(m), ...planPages(m), scorePage(m), domainPage(m), ...openPages(m), evidencePage(m), roadmapPage(m), ...fixPages(m), ...registerPages(m), methodPage(m)];
     const all = [contents(m, sheets), ...sheets];
     pages += join(all, (s, i) => sheet(m, s, i + 2));
-  } else if (edition === "gap") pages += join([summary(m), domainPage(m), evidencePage(m), methodPage(m), closingPage(m)], (s, i) => sheet(m, s, i + 2));
+  } else if (edition === "gap") pages += join([summary(m), fixesPage(m), evidencePage(m), closingPage(m), domainPage(m), methodPage(m)], (s, i) => sheet(m, s, i + 2));
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${esc(m.site)} · ${esc(m.id)}</title><style>${m.fontCss}
 @page{size:794px 1123px;margin:0}
 *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
