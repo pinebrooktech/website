@@ -69,3 +69,17 @@ test("a cookie is not counted as another tool when the same company's tool loade
   assert.ok(!gap.includes("Meta / Facebook"));
   assert.ok(gap.includes("Hotjar"));
 });
+
+test("the notice finding names only the parts the scan found missing", () => {
+  const partial = structuredClone(view);
+  partial.controls["N-05"] = control("N-05", "notice", "high", ["DPDP Act s.5(1)"]);
+  const say = (summary) => {
+    partial.report.results = [...view.report.results, result("N-05", "GAP", summary)];
+    return reportHtml({ view: partial, grid, history: [], now: new Date("2026-12-28T06:00:00Z"), fontCss: "", contact: contactDetails({}) }, "full");
+  };
+  const some = say("Notice omits the right to complain to the Data Protection Board of India, and mentions exercising rights but gives no means to do it (email, link, form or settings)");
+  assert.match(some, /Explain how users can use their rights and complain to the Data Protection Board/);
+  assert.doesNotMatch(some, /how (to|users can) withdraw consent/);
+  const all = say("Notice omits how to withdraw consent; how to exercise Data Principal rights; the right to complain to the Data Protection Board of India");
+  assert.match(all, /Notice explains how to withdraw consent, use rights and complain/);
+});

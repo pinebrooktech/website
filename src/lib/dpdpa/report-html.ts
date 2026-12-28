@@ -28,7 +28,22 @@ const shortDate = (iso: string | number) => new Intl.DateTimeFormat("en-GB", { d
 const dayMonth = (iso: string | number) => new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "Asia/Kolkata" }).format(new Date(iso));
 const dayOf = (scan: { scan_id: string; scanned_at: string }) => `${assessmentDate(scan.scan_id, scan.scanned_at)}T00:00:00Z`;
 const law = (references: string[]) => references.map((r) => r.replace(/^DPDP (Act|Rules),?\s*(2023|2025)?\s*/, "")).join(", ");
-const title = (f: Finding) => checkCopy(f.control.id, f.control.title).title;
+function copyOf(f: Finding) {
+  const copy = checkCopy(f.control.id, f.control.title);
+  if (f.control.id !== "N-05" || f.result.status !== "GAP") return copy;
+  const consent = /withdraw consent|consent withdrawal/.test(f.result.summary);
+  const rights = /exercise Data Principal rights|exercising rights/.test(f.result.summary);
+  const board = /Data Protection Board/.test(f.result.summary);
+  if ([consent, rights, board].every((part) => part === consent)) return copy;
+  const channels = listed([consent ? "withdrawing consent" : "", rights ? "rights requests" : ""].filter(Boolean));
+  return {
+    ...copy,
+    title: `Notice explains how to ${listed([consent ? "withdraw consent" : "", rights ? "use rights" : "", board ? "complain to the Board" : ""].filter(Boolean))}`,
+    action: `Explain how users can ${listed([consent ? "withdraw consent" : "", rights ? "use their rights" : "", board ? "complain to the Data Protection Board" : ""].filter(Boolean))}`,
+    todo: `Add a short section that ${[channels ? `gives a channel (email, form or account setting) for ${channels}` : "", board ? "tells users they can complain to the Data Protection Board of India" : ""].filter(Boolean).join(", and ")}.`,
+  };
+}
+const title = (f: Finding) => copyOf(f).title;
 const found = (f: Finding) =>
   shortFinding(plainFinding(f.result.summary))
     .replace(/\(s\)/g, "s")
@@ -123,7 +138,7 @@ const REPLAY = {
 };
 const replayVendors = (grid: TrackerGrid | null) => grid?.rows.filter((r) => r.category === "session_replay" && r.cells.S1?.seen).map((r) => r.vendor) ?? [];
 const adviceFor = (f: Finding, grid: TrackerGrid | null) => {
-  const copy = checkCopy(f.control.id, f.control.title);
+  const copy = copyOf(f);
   if (f.control.id === "C-01" && replayVendors(grid).length) return { ...copy, ...REPLAY };
   return asksParent(f) ? { ...copy, ...PARENT_FORM } : copy;
 };
