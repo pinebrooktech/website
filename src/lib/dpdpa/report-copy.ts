@@ -7,21 +7,14 @@ export const BRAND = {
     scoreName: "DPDPA Compliance Score",
     scorecard: "DPDPA Compliance Scorecard",
 };
-export const CONTACT_PLACEHOLDER = {
-    email: "[Official email address: to be supplied]",
-    phone: "[Official phone number: to be supplied]",
-};
-export function contactDetails(env: Record<string, string | undefined> = process.env): {
-    email: string;
-    phone: string;
-    placeholder: boolean;
-} {
-    const email = env.PINEBROOK_CONTACT_EMAIL?.trim() || "";
-    const phone = env.PINEBROOK_CONTACT_PHONE?.trim() || "";
+export type Contact = { name: string; email: string; phone: string; booking: string };
+export function contactDetails(env: Record<string, string | undefined> = process.env): Contact {
+    const booking = env.PINEBROOK_BOOKING_URL?.trim() || "";
     return {
-        email: email || CONTACT_PLACEHOLDER.email,
-        phone: phone || CONTACT_PLACEHOLDER.phone,
-        placeholder: !email || !phone,
+        name: env.PINEBROOK_CONTACT_NAME?.trim() || "",
+        email: env.PINEBROOK_CONTACT_EMAIL?.trim() || "sales@pinebrooktechnologies.com",
+        phone: env.PINEBROOK_CONTACT_PHONE?.trim() || "",
+        booking: booking.startsWith("https://") ? booking : "",
     };
 }
 export const CONTACT = {
@@ -176,7 +169,7 @@ export const DOMAIN: Record<string, Domain> = {
     contact_grievance: {
         name: "Grievance Redressal",
         reference: "Sections 8(9), 8(10), 13 · Rule 14(3)",
-        covers: "A published contact and a process for handling complaints.",
+        covers: "A published contact, a way to complain and a response time.",
     },
     rights: {
         name: "Your Users' Rights",
@@ -377,12 +370,12 @@ export const CHECK: Record<string, CheckCopy> = {
         strength: "Your notice explains how to withdraw consent, use rights and complain to the Data Protection Board.",
     },
     "N-06": {
+        action: "Offer the notice in an Eighth Schedule language as well as English",
         title: "Privacy notice in an Indian language",
-        issue: "The privacy notice is available in English, but not in any Indian language listed in the Constitution.",
-        why: "Users may need to read the notice in a language other than English.",
-        todo: "Publish a translated version of the notice and add a language selector on the notice page.",
+        issue: "The notice is in English only. The Act lets the user choose English or any of 22 Eighth Schedule languages, so one language offers no choice.",
+        why: "The choice is the user’s, so English alone does not meet it.",
+        todo: "Add an Eighth Schedule language your users read. One passes our scan, but counsel must confirm it meets s.5(3).",
         lead: "Legal Team",
-        recommendation: "We recommend offering the privacy notice in at least one Indian language (e.g. Hindi), chosen by the regions you serve. Please confirm with your legal counsel.",
         confirm: "We could not confirm which languages your privacy notice is offered in. Our team will check this with you and advise on an Indian-language version that suits your users.",
         strength: "Your privacy notice is offered in English and in an Indian language.",
         hideFinding: true,
@@ -410,15 +403,15 @@ export const CHECK: Record<string, CheckCopy> = {
         caveat: "If your organisation is notified as a Significant Data Fiduciary, it must also appoint a named Data Protection Officer based in India.",
     },
     "G-02": {
-        action: "Publish a complaint-handling process",
-        title: "Complaint-handling process published",
-        issue: "Your website does not describe how complaints about personal data are handled.",
+        action: "Publish how users can raise a complaint",
+        title: "Complaint route published",
+        issue: "Your website does not show a way to raise a complaint about personal data.",
         why: "The Act gives users the right to an accessible way to raise a grievance.",
         todo: "Publish how users can raise a complaint, who handles it, and what happens next.",
         sample: "To raise a complaint about how we handle your personal data, email grievance@yourcompany.com with your name and details of the issue. We will acknowledge it within 2 working days and respond within 30 days.",
         lead: "Legal Team",
         confirm: "We could not find a description of how complaints about personal data are handled on the pages we visited. Our team will review your complaint process with you and help publish it in plain words.",
-        strength: "Your complaint-handling process is published.",
+        strength: "Users have a published way to raise a complaint.",
     },
     "G-03": {
         action: "State how quickly you answer complaints (at most 90 days)",

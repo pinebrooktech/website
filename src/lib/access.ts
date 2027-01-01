@@ -12,7 +12,7 @@ export const ROLE_NAME: Record<Role, string> = {
 };
 
 export const ROLE_NOTE: Record<Role, string> = {
-  guest: "A customer on the free plan, with no organisation or one on the Free plan. Sees PineBrook's services, sends requests, takes the DPDPA readiness check and runs three free website scans with the one-page gap report. Asks for full access to move to the Full plan.",
+  guest: "A customer on the free plan, with no organisation or one on the Free plan. Sees PineBrook's services, sends requests, takes the DPDPA readiness check and runs three free website scans with the gap report. Asks for full access to move to the Full plan.",
   client: "A customer whose organisation is on the Full plan. Sees their organisation, sends requests, takes the readiness check, runs the DPDPA scanner on their own organisation's websites and reads the DPDPA assessments PineBrook shares with them.",
   employee: "Adds, edits and archives cards, organisations and queries; takes the readiness check; runs the DPDPA scanner and sees every scan; runs DPDPA assessments for client organisations. Cannot delete.",
   admin: "Everything employees do, plus deleting, people and roles, and the audit log.",
@@ -75,7 +75,7 @@ export const MODULES = {
   },
   dpdpa: {
     name: "Website scan",
-    note: "Website scans and full reports. Guests: three free scans with the one-page gap report. Clients: their own organisation's. Team: every scan.",
+    note: "Website scans and full reports. Guests: three free scans with the gap report. Clients: their own organisation's. Team: every scan.",
     roles: ["guest", "client", "employee", "admin"],
   },
   assessments: {

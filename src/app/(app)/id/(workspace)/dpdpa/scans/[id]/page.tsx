@@ -245,7 +245,11 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
           <div className="no-print" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 12, marginLeft: "auto" }}>
             <ReportDownload href={`/api/dpdpa/scans/${encodeURIComponent(id)}/pdf?report=gap`} label="Download gap report" />
             <ReportDownload href={`/api/dpdpa/scans/${encodeURIComponent(id)}/pdf`} label="Download full report" />
-            {viewer.tier === "team" ? null : <HelpAction id={id} query={help} site={view.site} email={viewer.email} />}
+            {viewer.tier === "team" ? (
+              <ReportDownload href={`/api/dpdpa/scans/${encodeURIComponent(id)}/pdf?report=flyer`} label="Download flyer" />
+            ) : (
+              <HelpAction id={id} query={help} site={view.site} email={viewer.email} />
+            )}
           </div>
         </>
       }
