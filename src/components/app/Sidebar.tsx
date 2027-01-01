@@ -16,6 +16,12 @@ const GROUPS: { label: string; items: Item[] }[] = [
     items: [
       { href: appPath("/home"), label: "Home", icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
       { href: appPath("/workflow"), label: "Workflow", icon: "M4 4h4v16H4z M10 4h4v10h-4z M16 4h4v13h-4z", permission: "workflow" },
+      {
+        href: appPath("/authenticator"),
+        label: "Authenticator",
+        icon: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
+        permission: "authenticator",
+      },
     ],
   },
   {
@@ -74,12 +80,6 @@ const GROUPS: { label: string; items: Item[] }[] = [
         label: "People And Access",
         icon: "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M22 21v-2a4 4 0 0 0-3-3.87 M16 3.13a4 4 0 0 1 0 7.75",
         permission: "members",
-      },
-      {
-        href: appPath("/authenticator"),
-        label: "Authenticator",
-        icon: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
-        permission: "authenticator",
       },
       {
         href: appPath("/audit"),

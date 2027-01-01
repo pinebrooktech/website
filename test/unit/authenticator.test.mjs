@@ -68,3 +68,59 @@ test("the vault key must be 32 bytes of base64", () => {
   assert.equal(parseVaultKey(randomBytes(16).toString("base64")), null);
   assert.equal(parseVaultKey(randomBytes(32).toString("base64"))?.length, 32);
 });
+
+const { canSee, sharedWith } = await import("../../src/lib/authenticator/scope.ts");
+
+const person = (email, role) => ({ email, role });
+const account = (ownerEmail, ownerRole, shared) => ({ ownerEmail, ownerRole, shared });
+
+test("a private account is visible only to the person who added it", () => {
+  const mine = account("emp@x.test", "employee", false);
+  assert.equal(canSee(person("emp@x.test", "employee"), mine), true);
+  assert.equal(canSee(person("other@x.test", "employee"), mine), false);
+  assert.equal(canSee(person("admin@x.test", "admin"), mine), false);
+  assert.equal(canSee(person("super@x.test", "super"), mine), false);
+});
+
+test("an employee's shared account reaches employees, admins and supers", () => {
+  const shared = account("emp@x.test", "employee", true);
+  assert.equal(canSee(person("e2@x.test", "employee"), shared), true);
+  assert.equal(canSee(person("admin@x.test", "admin"), shared), true);
+  assert.equal(canSee(person("super@x.test", "super"), shared), true);
+});
+
+test("an admin's shared account is not seen by employees", () => {
+  const shared = account("admin@x.test", "admin", true);
+  assert.equal(canSee(person("e@x.test", "employee"), shared), false);
+  assert.equal(canSee(person("admin2@x.test", "admin"), shared), true);
+  assert.equal(canSee(person("super@x.test", "super"), shared), true);
+});
+
+test("a super's shared account reaches only supers", () => {
+  const shared = account("super@x.test", "super", true);
+  assert.equal(canSee(person("e@x.test", "employee"), shared), false);
+  assert.equal(canSee(person("admin@x.test", "admin"), shared), false);
+  assert.equal(canSee(person("super2@x.test", "super"), shared), true);
+});
+
+test("customers never see anyone else's account, even when shared", () => {
+  const shared = account("emp@x.test", "employee", true);
+  assert.equal(canSee(person("guest@x.test", "guest"), shared), false);
+  assert.equal(canSee(person("client@x.test", "client"), shared), false);
+});
+
+test("an account whose owner is no longer on the team is visible only to supers", () => {
+  const shared = account("gone@x.test", "client", true);
+  assert.equal(canSee(person("e@x.test", "employee"), shared), false);
+  assert.equal(canSee(person("admin@x.test", "admin"), shared), false);
+  assert.equal(canSee(person("super@x.test", "super"), shared), true);
+  const unknown = account("unknown@x.test", null, true);
+  assert.equal(canSee(person("admin@x.test", "admin"), unknown), false);
+  assert.equal(canSee(person("super@x.test", "super"), unknown), true);
+});
+
+test("the sharing label names the owner's role and above", () => {
+  assert.equal(sharedWith("employee"), "Employees, admins and supers");
+  assert.equal(sharedWith("admin"), "Admins and supers");
+  assert.equal(sharedWith("super"), "Supers");
+});

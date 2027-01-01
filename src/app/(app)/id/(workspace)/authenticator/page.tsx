@@ -1,29 +1,44 @@
-import { Button, Card, Input } from "@/components/ui";
+import { Badge, Button, Card, Input } from "@/components/ui";
 import { ConfirmButton } from "@/components/app/ConfirmButton";
 import { CodeClock } from "@/components/app/CodeClock";
 import { Denied, Flash, Page } from "@/components/app/Page";
 import { h2, muted, mono, row, strong } from "@/components/app/parts";
-import { NAME_MAX, currentCodes, vaultKey } from "@/lib/authenticator/store";
+import { NAME_MAX, type CodeRow, vaultKey, visibleCodes } from "@/lib/authenticator/store";
+import { sharedWith } from "@/lib/authenticator/scope";
 import { pageAccess } from "@/lib/session";
 import { appPath } from "@/lib/paths";
-import { addAuthenticatorAccount, removeAuthenticatorAccount } from "./actions";
+import { addAuthenticatorAccount, removeAuthenticatorAccount, setAuthenticatorShare } from "./actions";
 
 export const metadata = { title: "Authenticator" };
 export const dynamic = "force-dynamic";
 
 const spaced = (code: string) => `${code.slice(0, 3)} ${code.slice(3)}`;
 
+const rowStyle = { ...row, display: "flex", flexWrap: "wrap" as const, alignItems: "center", gap: 16, justifyContent: "space-between" };
+
+function Code({ account }: { account: CodeRow }) {
+  return account.code ? (
+    <output style={{ font: "700 28px/32px var(--font-mono)", letterSpacing: "0.08em", color: "var(--ink)" }} aria-label={`${account.name} code`}>
+      {spaced(account.code)}
+    </output>
+  ) : (
+    <span style={{ ...muted, color: "var(--danger)" }}>Could not read this key. Remove it and add it again.</span>
+  );
+}
+
 export default async function AuthenticatorPage({ searchParams }: { searchParams: Promise<{ saved?: string; error?: string }> }) {
-  const { allowed } = await pageAccess("authenticator", appPath("/authenticator"));
+  const { user, allowed } = await pageAccess("authenticator", appPath("/authenticator"));
   if (!allowed) return <Denied title="Authenticator" />;
   const { saved, error } = await searchParams;
   const ready = Boolean(vaultKey());
-  const { accounts, remainingMs } = ready ? await currentCodes() : { accounts: [], remainingMs: 0 };
+  const { accounts, remainingMs } = ready ? await visibleCodes(user!) : { accounts: [], remainingMs: 0 };
+  const mine = accounts.filter((account) => account.mine);
+  const others = accounts.filter((account) => !account.mine);
 
   return (
     <Page
       title="Authenticator"
-      lead="One-time codes for the company accounts that ask for a code at sign-in. Only admins and supers see this page. Codes change every 30 seconds. Setup keys are encrypted on the server and never sent to the browser."
+      lead="One-time codes for company accounts that ask for a code at sign-in. Codes change every 30 seconds. Each account is private to the person who added it. Sharing shares it with that person's role and above: an employee's account reaches employees, admins and supers, and an admin's reaches admins and supers only. Setup keys are encrypted and never sent to the browser."
     >
       <Flash saved={saved} error={error} />
       {!ready ? (
@@ -33,32 +48,53 @@ export default async function AuthenticatorPage({ searchParams }: { searchParams
       ) : null}
 
       {ready ? (
-        <Card as="section" className="stack" aria-labelledby="codes">
+        <Card as="section" className="stack" aria-labelledby="mine">
           <div className="inline-form" style={{ justifyContent: "space-between" }}>
-            <h2 id="codes" style={h2}>
-              {accounts.length} {accounts.length === 1 ? "account" : "accounts"}
+            <h2 id="mine" style={h2}>
+              Your accounts
             </h2>
             <span style={muted}>
               New code in <CodeClock remainingMs={remainingMs} />
             </span>
           </div>
-          {accounts.length === 0 ? <p style={{ margin: 0, ...muted }}>No accounts yet. Add one below.</p> : null}
-          {accounts.map((account) => (
-            <div key={account.id} style={{ ...row, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 16, justifyContent: "space-between" }}>
-              <span style={strong}>{account.name}</span>
-              <span style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                {account.code ? (
-                  <output style={{ font: "700 28px/32px var(--font-mono)", letterSpacing: "0.08em", color: "var(--ink)" }} aria-label={`${account.name} code`}>
-                    {spaced(account.code)}
-                  </output>
-                ) : (
-                  <span style={{ ...muted, color: "var(--danger)" }}>Could not read this key. Remove it and add it again.</span>
-                )}
+          {mine.length === 0 ? <p style={{ margin: 0, ...muted }}>No accounts yet. Add one below.</p> : null}
+          {mine.map((account) => (
+            <div key={account.id} style={rowStyle}>
+              <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <span style={strong}>{account.name}</span>
+                {account.shared ? <Badge tone="primary">Shared with {sharedWith(user!.role).toLowerCase()}</Badge> : <Badge>Private</Badge>}
+              </span>
+              <span style={{ display: "flex", alignItems: "center", gap: 16, flexWrap: "wrap" }}>
+                <Code account={account} />
+                <form action={setAuthenticatorShare}>
+                  <input type="hidden" name="id" value={account.id} />
+                  <input type="hidden" name="shared" value={account.shared ? "false" : "true"} />
+                  <Button type="submit" variant="secondary">
+                    {account.shared ? "Make private" : "Share with team"}
+                  </Button>
+                </form>
                 <form action={removeAuthenticatorAccount}>
                   <input type="hidden" name="id" value={account.id} />
-                  <ConfirmButton message={`Remove ${account.name}? Its codes will stop showing here.`}>Remove</ConfirmButton>
+                  <ConfirmButton message={`Remove ${account.name}? Its codes will stop showing here for everyone.`}>Remove</ConfirmButton>
                 </form>
               </span>
+            </div>
+          ))}
+        </Card>
+      ) : null}
+
+      {ready && others.length > 0 ? (
+        <Card as="section" className="stack" aria-labelledby="shared">
+          <h2 id="shared" style={h2}>
+            Shared with you
+          </h2>
+          {others.map((account) => (
+            <div key={account.id} style={rowStyle}>
+              <span style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <span style={strong}>{account.name}</span>
+                <span style={muted}>Added by {account.ownerEmail}</span>
+              </span>
+              <Code account={account} />
             </div>
           ))}
         </Card>
@@ -70,7 +106,7 @@ export default async function AuthenticatorPage({ searchParams }: { searchParams
             Add an account
           </h2>
           <p style={{ margin: 0, ...muted }}>
-            Generate a fresh setup key on the service, then paste the key shown under its QR code. The key is stored encrypted and cannot be shown again.
+            Generate a fresh setup key on the service, then paste the key shown under its QR code. It is stored encrypted, starts private to you, and cannot be shown again.
           </p>
           <div className="form-grid">
             <Input label="Account name" name="name" required maxLength={NAME_MAX} placeholder="GitHub" autoComplete="off" />
