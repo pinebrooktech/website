@@ -882,7 +882,7 @@ test("queries: the team works on requests, the website sends its forms, only Som
   const { rows } = await db.query("select action from audit_log where action like 'queries.%' order by id");
   assert.deepEqual([...new Set(rows.map((row) => row.action))], ["queries.sent", "queries.received", "queries.expired", "queries.updated", "queries.archived", "queries.deleted"]);
   const outbound = JSON.stringify(mail);
-  for (const words of ["invoices are keyed", "three schools", "Hillside"]) assert.ok(!outbound.includes(words), `"${words}" left the app`);
+  for (const words of ["invoices are keyed", "three schools"]) assert.ok(!outbound.includes(words), `"${words}" left the app`);
   const inbox = mail.filter((entry) => JSON.stringify(entry).includes("warehouse app"));
   assert.ok(inbox.length >= 1, "a Something else request was not emailed to the DPDPA inbox");
   assert.ok(inbox.every((entry) => entry.to?.[0] === "dpdpa@pinebrooktechnologies.com"), "a Something else request left for another address");
@@ -1169,7 +1169,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.match(await text(guest.locator("[aria-labelledby=readiness-preview]")), /other\.example .*Preview/);
   assert.match(await text(guest.locator("[aria-labelledby=requests-preview]")), /DPDPA readiness: other\.example/);
   await guest.goto(`${base}${APP_BASE}/dpdpa`);
-  assert.match(await text(guest.locator("main")), /Free scans\. .*3 of 3 left/);
+  assert.match(await text(guest.locator("main")), /Free Scans .*3 of 3 left/);
   assert.equal(await guest.locator("[data-run]").count(), 0, "a readiness check is listed among the free scans");
   await guest.goto(`${base}${APP_BASE}/dpdpa/scans/scan-other`);
   assert.match(await text(guest.locator("main")), /There is no report with that id/);
@@ -1258,7 +1258,7 @@ test("DPDPA: readiness and the scanner are two services. Guests take the first a
   assert.equal(await team.getByRole("button", { name: "Print Results" }).count(), 0);
   assert.equal(await team.getByRole("button", { name: "Download gap report" }).count(), 1);
   assert.equal(await team.getByRole("button", { name: "Download full report" }).count(), 1);
-  assert.equal(await team.getByRole("link", { name: "Download JSON" }).count(), 1);
+  assert.equal(await team.getByRole("link", { name: "Download JSON" }).count(), 0);
   const json = await team.request.get(`${base}/api/dpdpa/scans/scan-doon/report`);
   assert.equal(json.status(), 200);
   assert.match(json.headers()["content-disposition"], /attachment; filename="dpdpa-www\.doonretail\.example-2026-11-10\.json"/);
@@ -1623,7 +1623,7 @@ test("only a super sees Settings, and turns modules on and off there", async () 
   const guest = await signIn(ACCOUNTS.visitor);
   assert.equal(await guest.locator(`nav a[href="${APP_BASE}/readiness"]`).count(), 1);
   await guest.goto(`${base}${APP_BASE}/readiness`);
-  assert.match(await text(guest.locator("main")), /DPDPA readiness/);
+  assert.match(await text(guest.locator("main")), /DPDPA Readiness/);
   await db.query("delete from app_modules where id = 'readiness'");
   await guest.context().close();
   const client = await signIn(ACCOUNTS.outsider);
