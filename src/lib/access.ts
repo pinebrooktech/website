@@ -59,6 +59,7 @@ const PERMISSIONS = {
   delete: ["admin"],
   members: ["admin"],
   audit: ["admin"],
+  authenticator: ["employee", "admin"],
   settings: ["super"],
 } as const satisfies Record<string, readonly Role[]>;
 

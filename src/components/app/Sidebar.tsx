@@ -16,6 +16,12 @@ const GROUPS: { label: string; items: Item[] }[] = [
     items: [
       { href: appPath("/home"), label: "Home", icon: "M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" },
       { href: appPath("/workflow"), label: "Workflow", icon: "M4 4h4v16H4z M10 4h4v10h-4z M16 4h4v13h-4z", permission: "workflow" },
+      {
+        href: appPath("/authenticator"),
+        label: "Authenticator",
+        icon: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
+        permission: "authenticator",
+      },
     ],
   },
   {
