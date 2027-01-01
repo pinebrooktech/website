@@ -76,6 +76,12 @@ const GROUPS: { label: string; items: Item[] }[] = [
         permission: "members",
       },
       {
+        href: appPath("/authenticator"),
+        label: "Authenticator",
+        icon: "M5 11h14v10H5z M8 11V7a4 4 0 0 1 8 0v4",
+        permission: "authenticator",
+      },
+      {
         href: appPath("/audit"),
         label: "Audit Log",
         icon: "M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z M14 2v6h6 M8 13h8 M8 17h8",

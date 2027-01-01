@@ -29,6 +29,7 @@ export const AUDIT_GROUPS = {
   readiness: "Readiness",
   assessment: "Assessments",
   queries: "Queries",
+  authenticator: "Authenticator",
   settings: "Settings",
   access: "Access checks and exports",
   system: "System",
